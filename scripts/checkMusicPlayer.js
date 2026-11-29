@@ -1316,7 +1316,7 @@ async function boomboxChecks(c) {
   // NAMED (Nov 5 2026, mailbox connection): BEFORE 48 signed-in pages; AFTER 49, with mailbox.html, which carries both.
   // NAMED (Nov 19 2026, P2-1): BEFORE 49 signed-in pages; AFTER 51, with home.html and inbox.html, which carry both.
   // NAMED (Nov 20 2026, P2-3): BEFORE 51 signed-in pages; AFTER 52, with compose.html, which carries both.
-  const SIGNED_IN_PAGES = 52;
+  const SIGNED_IN_PAGES = 53;   // NAMED (Nov 28 2026, CB2): BEFORE 52; AFTER + order.html (the order page)
   const signedInTag = html => /<script src="\/scripts\/bf-session\.js"><\/script>/.test(html) ||
     /<script src="\/scripts\/bf-session\.js" data-clear-only data-music><\/script>/.test(html);
   const want = [], refuse = [], wrong = [], noMist = [], signedIn = [];
@@ -2149,6 +2149,14 @@ async function stageChecks(c) {
       if (was.split(ANCHOR).length !== 2 || now.split(ANCHOR).length !== 2 || (now.match(/data-bf-boombox-anchor/g) || []).length !== 1) changedHeaders.push(f + " (its music anchor)");
       continue;
     }
+    /* NAMED (Nov 28 2026, CB2): BEFORE listing.html's header was held to HEADER_BASE's, byte for byte. AFTER the page was rebuilt to
+       the owner's board "ListingPage" (CB2Listing: back and share in the top row), so its header is new on purpose; what is held is
+       the back link to the Market and the brand, each exactly once. It is a public page: no music anchor, before or after. */
+    if (f === "listing.html") {
+      const BACK = '<a href="/marketplace.html" class="back-link" id="backLink" aria-label="Back to marketplace">', BRAND = '<span class="brand-badge">BizForce AI</span>';
+      if (now.split(BACK).length !== 2 || now.split(BRAND).length !== 2 || was.split(BRAND).length !== 2 || /data-bf-boombox-anchor/.test(now)) changedHeaders.push(f + " (its back link and brand)");
+      continue;
+    }
     if (now !== was) changedHeaders.push(f);
   }
   check("I1. no header or logo order changed on any page: the header markup of every page (" + withHeader.length + " with one) is identical to " + HEADER_BASE + "'s",
@@ -2561,7 +2569,8 @@ async function liveOrderChecks() {
     // NAMED (Nov 5 2026, mailbox connection): BEFORE 55 live pages; AFTER 56, with mailbox.html.
     // NAMED (Nov 19 2026, P2-1): BEFORE 56 live pages; AFTER 58, with home.html and inbox.html.
     // NAMED (Nov 20 2026, P2-3): BEFORE 58 live pages; AFTER 59, with compose.html.
-    missing.length === 0 && signedIn.length === 59 && signedIn.indexOf("compose.html") !== -1 && signedIn.indexOf("home.html") !== -1 && signedIn.indexOf("inbox.html") !== -1 && signedIn.indexOf("media.html") !== -1 && signedIn.indexOf("mailbox.html") !== -1 && signedIn.filter(f => /^agents\//.test(f)).length === 7, missing.join(", ") + " | " + signedIn.length);
+    // NAMED (Nov 28 2026, CB2): BEFORE 59 live pages; AFTER 60, with order.html (the order page)
+    missing.length === 0 && signedIn.length === 60 && signedIn.indexOf("order.html") !== -1 && signedIn.indexOf("compose.html") !== -1 && signedIn.indexOf("home.html") !== -1 && signedIn.indexOf("inbox.html") !== -1 && signedIn.indexOf("media.html") !== -1 && signedIn.indexOf("mailbox.html") !== -1 && signedIn.filter(f => /^agents\//.test(f)).length === 7, missing.join(", ") + " | " + signedIn.length);
 }
 
 /* ── G13. now playing ───────────────────────────────────────────────────── */

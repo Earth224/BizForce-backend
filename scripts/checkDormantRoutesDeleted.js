@@ -495,7 +495,9 @@ const ADDED = [
   ["delete", "/api/listings/:id/like"],                      // login-only: unlike it (582 -> 583)
   ["post", "/api/listings/:id/save"],                        // login-only: save a listing (583 -> 584)
   ["delete", "/api/listings/:id/save"],                      // login-only: unsave it (584 -> 585)
-  ["get", "/api/search"]                                     // login-only: Search, rate-limited (585 -> 586)
+  ["get", "/api/search"],                                    // login-only: Search, rate-limited (585 -> 586)
+  // NAMED (Nov 28 2026, CB2): BEFORE 586 routes; AFTER 587: the checkout's saved address (lib/buyFlow.js; checkBuyFlow)
+  ["get", "/api/marketplace/ship-address"]                   // login-only: your own saved ship-to (586 -> 587)
 ];
 /* Routes removed since, each on purpose, by a later change. */
 const REMOVED = new Set([

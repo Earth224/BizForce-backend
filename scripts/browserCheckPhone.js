@@ -489,6 +489,8 @@ const BAR_ACTIVE = { "home.html": "home", "inbox.html": "inbox", "messages.html"
 function barLoads(file) {
   let html = "";
   try { html = fs.readFileSync(path.join(FRONTEND, file), "utf8"); } catch (e) { return false; }
+  // NAMED (Nov 29 2026, CB2B, the owner's answer 4): a page that loads bf-tabbar.js itself (listing.html) loads the bar too
+  if (/<script src="\/scripts\/bf-tabbar\.js"/.test(html)) return true;
   if (!/bf-session\.js/.test(html)) return false;
   const tag = (/<script src="\/scripts\/bf-session\.js"([^>]*)>/.exec(html) || [])[1];
   // your-data.html writes the tag itself, data-clear-only only when signed out: signed in (as here) it is a guard
@@ -1458,7 +1460,8 @@ async function p21Run(cdp, origin) {
   const viewShot = async (file) => { const r = await cdp.send("Page.captureScreenshot", { format: "png" }); fs.writeFileSync(path.join(P21_OUT, file), Buffer.from(r.data, "base64")); };
 
   // 1. the addresses the site rewrites to a page on disk, signed in, at 390
-  for (const [addr, want] of [["@rose", true], ["listing/wool-hat", false], ["blog/rose", false], ["blog/rose/first-post", false]]) {
+  // NAMED (Nov 29 2026, CB2B, the owner's answer 4): BEFORE listing/wool-hat had no bar signed in. AFTER it has (signed out still none, below)
+  for (const [addr, want] of [["@rose", true], ["listing/wool-hat", true], ["blog/rose", false], ["blog/rose/first-post", false]]) {
     await open(cdp, origin, addr, 390, 844, true);
     const s = await ev(BAR_STATE);
     check("P21 /" + addr + " signed in at 390: the bar is " + (want ? "shown" : "not shown"), s.shown === want, J(s));

@@ -345,7 +345,8 @@ const textOf = (h) => String(h || "").replace(/<[^>]+>/g, " ").replace(/&amp;/g,
   check("F8. the storefront, once bf-verified.js and the answer are both in, in either order",
     has(FILES["seller.html"], "  if (data.verified) whenVerified(function () {\n    var nameEl = document.getElementById(\"sfName\");\n    if (!nameEl.querySelector(\"[data-bf-verified]\")) nameEl.insertAdjacentHTML(\"beforeend\", window.bfVerified.html(data.verified));\n  });") &&
     has(FILES["seller.html"], "function whenVerified(fn) {\n  if (window.bfVerified) { fn(); return; }\n"));
-  check("F9. public listings: the seller's name with the badge", /window\.bfVerified \? window\.bfVerified\.html\(d\.verified\) : ""\) \+ '<\/a><\/p>'/.test(FILES["listing.html"] || ""));
+  // NAMED (Nov 28 2026, CB2): BEFORE the badge closed the line ('</a></p>'); AFTER the board's city and stock follow it on the same line
+  check("F9. public listings: the seller's name with the badge", /window\.bfVerified \? window\.bfVerified\.html\(d\.verified\) : ""\) \+ '<\/a>' \+ \(meta\.length \? ' <span class="listing-meta">· ' \+ escapeHtml\(meta\.join\(" · "\)\) \+ "<\/span>" : ""\) \+ '<\/p>'/.test(FILES["listing.html"] || ""));
   check("F10. services: the seller's name", has(FILES["services.html"], "<div class=\"svc-seller-name\">' + sellerName + (window.bfVerified && seller ? window.bfVerified.html(seller.verified) : \"\") + '</div>'"));
   check("F11. card pages", has(FILES["card-view.html"], "document.getElementById(\"pName\").insertAdjacentHTML(\"beforeend\", window.bfVerified.html(d.verified));"));
   check("F12. the server sends verified on the profile, the storefront, a listing and both card answers",

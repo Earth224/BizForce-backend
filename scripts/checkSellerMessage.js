@@ -246,11 +246,17 @@ const inserted = (d, t) => d.log.filter(q => q.table === t && q.op === "insert")
     has(Hm, "data-mact=\"ask\" aria-label=\"Ask the seller\"") && !has(Hm, "data-mact=\"ask\" data-members-only") && has(Hm, "  function askSeller(card, l, from) { askSheet(card, l, from); }") &&
     has(Hm, "(safeUrl(l.link) || \"/listing/\" + l.id), listing_id: l.id }") && has(Hm, "window.bfAccess.messageSellerUrl(s.id, l.id)") && has(Hm, "(l.id ? ' data-listing-id=\"' + esc(l.id) + '\"' : \"\")"));
   check("F6. the listing page's Buy carries its seller and listing, so its Buy sheet's message names the listing",
-    has(FILES[LISTING], "(listing.seller_id ? ' data-seller-id=\"' + escapeHtml(listing.seller_id) + '\"' : \"\") + (listing.id ? ' data-listing-id=\"' + escapeHtml(listing.id) + '\"' : \"\") + '>Buy with BizCash</a>'"));
+    // NAMED (Nov 28 2026, CB2): BEFORE an <a> carrying listing.seller_id, which the public read never sends (so the sheet offered "Not now"); AFTER a button carrying sellerId (F6c)
+    has(FILES[LISTING], "(sellerId ? ' data-seller-id=\"' + escapeHtml(sellerId) + '\"' : \"\") + (listing.id ? ' data-listing-id=\"' + escapeHtml(listing.id) + '\"' : \"\") + '>Buy with BizCash</button></div>'"));
+  // NAMED (Nov 28 2026, CB2): found while building CB2: GET /api/marketplace/listings/:id drops seller_id, so data-seller-id was never set on the live
+  // page. AFTER the read gives a signed-in viewer seller_id (server.js; checkBuyFlow E9, E10) and the page takes it from there
+  check("F6c. ...the seller's id comes from the read's seller_id (sent when signed in), so the sheet's Message names the seller",
+    has(FILES[LISTING], "var sellerId = d && typeof d.seller_id === \"string\" && UUID_RE.test(d.seller_id) ? d.seller_id : (typeof listing.seller_id === \"string\" ? listing.seller_id : \"\");") &&
+    has(FILES[LISTING], "var res = await fetch(API_URL + \"/api/marketplace/listings/\" + encodeURIComponent(listingId), tk ? { headers: { \"Authorization\": \"Bearer \" + tk } } : undefined);"));
   // NAMED (Nov 28 2026, CB1B): found by the 390 browser run: listing.html never loaded bf-access.js, so a free account's Buy there had no sheet
   check("F6b. ...and the listing page loads bf-access.js (after bf-safety.js), so a free account's Buy there opens the Buy with BizCash sheet",
     has(FILES[LISTING], "<script src=\"/scripts/bf-safety.js\"></script>\n<!-- NAMED (Nov 28 2026, CB1B): BEFORE this public page did not load bf-access.js,") &&
-    has(FILES[LISTING], "<script src=\"/scripts/bf-access.js\" defer></script>\n<script>") && (FILES[LISTING].match(/bf-access\.js" defer><\/script>/g) || []).length === 1);
+    has(FILES[LISTING], "<script src=\"/scripts/bf-access.js\" defer></script>\n<script src=\"/scripts/bf-checkout.js\" defer></script>") /* NAMED (Nov 28 2026, CB2): BEFORE the page's own script next; AFTER the Checkout sheet first */ && (FILES[LISTING].match(/bf-access\.js" defer><\/script>/g) || []).length === 1);
   const I = FILES[INBOX] || "";
   check("F7. the Inbox: ?listing= (a uuid) for the ?with= seller, sent as listing_id with each message to that seller",
     has(I, "    var listingId = params.get(\"listing\");\n    if (listingId && UUID_RE.test(listingId)) {\n      state.ask = { seller: withId, listing_id: listingId, title: null };") &&

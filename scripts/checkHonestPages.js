@@ -226,8 +226,11 @@ const TASKS = [
     nfsPages.filter(f => PAGES[f].indexOf(NFS) === -1).join(", "));
   check("7. the storefront's Buy spends BizCash through the buy route",
     /fetch\(API_URL \+ "\/api\/marketplace\/listings\/" \+ encodeURIComponent\(id\) \+ "\/buy"/.test(PAGES["seller.html"]) && PAGES["seller.html"].indexOf(">Buy with BizCash</button>") !== -1);
-  check("7. the listing page shows a BFC price only and sends Buy to the marketplace",
-    !/price_usd|formatUsd/.test(PAGES["listing.html"]) && PAGES["listing.html"].indexOf("'<a class=\"buy-btn\" href=\"' + escapeHtml(buyHref) + '\"' + (listing.seller_id ? ' data-seller-id=\"' + escapeHtml(listing.seller_id) + '\"' : \"\") + (listing.id ? ' data-listing-id=\"' + escapeHtml(listing.id) + '\"' : \"\") + '>Buy with BizCash</a>'") !== -1);   // NAMED (Nov 28 2026, CB1): BEFORE the link alone; AFTER + data-seller-id (the free-account Buy sheet's Message); NAMED (Nov 28 2026, CB1B): + data-listing-id (the Buy sheet's Message names the listing)
+  // NAMED (Nov 28 2026, CB2, the owner's decision "the listing page buys directly"): BEFORE "...and sends Buy to the marketplace" (a link to
+  // /marketplace.html). AFTER Buy is a button on the page, priced in BizCash only, that buys through the buy route (scripts/bf-checkout.js; checkBuyFlow F1 to F5)
+  check("7. the listing page shows a BFC price only and buys with BizCash on the page",
+    !/price_usd|formatUsd/.test(PAGES["listing.html"]) && PAGES["listing.html"].indexOf("'<button type=\"button\" class=\"buy-btn\" id=\"buyBtn\" data-bf-buy' + (sellerId ? ' data-seller-id=\"' + escapeHtml(sellerId) + '\"' : \"\") + (listing.id ? ' data-listing-id=\"' + escapeHtml(listing.id) + '\"' : \"\") + '>Buy with BizCash</button></div>'") !== -1 &&
+    PAGES["listing.html"].indexOf("<script src=\"/scripts/bf-checkout.js\" defer></script>") !== -1 && PAGES["listing.html"].indexOf("var buyHref = \"/marketplace.html\";") === -1);   // NAMED (Nov 28 2026, CB1): BEFORE the link alone; AFTER + data-seller-id (the free-account Buy sheet's Message); NAMED (Nov 28 2026, CB1B): + data-listing-id (the Buy sheet's Message names the listing)
   check("7. integrations.html still says Stripe bills the subscription only",
     PAGES["integrations.html"].indexOf("BizForce uses Stripe to bill your BizForce subscription: checkout and the billing portal. Taking payments into your own Stripe account is not built.") !== -1);
   check("7. my-purchases.html still formats a past USD order in dollars",

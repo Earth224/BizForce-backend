@@ -128,7 +128,8 @@ function fakeDb(rows) {
   const rpcCalls = [];
   return {
     calls: calls, rpcCalls: rpcCalls,
-    client: { from: from, rpc: async function (name, args) { rpcCalls.push([name, args]); return { data: 1234, error: null }; } }
+    // NAMED (Nov 28 2026, CB2, migration 211e): BEFORE the balance alone (1234); AFTER the one row { balance, order_id, order_number }
+    client: { from: from, rpc: async function (name, args) { rpcCalls.push([name, args]); return { data: [{ balance: 1234, order_id: "d2000000-0000-4000-8000-000000000001", order_number: 10001 }], error: null }; } }
   };
 }
 const writes = function (db) { return db.calls.filter(function (c) { return c.op !== "select"; }); };
@@ -265,7 +266,8 @@ const NFS = "Not for sale until the seller sets a BizCash price";
   r = await call(route, { user: { id: "buyer-1" }, params: { id: "usd-only" } });
   check("a listing with no BFC price: 409 \"" + NFS + ".\"", r.status === 409 && r.body.error === NFS + "." && r.body.field === "price_bfc", r.status + " " + JSON.stringify(r.body));
   check("…and bfc_buy_listing is not called", db.rpcCalls.length === 0, JSON.stringify(db.rpcCalls));
-  r = await call(route, { user: { id: "buyer-1" }, params: { id: "priced" } });
+  // NAMED (Nov 28 2026, CB2): BEFORE no body; AFTER a physical listing is bought with where it ships (lib/buyFlow.js readShipTo; checkBuyFlow D12 to D18)
+  r = await call(route, { user: { id: "buyer-1" }, params: { id: "priced" }, body: { ship_to: { name: "Earth Rose", line1: "1234 Ocean View Blvd", city: "San Diego", region: "CA", postal: "92101" } } });
   check("a listing with a BFC price is bought through bfc_buy_listing", r.status === 200 && db.rpcCalls.length === 1 && db.rpcCalls[0][0] === "bfc_buy_listing", r.status + " " + JSON.stringify(db.rpcCalls));
 
   /* NAMED (Nov 28 2026, CB1, the owner's decision): test accounts never receive BizCash. A listing whose seller is a test
@@ -282,7 +284,8 @@ const NFS = "Not for sale until the seller sets a BizCash price";
     db = fakeDb({ marketplace_listings: LISTINGS, users: [{ id: "seller-1", email_verified_at: "2026-10-01T10:00:00.000Z" }, { id: "buyer-1", email_verified_at: "2026-10-01T10:00:00.000Z" }] });
     db.client.rpc = async function (name, args) { db.rpcCalls.push([name, args]); return { data: null, error: { message: reason + ": " + said } }; };
     route = liftRoute("post", "/api/marketplace/listings/:id/buy", db);
-    r = await call(route, { user: { id: "buyer-1" }, params: { id: "priced" } });
+    // NAMED (Nov 28 2026, CB2): + where it ships, so the refusal comes from the database and not the route's address check
+    r = await call(route, { user: { id: "buyer-1" }, params: { id: "priced" }, body: { ship_to: { name: "Earth Rose", line1: "1234 Ocean View Blvd", city: "San Diego", region: "CA", postal: "92101" } } });
     check("bfc_buy_listing refusing " + reason + " (209c): " + status + " with that reason and \"" + said.charAt(0).toUpperCase() + said.slice(1) + ". Nothing was charged.\"",
       r.status === status && r.body.reason === reason && r.body.error === said.charAt(0).toUpperCase() + said.slice(1) + ". Nothing was charged.", r.status + " " + JSON.stringify(r.body));
   }

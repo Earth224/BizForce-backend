@@ -47,7 +47,7 @@ const MUTATIONS = {
   "replied-over-won": [[LIB, `.eq("user_id", userId).not("status", "in", "(won,lost,replied)");`, `.eq("user_id", userId);`]],
   "any-notification": [[LIB, `if (!n || n.reason !== "reply" || `, `if (!n || `]],
   "summary-unclipped": [[LIB, `summary: clip(x.summary, SUMMARY_MAX),`, `summary: String(x.summary || ""),`]],
-  "sale-opens-inbox": [[LIB, `  if (i.kind === "sale") return { href: "/receipts.html", external: false };\n`, ``]],
+  "sale-opens-inbox": [[LIB, `  if (i.kind === "sale") return { href: isUuid(i.source_id) ? "/order.html?id=" + i.source_id : "/receipts.html", external: false };   // NAMED (Nov 28 2026, CB2): BEFORE always /receipts.html\n`, ``]],   // NAMED (Nov 28 2026, CB2): the anchor follows the order-page link
   "card-lead-name-lost": [[LIB, `const name = i.kind === "card_lead" && c.name ? clip(c.name, 150) : generic`, `const name = generic`]],
   "record-throws": [[LIB, `  } catch (e) { warn("an item could not be written", e); return { created: false, reason: "error" }; }\n}`, `  } catch (e) { throw e; }\n}`]],
   // lib/inboundRoutes.js
@@ -63,7 +63,7 @@ const MUTATIONS = {
   "sale-own": [[SERVER, `    if (order.seller_id === buyerId) return;\n`, ``]],
   "sale-no-notice": [[SERVER, `    await IB.notify(supabase, sendPushToUser, IB.saleNotice(order));\n`, ``]],
   "donation-no-item": [[SERVER, `    await IB.fromDonation(supabase, donation, title);\n`, ``]],
-  "sale-awaited": [[SERVER, `    inboundAfterSale(req.user.id, listingId);`, `    await inboundAfterSale(req.user.id, listingId);`]],
+  "sale-awaited": [[SERVER, `    inboundAfterSale(req.user.id, listingId, bought.order_id);`, `    await inboundAfterSale(req.user.id, listingId, bought.order_id);`]],   // NAMED (Nov 28 2026, CB2): + the order id
   "message-hook-gone": [[SERVER, `    require("./lib/inbound").fire(require("./lib/inbound").fromMessage(supabase, data, { categoryName: inboundCategoryName }));\n`, ``]],
   "mentions-platform": [[SERVER, `      if (account.kind === "member") require("./lib/inbound").fire(`, `      require("./lib/inbound").fire(`]],
   "tip-hook-gone": [[SERVER, `          inboundAfterTip(req.user.id, member.user_id, me.data.username);`, ``]],
@@ -299,7 +299,7 @@ function mountRoutes(db) {
     const S = serverHelpers(db, pushes);
     check("C0. server.js holds the INBOUND helpers (inboundAfterSale, inboundAfterDonation, inboundAfterTip, inboundAfterCardLead)", !!S && ["inboundAfterSale", "inboundAfterDonation", "inboundAfterTip", "inboundAfterCardLead"].every(n => typeof S[n] === "function"));
     if (S) {
-      S.inboundAfterSale(B, LST); S.inboundAfterSale(A, uid(151));
+      S.inboundAfterSale(B, LST, O1); S.inboundAfterSale(A, uid(151), O2);   // NAMED (Nov 28 2026, CB2): BEFORE (buyer, listing); AFTER + the order bfc_buy_listing answered
       S.inboundAfterDonation(B, CAMP); S.inboundAfterDonation(A, CAMP);
       S.inboundAfterTip(B, A, "anap"); S.inboundAfterTip(A, A, "me");
       S.inboundAfterCardLead(CARD, A, "2026-11-24T09:06:00.000Z");
@@ -316,20 +316,25 @@ function mountRoutes(db) {
     check("C4. card_lead: one item, New, from \"your digital card\", naming what they left", it("card_lead").length === 1 && it("card_lead")[0].status === "new" &&
       it("card_lead")[0].counterpart_label === "your digital card" && it("card_lead")[0].summary === "Left a phone number and an email: prices?", J(it("card_lead")));
     const sale = notes.find(n => n.type === "sale"), don = notes.find(n => n.type === "donation");
-    check("C5. the sale notice: type sale, object type order, for the seller, \"You made a sale\", linking /receipts.html; one only (none for your own purchase)",
-      notes.filter(n => n.type === "sale").length === 1 && !!sale && sale.user_id === A && sale.object_type === "order" && sale.object_id === O1 && sale.title === "You made a sale" && sale.link === "/receipts.html" && sale.read === false, J(notes));
+    check("C5. the sale notice: type sale, object type order, for the seller, \"You made a sale\", linking the order page; one only (none for your own purchase)",   // NAMED (Nov 28 2026, CB2): BEFORE linking /receipts.html
+      notes.filter(n => n.type === "sale").length === 1 && !!sale && sale.user_id === A && sale.object_type === "order" && sale.object_id === O1 && sale.title === "You made a sale" && sale.link === "/order.html?id=" + O1 && sale.read === false, J(notes));
+    const ord = notes.filter(n => n.type === "order");
+    // NAMED (Nov 28 2026, CB2): the buyer is told too (lib/buyFlow.js buyerNotice), linking the same order page; none for your own purchase
+    check("C5b. the buyer's notice: type order, for the buyer, Your order is in, linking the order page; one only",
+      ord.length === 1 && ord[0].user_id === B && ord[0].object_id === O1 && ord[0].title === "Your order is in" && ord[0].link === "/order.html?id=" + O1, J(ord));
     check("C6. the donation notice: type donation, object type campaign, for the owner, linking /campaigns.html; one only",
       notes.filter(n => n.type === "donation").length === 1 && !!don && don.user_id === A && don.object_type === "campaign" && don.object_id === CAMP && don.link === "/campaigns.html", J(notes));
-    check("C7. ...each pushed the way a like or a comment is (sendPushToUser with its title, body and link), two pushes only",
-      pushes.length === 2 && pushes.every(p => p[0] === A && typeof p[1].title === "string" && typeof p[1].body === "string" && typeof p[1].url === "string") &&
-      pushes.map(p => p[1].url).sort().join() === "/campaigns.html,/receipts.html", J(pushes));
+    // NAMED (Nov 28 2026, CB2): BEFORE two pushes, both to the seller or owner, the sale's to /receipts.html. AFTER three: + the buyer's, and both sale pushes open the order page
+    check("C7. ...each pushed the way a like or a comment is (sendPushToUser with its title, body and link), three pushes only",
+      pushes.length === 3 && pushes.every(p => typeof p[1].title === "string" && typeof p[1].body === "string" && typeof p[1].url === "string") &&
+      pushes.filter(p => p[0] === A).map(p => p[1].url).sort().join() === "/campaigns.html,/order.html?id=" + O1 && pushes.filter(p => p[0] === B).map(p => p[1].url).join() === "/order.html?id=" + O1, J(pushes));
     const libCode = FILES[LIB] || "";
     check("C8. no email and no SMS: lib/inbound.js and the INBOUND block send neither", !/sendEmail|sendMail|resend|twilio|sendSms|\bsms\b/i.test(libCode.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "")) &&
       !/sendEmail|twilio|sendSms/i.test(((FILES[SERVER] || "").split("/* ── INBOUND (LR-3")[1] || "").split("app.post(\"/api/content-library\"")[0]));
     const src = FILES[SERVER] || "";
     const at = (anchor, before) => { const i = src.indexOf(anchor); return i !== -1 && src.slice(Math.max(0, i - 3000), i).indexOf(before) !== -1; };
     check("C9. each hook runs after its action has succeeded, and none is awaited (it never delays or fails the action)",
-      at("    inboundAfterSale(req.user.id, listingId);", "bfc_buy_listing") && at("    inboundAfterDonation(req.user.id, campaign.id);", "bfc_donate") &&
+      at("    inboundAfterSale(req.user.id, listingId, bought.order_id);", "bfc_buy_listing") && at("    inboundAfterDonation(req.user.id, campaign.id);", "bfc_donate") &&
       at("inboundAfterTip(req.user.id, member.user_id, me.data.username);", "support") && at("    inboundAfterCardLead(leadCard.id, leadCard.user_id, new Date(leadNowMs).toISOString());", "if (storedLead.error) throw storedLead.error;") &&
       at("    require(\"./lib/inbound\").fire(require(\"./lib/inbound\").fromMessage(supabase, data, { categoryName: inboundCategoryName }));", "await policyQueue(screened, \"message\", data.id, req.user.id);") &&
       !/await\s+inboundAfter/.test(src) && !/await\s+require\("\.\/lib\/inbound"\)\.fire/.test(src));
@@ -388,7 +393,7 @@ function mountRoutes(db) {
     const bad = await call("get /api/inbound", { query: { status: "maybe" } });
     check("E2. the list: the member's own items only, newest first, with the counts; ?status filters; a bad status is 400",
       all.status === 200 && all.body.items.map(i => i.id).join() === [uid(3), uid(2), uid(1)].join() && J(all.body.counts) === J({ new: 1, talking: 1, won: 1, lost: 0 }) &&
-      won.body.items.length === 1 && won.body.items[0].kind === "sale" && won.body.items[0].can_add_customer === true && won.body.items[0].open.href === "/receipts.html" && bad.status === 400, J({ all: all.body, won: won.body }));
+      won.body.items.length === 1 && won.body.items[0].kind === "sale" && won.body.items[0].can_add_customer === true && won.body.items[0].open.href === "/order.html?id=" + uid(5003) /* NAMED (Nov 28 2026, CB2): BEFORE "/receipts.html"; AFTER the sale's own order page */ && bad.status === 400, J({ all: all.body, won: won.body }));
     const pg = await call("get /api/inbound", { query: { limit: "2" } });
     check("E3. ...paged: ?limit and next_before", pg.body.items.length === 2 && pg.body.next_before === pg.body.items[1].created_at, J(pg.body));
     const mv = [];

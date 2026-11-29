@@ -50207,6 +50207,12 @@ app.post("/api/marketplace/listings", requireAuth, requireVerifiedEmail, async f
     if (!category) return res.status(400).json({ error: LISTING_CATEGORY_MESSAGE, field: "category" });
     if (!(await require("./lib/categories").find(supabase, category))) return res.status(400).json({ error: LISTING_CATEGORY_BAD_MESSAGE, field: "category" });
     if (priceBfc <= 0) return res.status(400).json({ error: "Set a BizCash (BFC) price above 0. " + LISTING_BFC_ONLY_MESSAGE, field: "price_bfc" });
+    // NAMED (Nov 28 2026, CB2, migration 211a): how many are left (0 to 9999), or none given / null for no limit
+    const createStock = require("./lib/buyFlow").readStock(req.body);
+    if (!createStock.ok) return res.status(createStock.status).json({ error: createStock.error, field: createStock.field });
+    // NAMED (Nov 29 2026, CB2B, answer 5; migration 211e-1): local pickup, yes or no; a garage sale listing is always pickup
+    const createPickup = require("./lib/buyFlow").readPickup(req.body, category);
+    if (!createPickup.ok) return res.status(createPickup.status).json({ error: createPickup.error, field: createPickup.field });
     /* NAMED (Nov 19 2026, P2-1): the Create sheet's "Product listing" and "Service" open this form with the kind set, so a
        listing is a product or a service (migration 051's listing_kind; absent means product, as the column's default).
        The storefront's Shop and Services and the profile's tabs read it. BEFORE every listing was a product. */
@@ -50219,12 +50225,13 @@ app.post("/api/marketplace/listings", requireAuth, requireVerifiedEmail, async f
        and waited in the queue while public. AFTER it is saved as pending, as a post is (lib/posts.js), and goes up when
        Moderation keeps it (lib/moderation.js). Every public read asks for status active, so a pending listing is not shown. */
     const listingHeld = !!screened.review;
-    const { data, error } = await insertListingWithSlug({
+    const { data, error } = await insertListingWithSlug(Object.assign({
       seller_id: req.user.id, title, description: description || "", listing_kind: listingKind,
       price_bfc: priceBfc, price_usd: null, category, category_slug: category, tags, media: sanitizeMedia(req.body.media, req.user.id), status: listingHeld ? "pending" : "active",
       is_digital: isDigital, digital_file_path: isDigital ? digitalFilePath : null, digital_file_name: digitalFileName,
+      local_pickup: createPickup.value === true,   // NAMED (Nov 29 2026, CB2B, 211e-1)
       created_at: nowIso(), updated_at: nowIso()
-    }, "*");
+    }, createStock.value === undefined || createStock.value === null ? {} : { stock: createStock.value }), "*");   // NAMED (Nov 28 2026, CB2): stock only when given, so a listing without one saves before 211 too
     if (error) throw error;
     await policyQueue(screened, "listing", data && data.id, req.user.id);
     if (listingHeld) return res.status(201).json({ listing: data, review: true, message: LISTING_PENDING_MESSAGE });   // NAMED (CB1)
@@ -50269,10 +50276,13 @@ app.post("/api/marketplace/listings/:id/buy", requireAuth, async function (req, 
 
     const { data: priced, error: pricedError } = await supabase
       .from("marketplace_listings")
-      .select("price_bfc, seller_id")
+      // NAMED (Nov 28 2026, CB2): + is_digital (a physical listing needs a ship-to). NAMED (Nov 29 2026, CB2B): + listing_kind,
+      // local_pickup, category and category_slug, the fields of 211e-2's address rule (lib/buyFlow.js needsAddress)
+      .select("price_bfc, seller_id, is_digital, listing_kind, local_pickup, category, category_slug")
       .eq("id", listingId)
       .maybeSingle();
     if (pricedError) throw pricedError;
+    const BUY = require("./lib/buyFlow");   // NAMED (Nov 28 2026, CB2, migration 211)
     if (priced && !(Number(priced.price_bfc) > 0)) {
       return res.status(409).json({ error: LISTING_NOT_FOR_SALE_MESSAGE + ".", field: "price_bfc" });
     }
@@ -50298,11 +50308,16 @@ app.post("/api/marketplace/listings/:id/buy", requireAuth, async function (req, 
         return res.status(409).json(require("./lib/membership").recipientFreeBody("purchase"));
       }
     }
+    /* NAMED (Nov 28 2026, CB2): BEFORE the route took no address. AFTER a listing that is not digital needs where it ships (name,
+       street, city, state, ZIP; each no longer than migration 211's limits), refused 400 before anything moves; a digital one
+       stores none. An unknown listing is left to bfc_buy_listing ("listing not found"), as before. */
+    /* NAMED (Nov 29 2026, CB2B, the owner's answer 1): BEFORE every item that was not digital needed an address. AFTER the same
+       rule as 211e-2 (lib/buyFlow.js needsAddress): a service, a local pickup item and a garage sale item need none either. */
+    const shipRead = priced ? BUY.readShipTo(req.body, BUY.needsAddress(priced)) : { ok: true, ship: null };
+    if (!shipRead.ok) return res.status(shipRead.status).json({ error: shipRead.error, field: shipRead.field, reason: "ship_to" });
 
-    const { data, error } = await supabase.rpc("bfc_buy_listing", {
-      p_buyer: req.user.id,
-      p_listing_id: listingId
-    });
+    // NAMED (Nov 28 2026, CB2, migration 211e): BEFORE (p_buyer, p_listing_id), answering the balance. AFTER + the seven ship-to fields, answering { balance, order_id, order_number }
+    const { data, error } = await supabase.rpc("bfc_buy_listing", BUY.rpcArgs(req.user.id, listingId, shipRead.ship));
 
     if (error) {
       /* NAMED (Nov 28 2026, CB1, migration 209c): BEFORE every refusal was a 400 with the database's message. AFTER the three
@@ -50313,11 +50328,32 @@ app.post("/api/marketplace/listings/:id/buy", requireAuth, async function (req, 
         return res.status(BFC_SEND_REFUSAL_STATUS[buyReason]).json({
           error: buySentence.charAt(0).toUpperCase() + buySentence.slice(1) + ". Nothing was charged.", reason: buyReason });
       }
+      // NAMED (Nov 28 2026, CB2): 211 not applied yet (the nine-argument function is not there): nothing moved
+      if (BUY.rpcMissing(error)) return res.status(503).json({ error: BUY.MESSAGES.unavailable, reason: "buy_unavailable" });
+      // NAMED (Nov 28 2026, CB2, migration 211e): a stock of 0, and a physical listing without its ship-to (the route checks first)
+      if (buyReason === "listing sold out") return res.status(409).json({ error: BUY.MESSAGES.soldOut, reason: "sold_out" });
+      if (buyReason === "ship to address required") return res.status(400).json({ error: BUY.MESSAGES.shipRequired, reason: "ship_to" });
       return res.status(400).json({ error: error.message });
     }
 
-    inboundAfterSale(req.user.id, listingId);   // NAMED (Nov 24 2026, LR-3): the seller's notice, push and Inbound item; not awaited
-    return res.json({ balance: data });
+    const bought = BUY.rpcResult(data);
+    if (!bought) {
+      // the money moved and the order was written; only the answer is not the one 211e gives
+      console.error("[marketplace/buy] bfc_buy_listing answered an unexpected shape for listing " + listingId + ": " + JSON.stringify(data).slice(0, 200));
+      return res.status(500).json({ error: "Your purchase went through, but its order number could not be read. It is in My Purchases." });
+    }
+    /* NAMED (Nov 28 2026, CB2): "Save this address for next time" (save_address true) keeps this ship-to as the buyer's one saved
+       address (marketplace_buyer_addresses, migration 211d), after the purchase went through. A failure here is logged only. */
+    if (req.body && req.body.save_address === true && shipRead.ship) {
+      try {
+        const saved = await supabase.from("marketplace_buyer_addresses").upsert(BUY.savedAddressRow(req.user.id, shipRead.ship, nowIso()), { onConflict: "user_id" });
+        if (saved.error) console.warn("[marketplace/buy] the address could not be saved:", saved.error.message || saved.error);
+      } catch (e) { console.warn("[marketplace/buy] the address could not be saved:", (e && e.message) || e); }
+    }
+
+    // NAMED (Nov 24 2026, LR-3): the seller's notice, push and Inbound item; not awaited. NAMED (Nov 28 2026, CB2): + the order's id, and the buyer's notice and push
+    inboundAfterSale(req.user.id, listingId, bought.order_id);
+    return res.json({ balance: bought.balance, order_id: bought.order_id, order_number: bought.order_number });   // NAMED (Nov 28 2026, CB2): BEFORE { balance }
   } catch (error) { next(error); }
 });
 
@@ -50331,7 +50367,8 @@ app.put("/api/marketplace/listings/:id", requireAuth, async function (req, res, 
        is free, so an edit needs only what listing needs: a confirmed email (lib/emailVerification.js). Pausing, like deleting,
        only removes what strangers see, so it never needs either. Only the fields this route reads count: a body of exactly
        { status: "paused" } is a pause. */
-    const LISTING_EDIT_FIELDS = ["title", "description", "price_bfc", "price_usd", "category", "tags", "media"];
+    // NAMED (Nov 29 2026, CB2B): + stock and local_pickup (an edit, not a pause, so it needs a confirmed email and the checks below)
+    const LISTING_EDIT_FIELDS = ["title", "description", "price_bfc", "price_usd", "category", "tags", "media", "stock", "local_pickup"];
     const pauseOnly = req.body.status === "paused" &&
       LISTING_EDIT_FIELDS.every(function (f) { return req.body[f] === undefined; });
     if (!pauseOnly && !require("./lib/emailVerification").isVerified(req.user)) {
@@ -50358,6 +50395,14 @@ app.put("/api/marketplace/listings/:id", requireAuth, async function (req, res, 
     if (req.body.status   !== undefined && ["active","paused","sold"].includes(req.body.status)) updates.status = req.body.status;
     if (Array.isArray(req.body.tags)) updates.tags = req.body.tags.map(function(t) { return safeText(t, 40); }).filter(Boolean).slice(0, 10);
     if (req.body.media !== undefined) updates.media = sanitizeMedia(req.body.media, req.user.id);
+    // NAMED (Nov 28 2026, CB2, migration 211a): stock 0 to 9999, or null for no limit; left as it is when not given
+    const editStock = require("./lib/buyFlow").readStock(req.body);
+    if (!editStock.ok) return res.status(editStock.status).json({ error: editStock.error, field: editStock.field });
+    if (editStock.value !== undefined) updates.stock = editStock.value;
+    // NAMED (Nov 29 2026, CB2B, answer 5; migration 211e-1): local pickup, yes or no; moving a listing to Garage Sale makes it pickup
+    const editPickup = require("./lib/buyFlow").readPickup(req.body, updates.category_slug);
+    if (!editPickup.ok) return res.status(editPickup.status).json({ error: editPickup.error, field: editPickup.field });
+    if (editPickup.value !== undefined) updates.local_pickup = editPickup.value;
     // NAMED (Nov 20 2026, P2-2): the content policy screen on the changed text
     const screened = policyScreen({ title: updates.title, description: updates.description, tags: updates.tags });
     if (!screened.ok) return policyRefused(res, screened);
@@ -50373,6 +50418,8 @@ app.put("/api/marketplace/listings/:id", requireAuth, async function (req, res, 
       if (existingError) throw existingError;
       if (!existing) return res.status(404).json({ error: "Listing not found" });
       if (!updates.category_slug && !existing.category_slug) return res.status(400).json({ error: LISTING_CATEGORY_MESSAGE, field: "category" });   // NAMED (Nov 23 2026, P3-3)
+      // NAMED (Nov 29 2026, CB2B): a garage sale listing stays pickup (211e-1); only moving it out of Garage Sale can change that
+      if (updates.category_slug === undefined && existing.category_slug === "garage_sale" && updates.local_pickup === false) updates.local_pickup = true;
       const finalPriceBfc = updates.price_bfc !== undefined ? updates.price_bfc : existing.price_bfc;
       const finalStatus = updates.status !== undefined ? updates.status : existing.status;
       if (finalStatus === "active" && !(Number(finalPriceBfc) > 0)) {
@@ -50446,9 +50493,48 @@ app.get("/api/marketplace/orders/:id", requireAuth, async function (req, res, ne
     }
     if (!data) return res.status(404).json({ error: "Order not found" });
 
-    return res.json({ order: data });
+    /* NAMED (Nov 28 2026, CB2): BEFORE { order } only (receipts.html reads it, unchanged). AFTER + view, what the order page
+       (order.html) shows: the viewer's role, BF-<number>, the item and its first photo, the timeline (Paid with its date;
+       Shipped and Delivered not yet until CB3), the ship-to and the other party's name. The buyer and the seller only (the
+       .or above); anyone else 404. */
+    const orderView = require("./lib/buyFlow").orderView(data, req.user.id, await orderPeople(data));
+    return res.json({ order: data, view: orderView });
   } catch (error) { next(error); }
 });
+
+/* NAMED (Nov 28 2026, CB2, migration 211d): the account's saved ship-to address for the checkout sheet ({ address: null } when none,
+   or before 211). The account's own row only; written by the buy route when "Save this address for next time" is ticked. */
+app.get("/api/marketplace/ship-address", requireAuth, async function (req, res, next) {
+  try {
+    const r = await supabase.from("marketplace_buyer_addresses").select("*").eq("user_id", req.user.id).maybeSingle();
+    if (r.error) { console.warn("[marketplace/ship-address] read failed:", r.error.message || r.error); return res.json({ address: null }); }
+    return res.json({ address: require("./lib/buyFlow").savedAddressView(r.data) });
+  } catch (error) { next(error); }
+});
+
+/* NAMED (Nov 28 2026, CB2): who is on each side of an order (bf_profiles name and handle) and the listing's first photo, for the
+   order page. A read that fails leaves that part out; the order still shows. */
+async function orderPeople(order) {
+  const o = order || {}, out = { seller: null, buyer: null, photo: null };
+  try {
+    const ids = [o.seller_id, o.buyer_id].filter(Boolean);
+    const pr = ids.length ? await supabase.from("bf_profiles").select("user_id, display_name, username").in("user_id", ids) : { data: [] };
+    (pr.data || []).forEach(function (p) {
+      const who = { name: p.display_name || (p.username ? "@" + p.username : null), handle: p.username || null };
+      if (p.user_id === o.seller_id) out.seller = who;
+      if (p.user_id === o.buyer_id) out.buyer = who;
+    });
+  } catch (e) { console.warn("[marketplace/order] the names could not be read:", (e && e.message) || e); }
+  try {
+    if (o.listing_id) {
+      const l = await supabase.from("marketplace_listings").select("media").eq("id", o.listing_id).maybeSingle();
+      const first = l && !l.error && l.data && Array.isArray(l.data.media)
+        ? l.data.media.find(function (m) { return m && typeof m.url === "string" && !/^video\//.test(String(m.type || "")); }) : null;
+      out.photo = first ? first.url : null;
+    }
+  } catch (e) { console.warn("[marketplace/order] the photo could not be read:", (e && e.message) || e); }
+  return out;
+}
 
 app.get("/api/purchases", requireAuth, async function (req, res, next) {
   try {
@@ -55107,9 +55193,12 @@ app.get("/api/marketplace/listings/:id", async function (req, res, next) {
     // Uuid in, id lookup — byte for byte what this route did before slugs
     // existed, which is what the two published posts carrying uuid money links
     // rely on. Anything else is treated as a slug.
+    /* NAMED (Nov 28 2026, CB2): BEFORE these eleven columns by name. AFTER a star, and the same eleven plus category_slug and
+       stock are copied out below, so this public read keeps working before migration 211 adds stock (PostgREST refuses a query
+       that names a missing column) and nothing else reaches the page. */
     let listingQuery = supabase
       .from("marketplace_listings")
-      .select("id, title, description, category, price_bfc, tags, media, is_digital, status, seller_id, created_at")
+      .select("*")
       .eq("status", "active");
 
     listingQuery = LISTING_ID_UUID.test(listingKey)
@@ -55123,9 +55212,10 @@ app.get("/api/marketplace/listings/:id", async function (req, res, next) {
        (ownerPagePublic); BEFORE this one route had no such check. Nor while moderation hides it, nor to a viewer blocked
        either way. Each reads as no listing. */
     if (!(await ownerPagePublic(listing.seller_id))) return res.status(404).json({ error: "listing not found" });
+    const listingViewer = await viewerIdFrom(req);   // NAMED (Nov 28 2026, CB2): lifted out of the block below, which reads it as before
     {
       const SF = require("./lib/safety");
-      const viewer = await viewerIdFrom(req);
+      const viewer = listingViewer;
       if ((await SF.hiddenAmong(supabase, "listing", [listing.id])).has(listing.id) || (viewer && await SF.blockedEitherWay(supabase, viewer, listing.seller_id))) {
         return res.status(404).json({ error: "listing not found" });
       }
@@ -55133,22 +55223,39 @@ app.get("/api/marketplace/listings/:id", async function (req, res, next) {
 
     // A seller without a bf_profiles row is fine — the listing still renders,
     // the handle is simply null.
+    // NAMED (Nov 28 2026, CB2): + place_city and place_region, the seller's city as their public profile page already shows it (lib/getFoundRoutes.js)
     const { data: seller, error: sellerError } = await supabase
       .from("bf_profiles")
-      .select("username, display_name")
+      .select("username, display_name, place_city, place_region")
       .eq("user_id", listing.seller_id)
       .maybeSingle();
     if (sellerError) throw sellerError;
 
-    const publicListing = Object.assign({}, listing);
-    delete publicListing.seller_id;
+    const publicListing = {};
+    ["id", "title", "description", "category", "category_slug", "price_bfc", "tags", "is_digital", "status", "created_at"].forEach(function (k) {
+      publicListing[k] = listing[k] === undefined ? null : listing[k];
+    });
+    /* NAMED (Nov 28 2026, CB2): the media list for the page's photo carousel (photos and a video; each entry's url, type and
+       name only, at most 12, as sanitizeMedia stored them), and stock (null: no limit, or 211 not applied yet) */
+    publicListing.media = (Array.isArray(listing.media) ? listing.media : []).filter(function (m) { return m && typeof m.url === "string" && /^https:\/\//.test(m.url); })
+      .slice(0, 12).map(function (m) { return { url: m.url, type: typeof m.type === "string" ? m.type : "", name: typeof m.name === "string" ? m.name : "" }; });
+    publicListing.stock = Number.isInteger(listing.stock) ? listing.stock : null;
+    // NAMED (Nov 29 2026, CB2B): what the listing page and the checkout need for the address rule (lib/buyFlow.js needsAddress)
+    publicListing.local_pickup = listing.local_pickup === true;
+    publicListing.listing_kind = listing.listing_kind === "service" ? "service" : "product";
 
     return res.json({
       listing: publicListing,
       handle: seller ? seller.username : null,
       display_name: seller ? seller.display_name : null,
+      seller_place: seller ? require("./lib/geo").profileText(seller) : null,   // NAMED (Nov 28 2026, CB2): "City, Region", or null
       // NAMED (Nov 21 2026, P3-2): the seller's Verified badge (lib/verified.js), or null
-      verified: seller ? await verifiedReasonOf(listing.seller_id) : null
+      verified: seller ? await verifiedReasonOf(listing.seller_id) : null,
+      /* NAMED (Nov 28 2026, CB2): BEFORE seller_id never reached this answer, so the page's Buy (data-seller-id) could not name the
+         seller and a free account's "Message the seller instead" (CB1B) fell back to "Not now". AFTER a SIGNED-IN viewer gets it (Ask
+         and that Message open the conversation with it, and the page knows its own listing); signed out it is still left out. */
+      seller_id: listingViewer ? listing.seller_id : null,
+      is_own: !!(listingViewer && listingViewer === listing.seller_id)
     });
   } catch (error) { next(error); }
 });
@@ -56861,16 +56968,22 @@ require("./lib/leadRoutes").mountLeadRoutes(app, {
    (no email, no SMS). Each never throws. */
 require("./lib/inboundRoutes").mountInboundRoutes(app, { sb: supabase, requireAuth: requireAuth, requireActiveSubscription: requireActiveSubscription, now: nowIso });
 async function inboundCategoryName(slug) { var c = await require("./lib/categories").find(supabase, slug); return c ? c.name : null; }
-function inboundAfterSale(buyerId, listingId) {
+/* NAMED (Nov 28 2026, CB2): BEFORE the newest order of this buyer and listing was read, and only the seller was told. AFTER the
+   order bfc_buy_listing just wrote is read by its id (211e answers it), the seller's notice links to that order's page, and the
+   buyer gets "Your order is in" (lib/buyFlow.js buyerNotice), in the app and as a push, linking to the same page. */
+function inboundAfterSale(buyerId, listingId, orderId) {
   var IB = require("./lib/inbound");
   return IB.fire((async function () {
-    var o = await supabase.from("marketplace_orders").select("id, buyer_id, seller_id, listing_title, amount_bfc, created_at")
-      .eq("buyer_id", buyerId).eq("listing_id", listingId).order("created_at", { ascending: false }).limit(1);
+    var o = await supabase.from("marketplace_orders").select("id, buyer_id, seller_id, listing_title, amount_bfc, created_at, order_number")
+      .eq("id", orderId).eq("buyer_id", buyerId).eq("listing_id", listingId).limit(1);
     if (o.error || !(o.data || []).length) { console.warn("[inbound] the order just made could not be read; no notice or item."); return; }
     var order = o.data[0];
     if (order.seller_id === buyerId) return;
     await IB.notify(supabase, sendPushToUser, IB.saleNotice(order));
     await IB.fromOrder(supabase, order);
+    var who = await supabase.from("bf_profiles").select("display_name, username").eq("user_id", order.seller_id).maybeSingle();
+    var sellerName = who && !who.error && who.data ? (who.data.display_name || (who.data.username ? "@" + who.data.username : null)) : null;
+    await IB.notify(supabase, sendPushToUser, require("./lib/buyFlow").buyerNotice(order, sellerName));
   })());
 }
 function inboundAfterDonation(donorId, campaignId) {
