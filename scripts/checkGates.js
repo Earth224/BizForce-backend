@@ -1197,8 +1197,13 @@ function compare(section, label, oldRun, newRun, expect) {
       "    if (!(await ownerIsMember(recipient.id))) {\n" +
       "      return res.status(409).json(require(\"./lib/membership\").recipientFreeBody(send.support ? \"support\" : \"transfer\"));\n" +
       "    }\n";
-    check("J6. bfcSendWithinLimitsSteps is " + B1_HEAD + "'s bfcSendWithinLimits, byte for byte, under a new name (P3-1's recipient check and P3-1B's free-recipient check aside, each present once)",
-      !!oldBody && newBody.split(P31_RECIPIENT).length === 2 && newBody.split(P31B_FREE).length === 2 && newBody.split(P31_RECIPIENT).join("").split(P31B_FREE).join("").replace("async function bfcSendWithinLimitsSteps(", "async function bfcSendWithinLimits(") === oldBody);
+    // NAMED (Nov 28 2026, CB1): and CB1's one addition, a test account never receives BizCash (set aside the same way, by its text).
+    const CB1_TEST = "    /* NAMED (Nov 28 2026, CB1): a test account never receives BizCash (lib/membership.js RECIPIENT_TEST); refused first. */\n" +
+      "    if (await bfcReceiverIsTest(recipient.id)) {\n" +
+      "      return res.status(409).json(require(\"./lib/membership\").recipientTestBody(send.support ? \"support\" : \"transfer\"));\n" +
+      "    }\n";
+    check("J6. bfcSendWithinLimitsSteps is " + B1_HEAD + "'s bfcSendWithinLimits, byte for byte, under a new name (P3-1's recipient check, P3-1B's free-recipient check and CB1's test-account check aside, each present once)",
+      !!oldBody && newBody.split(P31_RECIPIENT).length === 2 && newBody.split(P31B_FREE).length === 2 && newBody.split(CB1_TEST).length === 2 && newBody.split(CB1_TEST).join("").split(P31_RECIPIENT).join("").split(P31B_FREE).join("").replace("async function bfcSendWithinLimitsSteps(", "async function bfcSendWithinLimits(") === oldBody);
     const calls = s => (s.match(/bfcSendWithinLimits\(/g) || []).length;
     check("J6. every caller still calls bfcSendWithinLimits, as many as before", calls(B1_SRC) === calls(NEW), calls(B1_SRC) + " vs " + calls(NEW));
     const STEPS = [

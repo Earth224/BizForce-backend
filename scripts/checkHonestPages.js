@@ -227,7 +227,7 @@ const TASKS = [
   check("7. the storefront's Buy spends BizCash through the buy route",
     /fetch\(API_URL \+ "\/api\/marketplace\/listings\/" \+ encodeURIComponent\(id\) \+ "\/buy"/.test(PAGES["seller.html"]) && PAGES["seller.html"].indexOf(">Buy with BizCash</button>") !== -1);
   check("7. the listing page shows a BFC price only and sends Buy to the marketplace",
-    !/price_usd|formatUsd/.test(PAGES["listing.html"]) && PAGES["listing.html"].indexOf("'<a class=\"buy-btn\" href=\"' + escapeHtml(buyHref) + '\">Buy with BizCash</a>'") !== -1);
+    !/price_usd|formatUsd/.test(PAGES["listing.html"]) && PAGES["listing.html"].indexOf("'<a class=\"buy-btn\" href=\"' + escapeHtml(buyHref) + '\"' + (listing.seller_id ? ' data-seller-id=\"' + escapeHtml(listing.seller_id) + '\"' : \"\") + (listing.id ? ' data-listing-id=\"' + escapeHtml(listing.id) + '\"' : \"\") + '>Buy with BizCash</a>'") !== -1);   // NAMED (Nov 28 2026, CB1): BEFORE the link alone; AFTER + data-seller-id (the free-account Buy sheet's Message); NAMED (Nov 28 2026, CB1B): + data-listing-id (the Buy sheet's Message names the listing)
   check("7. integrations.html still says Stripe bills the subscription only",
     PAGES["integrations.html"].indexOf("BizForce uses Stripe to bill your BizForce subscription: checkout and the billing portal. Taking payments into your own Stripe account is not built.") !== -1);
   check("7. my-purchases.html still formats a past USD order in dollars",

@@ -160,11 +160,13 @@ const CATALOG_ROUTE = routeSource(SERVER, 'app.get("/api/certifications/catalog"
 let TRANSFER = routeSource(SERVER, 'app.post("/api/wallet/transfer"') + "\n\n" +
   ["bfcSendWithinLimits", "bfcSendWithinLimitsSteps", "watchGateResponse", "refusalReasonOf", "bfcGateObservation"].map(n => functionSource(SERVER, n)).join("\n\n") +
   "\n\nfunction recordGateDecision() { return Promise.resolve(true); }";
-const TRANSFER_CONSTS = blockSource(SERVER, "const BFC_RECIPIENT_UUID = ", "  unknown_sender:        400\n};\n");
+// NAMED (Nov 28 2026, CB1): BEFORE the block ended at "unknown_sender: 400"; AFTER at the three parties reasons migration 209c raises.
+const TRANSFER_CONSTS = blockSource(SERVER, "const BFC_RECIPIENT_UUID = ", "  recipient_not_member:   409\n};\n");
 // The transfer's success answer carries bfcDisclaimer: BFC_NOTICE (launch audit #9; checkBfcNotice holds its text).
 const NOTICE_CONST = blockSource(SERVER, "const BFC_NOTICE = ", "its rules or availability may change.\";\n");
 // bfcSentLast24h: the route's 24-hour total, transfers and donations together (launch hardening #2).
-const HELPERS = ["nowIso", "safeText", "creditWallet", "escapeLikePattern", "bfcSentLast24h"].map(n => functionSource(SERVER, n)).join("\n\n");
+// NAMED (Nov 28 2026, CB1): + bfcReceiverIsTest (the transfer and the award refuse a test-account receiver)
+const HELPERS = ["nowIso", "safeText", "creditWallet", "escapeLikePattern", "bfcSentLast24h", "bfcReceiverIsTest"].map(n => functionSource(SERVER, n)).join("\n\n");
 // Send by username: the resolver and its constants, and the lookup route the confirm step reads.
 let USERNAME_BLOCK = blockSource(SERVER, "const BFC_USERNAME = ", "  return found.data || null;\n}\n");
 const LIMITER_BLOCK = blockSource(SERVER, "const bfcRecipientLookupLimiter = rateLimit({", "\n});\n");
@@ -406,6 +408,7 @@ function buildRoutes(client, env) {
     // require("./lib/...") loads the real module from the repo.
     require: function (p) { return require(/^\.\//.test(p) ? path.join(REPO, p) : p); },
     requireAuth: 0, requireActiveSubscription: 0, bfcRecipientLookupLimiter: 0,
+    isTestAccount: require(path.join(REPO, "lib/testAccounts")).isTestAccount,   // NAMED (Nov 28 2026, CB1): bfcReceiverIsTest asks it
     getUserPlan: async function () { return { active: true, plan: "all_access", inactive_reason: null }; },
     // NAMED (Nov 21 2026, P3-1B): the transfer refuses a free recipient (ownerIsMember); here every recipient is a member
     // unless the env names it in FREE_RECIPIENTS (checkFreeAccount covers the refusal)

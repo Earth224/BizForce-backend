@@ -2565,7 +2565,7 @@ async function p31Run(cdp, origin) {
     check(at + "the Create sheet's Product listing link opens the members panel (selling is for members)", (await ev("!!document.getElementById('bf-members-panel')")) === true);
     await panelOk(at, w, h, "Not now");
     await shot("market-create-panel");
-    // Buy on a member's listing: the card-checkout-coming sheet, nothing bought
+    // Buy on a member's listing: the Buy with BizCash sheet (NAMED (Nov 28 2026, CB1): BEFORE the card-checkout-coming sheet), nothing bought
     await open(cdp, origin, "marketplace.html", w, h, true);
     at = "P31 Market Buy at " + w + ": ";
     const hasBuy = await ev("(function(){var b=document.querySelector('#listingsGrid .btn-buy');if(!b)return false;b.scrollIntoView({block:'center'});return true;})()");
@@ -2573,8 +2573,11 @@ async function p31Run(cdp, origin) {
     await ev("(function(){var b=document.querySelector('#listingsGrid .btn-buy');if(b)b.click();return !!b;})()"); await sleep(500);
     const buy = await ev(P23_BOX + "('#bf-buy-sheet .bfa-panel','a,button')");
     const buyText = await ev("(function(){var s=document.querySelector('#bf-buy-sheet .bfa-panel');return s?s.innerText:null;})()");
-    check(at + "Buy on a member's listing opens \"Card checkout is coming\" inside the screen, Close 44 px, no confirm, nothing bought",
-      hasBuy && !!buy && /Card checkout is coming/.test(buyText || "") && /never pays in BizCash/.test(buyText || "") && buy.small.length === 0 && buy.l >= -1 && buy.r <= w + 1 && buy.b <= h + 1, J([hasBuy, buy, buyText]));
+    /* NAMED (Nov 28 2026, CB1, the owner's words): BEFORE "Card checkout is coming" (... never pays in BizCash) and Close. AFTER
+       "Buy with BizCash", the members sentence, "Become a member" and "Message the seller instead", each 44 px or more. */
+    check(at + "Buy on a member's listing opens \"Buy with BizCash\" inside the screen: Become a member and Message the seller instead, 44 px, no confirm, nothing bought",
+      hasBuy && !!buy && /^Buy with BizCash\n/.test(buyText || "") && /This price is in BizCash, for members\. Membership starts you with 1,000 BizCash\./.test(buyText || "") &&
+      /Become a member/.test(buyText || "") && /Message the seller instead/.test(buyText || "") && buy.controls === 2 && buy.small.length === 0 && buy.l >= -1 && buy.r <= w + 1 && buy.b <= h + 1, J([hasBuy, buy, buyText]));
     await shotB("buy-sheet");
     await ev("(function(){var a=document.querySelector('#bf-buy-sheet .bfa-join');if(a)a.click();return !!a;})()"); await sleep(250);
     check(at + "Close shuts the sheet", (await ev("!document.getElementById('bf-buy-sheet')")) === true);
@@ -4652,8 +4655,10 @@ async function h1Run(cdp, origin) {
     check(at + "a member's Ask: \"Ask Rosa Diaz\", the question started (16 px text), no members panel", as.h2 === "Ask Rosa Diaz" && /^Hi, a question about Fade and beard trim/.test(as.val) && as.fs === "16px" && !as.panel, J(as));
     await ev("(function(){document.getElementById('homeAskSend').click();return true;})()");
     await waitFor("/inbox\\.html/.test(location.pathname)", 40);
-    check(at + "Send: one POST /api/messages to the seller with the listing's address, then the Inbox with her", calls(/^POST \/api\/messages$/).length === 1 &&
-      (await ev("location.pathname+location.search")) === "/inbox.html?with=" + H1P.A, J(await ev("location.pathname+location.search")));
+    // NAMED (Nov 28 2026, CB1B): BEFORE the Inbox opened as /inbox.html?with=<seller>; AFTER the listing is named too (&listing=<id>, the
+    // shared messageSellerUrl), so the conversation shows which listing it is about
+    check(at + "Send: one POST /api/messages to the seller with the listing's address, then the Inbox with her, the listing named", calls(/^POST \/api\/messages$/).length === 1 &&
+      (await ev("location.pathname+location.search")) === "/inbox.html?with=" + H1P.A + "&listing=" + h1l(1), J(await ev("location.pathname+location.search")));
     // the category chip
     await open(cdp, origin, "home.html", w, h, true);
     await waitFor("document.querySelectorAll('#homeMarketList .bfm-card').length>0&&document.querySelectorAll('#homeMarketChips [data-cat]').length>1", 60);
@@ -4665,7 +4670,7 @@ async function h1Run(cdp, origin) {
     check(at + "a category chip: only that category, in the lib's order (GET /api/home/market?category=art)", J(await ev("[].map.call(document.querySelectorAll('#homeMarketList .bfm-card'),function(c){return c.getAttribute('data-listing');})")) === J(artWant) &&
       calls(/^GET \/api\/home\/market\?category=art$/).length >= 1, J([await ev("[].map.call(document.querySelectorAll('#homeMarketList .bfm-card'),function(c){return c.getAttribute('data-listing');})"), artWant]));
 
-    // 6. a free account: Buy says card checkout is coming, Ask opens the members panel; Save still works
+    // 6. a free account: Buy opens the Buy with BizCash sheet (NAMED (Nov 28 2026, CB1): BEFORE card checkout is coming), Ask opens the members panel; Save still works
     at = "H1 Market, a free account, at " + w + ": ";
     H1S.free = true;
     await open(cdp, origin, "home.html", w, h, true);
@@ -4675,13 +4680,16 @@ async function h1Run(cdp, origin) {
     const fb0 = calls(/\/buy$|\/api\/messages$/).length;
     await tap(card2 + '[data-mact="buy"]'); await sleep(300);
     const fbuy = await ev("(function(){var s=document.getElementById('bf-buy-sheet');return {sheet:!!s,h2:s&&(s.querySelector('h2')||{}).textContent,mine:!document.getElementById('homeSheet').hidden};})()");
-    check(at + "Buy: \"Card checkout is coming\", not the BizCash sheet, nothing sent", fbuy.sheet && fbuy.h2 === "Card checkout is coming" && !fbuy.mine && calls(/\/buy$|\/api\/messages$/).length === fb0, J(fbuy));
+    // NAMED (Nov 28 2026, CB1): BEFORE "Card checkout is coming". AFTER the members sheet, "Buy with BizCash" (the owner's words)
+    check(at + "Buy: \"Buy with BizCash\" (the members sheet), not the member's buy sheet, nothing sent", fbuy.sheet && fbuy.h2 === "Buy with BizCash" && !fbuy.mine && calls(/\/buy$|\/api\/messages$/).length === fb0, J(fbuy));
     await pageChecks(at + "(the sheet open) ", { cover: true });
     await ev("(function(){var s=document.getElementById('bf-buy-sheet');if(s)s.parentNode.removeChild(s);return true;})()");
     await tap(card2 + '[data-mact="ask"]'); await sleep(300);
-    const fask = await ev("({panel:!!document.getElementById('bf-members-panel'),mine:!document.getElementById('homeSheet').hidden})");
-    check(at + "Ask: the members panel, not the question sheet, nothing sent", fask.panel && !fask.mine && calls(/\/buy$|\/api\/messages$/).length === fb0, J(fask));
-    await ev("(function(){var s=document.getElementById('bf-members-panel');if(s)s.parentNode.removeChild(s);return true;})()");
+    // NAMED (Nov 28 2026, CB1B, the owner's choice A): BEFORE a free account's Ask opened the members panel; AFTER it opens the same
+    // question sheet a member gets (the server decides: a listing named, its seller, verified email, rate limits). Nothing is sent until Send.
+    const fask = await ev("({panel:!!document.getElementById('bf-members-panel'),mine:!document.getElementById('homeSheet').hidden,ask:!!document.getElementById('homeAskText')})");
+    check(at + "Ask: the question sheet (as a member gets), no members panel, nothing sent yet", !fask.panel && fask.mine && fask.ask && calls(/\/buy$|\/api\/messages$/).length === fb0, J(fask));
+    await tap("#homeSheetClose"); await sleep(150);
     await tap(card2 + '[data-mact="save"]'); await waitFor("document.querySelector(" + J(card2 + '[data-mact="save"]') + ").getAttribute('aria-pressed')==='true'", 30);
     check(at + "Save works for a free account too", H1S.db.t.listing_saves.some(x => x.user_id === ROSE.id && x.listing_id === h1l(2)));
     H1S.free = false;

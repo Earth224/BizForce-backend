@@ -40,7 +40,7 @@
         support, purchase, donation) is 409 recipient_free with one sentence to
         the payer, before anything moves; starting a conversation is 403 with
         the members panel; lib/posts.js gets the tier from postDeps.
-     J. THE APP FOR A FREE ACCOUNT: Buy opens the card-checkout-coming sheet;
+     J. THE APP FOR A FREE ACCOUNT: Buy opens the Buy with BizCash sheet (NAMED (Nov 28 2026, CB1): BEFORE the card-checkout-coming sheet);
         a create button, Message and the Create sheet's members entries open
         the members panel; a ?create= link on the Market opens it too; a
         member sees none of it. The Create sheet tags its members entries
@@ -94,9 +94,14 @@ const MUTATIONS = {
   // a free campaign owner takes a donation
   "donate-to-free": [[SERVER, "    if (!(await ownerIsMember(campaign.owner_id))) {", "    if (false && !(await ownerIsMember(campaign.owner_id))) {"]],
   // a free account starts a conversation
-  "free-starts-chat": [[SERVER, "accessTier(await getUserPlan(req.user.id, req.user)) !== \"member\"", "false"]],
+  // NAMED (Nov 28 2026, CB1B): BEFORE anchored on the old free gate's "accessTier(...) !== \"member\""; CB1B replaced it with sellerFacts
+  // (lib/sellerMessage.js decide), so the mutation makes every sender a member there
+  "free-starts-chat": [[SERVER, "const sellerFacts = { tier: accessTier(await getUserPlan(req.user.id, req.user)),", "const sellerFacts = { tier: \"member\","]],
   // the app: Buy goes through for a free account
-  "buy-sheet-off": [[ACCESS, "    if (e.target.closest(BUY_ACTIONS.join(\",\"))) { e.preventDefault(); e.stopPropagation(); showBuySheet(); return; }\n", ""]],
+  // NAMED (Nov 28 2026, CB1): BEFORE the one-line "if (e.target.closest(BUY_ACTIONS...)) { ... showBuySheet(); return; }"; AFTER the tapped Buy is passed on
+  "buy-sheet-off": [[ACCESS, "    if (buyHit) { e.preventDefault(); e.stopPropagation(); showBuySheet(buyHit); return; }\n", ""]],
+  // NAMED (Nov 28 2026, CB1): the sheet's Message link points at the tapped listing's seller; dropped, J1b goes red
+  "buy-sheet-no-message": [[ACCESS, "    var seller = sellerOf(btn);\n", "    var seller = null;\n"]],
   // the app: a create button opens the form for a free account
   "create-unpaneled": [[ACCESS, "  var MEMBER_ACTIONS = [\".create-btn\", ", "  var MEMBER_ACTIONS = ["]],
   // the app: the wallet is no longer a member-only page
@@ -346,9 +351,14 @@ const MEMBER_ROUTES = {
   check("I4. each refusal is one clear sentence to the payer: the account is free, and nothing was sent or charged",
     ["transfer", "support", "donation"].every(k => /free account/.test(RF[k] || "") && /Nothing was sent\.$/.test(RF[k])) && /Nothing was charged\.$/.test(RF.purchase || "") &&
     J(M.recipientFreeBody("purchase")) === J({ error: RF.purchase, reason: "recipient_free" }), J(RF));
+  /* NAMED (Nov 28 2026, CB1B, the owner's choice A): BEFORE server.js refused here itself; AFTER lib/sellerMessage.js decides
+     (a reply where a member wrote first, or a start from a listing, checkSellerMessage R); with neither it is still this answer. */
   check("I5. starting a conversation: a free sender with no message from them first gets 403 members_only with the members panel",
-    has(S, "    if (accessTier(await getUserPlan(req.user.id, req.user)) !== \"member\") {\n      const startedByThem = await supabase.from(\"messages\").select(\"id\")\n        .eq(\"sender_id\", receiverId).eq(\"receiver_id\", req.user.id).limit(1);\n") &&
-    has(S, "        return res.status(403).json({ error: require(\"./lib/membership\").FREE_RULES.start_conversation, reason: \"members_only\",\n          members_panel: require(\"./lib/membership\").membersPanelFromCode() });"));
+    has(S, "    if (sellerFacts.tier !== \"member\") {\n      const startedByThem = await supabase.from(\"messages\").select(\"id\")\n        .eq(\"sender_id\", receiverId).eq(\"receiver_id\", req.user.id).limit(1);\n") &&
+    has(S, "    const sellerFacts = { tier: accessTier(await getUserPlan(req.user.id, req.user)), receiverId: receiverId,") &&
+    has(S, "    if (!sellerRule.ok && sellerRule.membersOnly) {\n") &&
+    // NAMED (Nov 28 2026, CB1B): BEFORE indented 8 and 10 (inside the free-account branch); AFTER 6 and 8 (after decide())
+    has(S, "      return res.status(403).json({ error: require(\"./lib/membership\").FREE_RULES.start_conversation, reason: \"members_only\",\n        members_panel: require(\"./lib/membership\").membersPanelFromCode() });"));
   const FR = M.FREE_RULES || {};
   check("I6. the four post and message rules are one sentence each, saying nothing was posted or sent",
     /photo/.test(FR.share_photo || "") && /Nothing was posted\.$/.test(FR.share_photo) && /Nothing was posted\.$/.test(FR.listing_link || "") &&
@@ -371,8 +381,26 @@ const MEMBER_ROUTES = {
   const buyPrevented = tap(pg, ".btn-buy");
   const sheet = pg.document.getElementById("bf-buy-sheet"), sheetText = sheet ? [sheet].concat(sheet.children).map(function t(n) { return [n.textContent].concat(n.children.map(t)).join(" "); }).join(" ") : "";
   const BT = (pg.ctx.window.bfAccess && pg.ctx.window.bfAccess.BUY_TEXT) || [];
-  check("J1. a free account's Buy opens the card-checkout-coming sheet, and nothing is bought",
-    buyPrevented && !!sheet && BT[0] === "Card checkout is coming" && sheetText.indexOf(BT[0]) !== -1 && /never pays in BizCash/.test(sheetText) && !pg.document.getElementById("bf-members-panel"), sheetText.slice(0, 160));
+  /* NAMED (Nov 28 2026, CB1, the owner's words): BEFORE "Card checkout is coming" with "...never pays in BizCash..." and Close.
+     AFTER "Buy with BizCash", the members sentence, "Become a member" (the members panel's join link, /billing.html here) and,
+     with no seller known, "Not now". */
+  const links = n => [].concat(n && n.tag === "a" ? [n] : [], ...((n && n.children) || []).map(links));
+  const sheetLinks = links(sheet).map(a => [a.textContent, a.href]);
+  check("J1. a free account's Buy opens the Buy with BizCash sheet (the owner's words), and nothing is bought",
+    buyPrevented && !!sheet && BT[0] === "Buy with BizCash" && BT[1] === "This price is in BizCash, for members. Membership starts you with 1,000 BizCash." &&
+    sheetText.indexOf(BT[0]) !== -1 && sheetText.indexOf(BT[1]) !== -1 && /\/billing\.html$/.test(String((sheetLinks[0] || [])[1])) && (sheetLinks[0] || [])[0] === "Become a member" &&
+    (sheetLinks[1] || [])[0] === "Not now" && sheetLinks.length === 2 && !pg.document.getElementById("bf-members-panel"), sheetText.slice(0, 160) + " " + JSON.stringify(sheetLinks));
+  pg = await page("marketplace.html", free);
+  {
+    const SELLER = "c0ffee00-0000-4000-8000-0000000000a1";
+    const target = { getAttribute: a => (a === "data-seller-id" ? SELLER : null) };
+    target.closest = sel => (String(sel).split(",").map(x => x.trim()).indexOf(".btn-buy") !== -1 ? target : (sel === "[data-seller-id]" ? target : null));
+    let prevented = false;
+    pg.clicks[0]({ target, preventDefault: () => { prevented = true; }, stopPropagation: () => {} });
+    const sh = pg.document.getElementById("bf-buy-sheet"), got = links(sh).map(a => [a.textContent, a.href]);
+    check("J1b. ...with the tapped listing's seller known, the second button is \"Message the seller instead\", to inbox.html?with=<seller>",
+      prevented && J(got.map(x => x[0])) === J(["Become a member", "Message the seller instead"]) && String((got[1] || [])[1]) === "/inbox.html?with=" + SELLER, J(got));
+  }
   pg = await page("marketplace.html", free);
   check("J2. ...a create button opens the members panel instead of the form", tap(pg, ".create-btn") && !!pg.document.getElementById("bf-members-panel"));
   pg = await page("profile.html", free);
@@ -410,6 +438,8 @@ const MEMBER_ROUTES = {
   check("J13. the Inbox: a free account replies where a member wrote first; otherwise the server's sentence, Join and the members panel",
     has(IB, "<p class=\"empty\" id=\"replyOnly\" hidden>Starting a conversation is for members. You can reply when a member messages you first. <a href=\"/billing.html\">Join</a></p>") &&
     (FR.start_conversation || "").indexOf("Starting a conversation is for members. You can reply when a member messages you first.") === 0 &&
-    has(IB, "  var theirs = state.thread.some(function (m) { return m && m.sender_id === otherId; });\n  var blocked = accessTier() === \"free\" && !theirs;\n"));
+    // NAMED (Nov 28 2026, CB1B): BEFORE "&& !theirs;"; AFTER a conversation about a listing is open too (checkSellerMessage F8)
+    has(IB, "  var theirs = state.thread.some(function (m) { return m && m.sender_id === otherId; });\n") &&
+    has(IB, "  var blocked = accessTier() === \"free\" && !theirs && !askFor(otherId) && !state.about;\n"));
   finish();
 })().catch(e => { console.log("    FAIL  the check threw: " + (e && e.stack || e)); process.exit(1); });

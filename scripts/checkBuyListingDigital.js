@@ -69,7 +69,7 @@ const BUYER = "11111111-1111-4111-8111-111111111111", SELLER = "22222222-2222-42
   // NAMED (Nov 23 2026, LR-1, migration 203): BEFORE 202. AFTER 203 (203_lr1_archived_and_sms_pending.sql).
   // NAMED (Nov 23 2026, LR-2, migration 204): BEFORE 203. AFTER 204 (204_lr2_member_lead_radar.sql).
   // NAMED (Nov 25 2026, LR-4): BEFORE 205 (LR-3)
-  check("R1. the highest migration is 208 (H1B)", Math.max(...nums) === 208 /* NAMED (Nov 25 2026, H1B): BEFORE 207 (H1) */, Math.max(...nums));
+  check("R1. the highest migration is 210 (CB1B)", Math.max(...nums) === 210 /* NAMED (Nov 28 2026, CB1B): BEFORE 209 (CB1); NAMED (Nov 28 2026, CB1): BEFORE 208 (H1B); NAMED (Nov 25 2026, H1B): BEFORE 207 (H1) */, Math.max(...nums));
   // NAMED (Nov 21 2026, P3-1C, migration 201): 201_member_welcome.sql (the member welcome and the free-account clawback, once per account: two unique partial indexes on wallet_transactions) is allowed above too, by name; "the highest" (201) is checkBuyListingDigital R1's.
   // NAMED (Nov 23 2026, P3-3, migration 202): 202_need_found_and_alerts.sql (posts.need_found_at, a Need marked Found, and user_preferences.need_alerts) is allowed too, by name.
   // NAMED (Nov 23 2026, LR-1, migration 203): 203_lr1_archived_and_sms_pending.sql (sales_lead_pipeline may be 'archived'; sms_subscribers.consent_status defaults to 'pending') is allowed too, by name.
@@ -78,7 +78,9 @@ const BUYER = "11111111-1111-4111-8111-111111111111", SELLER = "22222222-2222-42
   // NAMED (Nov 25 2026, LR-4, migration 206): 206_lr4_get_found.sql (show_in_google, indexnow_sent) is allowed too, by name.
   // NAMED (Nov 25 2026, H1, migration 207): 207_h1_home_tabs.sql (home_prefs, geo_cache, listing_likes, listing_saves, the city points, the search indexes) is allowed too, by name.
   // NAMED (Nov 25 2026, H1B, migration 208): 208_h1b_point_checks.sql (the four point CHECKs refuse a half point; no table changes)
-  check("R2. only 191 to 200 are above 190", J(above) === J(["191_safety.sql", "192_buy_listing_digital.sql", "193_posts.sql", "194_social_graph.sql", "195_users_email_canonical.sql", "196_storage_account_tables.sql", "197_storage_account_functions.sql", "198_storage_account_backfill.sql", "199_verified_badge.sql", "200_categories_and_intent.sql", "201_member_welcome.sql", "202_need_found_and_alerts.sql", "203_lr1_archived_and_sms_pending.sql", "204_lr2_member_lead_radar.sql", "205_lr3_inbound.sql", "206_lr4_get_found.sql", "207_h1_home_tabs.sql", "208_h1b_point_checks.sql"]), J(above));
+  // NAMED (Nov 28 2026, CB1, migration 209): 209_money_safety.sql (membership and test-account checks in SQL, the money functions use them, a listing can be pending; no new table)
+  // NAMED (Nov 28 2026, CB1B, migration 210): 210_listing_conversations.sql (listing_conversations: which listing a free account's conversation with a seller began from)
+  check("R2. only 191 to 200 are above 190", J(above) === J(["191_safety.sql", "192_buy_listing_digital.sql", "193_posts.sql", "194_social_graph.sql", "195_users_email_canonical.sql", "196_storage_account_tables.sql", "197_storage_account_functions.sql", "198_storage_account_backfill.sql", "199_verified_badge.sql", "200_categories_and_intent.sql", "201_member_welcome.sql", "202_need_found_and_alerts.sql", "203_lr1_archived_and_sms_pending.sql", "204_lr2_member_lead_radar.sql", "205_lr3_inbound.sql", "206_lr4_get_found.sql", "207_h1_home_tabs.sql", "208_h1b_point_checks.sql", "209_money_safety.sql", "210_listing_conversations.sql"]), J(above));
 
   /* ── S ── */
   console.log("\n══ S. migration 192 ══");

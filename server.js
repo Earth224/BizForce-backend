@@ -3365,6 +3365,14 @@ function pastDueGraceState(subscription, graceDays, nowMs) {
    once, which is how every past_due row was treated before. */
 const SUBSCRIPTION_PAST_DUE_GRACE_DAYS = parsePastDueGraceDays(process.env.SUBSCRIPTION_PAST_DUE_GRACE_DAYS);
 
+/* NAMED (Nov 28 2026, CB1B): the boot guard. bf_is_member (migration 209b) holds 3 and 14 as literals; if the env vars move
+   either number, raise an ops alert saying 209b must be re-run with the new numbers. The app keeps running (raise never rejects). */
+const GRACE_DRIFT = require("./lib/membership").graceDriftAlert(SUBSCRIPTION_GRACE_DAYS, SUBSCRIPTION_PAST_DUE_GRACE_DAYS);
+if (GRACE_DRIFT) {
+  console.error(GRACE_DRIFT.log_tag + " " + GRACE_DRIFT.error);
+  opsAlerts.raise("membership_grace_drift", GRACE_DRIFT);
+}
+
 /* Whether a subscription's period end PROVES it has expired.
 
    The asymmetry here is the whole point, and it is deliberate in one
@@ -8717,7 +8725,10 @@ app.get("/api/messages/:userId", requireAuth, async function (req, res, next) {
     }
 
     const hiddenMessages = await SF.hiddenAmong(supabase, "message", (data || []).map(function (m) { return m.id; }));
-    return res.json(IN.threadPage((data || []).filter(function (m) { return !hiddenMessages.has(m.id); }), limit));
+    const threadAnswer = IN.threadPage((data || []).filter(function (m) { return !hiddenMessages.has(m.id); }), limit);
+    // NAMED (Nov 28 2026, CB1B): the first page also says which listing the conversation is about (null when none was named)
+    if (!cursor.before) threadAnswer.about = await require("./lib/sellerMessage").aboutFor(supabase, req.user.id, otherUserId);
+    return res.json(threadAnswer);
   } catch (error) {
     next(error);
   }
@@ -8757,14 +8768,47 @@ app.post("/api/messages", requireAuth, async function (req, res, next) {
     /* NAMED (Nov 21 2026, P3-1B, the owner's rule): a free account replies only; it cannot start a conversation. Allowed
        when the receiver has messaged the sender before; otherwise 403 with the members panel. Read fresh; a read error
        refuses (500), nothing is sent. */
-    if (accessTier(await getUserPlan(req.user.id, req.user)) !== "member") {
+    /* NAMED (Nov 28 2026, CB1B, the owner's choice A): "Let free accounts start a conversation with a seller about a listing
+       (only from a listing, rate-limited)." BEFORE a free account was refused here unless the receiver had messaged it first.
+       AFTER lib/sellerMessage.js decides: that reply rule stands; a free account may also start a conversation with a
+       listing's seller from a listing that is public now (email confirmed, 5 new a day, 20 messages an hour) and then reply
+       in it. A member is unchanged, except that a listing of the receiver's named with the message is recorded. Read fresh;
+       a read error refuses (500), nothing is sent. */
+    const sellerAsk = require("./lib/sellerMessage").listingIdOf(req.body);
+    const sellerFacts = { tier: accessTier(await getUserPlan(req.user.id, req.user)), receiverId: receiverId,
+      listing: { given: !!sellerAsk, bad: !!(sellerAsk && sellerAsk.bad), row: null, isPublic: false } };
+    if (sellerAsk && sellerAsk.id) {
+      sellerFacts.listing.row = await require("./lib/sellerMessage").listingRow(supabase, sellerAsk.id);
+      sellerFacts.listing.isPublic = !!(sellerFacts.listing.row && await ownerPagePublic(sellerFacts.listing.row.seller_id) &&
+        !(await require("./lib/safety").hiddenAmong(supabase, "listing", [sellerFacts.listing.row.id])).has(sellerFacts.listing.row.id));
+    }
+    let sellerTableMissing = false;
+    if (sellerFacts.tier !== "member") {
       const startedByThem = await supabase.from("messages").select("id")
         .eq("sender_id", receiverId).eq("receiver_id", req.user.id).limit(1);
       if (startedByThem.error) throw startedByThem.error;
-      if (!startedByThem.data || !startedByThem.data.length) {
-        return res.status(403).json({ error: require("./lib/membership").FREE_RULES.start_conversation, reason: "members_only",
-          members_panel: require("./lib/membership").membersPanelFromCode() });
-      }
+      sellerFacts.theyMessagedFirst = !!(startedByThem.data && startedByThem.data.length);
+      sellerFacts.sentInHour = await require("./lib/sellerMessage").sentInHour(supabase, req.user.id, Date.now());
+      const sellerPair = await require("./lib/sellerMessage").pairRow(supabase, req.user.id, receiverId);
+      const sellerDay = await require("./lib/sellerMessage").startedInDay(supabase, req.user.id, Date.now());
+      sellerTableMissing = !!(sellerPair.missing || sellerDay.missing);
+      sellerFacts.conversation = sellerPair.row || null;
+      sellerFacts.newInDay = sellerDay.count || 0;
+      sellerFacts.verified = require("./lib/emailVerification").isVerified(req.user);
+    }
+    const sellerRule = require("./lib/sellerMessage").decide(sellerFacts);
+    if (!sellerRule.ok && sellerRule.membersOnly) {
+      return res.status(403).json({ error: require("./lib/membership").FREE_RULES.start_conversation, reason: "members_only",
+        members_panel: require("./lib/membership").membersPanelFromCode() });
+    }
+    if (!sellerRule.ok && sellerRule.unverified) return res.status(403).json(require("./lib/emailVerification").unverifiedBody("message_non_follower"));
+    if (!sellerRule.ok) return res.status(sellerRule.status).json(sellerRule.body);
+    if (sellerRule.record === "start" && sellerTableMissing) {
+      return res.status(503).json({ error: require("./lib/sellerMessage").MESSAGES.unavailable, reason: "unavailable" });
+    }
+    if (sellerRule.record === "start") {
+      try { await require("./lib/sellerMessage").recordStart(supabase, req.user.id, receiverId, sellerAsk.id, nowIso()); }
+      catch (startErr) { if (!startErr || startErr.code !== "23505") throw startErr; }   // two at once: the conversation exists
     }
     /* P3-1: messaging someone who does not follow you needs a confirmed email (lib/emailVerification.js). A reply to a
        follower never does. The follow is read fresh; a read error refuses (500), nothing is sent. */
@@ -8792,6 +8836,11 @@ app.post("/api/messages", requireAuth, async function (req, res, next) {
       throw error;
     }
 
+    // NAMED (Nov 28 2026, CB1B): a member's or a reply's listing of the receiver's is named for both (never fails the message)
+    if (sellerRule.record === "name") {
+      try { await require("./lib/sellerMessage").recordName(supabase, req.user.id, receiverId, sellerAsk.id, nowIso()); }
+      catch (nameErr) { console.warn("[messages] the listing could not be named on the conversation:", (nameErr && nameErr.message) || nameErr); }
+    }
     var messageNotification = await supabase.from("notifications").insert(IN.messageNotice(receiverId, req.user.id, data.id));
     await policyQueue(screened, "message", data.id, req.user.id);   // P2-2
     // NAMED (Nov 24 2026, LR-3): the receiver's Inbound item (the first message of a conversation someone else began, or an
@@ -12484,8 +12533,9 @@ const PROPOSAL_EXECUTORS = {
     }
 
     const category = safeText(payload.category, 40);
-    if (!MARKETPLACE_CATEGORIES.includes(category)) {
-      throw new Error("publish_listing: payload.category must be one of " + MARKETPLACE_CATEGORIES.join(", "));
+    const storeCategories = await storeAgentCategories();   // NAMED (Nov 28 2026, CB1): BEFORE MARKETPLACE_CATEGORIES
+    if (!storeCategories.includes(category)) {
+      throw new Error("publish_listing: payload.category must be one of " + storeCategories.join(", "));
     }
 
     const priceBfc = Math.max(0, Math.round(Number(payload.price_bfc) || 0));
@@ -12505,10 +12555,12 @@ const PROPOSAL_EXECUTORS = {
     // NAMED (Nov 20 2026, P2-2): the content policy screen, as on the create route; a refusal fails the proposal with its sentence
     const screened = policyScreen({ title: title, description: description, tags: tags });
     if (!screened.ok) throw new Error("publish_listing: " + screened.error);
+    // NAMED (Nov 28 2026, CB1): BEFORE always active. AFTER an unclear match is saved as pending and waits for review, as on the create route.
+    const listingHeld = !!screened.review;
 
     const { data, error } = await insertListingWithSlug({
       seller_id: proposal.user_id, title, description,
-      price_bfc: priceBfc, price_usd: null, category, category_slug: category, tags, media: sanitizeMedia(payload.media, proposal.user_id), status: "active",   // NAMED (Nov 23 2026, P3-3): + category_slug (the ten are on the one list)
+      price_bfc: priceBfc, price_usd: null, category, category_slug: category, tags, media: sanitizeMedia(payload.media, proposal.user_id), status: listingHeld ? "pending" : "active",   // NAMED (Nov 23 2026, P3-3): + category_slug (the ten are on the one list)
       source_proposal_id: proposal.id,
       created_at: nowIso(), updated_at: nowIso()
     }, "id, title, status");
@@ -12613,8 +12665,9 @@ const PROPOSAL_EXECUTORS = {
 
     if (payload.category !== undefined) {
       const category = safeText(payload.category, 40);
-      if (!MARKETPLACE_CATEGORIES.includes(category)) {
-        throw new Error("update_listing: '" + String(payload.category) + "' is not a valid category. Allowed: " + MARKETPLACE_CATEGORIES.join(", "));
+      const storeCategories = await storeAgentCategories();   // NAMED (Nov 28 2026, CB1): BEFORE MARKETPLACE_CATEGORIES
+      if (!storeCategories.includes(category)) {
+        throw new Error("update_listing: '" + String(payload.category) + "' is not a valid category. Allowed: " + storeCategories.join(", "));
       }
       updates.category = category;
       updates.category_slug = category;   // NAMED (Nov 23 2026, P3-3): the agent's ten are on the one list (migration 200)
@@ -12625,6 +12678,8 @@ const PROPOSAL_EXECUTORS = {
       if (["active", "paused", "sold"].indexOf(status) === -1) {
         throw new Error("update_listing: '" + String(payload.status) + "' is not a valid status. Allowed: active, paused, sold");
       }
+      // NAMED (Nov 28 2026, CB1): a listing waiting for review keeps status pending until Moderation decides
+      if (existing.status === "pending") throw new Error("update_listing: " + LISTING_PENDING_LOCKED_MESSAGE);
       updates.status = status;
     }
 
@@ -12649,6 +12704,13 @@ const PROPOSAL_EXECUTORS = {
     const finalStatus = updates.status !== undefined ? updates.status : existing.status;
     if (finalStatus === "active" && !(Number(finalPriceBfc) > 0)) {
       throw new Error("update_listing: an active listing must keep a price_bfc above 0. " + LISTING_BFC_ONLY_MESSAGE);
+    }
+    /* NAMED (Nov 28 2026, CB1B): as the edit route, an edit with an unclear match that would leave the listing active is saved
+       as pending (queued above) until Moderation keeps it; its status is in the snapshot, so the edit can be reversed. */
+    const editHeld = !!screened.review && finalStatus === "active";
+    if (editHeld) {
+      updates.status = "pending";
+      if (changedFields.indexOf("status") === -1) changedFields.push("status");
     }
 
     // Snapshot only the fields actually being changed, so the proposal record
@@ -12677,12 +12739,14 @@ const PROPOSAL_EXECUTORS = {
       changed[field] = updated[field];
     });
 
-    return {
+    const updateResult = {
       listing_id: updated.id,
       title: updated.title,
       previous: previous,
       changed: changed
     };
+    if (editHeld) { updateResult.review = true; updateResult.message = LISTING_EDIT_PENDING_MESSAGE; }   // NAMED (Nov 28 2026, CB1B)
+    return updateResult;
   },
 
   // Publishes a blog post into content_library. A post written for this
@@ -13785,10 +13849,11 @@ async function generateStoreProposalsForUser(userId) {
     ? pendingProposals.map(function (p) { return "- " + String((p.payload && p.payload.title) || "(untitled)"); }).join("\n")
     : "(none)";
 
+  const storeCategories = await storeAgentCategories();   // NAMED (Nov 28 2026, CB1): the categories table, read once per pass
   const promptText = AGENT_SYSTEM_PROMPTS.store +
     "\n\nThis seller's existing marketplace listings:\n" + catalogLines +
     "\n\nProposals already awaiting this seller's approval (do not repeat these):\n" + pendingLines +
-    "\n\nAllowed categories (use one of these exactly): " + MARKETPLACE_CATEGORIES.join(", ") +
+    "\n\nAllowed categories (use one of these exactly): " + storeCategories.join(", ") +   // NAMED (Nov 28 2026, CB1): BEFORE MARKETPLACE_CATEGORIES
     "\n\nPropose at most THREE changes in total, of two possible kinds:" +
     "\n\n1. \"publish_listing\" — a genuinely new digital or service listing that fills a real gap " +
     "in this catalog. Do not duplicate, rename, or lightly reword anything already listed or already " +
@@ -13852,7 +13917,7 @@ async function generateStoreProposalsForUser(userId) {
       if (!title) return;
 
       const category = safeText(item.category, 40);
-      if (!MARKETPLACE_CATEGORIES.includes(category)) return;
+      if (!storeCategories.includes(category)) return;   // NAMED (Nov 28 2026, CB1): BEFORE MARKETPLACE_CATEGORIES
 
       const priceBfc = Number(item.price_bfc);
       if (!Number.isInteger(priceBfc) || priceBfc <= 0) return;
@@ -13898,7 +13963,7 @@ async function generateStoreProposalsForUser(userId) {
 
       if (item.category !== undefined) {
         const c = safeText(item.category, 40);
-        if (!MARKETPLACE_CATEGORIES.includes(c)) return;
+        if (!storeCategories.includes(c)) return;   // NAMED (Nov 28 2026, CB1): BEFORE MARKETPLACE_CATEGORIES
         changes.category = c;
       }
 
@@ -48849,7 +48914,19 @@ app.post("/api/certifications/award", requireAuth, async function (req, res, nex
       } catch (planErr) {
         console.error("Wallet credit withheld — plan lookup failed for " + req.user.id + ": " + ((planErr && planErr.message) || planErr));
       }
-      if (creditPlan && creditPlan.active === true) {
+      /* NAMED (Nov 28 2026, CB1, the owner's decision): BEFORE an entitled test account was paid the 100 BFC. AFTER a test
+         account (lib/testAccounts.js) is never credited: the certificate stands, credited false, withheld "test_account".
+         The database refuses the same (migration 209e). */
+      let creditTest = false;
+      try {
+        creditTest = await bfcReceiverIsTest(req.user.id);
+      } catch (testErr) {
+        creditTest = true;
+        console.error("Wallet credit withheld — test-account lookup failed for " + req.user.id + ": " + ((testErr && testErr.message) || testErr));
+      }
+      if (creditTest) {
+        creditWithheld = "test_account";
+      } else if (creditPlan && creditPlan.active === true) {
         try {
           await creditWallet(req.user.id, 100, "Certification earned: " + certId);
           credited = true;
@@ -48871,7 +48948,11 @@ app.post("/api/certifications/award", requireAuth, async function (req, res, nex
       // at a time.
       result: { score: score, passed: passed, correct: graded.correct, total: graded.total, pass_mark: CERTIFICATION_PASS_MARK }
     };
-    if (creditWithheld) {
+    if (creditWithheld === "test_account") {
+      // NAMED (Nov 28 2026, CB1): a test account's withheld credit says so, with no billing link
+      certBody.credit_withheld = creditWithheld;
+      certBody.message = "Certification earned and saved. Test accounts never receive BizCash, so no reward is paid.";
+    } else if (creditWithheld) {
       certBody.credit_withheld = creditWithheld;
       certBody.message = "Certification earned and saved. The 100 BFC reward is paid only to subscribers, and this certification will not pay it later.";
       certBody.billing_url = BILLING_URL;
@@ -49107,8 +49188,23 @@ const BFC_SEND_REFUSAL_STATUS = {
   over_daily_cap:        400,
   new_account_hold:      403,
   limits_invalid:        503,
-  unknown_sender:        400
+  unknown_sender:        400,
+  // NAMED (Nov 28 2026, CB1, migration 209c bf_bfc_parties_check): BEFORE the six above. AFTER the database's own refusals
+  // of a test-account receiver, a free sender and a free receiver (the routes refuse each first; these are the backstop).
+  recipient_test_account: 409,
+  sender_not_member:      402,
+  recipient_not_member:   409
 };
+
+/* NAMED (Nov 28 2026, CB1, the owner's decision): test accounts never receive BizCash. Whether the account that would
+   receive is one (lib/testAccounts.js isTestAccount: the check account's id, or its email), read from users by id. A read
+   that fails throws, so the route answers 500 and nothing moves: receiving is never allowed on a guess. */
+async function bfcReceiverIsTest(userId) {
+  if (isTestAccount({ id: userId })) return true;
+  const found = await supabase.from("users").select("id, email").eq("id", userId).maybeSingle();
+  if (found.error) throw found.error;
+  return isTestAccount({ id: userId, email: found.data ? found.data.email : "" });
+}
 
 /* What a member has sent in the last 24 hours, transfers and campaign
    donations TOGETHER: one daily total, which both POST /api/wallet/transfer
@@ -49310,6 +49406,10 @@ async function bfcSendWithinLimitsSteps(req, res, send) {
           : "No account has the user ID \"" + String(recipientId).slice(0, 80) + "\". Check it and try again. Nothing was sent.",
         reason: "unknown_recipient"
       });
+    }
+    /* NAMED (Nov 28 2026, CB1): a test account never receives BizCash (lib/membership.js RECIPIENT_TEST); refused first. */
+    if (await bfcReceiverIsTest(recipient.id)) {
+      return res.status(409).json(require("./lib/membership").recipientTestBody(send.support ? "support" : "transfer"));
     }
     /* P3-1: receiving BizCash needs a confirmed email (lib/emailVerification.js). Refused before anything moves. */
     if (!(await require("./lib/emailVerification").verifiedById(supabase, recipient.id))) {
@@ -49634,6 +49734,17 @@ app.get("/api/sitemap/support.xml", supportPageLimiter, async function (req, res
 /* ── Marketplace ── */
 
 const MARKETPLACE_CATEGORIES = ["services","artists","garage_sale","bookstore","health_wellness","hair_beauty","clothing","vehicles","labor_trades","other"];
+/* NAMED (Nov 28 2026, CB1): the Store agent's categories. BEFORE MARKETPLACE_CATEGORIES, the old ten. AFTER the categories table
+   (lib/categories.js list), the one list the composer and the Market use. The old ten are used ONLY when the table cannot be
+   read, and that is logged; a table that reads empty is an empty list, as it is for the composer. */
+async function storeAgentCategories() {
+  try {
+    return (await require("./lib/categories").list(supabase)).map(function (c) { return c.slug; });
+  } catch (catErr) {
+    console.error("[store-agent] the categories table could not be read (" + ((catErr && catErr.message) || catErr) + "); the old list of ten is used for this check.");
+    return MARKETPLACE_CATEGORIES.slice();
+  }
+}
 
 // A listing's public URL is /listing/<slug>, so the read route has to tell a
 // slug from an id. Anything uuid-shaped is looked up by id, which is what the
@@ -50016,6 +50127,13 @@ const LISTING_BFC_ONLY_MESSAGE = "Listings are priced in BizCash only.";
 const LISTING_CATEGORY_MESSAGE = "Choose a category. It is the same list as posts.";
 const LISTING_CATEGORY_BAD_MESSAGE = "That category isn't on the list. Choose one from the list.";
 const LISTING_NOT_FOR_SALE_MESSAGE = "Not for sale until the seller sets a BizCash price";
+/* NAMED (Nov 28 2026, CB1): a listing held for review (status pending). The create route says the first; an edit or a Store
+   agent change that would set its status while it waits is refused with the second, so a seller cannot put it up before
+   Moderation keeps it. */
+const LISTING_PENDING_MESSAGE = "Your listing was saved and is waiting for review. It goes up in the Market once it is approved.";
+const LISTING_PENDING_LOCKED_MESSAGE = "This listing is waiting for review. Its status changes once Moderation has looked at it. Nothing was changed.";
+// NAMED (Nov 28 2026, CB1B): an edit of a live listing that is held for review (PUT and the Store agent's update_listing)
+const LISTING_EDIT_PENDING_MESSAGE = "Your changes were saved and the listing is waiting for review. It is back in the Market once it is approved.";
 
 function listingPriceUsdRefused(value) {
   return value !== undefined && value !== null && value !== "" && Number(value) !== 0;
@@ -50097,14 +50215,19 @@ app.post("/api/marketplace/listings", requireAuth, requireVerifiedEmail, async f
     // NAMED (Nov 20 2026, P2-2): the content policy screen (marketplace, garage sale and services alike)
     const screened = policyScreen({ title: title, description: description, tags: tags });
     if (!screened.ok) return policyRefused(res, screened);
+    /* NAMED (Nov 28 2026, CB1, the owner's decision): BEFORE a listing with an unclear match went up at once (status active)
+       and waited in the queue while public. AFTER it is saved as pending, as a post is (lib/posts.js), and goes up when
+       Moderation keeps it (lib/moderation.js). Every public read asks for status active, so a pending listing is not shown. */
+    const listingHeld = !!screened.review;
     const { data, error } = await insertListingWithSlug({
       seller_id: req.user.id, title, description: description || "", listing_kind: listingKind,
-      price_bfc: priceBfc, price_usd: null, category, category_slug: category, tags, media: sanitizeMedia(req.body.media, req.user.id), status: "active",
+      price_bfc: priceBfc, price_usd: null, category, category_slug: category, tags, media: sanitizeMedia(req.body.media, req.user.id), status: listingHeld ? "pending" : "active",
       is_digital: isDigital, digital_file_path: isDigital ? digitalFilePath : null, digital_file_name: digitalFileName,
       created_at: nowIso(), updated_at: nowIso()
     }, "*");
     if (error) throw error;
     await policyQueue(screened, "listing", data && data.id, req.user.id);
+    if (listingHeld) return res.status(201).json({ listing: data, review: true, message: LISTING_PENDING_MESSAGE });   // NAMED (CB1)
     return res.status(201).json({ listing: data });
   } catch (error) { next(error); }
 });
@@ -50161,6 +50284,10 @@ app.post("/api/marketplace/listings/:id/buy", requireAuth, async function (req, 
       if ((await SF.hiddenAmong(supabase, "listing", [listingId])).has(listingId) || await SF.blockedEitherWay(supabase, req.user.id, priced.seller_id)) {
         return res.status(404).json({ error: require("./lib/safety").MESSAGES.notAvailable, reason: "not_available" });
       }
+      /* NAMED (Nov 28 2026, CB1): a test account never receives BizCash (lib/membership.js RECIPIENT_TEST); refused first. */
+      if (await bfcReceiverIsTest(priced.seller_id)) {
+        return res.status(409).json(require("./lib/membership").recipientTestBody("purchase"));
+      }
       /* P3-1: buying is members only (lib/routeAccess.js M), and the SELLER receives BizCash, which needs a confirmed email.
          Refused before bfc_buy_listing runs, so nothing moves. */
       if (!(await require("./lib/emailVerification").verifiedById(supabase, priced.seller_id))) {
@@ -50178,6 +50305,14 @@ app.post("/api/marketplace/listings/:id/buy", requireAuth, async function (req, 
     });
 
     if (error) {
+      /* NAMED (Nov 28 2026, CB1, migration 209c): BEFORE every refusal was a 400 with the database's message. AFTER the three
+         parties refusals carry their own status and reason, the sentence after the colon; every other refusal as before. */
+      const buyReason = String(error.message || "").split(":")[0].trim();
+      if (["recipient_test_account", "sender_not_member", "recipient_not_member"].indexOf(buyReason) !== -1) {
+        const buySentence = String(error.message).slice(buyReason.length + 1).trim();
+        return res.status(BFC_SEND_REFUSAL_STATUS[buyReason]).json({
+          error: buySentence.charAt(0).toUpperCase() + buySentence.slice(1) + ". Nothing was charged.", reason: buyReason });
+      }
       return res.status(400).json({ error: error.message });
     }
 
@@ -50243,6 +50378,17 @@ app.put("/api/marketplace/listings/:id", requireAuth, async function (req, res, 
       if (finalStatus === "active" && !(Number(finalPriceBfc) > 0)) {
         return res.status(400).json({ error: "Set a BizCash (BFC) price above 0 to keep this listing active, or pause it. " + LISTING_BFC_ONLY_MESSAGE, field: "price_bfc" });
       }
+      /* NAMED (Nov 28 2026, CB1B): BEFORE an edit with an unclear match left the listing up (active) while it waited in the
+         queue. AFTER a listing the edit would leave active is saved as pending and queued (policyQueue below), like a new
+         listing; Moderation keeping it sets it active again (lib/moderation.js applyListingKept). Paused or sold stay so. */
+      if (screened.review && finalStatus === "active") updates.status = "pending";
+    }
+    /* NAMED (Nov 28 2026, CB1): BEFORE any status could be set. AFTER a listing waiting for review keeps status pending
+       until Moderation decides; a body that sets a status on it is refused (409) and nothing changes. */
+    if (updates.status !== undefined) {
+      const held = await supabase.from("marketplace_listings").select("status").eq("id", req.params.id).eq("seller_id", req.user.id).maybeSingle();
+      if (held.error) throw held.error;
+      if (held.data && held.data.status === "pending") return res.status(409).json({ error: LISTING_PENDING_LOCKED_MESSAGE, reason: "listing_pending" });
     }
 
     const { data, error } = await supabase
@@ -50253,6 +50399,7 @@ app.put("/api/marketplace/listings/:id", requireAuth, async function (req, res, 
       .select("*").single();
     if (error) throw error;
     await policyQueue(screened, "listing", data && data.id, req.user.id);
+    if (updates.status === "pending") return res.json({ listing: data, review: true, message: LISTING_EDIT_PENDING_MESSAGE });   // NAMED (Nov 28 2026, CB1B)
     return res.json({ listing: data });
   } catch (error) { next(error); }
 });
@@ -50890,6 +51037,10 @@ app.post("/api/crowdfunding/campaigns/:id/donate", requireAuth, requireActiveSub
       if ((await SF.hiddenAmong(supabase, "campaign", [campaign.id])).has(campaign.id) || await SF.blockedEitherWay(supabase, req.user.id, campaign.owner_id)) {
         return res.status(404).json({ error: SF.MESSAGES.notAvailable + " Nothing was sent.", reason: "not_available" });
       }
+    }
+    /* NAMED (Nov 28 2026, CB1): a test account never receives BizCash (lib/membership.js RECIPIENT_TEST); refused first. */
+    if (await bfcReceiverIsTest(campaign.owner_id)) {
+      return res.status(409).json(require("./lib/membership").recipientTestBody("donation"));
     }
     /* P3-1: the campaign's owner receives the BizCash, which needs a confirmed email (lib/emailVerification.js). */
     if (!(await require("./lib/emailVerification").verifiedById(supabase, campaign.owner_id))) {

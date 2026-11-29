@@ -324,7 +324,10 @@ const LIVE_ROWS = [
     // isUncountedAccount names (test accounts and the owner) before any write, so a test account never receives BizCash; it is no gate.
     check("4. only lib/memberWelcome.js, lib/renewalEmails.js, lib/selfReview.js, lib/verified.js and server.js require lib/testAccounts.js", JSON.stringify(requirers) === JSON.stringify(["lib/memberWelcome.js", "lib/renewalEmails.js", "lib/selfReview.js", "lib/verified.js", "server.js"]), requirers.join(", "));
     const askers = Object.keys(FNS_ASKING_TEST(SERVER));
-    check("4. in server.js only platformSpendTestAccounts asks isTestAccount", JSON.stringify(askers) === JSON.stringify(["platformSpendTestAccounts"]), askers.join(", "));
+    // NAMED (Nov 28 2026, CB1, the owner's decision: test accounts never receive BizCash): BEFORE only platformSpendTestAccounts. AFTER
+    // bfcReceiverIsTest too: the receiver of a transfer, support, donation, purchase or certification credit is refused when it is a
+    // test account. It is no gate for the asker: it only ever refuses money to a test account.
+    check("4. in server.js only platformSpendTestAccounts and bfcReceiverIsTest ask isTestAccount", JSON.stringify(askers) === JSON.stringify(["platformSpendTestAccounts", "bfcReceiverIsTest"]), askers.join(", "));
     check("4. the cleanup leaves the check account's subscription, which checkRunResidue requires active",
       /if \(s\.status !== "active"\) \{\n    problems\.push\("its subscription's status is "/.test(RESIDUE_SRC) && CLEANUP.indexOf(SEED_ROW) !== -1 &&
       !new RegExp("STEP 2[\\s\\S]*" + SEED_ROW + "[\\s\\S]*STEP 3").test(CLEANUP));

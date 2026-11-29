@@ -64,15 +64,26 @@
    MUTATE=credit-unentitled pays the credit whatever the plan says. 11 must go
    red.
 
-   Fixtures are written under the subject account and removed with a verified
-   read-back. A wallet the subject already had is put back to its starting
-   balance; one this run created is deleted.
+   NAMED (Nov 28 2026, CB1, the owner's decision: test accounts never receive
+   BizCash). BEFORE every section ran on the live database under the subject
+   check account (53e6b330, a test account), paying it 100 BFC at a time and
+   putting its wallet back afterwards. AFTER the sections run against an
+   in-memory database (fakeDb below: the four tables, their unique rules and
+   bfc_credit's one-statement credit) whose member is an ordinary fixture
+   account, so the pays-once rules are proved without paying anyone real. The
+   route now refuses a test-account receiver before it credits (server.js
+   bfcReceiverIsTest), and section 12 proves it: the check account by id, a
+   .invalid email and a lookup that fails all keep the certificate, are
+   credited nothing, write no ledger row and never reach bfc_credit.
+   MUTATE=credit-test-account removes the refusal; 12 must go red.
+   Nothing is written to any database.
    ══════════════════════════════════════════════════════════════════════════ */
 
-require("dotenv").config();
-
-const { createResidueGuard, resolveSubjectAccount } = require("./checkRunResidue");
-const SUBJECT_USER_ID = resolveSubjectAccount();
+/* NAMED (Nov 28 2026, CB1): BEFORE the live client and a residue guard under the subject check account. AFTER fakeDb. */
+const SUBJECT_USER_ID = "c0ffee00-0000-4000-8000-000000000001";        // an ordinary member: not a test account
+const TEST_BY_ID = "53e6b330-d31c-4958-a10b-516397e7b9c9";             // lib/testAccounts.js ids
+const TEST_BY_EMAIL = "c0ffee00-0000-4000-8000-0000000000ee";          // a .invalid email
+const LOOKUP_FAILS = "c0ffee00-0000-4000-8000-0000000000ff";           // its users read errors
 
 const fs = require("fs");
 const vm = require("vm");
@@ -81,21 +92,90 @@ const { execSync } = require("child_process");
 const { braceMatch } = require("./_shared");
 const REPO = path.join(__dirname, "..");
 
-const { createClient } = require("@supabase/supabase-js");
-const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY
-);
+/* THE IN-MEMORY DATABASE. What the route, creditWallet (now and at eaadbfe) and this script ask of supabase-js, and no
+   more: select/eq/maybeSingle/single and awaiting a list; insert, update and upsert, each optionally followed by
+   select().single()/maybeSingle(); the unique rules user_certifications (user_id, cert_id) and user_wallets (user_id),
+   which answer 23505 as Postgres does; and rpc("bfc_credit") as one step (no await inside it, so two calls cannot
+   interleave), the way the SQL's INSERT ... ON CONFLICT DO UPDATE is one statement. Every other call is a refusal the
+   run would show. Each answer comes a tick later (setImmediate), so concurrent calls really do interleave. */
+function fakeDb() {
+  let seq = 0;
+  const T = {
+    users: [
+      { id: SUBJECT_USER_ID, email: "member@example.com" },
+      { id: TEST_BY_ID, email: "check-subject@example.com" },
+      { id: TEST_BY_EMAIL, email: "clean-run-9@bizforceai.invalid" },
+      { id: LOOKUP_FAILS, email: "member2@example.com" }
+    ],
+    user_certifications: [], user_wallets: [], wallet_transactions: []
+  };
+  const UNIQUE = { user_certifications: ["user_id", "cert_id"], user_wallets: ["user_id"] };
+  const rpcCalls = [];
+  const later = v => new Promise(r => setImmediate(() => r(v)));
+  const copy = o => JSON.parse(JSON.stringify(o));
+  function clash(table, row, except) {
+    const keys = UNIQUE[table]; if (!keys) return false;
+    return T[table].some(r => r !== except && keys.every(k => r[k] === row[k]));
+  }
+  function from(table) {
+    if (!T[table]) throw new Error("fakeDb: no table " + table);
+    const q = { filters: [], op: "select", row: null, patch: null, returning: false };
+    const api = {
+      select() { if (q.op !== "select") q.returning = true; return api; },
+      eq(c, v) { q.filters.push(r => r[c] === v); return api; },
+      insert(row) { q.op = "insert"; q.row = row; return api; },
+      update(patch) { q.op = "update"; q.patch = patch; return api; },
+      upsert(row) { q.op = "upsert"; q.row = row; return api; },
+      maybeSingle() { return run("maybe"); },
+      single() { return run("single"); },
+      then(res, rej) { return run("list").then(res, rej); }
+    };
+    function match() { return T[table].filter(r => q.filters.every(f => f(r))); }
+    function shape(rows, mode) {
+      if (mode === "list") return { data: copy(rows), error: null };
+      if (rows.length > 1) return { data: null, error: { code: "PGRST116", message: "more than one row" } };
+      if (!rows.length) return mode === "single" ? { data: null, error: { code: "PGRST116", message: "no rows" } } : { data: null, error: null };
+      return { data: copy(rows[0]), error: null };
+    }
+    function run(mode) {
+      if (table === "users" && q.filters.some(f => f({ id: LOOKUP_FAILS }))) return later({ data: null, error: { message: "fakeDb: users read failed" } });
+      if (q.op === "select") return later(shape(match(), mode));
+      if (q.op === "insert") {
+        const row = Object.assign({ id: "row-" + (++seq) }, q.row);
+        if (clash(table, row)) return later({ data: null, error: { code: "23505", message: "duplicate key value violates unique constraint" } });
+        if (table === "wallet_transactions" && !row.created_at) row.created_at = new Date().toISOString();
+        T[table].push(row);
+        return later(q.returning ? shape([row], mode) : { data: null, error: null });
+      }
+      if (q.op === "update") {
+        const rows = match(); rows.forEach(r => Object.assign(r, q.patch));
+        return later(q.returning ? shape(rows, mode) : { data: null, error: null });
+      }
+      if (q.op === "upsert") {
+        const keys = ["user_id", "cert_id"];
+        let r = T[table].find(x => keys.every(k => x[k] === q.row[k]));
+        if (r) Object.assign(r, q.row); else { r = Object.assign({ id: "row-" + (++seq) }, q.row); T[table].push(r); }
+        return later(q.returning ? shape([r], mode) : { data: null, error: null });
+      }
+      throw new Error("fakeDb: " + q.op);
+    }
+    return api;
+  }
+  function rpc(name, a) {
+    rpcCalls.push({ name: name, user: a && a.p_user_id });
+    if (name !== "bfc_credit") return later({ data: null, error: { message: "fakeDb: no function " + name } });
+    if (!(a.p_amount > 0)) return later({ data: null, error: { message: "amount must be positive" } });
+    let w = T.user_wallets.find(x => x.user_id === a.p_user_id);
+    if (!w) { w = { id: "row-" + (++seq), user_id: a.p_user_id, balance: 0, currency: "BFC" }; T.user_wallets.push(w); }
+    w.balance += a.p_amount;
+    T.wallet_transactions.push({ id: "row-" + (++seq), user_id: a.p_user_id, type: a.p_type, amount: a.p_amount, description: a.p_description || "", created_at: new Date().toISOString() });
+    return later({ data: w.balance, error: null });
+  }
+  return { from: from, rpc: rpc, rpcCalls: rpcCalls, tables: T };
+}
+const supabase = fakeDb();
 
-const residue = createResidueGuard({
-  supabase: supabase,
-  name: "certificationCreditOnce",
-  subject: SUBJECT_USER_ID,
-  tables: ["user_certifications", "wallet_transactions", "user_wallets"]
-});
-residue.install();
-
-const MUTATIONS = ["credit-every-pass", "old-handler", "read-then-write", "credit-unentitled"];
+const MUTATIONS = ["credit-every-pass", "old-handler", "read-then-write", "credit-unentitled", "credit-test-account"];   // NAMED (Nov 28 2026, CB1): + credit-test-account
 const MUTATE = process.env.MUTATE || "";
 const MUT = require("./_shared");
 // One rule for every mutation runner (scripts/_shared.js): an unmatched search text is an ERROR, never a catch.
@@ -140,7 +220,8 @@ const CREDIT_SRC = MUTATE === "read-then-write" ? SRC_RTW : SRC_NOW;
 
 /* The same helpers for both handlers, taken from the current file (or, under
    read-then-write, with the pre-atomic creditWallet). */
-const HELPERS = [functionSource(SRC_NOW, "nowIso"), functionSource(SRC_NOW, "safeText"), functionSource(CREDIT_SRC, "creditWallet")].join("\n\n");
+// NAMED (Nov 28 2026, CB1): + bfcReceiverIsTest, which the route asks before it credits
+const HELPERS = [functionSource(SRC_NOW, "nowIso"), functionSource(SRC_NOW, "safeText"), functionSource(CREDIT_SRC, "creditWallet"), functionSource(SRC_NOW, "bfcReceiverIsTest")].join("\n\n");
 
 /* creditWallet on its own, against a given client. */
 function buildCreditWallet(src, client) {
@@ -242,6 +323,7 @@ function buildHandler(which, plan) {
     route = MUT.replaceOnce(route, guard, "if (passed) {", MUTATE);
   }
   if (which === "new" && MUTATE === "old-handler") route = routeSource(SRC_OLD);
+  if (which === "new" && MUTATE === "credit-test-account") route = MUT.replaceOnce(route, "      if (creditTest) {\n", "      if (false) {\n", MUTATE);
 
   let handler = null;
   const ctx = {
@@ -249,6 +331,7 @@ function buildHandler(which, plan) {
     console: { log: function () {}, warn: function () {}, error: function () {} },
     requireAuth: 0,
     getUserPlan: PLAN_ANSWERS[plan || "entitled"],
+    isTestAccount: require("../lib/testAccounts").isTestAccount,   // NAMED (Nov 28 2026, CB1): bfcReceiverIsTest asks it
     BILLING_URL: "/billing.html",
     CERTIFICATION_PASS_MARK: CATALOG.CERTIFICATION_PASS_MARK,
     findCertification: fixtureCertification,
@@ -261,7 +344,8 @@ function buildHandler(which, plan) {
   return handler;
 }
 
-async function submit(handler, certId, passed, score) {
+async function submit(handler, certId, passed, score, userId) {
+  const who = userId || SUBJECT_USER_ID;
   const res = {
     statusCode: 200, body: undefined,
     status: function (c) { this.statusCode = c; return this; },
@@ -270,36 +354,32 @@ async function submit(handler, certId, passed, score) {
   let nextErr = null;
   const sent = answersFor(score, passed);
   await handler(
-    { user: { id: SUBJECT_USER_ID }, body: { cert_id: certId, answers: sent.answers, category: "CHECK", score: sent.score, passed: passed } },
+    { user: { id: who }, body: { cert_id: certId, answers: sent.answers, category: "CHECK", score: sent.score, passed: passed } },
     res,
     function (e) { nextErr = e || new Error("next() called"); }
   );
-  const row = await certRow(certId);
+  const row = await certRow(certId, who);
   return { status: res.statusCode, body: res.body, nextErr: nextErr, row: row };
 }
 
-/* ── reads, each recording what it finds for the residue guard ──────────── */
-async function certRow(certId) {
+/* ── reads (NAMED (Nov 28 2026, CB1): BEFORE each recorded what it found for the residue guard; AFTER the in-memory database) ── */
+async function certRow(certId, userId) {
   const r = await supabase.from("user_certifications").select("id, user_id, passed, score")
-    .eq("user_id", SUBJECT_USER_ID).eq("cert_id", certId).maybeSingle();
+    .eq("user_id", userId || SUBJECT_USER_ID).eq("cert_id", certId).maybeSingle();
   if (r.error) throw new Error("could not read the certification: " + r.error.message);
-  if (r.data) residue.record("user_certifications", r.data.id);
   return r.data;
 }
 
-async function certTxns(certId) {
+async function certTxns(certId, userId) {
   const r = await supabase.from("wallet_transactions").select("id, user_id, type, amount, description")
-    .eq("user_id", SUBJECT_USER_ID).eq("description", "Certification earned: " + certId);
+    .eq("user_id", userId || SUBJECT_USER_ID).eq("description", "Certification earned: " + certId);
   if (r.error) throw new Error("could not read the transactions: " + r.error.message);
-  (r.data || []).forEach(function (t) { residue.record("wallet_transactions", t.id); });
   return r.data || [];
 }
 
-let STARTING_WALLET = null;
-async function balance() {
-  const r = await supabase.from("user_wallets").select("id, balance").eq("user_id", SUBJECT_USER_ID).maybeSingle();
+async function balance(userId) {
+  const r = await supabase.from("user_wallets").select("id, balance").eq("user_id", userId || SUBJECT_USER_ID).maybeSingle();
   if (r.error) throw new Error("could not read the wallet: " + r.error.message);
-  if (r.data && !STARTING_WALLET) residue.record("user_wallets", r.data.id);   /* created by this run */
   return r.data ? r.data.balance : 0;
 }
 
@@ -307,12 +387,7 @@ const stamp = Date.now();
 const cert = function (tag) { return "check-cert-" + tag + "-" + stamp; };
 
 (async function main() {
-  await residue.sweepPrevious(SUBJECT_USER_ID);
-
-  const w = await supabase.from("user_wallets").select("id, balance").eq("user_id", SUBJECT_USER_ID).maybeSingle();
-  if (w.error) throw new Error("could not read the starting wallet: " + w.error.message);
-  STARTING_WALLET = w.data || null;
-  console.log("\n══ subject wallet at start: " + (STARTING_WALLET ? STARTING_WALLET.balance + " BFC" : "none") + " ══");
+  console.log("\n══ subject: an ordinary fixture member in the in-memory database (NAMED (Nov 28 2026, CB1): BEFORE the live check account) ══");
   console.log("══ handler under test: " + (MUTATE ? "MUTATED (" + MUTATE + ")" : "server.js as it stands") + " ══");
 
   const H = buildHandler("new");
@@ -457,7 +532,6 @@ const cert = function (tag) { return "check-cert-" + tag + "-" + stamp; };
       const r = await supabase.from("wallet_transactions").select("id, user_id, type, amount, description, created_at")
         .eq("user_id", SUBJECT_USER_ID).eq("description", "Certification earned: " + certId);
       if (r.error) throw new Error("could not read the transactions: " + r.error.message);
-      (r.data || []).forEach(function (t) { residue.record("wallet_transactions", t.id); });
       const t = (r.data || [])[0];
       return {
         delta: after - before, rows: (r.data || []).length,
@@ -489,17 +563,25 @@ const cert = function (tag) { return "check-cert-" + tag + "-" + stamp; };
         r.body && r.body.credited === false && r.body.credit_withheld === "subscription_required" &&
         /saved/.test(r.body.message || "") && r.body.billing_url === "/billing.html", JSON.stringify(r.body));
     }
-  } finally {
-    console.log("\n══ cleanup ══");
-    if (STARTING_WALLET) {
-      const put = await supabase.from("user_wallets").update({ balance: STARTING_WALLET.balance }).eq("id", STARTING_WALLET.id);
-      const back = await supabase.from("user_wallets").select("balance").eq("id", STARTING_WALLET.id).single();
-      const ok = !put.error && !back.error && back.data.balance === STARTING_WALLET.balance;
-      console.log("    [fixture] the subject's wallet put back to " + STARTING_WALLET.balance + " BFC: " + (ok ? "yes" : "NO"));
-      if (!ok) failures++;
+
+    /* ── 12. a test account is never credited (NAMED (Nov 28 2026, CB1)) ── */
+    console.log("\n══ 12. a test account earns the certificate, never the BFC ══");
+    for (const [who, what] of [[TEST_BY_ID, "the check account, by id"], [TEST_BY_EMAIL, "a .invalid email"], [LOOKUP_FAILS, "an account whose lookup fails (refused, never paid on a guess)"]]) {
+      const X = cert("test-" + who.slice(-2));
+      const calls0 = supabase.rpcCalls.length;
+      const x0 = await balance(who);
+      const r = await submit(H, X, true, 90, who);
+      const x1 = await balance(who);
+      const tx = await certTxns(X, who);
+      console.log("    " + what + ": HTTP " + r.status + " " + JSON.stringify(Object.assign({}, r.body, { certification: "…" })));
+      check("12. (" + what + ") the certification is recorded and earned", r.status === 201 && r.row && r.row.passed === true, JSON.stringify(r.row));
+      check("12. (" + what + ") no BFC moves, no ledger row, and bfc_credit is never called",
+        x1 - x0 === 0 && tx.length === 0 && supabase.rpcCalls.length === calls0, "delta " + (x1 - x0) + ", " + tx.length + " row(s), " + (supabase.rpcCalls.length - calls0) + " rpc call(s)");
+      check("12. (" + what + ") the response says credited: false, credit_withheld \"test_account\", with its own sentence and no billing link",
+        r.body && r.body.credited === false && r.body.credit_withheld === "test_account" && /Test accounts never receive BizCash/.test(r.body.message || "") && r.body.billing_url === undefined, JSON.stringify(r.body));
     }
-    const cleanupResult = await residue.cleanup("end of run");
-    if (cleanupResult.leftovers.length) failures++;
+  } finally {
+    console.log("\n══ the in-memory database: " + supabase.tables.wallet_transactions.length + " ledger row(s), " + supabase.tables.user_wallets.length + " wallet(s); nothing was written to a real database ══");
   }
 
   console.log("");

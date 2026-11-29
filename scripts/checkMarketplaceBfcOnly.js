@@ -52,7 +52,7 @@ const net = require("net");
 const dns = require("dns");
 const MUT = require("./_shared");
 
-const MUTATIONS = ["usd-route-restored", "price-usd-accepted"];
+const MUTATIONS = ["usd-route-restored", "price-usd-accepted", "test-seller-paid", "buy-parties-unmapped"];   // NAMED (Nov 28 2026, CB1): + the last two
 const MUTATE = process.env.MUTATE || "";
 // One rule for every mutation runner (scripts/_shared.js): an unmatched search text is an ERROR, never a catch.
 if (MUTATE === "all") MUT.runAllMutations(__filename, MUTATIONS);
@@ -77,6 +77,9 @@ if (MUTATE === "price-usd-accepted") {
   SRC = MUT.replaceOnce(SRC, "  return value !== undefined && value !== null && value !== \"\" && Number(value) !== 0;\n",
     "  return false;\n", MUTATE);
 }
+// NAMED (Nov 28 2026, CB1): the buy route's test-account seller refusal dropped, and its mapping of the database's refusals
+if (MUTATE === "test-seller-paid") SRC = MUT.replaceOnce(SRC, "      if (await bfcReceiverIsTest(priced.seller_id)) {\n", "      if (false) {\n", MUTATE);
+if (MUTATE === "buy-parties-unmapped") SRC = MUT.replaceOnce(SRC, "      if ([\"recipient_test_account\", \"sender_not_member\", \"recipient_not_member\"].indexOf(buyReason) !== -1) {\n", "      if (false) {\n", MUTATE);
 if (MUTATE) console.log("\n!! MUTATION: " + MUTATE + " (server.js, in memory)");
 
 let passes = 0, failures = 0;
@@ -157,6 +160,9 @@ function context(db, extra) {
     // NAMED (Nov 21 2026, P3-1B): BEFORE false for everyone (only the storefront's label read it). AFTER the buy route refuses
     // a free seller too, so seller-1, this check's seller, is a member; anyone else is not (checkFreeAccount runs the refusal).
     ownerIsMember: async function (id) { return id === "seller-1"; },
+    // NAMED (Nov 28 2026, CB1): the buy route refuses a test-account seller first (bfcReceiverIsTest asks lib/testAccounts.js); seller-1
+    // is not one, so section 3 keeps its meaning (checkBfcIntegrity runs the refusal)
+    isTestAccount: require("../lib/testAccounts").isTestAccount,
     // NAMED (Oct 28 2026, member support): BEFORE the storefront route's closure needed no require. AFTER it answers
     // support_links through publicSupportLinks, which lifts `const supportLinks = require("./lib/supportLinks")`.
     require: function (p) { return require(p.indexOf("./") === 0 ? path.join(__dirname, "..", p) : p); },
@@ -261,6 +267,25 @@ const NFS = "Not for sale until the seller sets a BizCash price";
   check("…and bfc_buy_listing is not called", db.rpcCalls.length === 0, JSON.stringify(db.rpcCalls));
   r = await call(route, { user: { id: "buyer-1" }, params: { id: "priced" } });
   check("a listing with a BFC price is bought through bfc_buy_listing", r.status === 200 && db.rpcCalls.length === 1 && db.rpcCalls[0][0] === "bfc_buy_listing", r.status + " " + JSON.stringify(db.rpcCalls));
+
+  /* NAMED (Nov 28 2026, CB1, the owner's decision): test accounts never receive BizCash. A listing whose seller is a test
+     account (a .invalid email) is refused 409 recipient_test_account before bfc_buy_listing; and should the database refuse
+     (migration 209c), each of its three reasons answers its own status and "Nothing was charged.". */
+  const TEST_SELLER = "test-seller";
+  db = fakeDb({ marketplace_listings: LISTINGS.concat([{ id: "by-test", seller_id: TEST_SELLER, title: "A test account's listing", price_bfc: 40, status: "active", listing_kind: "product", category: "other", category_slug: "other", media: [] }]),
+    users: [{ id: TEST_SELLER, email: "seller-check@bizforceai.invalid", email_verified_at: "2026-10-01T10:00:00.000Z" }, { id: "buyer-1", email_verified_at: "2026-10-01T10:00:00.000Z" }] });
+  route = liftRoute("post", "/api/marketplace/listings/:id/buy", db, { ownerIsMember: async function () { return true; } });
+  r = await call(route, { user: { id: "buyer-1" }, params: { id: "by-test" } });
+  check("a test account's listing: 409 recipient_test_account with lib/membership.js's purchase sentence, and bfc_buy_listing is not called",
+    r.status === 409 && r.body.reason === "recipient_test_account" && r.body.error === require("../lib/membership").RECIPIENT_TEST.purchase && db.rpcCalls.length === 0, r.status + " " + JSON.stringify(r.body) + " " + JSON.stringify(db.rpcCalls));
+  for (const [reason, status, said] of [["recipient_test_account", 409, "test accounts cannot receive BizCash"], ["sender_not_member", 402, "sending BizCash is for members"], ["recipient_not_member", 409, "this account is a free account, and free accounts cannot receive BizCash"]]) {
+    db = fakeDb({ marketplace_listings: LISTINGS, users: [{ id: "seller-1", email_verified_at: "2026-10-01T10:00:00.000Z" }, { id: "buyer-1", email_verified_at: "2026-10-01T10:00:00.000Z" }] });
+    db.client.rpc = async function (name, args) { db.rpcCalls.push([name, args]); return { data: null, error: { message: reason + ": " + said } }; };
+    route = liftRoute("post", "/api/marketplace/listings/:id/buy", db);
+    r = await call(route, { user: { id: "buyer-1" }, params: { id: "priced" } });
+    check("bfc_buy_listing refusing " + reason + " (209c): " + status + " with that reason and \"" + said.charAt(0).toUpperCase() + said.slice(1) + ". Nothing was charged.\"",
+      r.status === status && r.body.reason === reason && r.body.error === said.charAt(0).toUpperCase() + said.slice(1) + ". Nothing was charged.", r.status + " " + JSON.stringify(r.body));
+  }
 
   /* ── 4. the Store agent's executors ─────────────────────────────────── */
   console.log("\n══ 4. publish_listing and update_listing (the same rules as the routes) ══");

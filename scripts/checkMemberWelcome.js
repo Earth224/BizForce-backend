@@ -36,12 +36,12 @@
         ledger is read, by the lib and through the webhook and getUserPlan;
         no users row, or one that cannot be read, grants nothing;
      L. LIVE, on the subject check account only (BIZFORCE_CHECK_USER_ID; never
-        the owner, never the account the owner ruled out), and only when no mutation is applied:
-        two concurrent grants pay 1,000 once, and a direct second
-        member_welcome credit is refused 23505 (201a is live); an uncleared
-        signup grant blocks the welcome; after a clawback the welcome is paid
-        once; a second clawback is refused 23505 (201b is live). Every row
-        written is deleted and read back as 0.
+        the owner, never the account the owner ruled out), and only when no mutation is applied.
+        NAMED (Nov 28 2026, CB1): needs migration 209 (L0). The grant refuses the
+        account (L1); bfc_credit refuses it for every description (L2); the
+        201a and 201b once-only indexes and the welcomed decision are proved
+        with ledger rows alone, so no balance moves and no wallet is made
+        (L3 to L5). Every row written is deleted and read back as 0.
 
    MUTATE=<name> edits a source IN MEMORY; MUTATE=all runs each in its own
    process and passes only if every one is caught. Nothing is written to any
@@ -498,7 +498,8 @@ const U = (n) => "aaaaaaaa-0000-4000-8000-" + String(n).padStart(12, "0");
     const id = subjectId;
     assertNotOwner(id, "the member-welcome live subject is the owner's account");
     if (id === RULED_OUT) { console.log("    REFUSING: the live subject is the account the owner ruled out. Nothing written."); process.exit(1); }
-    const DESCS = ["member_welcome", "Welcome bonus", "free_account_clawback"];
+    // NAMED (Nov 28 2026, CB1): + "Certification earned: cb1-check", the description L2 tries (read and wiped like the rest)
+    const DESCS = ["member_welcome", "Welcome bonus", "free_account_clawback", "Certification earned: cb1-check"];
     const read = async () => {
       const w = await sb.from("user_wallets").select("balance").eq("user_id", id);
       const t = await sb.from("wallet_transactions").select("id, type, amount, description").eq("user_id", id).in("description", DESCS);
@@ -525,27 +526,43 @@ const U = (n) => "aaaaaaaa-0000-4000-8000-" + String(n).padStart(12, "0");
       const l1 = await read();
       check("L1. the subject check account is a test account: two concurrent grants are both refused (test_account) and nothing is written",
         both.every(a => a.granted === false && a.reason === "test_account") && l1.wallets.length === 0 && l1.rows.length === 0, JSON.stringify(both) + " " + JSON.stringify(l1));
-      const first = await sb.rpc("bfc_credit", { p_user_id: id, p_amount: 1000, p_type: "reward", p_description: "member_welcome" });
-      const dup = await sb.rpc("bfc_credit", { p_user_id: id, p_amount: 1000, p_type: "reward", p_description: "member_welcome" });
-      const l1b = await read();
-      check("L2. a direct second member_welcome credit is refused 23505 and the balance does not move (201a is live)",
-        !first.error && dup.error && dup.error.code === "23505" && l1b.balance === 1000 && l1b.rows.length === 1, JSON.stringify(dup.error));
-      check("L3. on the live rows, a member_welcome counts as already welcomed, and the grant still refuses the account",
-        LIB.alreadyWelcomed(l1b.rows) === true && (await LIB.grantMemberWelcome(sb, id)).reason === "test_account" && (await read()).balance === 1000);
-      await wipe();
-      const signup = await sb.rpc("bfc_credit", { p_user_id: id, p_amount: 1000, p_type: "reward", p_description: "Welcome bonus" });
+      /* NAMED (Nov 28 2026, CB1, the owner's decision: test accounts never receive BizCash; migration 209e). BEFORE L2, L4 and L5
+         credited the subject check account through bfc_credit (member_welcome, "Welcome bonus", a refill) and debited it through
+         bfc_debit. AFTER bfc_credit refuses it for every description (L2), and the two once-only indexes are proved with ledger
+         rows alone (a direct wallet_transactions insert moves no balance; no wallet row is ever made): 201a (L3), the
+         welcomed decision on live rows (L4) and 201b (L5). Every row is deleted and read back as 0 (L6), as before. */
+      const tested = await sb.rpc("bf_is_test_account", { p_user_id: id });
+      check("L0. migration 209 is live: bf_is_test_account answers, and says the subject check account is a test account",
+        !tested.error && tested.data === true, JSON.stringify(tested.error || tested.data));
+      if (tested.error || tested.data !== true) console.log("    L1 to L5 not run: they need migration 209 live, or bfc_credit would pay the account. Nothing written.");
+      else {
+      const refusals = [];
+      for (const d of ["member_welcome", "Welcome bonus", "Certification earned: cb1-check"]) {
+        const r = await sb.rpc("bfc_credit", { p_user_id: id, p_amount: 100, p_type: "reward", p_description: d });
+        refusals.push(r.error ? String(r.error.message || "") : "credited");
+      }
+      const l2 = await read();
+      check("L2. bfc_credit refuses the subject check account for every description (recipient_test_account) and nothing is written",
+        refusals.every(m => /^recipient_test_account:/.test(m)) && l2.wallets.length === 0 && l2.rows.length === 0, JSON.stringify(refusals) + " " + JSON.stringify(l2));
+      const ledger = (type, description) => sb.from("wallet_transactions").insert({ user_id: id, type: type, amount: 1000, description: description });
+      const first = await ledger("reward", "member_welcome");
+      const dup = await ledger("reward", "member_welcome");
       const l3 = await read();
-      const keptCounts = LIB.alreadyWelcomed(l3.rows);
-      const claw = await sb.rpc("bfc_debit", { p_user_id: id, p_amount: 1000, p_description: "free_account_clawback" });
+      check("L3. a second member_welcome ledger row is refused 23505 (201a is live), the rows count as welcomed, the grant still refuses, no wallet",
+        !first.error && dup.error && dup.error.code === "23505" && l3.rows.length === 1 && LIB.alreadyWelcomed(l3.rows) === true &&
+        (await LIB.grantMemberWelcome(sb, id)).reason === "test_account" && l3.wallets.length === 0, JSON.stringify([first.error, dup.error]));
+      await wipe();
+      const signup = await ledger("reward", "Welcome bonus");
+      const l4a = await read();
+      const claw = await ledger("debit", "free_account_clawback");
       const l4 = await read();
-      check("L4. an uncleared signup \"Welcome bonus\" counts as welcomed; after the clawback it does not (balance 0)",
-        !signup.error && keptCounts === true && !claw.error && LIB.alreadyWelcomed(l4.rows) === false && l4.balance === 0, JSON.stringify([claw.error, l4.balance]));
-      // The balance is put back to 1,000 (a member_welcome row, deleted with the rest) so the second debit meets the index, not the balance.
-      const refill = await sb.rpc("bfc_credit", { p_user_id: id, p_amount: 1000, p_type: "reward", p_description: "member_welcome" });
-      const claw2 = await sb.rpc("bfc_debit", { p_user_id: id, p_amount: 1000, p_description: "free_account_clawback" });
+      check("L4. an uncleared signup \"Welcome bonus\" row counts as welcomed; after a clawback row it does not (no wallet)",
+        !signup.error && LIB.alreadyWelcomed(l4a.rows) === true && !claw.error && LIB.alreadyWelcomed(l4.rows) === false && l4.wallets.length === 0, JSON.stringify([signup.error, claw.error]));
+      const claw2 = await ledger("debit", "free_account_clawback");
       const l5 = await read();
-      check("L5. a second clawback is refused 23505 and the balance does not move (201b is live)",
-        !refill.error && claw2.error && claw2.error.code === "23505" && l5.balance === 1000, JSON.stringify(claw2.error));
+      check("L5. a second clawback ledger row is refused 23505 (201b is live), no wallet",
+        claw2.error && claw2.error.code === "23505" && l5.rows.filter(r => r.description === "free_account_clawback").length === 1 && l5.wallets.length === 0, JSON.stringify(claw2.error));
+      }
     } finally {
       await wipe();
       const after = await read();

@@ -70,6 +70,8 @@ let RD_AGENT = lf(fs.readFileSync(path.join(FRONTEND, "rd-agent.html"), "utf8"))
 
 const MUTATE = process.env.MUTATE || "";
 const MUTATIONS = {
+  // NAMED (Nov 28 2026, CB1): the donate route's test-account owner refusal dropped; 2 goes red
+  "test-owner-paid": [["SRC", "    if (await bfcReceiverIsTest(campaign.owner_id)) {\n", "    if (false) {\n"]],
   // #1: the deleted route is back, answering anyone with select("*")
   "profile-returns-email": [["SRC", 'app.get("/api/profile/by-id/:userId", requireAuth, async function (req, res, next) {',
     'app.get("/api/profile/:username", async function (req, res) { const r = await supabase.from("profiles").select("*").eq("username", req.params.username).maybeSingle(); res.json({ profile: r.data }); });\n\n' +
@@ -322,6 +324,9 @@ const NEWBIE = "f0000000-0000-4000-8000-000000000003";
 const UNSUB = "c0000000-0000-4000-8000-000000000004";
 const CAMPAIGN = "ca000000-0000-4000-8000-000000000001";
 const OWN_CAMPAIGN = "ca000000-0000-4000-8000-000000000002";
+// NAMED (Nov 28 2026, CB1): a test account (a .invalid email) and the campaign it owns
+const TESTER = "b0000000-0000-4000-8000-000000000005";
+const TEST_CAMPAIGN = "ca000000-0000-4000-8000-000000000003";
 
 function transferModel(t, from, to, amount, description) {
   const w = t.user_wallets.find(x => x.user_id === from);
@@ -356,15 +361,18 @@ function world(extraTx) {
   return {
     // NAMED (Nov 20 2026, P3-1): every one has confirmed their email, so each can receive BizCash (checkEmailVerified runs the unconfirmed one)
     users: [{ id: DONOR, created_at: isoAgo(30 * DAY), role: "member", email_verified_at: isoAgo(30 * DAY) }, { id: OWNER2, created_at: isoAgo(90 * DAY), role: "member", email_verified_at: isoAgo(90 * DAY) },
-      { id: NEWBIE, created_at: isoAgo(3 * DAY), role: "member", email_verified_at: isoAgo(3 * DAY) }, { id: UNSUB, created_at: isoAgo(60 * DAY), role: "member", email_verified_at: isoAgo(60 * DAY) }],
-    user_wallets: [{ user_id: DONOR, balance: 10000 }, { user_id: OWNER2, balance: 500 }, { user_id: NEWBIE, balance: 1000 }, { user_id: UNSUB, balance: 1000 }],
+      { id: NEWBIE, created_at: isoAgo(3 * DAY), role: "member", email_verified_at: isoAgo(3 * DAY) }, { id: UNSUB, created_at: isoAgo(60 * DAY), role: "member", email_verified_at: isoAgo(60 * DAY) },
+      { id: TESTER, created_at: isoAgo(60 * DAY), role: "member", email_verified_at: isoAgo(60 * DAY), email: "owner-check@bizforceai.invalid" }],   // NAMED (Nov 28 2026, CB1)
+    user_wallets: [{ user_id: DONOR, balance: 10000 }, { user_id: OWNER2, balance: 500 }, { user_id: NEWBIE, balance: 1000 }, { user_id: UNSUB, balance: 1000 }, { user_id: TESTER, balance: 0 }],
     wallet_transactions: (extraTx || []).map((x, i) => Object.assign({ id: "seed" + i, user_id: DONOR, type: "debit" }, x)),
     crowdfunding_campaigns: [{ id: CAMPAIGN, owner_id: OWNER2, status: "active", title: "New kiln", raised_bfc: 0 },
-      { id: OWN_CAMPAIGN, owner_id: DONOR, status: "active", title: "My own", raised_bfc: 0 }],
+      { id: OWN_CAMPAIGN, owner_id: DONOR, status: "active", title: "My own", raised_bfc: 0 },
+      { id: TEST_CAMPAIGN, owner_id: TESTER, status: "active", title: "A test account's", raised_bfc: 0 }],   // NAMED (Nov 28 2026, CB1)
     campaign_donations: [], bfc_transfers: [], bf_profiles: []
   };
 }
-const BFC_STUBS = new Set(BASE_STUBS.concat(["requireActiveSubscription", "bfcDonateLimiter", "bfcTransferLimits", "bfcCountsTowardDailyCap", "getUserPlan"]));
+// NAMED (Nov 28 2026, CB1): + isTestAccount, which bfcReceiverIsTest (the test-account receiver refusal) asks
+const BFC_STUBS = new Set(BASE_STUBS.concat(["requireActiveSubscription", "bfcDonateLimiter", "bfcTransferLimits", "bfcCountsTowardDailyCap", "getUserPlan", "isTestAccount"]));
 const DONATE = routeSource("post", "/api/crowdfunding/campaigns/:id/donate");
 // NAMED (Oct 28 2026, member support): BEFORE the transfer route held the limits, the hold, the
 // recipient check, the 24-hour total and the bfc_send call itself. AFTER those lines, unchanged, sit in
@@ -390,6 +398,9 @@ function bfcRoutes(db, env) {
     // NAMED (Nov 21 2026, P3-1B): the donation and transfer refuse a free recipient (ownerIsMember reads getUserPlan, a stub
     // in BFC_STUBS); every account here is a member, so these sections keep their meaning (checkFreeAccount runs the refusal)
     getUserPlan: async function () { return { active: true, plan: "all_access", inactive_reason: null }; },
+    // NAMED (Nov 28 2026, CB1): the donation and transfer refuse a test-account receiver first (bfcReceiverIsTest); no account
+    // here is a test account, so these sections keep their meaning (checkBfcIntegrity and checkFreeAccount run the refusal)
+    isTestAccount: rq("./lib/testAccounts").isTestAccount,
     app: { post(p) { handlers[p] = arguments[arguments.length - 1]; }, get() {} }
   };
   vm.createContext(ctx);
@@ -433,6 +444,9 @@ async function donations() {
     DONOR, CAMPAIGN, 600, "over_daily_cap", 400, b => b.sent_last_24h === 1500);
   await refusal("from an account opened 3 days ago, inside the 7-day hold", [], NEWBIE, CAMPAIGN, 10, "new_account_hold", 403, b => b.hold_days === 7);
   await refusal("to the donor's own campaign", [], DONOR, OWN_CAMPAIGN, 10, "self_donation", 400);
+  // NAMED (Nov 28 2026, CB1, the owner's decision): test accounts never receive BizCash
+  await refusal("to a campaign a test account owns", [], DONOR, TEST_CAMPAIGN, 10, "recipient_test_account", 409,
+    b => b.error === require("../lib/membership").RECIPIENT_TEST.donation);
   await refusal("a fraction of a BFC", [], DONOR, CAMPAIGN, 1.5, "invalid_amount", 400);
   await refusal("to a campaign id that is not a uuid", [], DONOR, "not-a-uuid", 10, "campaign_not_found", 404);
 
@@ -506,10 +520,11 @@ async function donations() {
       requireAuth: function (req, res, next) { req.user = { id: req.headers["x-user"], role: "member" }; next(); },
       getUserPlan: async function (id) { return id === UNSUB ? { active: false, inactive_reason: "no_subscription", plan: null } : { active: true, plan: "all_access", inactive_reason: null }; },
       bfcTransferLimits: LIMITS.bfcTransferLimits, bfcCountsTowardDailyCap: LIMITS.bfcCountsTowardDailyCap,
+      isTestAccount: rq("./lib/testAccounts").isTestAccount,   // NAMED (Nov 28 2026, CB1): bfcReceiverIsTest asks it
       app
     };
     vm.createContext(handlersCtx);
-    vm.runInContext(closure(DONATE, new Set(BASE_STUBS.concat(["bfcTransferLimits", "bfcCountsTowardDailyCap", "getUserPlan"]))), handlersCtx);
+    vm.runInContext(closure(DONATE, new Set(BASE_STUBS.concat(["bfcTransferLimits", "bfcCountsTowardDailyCap", "getUserPlan", "isTestAccount"]))), handlersCtx);   // NAMED (Nov 28 2026, CB1): + isTestAccount
     const srv = http.createServer(app).listen(0, "127.0.0.1");
     await new Promise(r => srv.once("listening", r));
     const port = srv.address().port;

@@ -85,7 +85,9 @@ const SV_FILE = "server.js", LINKS = "lib/supportLinks.js", PAGE = "lib/supportP
 const SUPJS = "fe:scripts/bf-support.js", TERMS = "fe:terms.html";
 
 const MUTATIONS = {
-  // support is let past the 24-hour total that transfers and donations share
+  // NAMED (Nov 28 2026, CB1): the test-account receiver refusal dropped from the send steps, and the database refusal map; A7 goes red
+  "test-receiver-paid": [[SV_FILE, "    if (await bfcReceiverIsTest(recipient.id)) {\n", "    if (false) {\n"]],
+  "parties-unmapped": [[SV_FILE, "  recipient_test_account: 409,\n  sender_not_member:      402,\n  recipient_not_member:   409\n};", "};"]],
   "support-skips-daily-total": [[SV_FILE, "if (sentLast24h + amount > limits.dailyCap) {", "if (!send.support && sentLast24h + amount > limits.dailyCap) {"]],
   // support is let past the per-transfer maximum
   "support-skips-max": [[SV_FILE, "    if (amount > limits.max) {\n      return res.status(400).json({\n        error: \"One transfer can move at most \"",
@@ -166,7 +168,9 @@ const MUTATIONS = {
   // NAMED (Nov 20 2026, P3-1): BEFORE the anchor named "2026-11-20". AFTER "2026-11-21", P3-1's version.
   // NAMED (Nov 21 2026, P3-2): BEFORE "2026-11-21" (P3-1). AFTER "2026-11-21b", the Verified badge's version (made the same day, so it carries a letter); TERMS_UPDATED stays "Last updated November 21, 2026".
   // NAMED (Nov 21 2026, P3-1B): BEFORE "2026-11-21b" (P3-2). AFTER "2026-11-21c", the owner's final free-account rules and members' Google optimisation (the same day again, so the next letter).
-  "terms-version-not-bumped": [[LEGAL, "const TERMS_VERSION = \"2026-11-21c\";", "const TERMS_VERSION = \"2026-10-26\";"]],
+  // NAMED (Nov 28 2026, CB1B): BEFORE "2026-11-21c" (P3-1B), which lib/legal.js no longer holds (a later block set "2026-11-25"
+  // without moving this anchor, so this mutation was an ANCHOR ERROR, not caught). AFTER the current version, "2026-11-25".
+  "terms-version-not-bumped": [[LEGAL, "const TERMS_VERSION = \"2026-11-25\";", "const TERMS_VERSION = \"2026-10-26\";"]],
   // support's ledger legs are described differently, so the shared total in SQL misses them
   "support-debit-not-transfer": [["mig", "v_balance := bfc_transfer(p_from, p_to, p_amount, 'Transfer');", "v_balance := bfc_transfer(p_from, p_to, p_amount, case when p_kind = 'support' then 'Support' else 'Transfer' end);"]]
 };
@@ -342,15 +346,22 @@ function bfcSend150(t, a) {
 const SAM = "5a5a5a5a-0000-4000-8000-000000000001", RITA = "7e7e7e7e-0000-4000-8000-000000000002", NINA = "9c9c9c9c-0000-4000-8000-000000000003";
 const LOU = "1d1d1d1d-0000-4000-8000-000000000004", ANON = "2b2b2b2b-0000-4000-8000-000000000005", OTTO = "3c3c3c3c-0000-4000-8000-000000000006";
 const NED = "4e4e4e4e-0000-4000-8000-000000000007", PAT = "6f6f6f6f-0000-4000-8000-000000000008";
+const TESS = "8a8a8a8a-0000-4000-8000-000000000009";   // NAMED (Nov 28 2026, CB1): a test account (a .invalid email), for A7
 const INACTIVE = new Set([LOU, PAT]);
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
-const PRIVATE = { email: "rita+bftest@example.com", phone: "+1 555 0100", contact: "rita.private@example.com" };
+// NAMED (Nov 28 2026, CB1): BEFORE rita+bftest@example.com, which lib/testAccounts.js reads as a test account, and test accounts
+// never receive BizCash now; AFTER an ordinary address (the email is only a private field that must never be shown)
+const PRIVATE = { email: "rita.login@example.com", phone: "+1 555 0100", contact: "rita.private@example.com" };
 const NOTE = "Thanks for the kiln tips <3";
 const RITA_PHOTO = "https://cdn.example.com/rita.jpg";
 function daysAgo(n) { return new Date(Date.now() - n * DAY_MS).toISOString(); }
 function seed() {
   // NAMED (Nov 20 2026, P3-1): every one has confirmed their email, so each can receive BizCash (checkEmailVerified runs the unconfirmed one)
-  const users = [[SAM, 30], [RITA, 30], [NINA, 2], [LOU, 30], [ANON, 30], [OTTO, 30], [NED, 30], [PAT, 30]].map(([id, d]) => ({ id, role: "user", created_at: daysAgo(d), email_verified_at: daysAgo(d), email: id === RITA ? PRIVATE.email : id.slice(0, 4) + "+bftest@example.com" }));
+  /* NAMED (Nov 28 2026, CB1): BEFORE every member but Rita had an id.slice(0, 4) + "+bftest@example.com" email, which
+     lib/testAccounts.js reads as a test account; test accounts never receive BizCash now, so AFTER each has an ordinary
+     "@example.com" address and every section keeps its meaning. Tess (a .invalid email) is the test account A7 sends to. */
+  const users = [[SAM, 30], [RITA, 30], [NINA, 2], [LOU, 30], [ANON, 30], [OTTO, 30], [NED, 30], [PAT, 30], [TESS, 30]].map(([id, d]) => ({ id, role: "user", created_at: daysAgo(d), email_verified_at: daysAgo(d),
+    email: id === RITA ? PRIVATE.email : id === TESS ? "tess-check@bizforceai.invalid" : id.slice(0, 4) + "@example.com" }));
   // NAMED (Nov 20 2026, P3-1): a page is public while its owner is in good standing (ownerPagePublic), so Pat, the opted-in
   // member whose page is not public, is BANNED; before, Pat's plan had lapsed (a free account's page is public now).
   users.find(u => u.id === PAT).banned_at = daysAgo(1);
@@ -366,12 +377,14 @@ function seed() {
       { user_id: LOU, username: "lou", display_name: "Lou Lapsed", avatar_url: null },
       { user_id: OTTO, username: "otto", display_name: "Otto Off", avatar_url: null },
       { user_id: NED, username: "ned", display_name: "Ned None", avatar_url: null },
-      { user_id: PAT, username: "pat", display_name: "Pat Paused", avatar_url: null }
+      { user_id: PAT, username: "pat", display_name: "Pat Paused", avatar_url: null },
+      { user_id: TESS, username: "tess", display_name: "Tess Test", avatar_url: null }   // NAMED (Nov 28 2026, CB1)
     ],
     member_support: [
       { user_id: RITA, links: [{ provider: "paypal", handle: "RitaR" }, { provider: "kofi", handle: "rita_r" }], headline: "Potter, teacher, kiln fixer", page_on: null, discoverable: false },
       { user_id: OTTO, links: [{ provider: "paypal", handle: "OttoO" }], headline: null, page_on: false, discoverable: true },
-      { user_id: PAT, links: [{ provider: "paypal", handle: "PatP" }], headline: null, page_on: true, discoverable: true }
+      { user_id: PAT, links: [{ provider: "paypal", handle: "PatP" }], headline: null, page_on: true, discoverable: true },
+      { user_id: TESS, links: [{ provider: "paypal", handle: "TessT" }], headline: null, page_on: true, discoverable: false }   // NAMED (Nov 28 2026, CB1)
     ]
   };
   return t;
@@ -428,6 +441,9 @@ const CTX = {
   getUserPlan: async function (id) { return INACTIVE.has(id) ? { active: false, plan: null, subscription: null, inactive_reason: "no_subscription", access_reason: null } : { active: true, plan: "all_access", subscription: { status: "active" }, access_reason: "subscription" }; },
   rateLimit: function (opts) { const f = function limiter(req, res, next) { next(); }; f.opts = opts; LIMITER_OPTS.push(opts); return f; },
   bfcTransferLimits: LIMITS.bfcTransferLimits, bfcCountsTowardDailyCap: LIMITS.bfcCountsTowardDailyCap,
+  // NAMED (Nov 28 2026, CB1): the transfer and support refuse a test-account receiver first (bfcReceiverIsTest asks
+  // lib/testAccounts.js); no account here is one, so every section keeps its meaning (checkBfcIntegrity runs the refusal)
+  isTestAccount: realRequire("./lib/testAccounts").isTestAccount,
   app: {}
 };
 ["get", "post", "put", "delete", "use"].forEach(v => { CTX.app[v] = function (p) { ROUTES[v + " " + p] = Array.prototype.slice.call(arguments, 1); }; });
@@ -533,6 +549,29 @@ function pageDom(html, url, opts) {
     tr.status === 200 && JSON.stringify(Object.keys(tr.body)) === JSON.stringify(["balance", "bfcDisclaimer"]) &&
     JSON.stringify(Object.keys(trCall.args).sort()) === JSON.stringify(["p_amount", "p_daily_cap", "p_from", "p_hold_days", "p_max_per_transfer", "p_to"]) &&
     CUR.t.bfc_transfers[CUR.t.bfc_transfers.length - 1].kind === "transfer" && CUR.t.bfc_transfers[CUR.t.bfc_transfers.length - 1].note === null, JSON.stringify(tr));
+
+  /* ── A7 (NAMED, Nov 28 2026, CB1, the owner's decision): a test account never receives BizCash ── */
+  {
+    CUR = makeDb(seed());
+    const RT = require(path.join(REPO, "lib", "membership")).RECIPIENT_TEST;
+    for (const [kind, go] of [["support", () => support(SAM, "tess", 100, "hi")], ["transfer", () => hit("post /api/wallet/transfer", SAM, { recipientUsername: "tess", amount: 100 })]]) {
+      const before = snap(), calls = CUR.rpcCalls.length;
+      const x = await go();
+      check("A7. " + kind + " to a test account (a .invalid email): 409 recipient_test_account, lib/membership.js's sentence, nothing moved, bfc_send not reached",
+        x.status === 409 && x.body && x.body.reason === "recipient_test_account" && x.body.error === RT[kind] && /Nothing was sent\.$/.test(x.body.error) &&
+        snap() === before && CUR.rpcCalls.length === calls, JSON.stringify(x) + " rpc+" + (CUR.rpcCalls.length - calls));
+    }
+    // the database's own refusals (migration 209 bf_bfc_parties_check), should one reach it: each maps to its status and sentence
+    for (const [reason, status] of [["recipient_test_account", 409], ["sender_not_member", 402], ["recipient_not_member", 409]]) {
+      CUR = makeDb(seed());
+      const base = CUR.rpc;
+      CUR.rpc = async function (name, args) { if (name === "bfc_send") { CUR.rpcCalls.push({ name, args }); return { data: null, error: { message: reason + ": the database refused" } }; } return base(name, args); };
+      const before = snap();
+      const x = await hit("post /api/wallet/transfer", SAM, { recipientUsername: "rita", amount: 10 });
+      check("A7. bfc_send refusing " + reason + " answers " + status + " with that reason, nothing moved",
+        x.status === status && x.body && x.body.reason === reason && snap() === before, JSON.stringify(x));
+    }
+  }
 
   // every refusal: its reason, "Nothing was sent", nothing moved, bfc_send never reached
   async function refused(label, from, username, amount, note, status, reason) {

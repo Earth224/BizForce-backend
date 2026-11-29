@@ -145,7 +145,9 @@ const MUTATIONS = {
   "swipe-tabs": [[TABS, "  window.addEventListener(\"resize\", function () {", "  document.addEventListener(\"touchend\", function () { setTab(\"market\"); });\n  window.addEventListener(\"resize\", function () {"]],
   "market-tip": [[TABS, "'<button type=\"button\" class=\"bfm-act\" data-mact=\"share\"", "'<button type=\"button\" class=\"bfm-act\" data-mact=\"tip\">Tip</button><button type=\"button\" class=\"bfm-act\" data-mact=\"share\""]],
   "buy-ungated": [[TABS, "data-bf-buy data-mact=\"buy\"", "data-mact=\"buy\""]],
-  "ask-ungated": [[TABS, "data-mact=\"ask\" data-members-only", "data-mact=\"ask\""]],
+  // NAMED (Nov 28 2026, CB1B): BEFORE "ask-ungated" took data-members-only off Ask; CB1B opened Ask to a free account (the owner's
+  // choice A), so the mutation is the reverse: Ask gated again
+  "ask-gated": [[TABS, "data-mact=\"ask\" aria-label=\"Ask the seller\"", "data-mact=\"ask\" data-members-only aria-label=\"Ask the seller\""]],
   "back-to-following": [[TABS, "    setTab(S.from, true);", "    setTab(\"following\", true);"]],
   "tab-not-kept": [[TABS, "    keepTab(name);\n", ""]],
   "recent-unlimited": [[TABS, "var RECENT_MAX = 8;", "var RECENT_MAX = 80;"]],
@@ -509,7 +511,8 @@ const setOf = list => J(ids(list).slice().sort());
   check("J1. every localStorage use is inside try/catch; recent searches at most 8", lsLines.length >= 2 && lsLines.every(l => /try \{/.test(l)) && has(tb, "var RECENT_MAX = 8;"), lsLines.length);
   check("J2. the search field is 16 px (no zoom on a phone)", /\.bfh-s-input\{[^}]*font:400 16px\/1 /.test(tb));
   check("J3. no sideways swipe between tabs", !/addEventListener\("(touch|pointer)/.test(tb));
-  check("J4. Market: no Tip; Buy and Ask members only (bf-access.js answers a free account)", !/data-mact="tip"|>Tip</.test(tb) && has(tb, "data-bf-buy data-mact=\"buy\"") && has(tb, "data-mact=\"ask\" data-members-only"));
+  // NAMED (Nov 28 2026, CB1B, the owner's choice A): BEFORE Ask was members only too (data-members-only); AFTER a free account asks from the listing
+  check("J4. Market: no Tip; Buy members only (bf-access.js answers a free account); Ask open to a free account", !/data-mact="tip"|>Tip</.test(tb) && has(tb, "data-bf-buy data-mact=\"buy\"") && has(tb, "data-mact=\"ask\" aria-label=\"Ask the seller\"") && !has(tb, "data-mact=\"ask\" data-members-only"));
   check("J5. back returns to the tab the viewer came from; the last tab is kept", has(tb, "    S.from = S.tab;") && has(tb, "    setTab(S.from, true);") && has(tb, "    keepTab(name);\n"));
   check("J6. home.html: Local and Market are tabs; the Market dot is not drawn by the page", has(FILES[HOMEPAGE], "<script src=\"/scripts/bf-home-tabs.js\"></script>") &&
     !/id="tab(Local|Market)"[^>]*data-soon/.test(FILES[HOMEPAGE]) && !/class="[^"]*has-dot[^"]*"[^>]*id="tabMarket"/.test(FILES[HOMEPAGE]));

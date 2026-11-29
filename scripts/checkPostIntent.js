@@ -92,7 +92,7 @@ const MUTATIONS = {
   "list-unsorted": [[CATS, ".order(\"sort_order\", { ascending: true })", ".order(\"slug\", { ascending: true })"]],
   "categories-private": [[ACCESS, "\"get /api/categories\"", "\"get /api/categories-x\""]],
   "listing-category-optional": [[SERVER, "    if (!category) return res.status(400).json({ error: LISTING_CATEGORY_MESSAGE, field: \"category\" });\n", ""]],
-  "listing-slug-not-stored": [[SERVER, "      price_bfc: priceBfc, price_usd: null, category, category_slug: category, tags, media: sanitizeMedia(req.body.media, req.user.id), status: \"active\",", "      price_bfc: priceBfc, price_usd: null, category, tags, media: sanitizeMedia(req.body.media, req.user.id), status: \"active\","]],
+  "listing-slug-not-stored": [[SERVER, "      price_bfc: priceBfc, price_usd: null, category, category_slug: category, tags, media: sanitizeMedia(req.body.media, req.user.id), status: listingHeld ? \"pending\" : \"active\",", "      price_bfc: priceBfc, price_usd: null, category, tags, media: sanitizeMedia(req.body.media, req.user.id), status: listingHeld ? \"pending\" : \"active\","]],   // NAMED (Nov 28 2026, CB1): the anchor follows the status line
   "filter-free-text": [[SERVER, "    if (category && category !== \"all\") query = query.eq(\"category_slug\", category);", "    if (category && category !== \"all\") query = query.eq(\"category\", category);"]],
   "prefs-default-off": [[SERVER, "      need_alerts: row.need_alerts !== false,", "      need_alerts: row.need_alerts === true,"]],
   // F
@@ -303,7 +303,7 @@ const alerts = w => w.db.t.notifications.filter(n => n.type === "need_alert" && 
     has(FILES[SERVER], "app.post(\"/api/posts/:id/found\", requireAuth, postRoute(") && has(FILES[SERVER], "app.delete(\"/api/posts/:id/found\", requireAuth, postRoute("));
   check("E4. a listing needs a category on the list, stored as category_slug; an edit keeps one",
     has(FILES[SERVER], "    if (!category) return res.status(400).json({ error: LISTING_CATEGORY_MESSAGE, field: \"category\" });\n    if (!(await require(\"./lib/categories\").find(supabase, category))) return res.status(400).json({ error: LISTING_CATEGORY_BAD_MESSAGE, field: \"category\" });") &&
-    has(FILES[SERVER], "      price_bfc: priceBfc, price_usd: null, category, category_slug: category, tags, media: sanitizeMedia(req.body.media, req.user.id), status: \"active\",") &&
+    has(FILES[SERVER], "      price_bfc: priceBfc, price_usd: null, category, category_slug: category, tags, media: sanitizeMedia(req.body.media, req.user.id), status: listingHeld ? \"pending\" : \"active\",") &&   /* NAMED (Nov 28 2026, CB1): BEFORE status \"active\" always; AFTER \"pending\" when the policy filter asks for review */
     has(FILES[SERVER], "      updates.category_slug = editCategory.slug;") && has(FILES[SERVER], "if (!updates.category_slug && !existing.category_slug) return res.status(400).json({ error: LISTING_CATEGORY_MESSAGE"));
   check("E5. the Market's ?category filters by category_slug", has(FILES[SERVER], "    if (category && category !== \"all\") query = query.eq(\"category_slug\", category);"));
   check("E6. the preference: on unless switched off; true, false or null accepted", has(FILES[SERVER], "      need_alerts: row.need_alerts !== false,") &&

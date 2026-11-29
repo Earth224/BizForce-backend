@@ -22,12 +22,15 @@
 const H = require("./_p21Harness");
 
 const SERVER = "@server.js", INBOXLIB = "@lib/inbox.js";
+const SELLERLIB = "@lib/sellerMessage.js";   // NAMED (Nov 28 2026, CB1B)
 const PHONECSS = "css/bf-phone.css";   // NAMED (Nov 26 2026, FX4M)
 const PAGE = "inbox.html", MESSAGES = "messages.html", PROPOSALS = "proposals.html";
 
 const MUTATIONS = {
   // NAMED (Nov 21 2026, P3-1B): a free account may start a conversation (M5b catches it)
-  "free-starts-conversation": [[SERVER, "      if (!startedByThem.data || !startedByThem.data.length) {\n        return res.status(403)", "      if (false) {\n        return res.status(403)"]],
+  // NAMED (Nov 28 2026, CB1B): BEFORE anchored on server.js's own "if (!startedByThem.data || ..." refusal; AFTER the rule is
+  // lib/sellerMessage.js decide()'s (a free account without a listing or a reply rule is members_only)
+  "free-starts-conversation": [[SELLERLIB, "  if (!L.given) return { ok: false, status: 403, body: null, membersOnly: true };", "  if (!L.given) return { ok: true, record: null };"]],
   "unknown-receiver-written": [[SERVER, "    if (!receiver.data) {\n      return res.status(404).json({ error: IN.RECEIVER_MISSING, reason: \"unknown_receiver\" });\n    }\n", ""]],
   "bad-id-receiver-500": [[SERVER, "    if (!IN.isUuid(receiverId)) {\n      return res.status(404).json({ error: IN.RECEIVER_MISSING, reason: \"unknown_receiver\" });\n    }\n", ""]],
   "notice-no-link": [[INBOXLIB, "    link: \"/inbox.html?with=\" + senderId\n", "    link: null\n"]],
@@ -102,6 +105,9 @@ const run = (method, routePath, db, req) => {
     return H.fakeDb((table, q) => {
       if (table === "users") return { data: H.filterVal(q, "eq", "id") === OTHER ? { id: OTHER } : null, error: null };
       if (table === "messages" && q.op === "insert") return { data: Object.assign({ id: "m-9" }, q.payload), error: null };
+      // NAMED (Nov 28 2026, CB1B): a free sender's messages of the last hour (head count) and listing_conversations (no row, none today)
+      if (table === "messages" && q.head) return { data: null, error: null, count: 0 };
+      if (table === "listing_conversations") return { data: null, error: null, count: 0 };
       if (table === "messages") return { data: (opts && opts.rows) || [], error: null };
       if (table === "notifications") return { data: null, error: null };
       return { data: null, error: null };
@@ -134,6 +140,9 @@ const run = (method, routePath, db, req) => {
   const theyWrote = H.fakeDb((table, q) => {
     if (table === "users") return { data: H.filterVal(q, "eq", "id") === OTHER ? { id: OTHER } : null, error: null };
     if (table === "messages" && q.op === "insert") return { data: Object.assign({ id: "m-10" }, q.payload), error: null };
+    // NAMED (Nov 28 2026, CB1B): as msgDb, the new reads of a free sender
+    if (table === "messages" && q.head) return { data: null, error: null, count: 0 };
+    if (table === "listing_conversations") return { data: null, error: null, count: 0 };
     if (table === "messages") return { data: H.filterVal(q, "eq", "sender_id") === OTHER && H.filterVal(q, "eq", "receiver_id") === ME ? [{ id: "m-1" }] : [], error: null };
     return { data: null, error: null };
   });
@@ -233,7 +242,8 @@ const run = (method, routePath, db, req) => {
   const pg = FILES[PAGE] || "";
   check("P1. three tabs in a tablist: Messages, Approvals, Notifications", has(pg, "id=\"tab-messages\"") && has(pg, "id=\"tab-approvals\"") && has(pg, "id=\"tab-notifications\"") && has(pg, "role=\"tablist\""));
   check("P2. three panes: the list, the open item, the details", has(pg, "id=\"paneList\"") && has(pg, "id=\"paneOpen\"") && has(pg, "id=\"paneDetails\""));
-  check("P3. ?with=<member id> opens that conversation; ?tab= opens a tab", has(pg, "if (withId && /^[0-9a-f-]{36}$/i.test(withId)) {\n    selectTab(\"messages\", true);\n    openThread(withId);") && has(pg, "selectTab(TABS.indexOf(tab) !== -1 ? tab : \"messages\")"));
+  // NAMED (Nov 28 2026, CB1B): BEFORE openThread came straight after selectTab; AFTER ?listing= is read between them (checkSellerMessage F7)
+  check("P3. ?with=<member id> opens that conversation; ?tab= opens a tab", has(pg, "if (withId && /^[0-9a-f-]{36}$/i.test(withId)) {\n    selectTab(\"messages\", true);\n") && has(pg, "\n    openThread(withId);\n  } else selectTab(") && has(pg, "selectTab(TABS.indexOf(tab) !== -1 ? tab : \"messages\")"));
   check("P4. conversations, the person, mark read and the thread come from the inbox routes; sending is POST /api/messages",
     ["\"/api/inbox/conversations\"", "\"/api/inbox/person/\"", "\"/api/inbox/read/\"", "api(\"/api/messages/\"", "api(\"/api/messages\", { method: \"POST\""].every(x => has(pg, x)));
   check("P5. approvals: the waiting proposals, approve or reject, and the full page one tap away",

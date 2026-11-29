@@ -952,7 +952,10 @@ const GATES_LIB = fs.readFileSync(path.join(REPO, "lib/gates.js"), "utf8").repla
 const RECORDS_LIB = fs.readFileSync(path.join(REPO, "lib/termaximusRecords.js"), "utf8").replace(/\r\n/g, "\n");
 // The only paths that credit a wallet: creditWallet, called twice (a certification, the welcome bonus), and the one
 // bfc_credit RPC inside it. Transfers, purchases and donations move BFC between members; nothing else mints it.
-const CERT_CREDIT = /if \(becameEarned\) \{[\s\S]{0,400}?if \(creditPlan && creditPlan\.active === true\) \{\s*try \{\s*await creditWallet\(req\.user\.id, 100, "Certification earned: " \+ certId\);/;
+// NAMED (Nov 28 2026, CB1): BEFORE the plan gate followed becameEarned within 400 characters. AFTER a test account is
+// withheld first (bfcReceiverIsTest, creditWithheld "test_account"), and the plan gate is its else: the tips stay true
+// for every account that can be paid.
+const CERT_CREDIT = /if \(becameEarned\) \{[\s\S]{0,1400}?creditTest = await bfcReceiverIsTest\(req\.user\.id\);[\s\S]{0,400}?if \(creditTest\) \{\s*creditWithheld = "test_account";\s*\} else if \(creditPlan && creditPlan\.active === true\) \{\s*try \{\s*await creditWallet\(req\.user\.id, 100, "Certification earned: " \+ certId\);/;
 // NAMED (Nov 21 2026, P3-1C): BEFORE the welcome was creditWallet(userId, WELCOME_BONUS_BFC, WELCOME_BONUS_DESCRIPTION) inside
 // grantWelcomeBonusOnce, and creditWallet( appeared 3 times. AFTER the member welcome is lib/memberWelcome.js's one bfc_credit
 // (1,000, reason member_welcome, once per account) asked for when the subscription row says active; creditWallet( appears twice

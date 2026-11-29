@@ -77,7 +77,9 @@ const MUTATIONS = {
   "free-no-panel": [[SELLER, `d.close(); window.bfAccess.showPanel(); return; }`, `}`]],
   "no-return": [[SELLER, `d.el.querySelector("#sfDlgSignIn").addEventListener("click", function () { try { localStorage.setItem("bf_return_to", window.location.pathname + window.location.search); }`,
     `d.el.querySelector("#sfDlgSignIn").addEventListener("click", function () { try { void 0; }`]],
-  "selector-gone": [[BFA, `".btn-message", "#sfMessage", "[data-members-only]"]`, `".btn-message", "[data-members-only]"]`]],
+  // NAMED (Nov 28 2026, CB1B): BEFORE anchored on ".btn-message", "#sfMessage", ...; CB1B took ".btn-message" out of MEMBER_ACTIONS (a free
+  // account may message a seller from a listing), so the anchor is "#pfsMessage", "#sfMessage", ... (same mutation: #sfMessage dropped)
+  "selector-gone": [[BFA, `"#pfsMessage", "#sfMessage", "[data-members-only]"]`, `"#pfsMessage", "[data-members-only]"]`]],
   // the backfill
   "backfill-writes-dry": [[BACKFILL, `    if (o.apply) {\n      const w = await IB.record(sb, row);`, `    if (true) {\n      const w = await IB.record(sb, row);`]],
   "backfill-every-message": [[BACKFILL, `    if (!first && !IB.needLinkIn(m.content)) continue;\n`, ``]],
