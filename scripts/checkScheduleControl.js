@@ -649,7 +649,12 @@ const deletesIn = db => db.log.filter(l => l.op === "delete");
       // NAMED (Nov 21 2026, P3-2): BEFORE 17 jobs; AFTER 18, with the Verified badge's hourly reconcile. It reads each account's
       // plan (getUserPlan) only to show or clear the badge; it gives no member any feature, runs nothing for one, and sends
       // nothing (checkVerifiedBadge).
-      "require(\"./lib/verified\").reconcile": { platform: "keeps the Verified badge in step with each account's paid membership, bans and profile removals; it gives no feature and acts for no member" }
+      "require(\"./lib/verified\").reconcile": { platform: "keeps the Verified badge in step with each account's paid membership, bans and profile removals; it gives no feature and acts for no member" },
+      // NAMED (Nov 29 2026, CB3, migration 212): BEFORE 18 jobs; AFTER 20, with the two hourly order jobs. Each finishes what a
+      // sale and its dispute already decided (the 14-day auto-complete; the rest of an owner-decided refund) and needs no
+      // membership: a lapsed member's order still completes and a lapsed buyer is still refunded (checkOrderFlow D, F).
+      "require(\"./lib/orderFlow\").autoCompleteTick": { platform: "marks orders delivered, picked up or done 14 days on and closes them at 30, the owner's rule for every order; it moves no BizCash and acts for no member's plan" },
+      "require(\"./lib/orderFlow\").debtTick": { platform: "pays the rest of an owner-decided refund as soon as the seller has it and puts their listings back on sale; it acts for no member's plan" }
     };
     const extra = [...scheduled].filter(n => !KNOWN[n]), missing = Object.keys(KNOWN).filter(n => !scheduled.has(n));
     check("S1. the scheduled jobs in server.js are exactly the " + Object.keys(KNOWN).length + " accounted for here (a new one must be classified)",

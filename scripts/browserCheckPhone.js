@@ -1665,7 +1665,8 @@ async function p22Run(cdp, origin) {
     await open(cdp, origin, "moderation.html", w, h, true);
     at = "P22 moderation (owner) at " + w + ": ";
     const mo = await ev("(function(){var v=document.getElementById('ownerView'),o=document.getElementById('ownerOnly');return {view:!v.hidden,only:!o.hidden,tabs:document.querySelectorAll('.tab-btn').length,cards:document.querySelectorAll('#area .card').length,storage:(document.getElementById('storageBody')||{}).textContent||''};})()");
-    check(at + "the owner sees the four tabs, the two waiting items and the storage panel", mo.view && !mo.only && mo.tabs === 4 && mo.cards === 2 && /408\.0 MB of 1024\.0 MB used/.test(mo.storage), J(mo));
+    // NAMED (Nov 29 2026, CB3): BEFORE four tabs; AFTER five, with Disputes between Copyright and Decided (CB3ModDispute)
+    check(at + "the owner sees the five tabs, the two waiting items and the storage panel", mo.view && !mo.only && mo.tabs === 5 && mo.cards === 2 && /408\.0 MB of 1024\.0 MB used/.test(mo.storage), J(mo));
     await pageChecks(at);
     await shot("moderation");
     await ev("(function(){var b=document.querySelector('[data-open]');if(b)b.click();return !!b;})()"); await sleep(700);

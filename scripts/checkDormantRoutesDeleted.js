@@ -497,7 +497,15 @@ const ADDED = [
   ["delete", "/api/listings/:id/save"],                      // login-only: unsave it (584 -> 585)
   ["get", "/api/search"],                                    // login-only: Search, rate-limited (585 -> 586)
   // NAMED (Nov 28 2026, CB2): BEFORE 586 routes; AFTER 587: the checkout's saved address (lib/buyFlow.js; checkBuyFlow)
-  ["get", "/api/marketplace/ship-address"]                   // login-only: your own saved ship-to (586 -> 587)
+  ["get", "/api/marketplace/ship-address"],                  // login-only: your own saved ship-to (586 -> 587)
+  // NAMED (Nov 29 2026, CB3, migration 212): BEFORE 587 routes; AFTER 594: the order after the sale (lib/orderFlow.js; checkOrderFlow)
+  ["post", "/api/marketplace/orders/:id/step"],              // login-only: ship, delivered, picked up, handed over, done (587 -> 588)
+  ["post", "/api/marketplace/orders/:id/refund"],            // login-only: the seller's full refund (588 -> 589)
+  ["post", "/api/marketplace/orders/:id/dispute"],           // login-only: the buyer opens a dispute (589 -> 590)
+  ["post", "/api/marketplace/orders/:id/dispute/answer"],    // login-only: the answer, or one more reply (590 -> 591)
+  ["get", "/api/admin/disputes"],                            // admin: the disputes in Moderation (591 -> 592)
+  ["get", "/api/admin/disputes/:id"],                        // admin: one dispute (592 -> 593)
+  ["post", "/api/admin/disputes/:id/decide"]                 // admin: refund, side with the seller, ask both for more (593 -> 594)
 ];
 /* Routes removed since, each on purpose, by a later change. */
 const REMOVED = new Set([

@@ -50436,6 +50436,12 @@ app.put("/api/marketplace/listings/:id", requireAuth, async function (req, res, 
       const held = await supabase.from("marketplace_listings").select("status").eq("id", req.params.id).eq("seller_id", req.user.id).maybeSingle();
       if (held.error) throw held.error;
       if (held.data && held.data.status === "pending") return res.status(409).json({ error: LISTING_PENDING_LOCKED_MESSAGE, reason: "listing_pending" });
+      /* NAMED (Nov 29 2026, CB3, migration 212c): a listing paused because its seller owes the rest of a refund stays paused
+         until the debt is paid (lib/orderFlow.js debtTick puts it back on sale); the seller cannot put it back on sale first. */
+      if (updates.status === "active") {
+        const owing = await supabase.from("marketplace_listings").select("paused_for_debt").eq("id", req.params.id).eq("seller_id", req.user.id).maybeSingle();
+        if (!owing.error && owing.data && owing.data.paused_for_debt === true) return res.status(409).json({ error: require("./lib/orderFlow").MESSAGES.pausedForDebt, reason: "paused_for_debt" });
+      }
     }
 
     const { data, error } = await supabase
@@ -50497,8 +50503,101 @@ app.get("/api/marketplace/orders/:id", requireAuth, async function (req, res, ne
        (order.html) shows: the viewer's role, BF-<number>, the item and its first photo, the timeline (Paid with its date;
        Shipped and Delivered not yet until CB3), the ship-to and the other party's name. The buyer and the seller only (the
        .or above); anyone else 404. */
-    const orderView = require("./lib/buyFlow").orderView(data, req.user.id, await orderPeople(data));
+    // NAMED (Nov 29 2026, CB3): BEFORE orderView(data, req.user.id, await orderPeople(data)). AFTER orderPageView (below)
+    const orderView = await orderPageView(data, req.user.id);
     return res.json({ order: data, view: orderView });
+  } catch (error) { next(error); }
+});
+
+/* NAMED (Nov 29 2026, CB3, migration 212): what the order page shows (lib/buyFlow.js orderView): orderPeople, plus the order's
+   dispute as this side sees it (photos as 10-minute signed links only, lib/orderFlow.js disputeView) and the clock, so the view
+   shows the CB3 steps, what this side may do, and the 30-day window. A dispute that cannot be read is left out. */
+async function orderPageView(order, userId) {
+  const people = await orderPeople(order);
+  try {
+    const OF = require("./lib/orderFlow");
+    people.dispute = await OF.disputeView(supabase.storage, await OF.readDispute(supabase, order.id), order.buyer_id === userId ? "buyer" : "seller");
+  } catch (e) { console.warn("[marketplace/order] the dispute could not be read:", (e && e.message) || e); people.dispute = null; }
+  people.now = Date.parse(nowIso());
+  return require("./lib/buyFlow").orderView(order, userId, people);
+}
+
+/* NAMED (Nov 29 2026, CB3, migration 212): the order after the sale (lib/orderFlow.js). Every route answers the order's page
+   again ({ view }) on success, so the page redraws from one shape. The buyer and the seller only; anyone else 404. */
+function orderFlowDeps(userId) {
+  return { sb: supabase, push: sendPushToUser, nowIso: nowIso, storage: supabase.storage,
+    guard: function (bytes) { return storageGuard(bytes); },
+    account: function (bucket, key, bytes) { return storageAccountReserve(userId, bucket, key, bytes); },
+    release: function (bucket, key) { return storageAccountRelease(bucket, key); } };
+}
+async function orderFlowAnswer(res, userId, orderId, r) {
+  if (r.status !== 200) return res.status(r.status).json(r.body);
+  const o = await supabase.from("marketplace_orders").select("*").eq("id", orderId).maybeSingle();
+  if (o.error || !o.data) return res.json(r.body);
+  return res.json(Object.assign({}, r.body, { view: await orderPageView(o.data, userId) }));
+}
+// up to 4 dispute photos, field "photos", 600 KB each (the post photo limit); a JSON body passes straight through
+const disputePhotoUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: require("./lib/postMedia").PHOTO_MAX_BYTES, files: 4 } });
+function disputePhotos(req, res, next) {
+  disputePhotoUpload.array("photos", 4)(req, res, function (uploadError) {
+    if (!uploadError) return next();
+    const OF = require("./lib/orderFlow"), big = uploadError.code === "LIMIT_FILE_SIZE";
+    return res.status(big ? 413 : 400).json({ error: big ? OF.MESSAGES.photoBig : OF.MESSAGES.photosMany, reason: big ? "too_big" : "photos_many" });
+  });
+}
+
+/* A step: { step: "ship" (carrier, tracking_number), "deliver", "picked_up", "handed_over" or "done" }. */
+app.post("/api/marketplace/orders/:id/step", requireAuth, async function (req, res, next) {
+  try {
+    const step = req.body && typeof req.body.step === "string" ? req.body.step : "";
+    const r = await require("./lib/orderFlow").move(orderFlowDeps(req.user.id), req.params.id, req.user.id, step, req.body);
+    return orderFlowAnswer(res, req.user.id, req.params.id, r);
+  } catch (error) { next(error); }
+});
+
+/* The seller's full refund ({ reason }, optional; the buyer sees it), through bfc_refund_order (212d, mode seller). */
+app.post("/api/marketplace/orders/:id/refund", requireAuth, async function (req, res, next) {
+  try {
+    const r = await require("./lib/orderFlow").sellerRefund(orderFlowDeps(req.user.id), req.params.id, req.user.id, req.body);
+    return orderFlowAnswer(res, req.user.id, req.params.id, r);
+  } catch (error) { next(error); }
+});
+
+/* The buyer opens a dispute: reason, details, up to 4 photos (multipart, field "photos"). */
+app.post("/api/marketplace/orders/:id/dispute", requireAuth, disputePhotos, async function (req, res, next) {
+  try {
+    const r = await require("./lib/orderFlow").openDispute(orderFlowDeps(req.user.id), req.params.id, req.user.id, req.body, req.files);
+    return orderFlowAnswer(res, req.user.id, req.params.id, r);
+  } catch (error) { next(error); }
+});
+
+/* The seller's answer, or one more reply from either side after "Ask both for more": text, up to 4 photos. */
+app.post("/api/marketplace/orders/:id/dispute/answer", requireAuth, disputePhotos, async function (req, res, next) {
+  try {
+    const r = await require("./lib/orderFlow").answerDispute(orderFlowDeps(req.user.id), req.params.id, req.user.id, req.body, req.files);
+    return orderFlowAnswer(res, req.user.id, req.params.id, r);
+  } catch (error) { next(error); }
+});
+
+/* NAMED (Nov 29 2026, CB3): the owner's disputes in Moderation (moderation.html, the Disputes tab; CB3ModDispute). The list
+   (?tab=waiting, the default: open and asked for more, oldest first; ?tab=decided), one dispute, and the decision
+   ({ action: "refund" | "seller" | "ask", note }). Admin only. */
+app.get("/api/admin/disputes", requireAuth, requireAdmin, async function (req, res, next) {
+  try {
+    const r = await require("./lib/orderFlow").ownerList(orderFlowDeps(req.user.id), req.query && req.query.tab === "decided" ? "decided" : "waiting");
+    return res.status(r.status).json(r.body);
+  } catch (error) { next(error); }
+});
+app.get("/api/admin/disputes/:id", requireAuth, requireAdmin, async function (req, res, next) {
+  try {
+    const r = await require("./lib/orderFlow").ownerItem(orderFlowDeps(req.user.id), req.params.id);
+    return res.status(r.status).json(r.body);
+  } catch (error) { next(error); }
+});
+app.post("/api/admin/disputes/:id/decide", requireAuth, requireAdmin, async function (req, res, next) {
+  try {
+    const r = await require("./lib/orderFlow").decide(orderFlowDeps(req.user.id), req.params.id, req.user.id, req.body);
+    return res.status(r.status).json(r.body);
   } catch (error) { next(error); }
 });
 
@@ -50513,9 +50612,10 @@ app.get("/api/marketplace/ship-address", requireAuth, async function (req, res, 
 });
 
 /* NAMED (Nov 28 2026, CB2): who is on each side of an order (bf_profiles name and handle) and the listing's first photo, for the
-   order page. A read that fails leaves that part out; the order still shows. */
+   order page. A read that fails leaves that part out; the order still shows.
+   NAMED (Nov 29 2026, CB3): + the listing's listing_kind (a service order: Paid, then Done) and stock (the seller's "2 left"). */
 async function orderPeople(order) {
-  const o = order || {}, out = { seller: null, buyer: null, photo: null };
+  const o = order || {}, out = { seller: null, buyer: null, photo: null, listing_kind: null, stock: null };
   try {
     const ids = [o.seller_id, o.buyer_id].filter(Boolean);
     const pr = ids.length ? await supabase.from("bf_profiles").select("user_id, display_name, username").in("user_id", ids) : { data: [] };
@@ -50527,10 +50627,11 @@ async function orderPeople(order) {
   } catch (e) { console.warn("[marketplace/order] the names could not be read:", (e && e.message) || e); }
   try {
     if (o.listing_id) {
-      const l = await supabase.from("marketplace_listings").select("media").eq("id", o.listing_id).maybeSingle();
+      const l = await supabase.from("marketplace_listings").select("media, listing_kind, stock").eq("id", o.listing_id).maybeSingle();   // NAMED (Nov 29 2026, CB3): BEFORE select("media")
       const first = l && !l.error && l.data && Array.isArray(l.data.media)
         ? l.data.media.find(function (m) { return m && typeof m.url === "string" && !/^video\//.test(String(m.type || "")); }) : null;
       out.photo = first ? first.url : null;
+      if (l && !l.error && l.data) { out.listing_kind = l.data.listing_kind || null; out.stock = Number.isInteger(l.data.stock) ? l.data.stock : null; }
     }
   } catch (e) { console.warn("[marketplace/order] the photo could not be read:", (e && e.message) || e); }
   return out;
@@ -50565,6 +50666,8 @@ app.get("/api/purchases/:orderId/download", requireAuth, async function (req, re
       .maybeSingle();
     if (orderError) throw orderError;
     if (!order) return res.status(404).json({ error: "Order not found" });
+    // NAMED (Nov 29 2026, CB3, migration 212d): a refunded order's BizCash went back to the buyer, so its file is no longer served
+    if (order.status === "refunded") return res.status(403).json({ error: "This order was refunded, so its download is closed.", reason: "refunded" });
     /* NAMED (Nov 20 2026, P2-2, fix d): BEFORE migration 192, bfc_buy_listing wrote every BizCash order with is_digital
        false (the column default) and no file snapshot, so a buyer of a digital listing was refused here. Such an order
        is served from its listing when the listing IS digital, has a file, and is the same seller's listing the order was
@@ -60440,6 +60543,41 @@ shutdownControl.setServer(app.listen(PORT, function () {
     console.log("[startup] Verified badge reconcile scheduled — :20 every hour UTC; writes only bf_profiles.verified_reason and verified_at.");
   } else {
     console.log("[startup] Verified badge reconcile disabled (ENABLE_VERIFIED_SYNC is exactly \"false\")");
+  }
+
+  /* NAMED (Nov 29 2026, CB3, migration 212): the order jobs (lib/orderFlow.js), in-process, hourly UTC, single flight inside the
+     lib. autoCompleteTick at :35 (rules 1 and 2): a shipped order 14 days after it shipped becomes delivered, a pickup or service
+     order 14 days after it was paid becomes picked up or done, and an order 30 days after paying with no open dispute is closed;
+     an order with an open dispute waits; no BizCash moves. ON unless ENABLE_ORDER_AUTOCOMPLETE is exactly "false".
+     debtTick at :50 (rule 5): each open refund debt gets what its seller has now (bfc_settle_refund_debt, 212e), and the listings
+     paused for it go back on sale when it is paid. ON unless ENABLE_REFUND_DEBTS is exactly "false". */
+  if (require("./lib/orderFlow").autoCompleteEnabled(process.env)) {
+    cron.schedule("35 * * * *", function () {
+      require("./lib/orderFlow").autoCompleteTick({ sb: supabase, push: sendPushToUser, nowIso: nowIso }).then(function (n) {
+        if (n && (n.delivered || n.picked_up || n.done || n.closed || n.failed)) console.log("[orders] auto-complete: " + JSON.stringify(n));
+      }).catch(function (err) {
+        console.error("[orders] Auto-complete run error:", err.message || err);
+      });
+    }, {
+      timezone: "UTC"
+    });
+    console.log("[startup] Order auto-complete scheduled — :35 every hour UTC; delivered 14 days after shipping, picked up or done 14 days after paying, closed after 30; moves no BizCash.");
+  } else {
+    console.log("[startup] Order auto-complete disabled (ENABLE_ORDER_AUTOCOMPLETE is exactly \"false\")");
+  }
+  if (require("./lib/orderFlow").refundDebtsEnabled(process.env)) {
+    cron.schedule("50 * * * *", function () {
+      require("./lib/orderFlow").debtTick({ sb: supabase, push: sendPushToUser, nowIso: nowIso }).then(function (n) {
+        if (n && (n.moved || n.failed)) console.log("[orders] refund debts: " + JSON.stringify(n));
+      }).catch(function (err) {
+        console.error("[orders] Refund debt run error:", err.message || err);
+      });
+    }, {
+      timezone: "UTC"
+    });
+    console.log("[startup] Refund debts scheduled — :50 every hour UTC; what a seller has now goes to the refund they owe, and their paused listings return when it is paid.");
+  } else {
+    console.log("[startup] Refund debts disabled (ENABLE_REFUND_DEBTS is exactly \"false\")");
   }
 
   /* Store connections (lib/storeSync.js): every connected Shopify and

@@ -185,6 +185,9 @@ const SCHEMA_GATE = "ENABLE_SCHEMA_CHECK";
 // it is set "false" here unless a scenario names it, so every default-on scenario above it reads as it did before P3-2; the
 // reconcile's own scenarios (verified-unset, verified-False, verified-false) are below.
 const VERIFIED_GATE = "ENABLE_VERIFIED_SYNC";
+// NAMED (Nov 29 2026, CB3): and the order jobs (lib/orderFlow.js), each on unless exactly "false": the auto-complete at :35 and the
+// refund debts at :50 every hour UTC. Like the reconcile, each is set "false" here unless a scenario names it (orders-*, debts-*).
+const ORDERS_GATE = "ENABLE_ORDER_AUTOCOMPLETE", DEBTS_GATE = "ENABLE_REFUND_DEBTS";
 
 const MUTATIONS = {
   // the self-review job loses its timezone and runs on the host's clock
@@ -383,6 +386,7 @@ const t0 = Date.now();
       sweepLogs: logs.filter(l => /gate decisions sweep (scheduled|disabled)/.test(l)),
       schemaLogs: logs.filter(l => /schema check (scheduled|disabled)/.test(l)),
       verifiedLogs: logs.filter(l => /Verified badge reconcile (scheduled|disabled)/.test(l)),
+      orderLogs: logs.filter(l => /(Order auto-complete|Refund debts) (scheduled|disabled)/.test(l)),
       schemaRuns: logs.filter(l => /\\[SchemaCheck\\]/.test(l)) }));
     process.exit(0);
   }, 1500);
@@ -413,7 +417,7 @@ const SRC_FILE = path.join(TMP, "server.src.js");
 fs.writeFileSync(LOAD_FILE, LOAD_CHILD);
 fs.writeFileSync(PROGRAM_FILE, PROGRAM_PRELOAD);
 fs.writeFileSync(SRC_FILE, SRC);
-function childEnv(gatesOn, retention, opsAlerts, filesRetry, sweep, schema, verified) {
+function childEnv(gatesOn, retention, opsAlerts, filesRetry, sweep, schema, verified, orders, debts) {
   const env = Object.assign({}, process.env, { BLUESKY_IDENTIFIER: "", BLUESKY_APP_PASSWORD: "" });
   GATES.forEach(g => { if (gatesOn) env[g] = "true"; else delete env[g]; });
   if (retention === undefined) delete env[RETENTION_GATE]; else env[RETENTION_GATE] = retention;
@@ -423,14 +427,17 @@ function childEnv(gatesOn, retention, opsAlerts, filesRetry, sweep, schema, veri
   if (schema === undefined) delete env[SCHEMA_GATE]; else env[SCHEMA_GATE] = schema;
   if (verified === undefined) { if (gatesOn) delete env[VERIFIED_GATE]; else env[VERIFIED_GATE] = "false"; }
   else if (verified === null) delete env[VERIFIED_GATE]; else env[VERIFIED_GATE] = verified;
+  [[ORDERS_GATE, orders], [DEBTS_GATE, debts]].forEach(function (p) {   // NAMED (Nov 29 2026, CB3)
+    if (p[1] === undefined) { if (gatesOn) delete env[p[0]]; else env[p[0]] = "false"; } else if (p[1] === null) delete env[p[0]]; else env[p[0]] = p[1];
+  });
   delete env.BACKUP_CRON; delete env.BACKUP_TIMEZONE;
   return env;
 }
 function parseChild(r) {
   try { return JSON.parse(r.stdout); } catch (e) { return { error: "child: " + (String(r.stdout) + String(r.stderr)).slice(0, 400) }; }
 }
-function loadServer(gatesOn, retention, opsAlerts, filesRetry, sweep, schema, verified) {
-  return parseChild(spawnSync(process.execPath, [LOAD_FILE, SRC_FILE], { cwd: REPO, env: childEnv(gatesOn, retention, opsAlerts, filesRetry, sweep, schema, verified), encoding: "utf8", timeout: 120000 }));
+function loadServer(gatesOn, retention, opsAlerts, filesRetry, sweep, schema, verified, orders, debts) {
+  return parseChild(spawnSync(process.execPath, [LOAD_FILE, SRC_FILE], { cwd: REPO, env: childEnv(gatesOn, retention, opsAlerts, filesRetry, sweep, schema, verified, orders, debts), encoding: "utf8", timeout: 120000 }));
 }
 function runServerAsProgram() {
   return parseChild(spawnSync(process.execPath, ["-r", PROGRAM_FILE, SERVER_PATH], { cwd: REPO, env: childEnv(false), encoding: "utf8", timeout: 120000 }));
@@ -451,7 +458,9 @@ const reminderRead = (attempts) => (attempts || []).some(a => /calendar_events/.
     // purge at 04:45 UTC, scheduled only when server.js is the program (checkCardLeads U4).
     // NAMED (Nov 21 2026, P3-2): BEFORE "exactly thirteen"; AFTER "exactly fourteen", the fourteenth the Verified badge's
     // reconcile at :20 every hour UTC (on unless ENABLE_VERIFIED_SYNC is exactly "false"; checkVerifiedBadge).
-    check("server.js has exactly fourteen cron.schedule calls", calls.length === 14, calls.length);
+    // NAMED (Nov 29 2026, CB3): BEFORE "exactly fourteen"; AFTER "exactly sixteen", the order auto-complete at :35 and the refund
+    // debts at :50 every hour UTC (checkOrderFlow H5).
+    check("server.js has exactly sixteen cron.schedule calls", calls.length === 16, calls.length);
     check("each expression resolves from the source", calls.every(c => typeof c.expression.value === "string"), JSON.stringify(calls.map(c => c.expression)));
     check("each passes exactly one option, a timezone, resolved from the source",
       calls.every(c => typeof c.timezone.value === "string" && c.timezone.value.length > 0), JSON.stringify(calls.map(c => [c.line, c.timezone.from])));
@@ -589,6 +598,24 @@ const reminderRead = (attempts) => (attempts || []).some(a => /calendar_events/.
       verifiedFalsey.listened === true && JSON.stringify(taskList(verifiedFalsey)) === JSON.stringify([verifiedDeclared]), JSON.stringify(verifiedFalsey.tasks));
     check("ENABLE_VERIFIED_SYNC exactly \"false\" (with every other default-on job off): no task, and the reconcile says it is disabled",
       (fiveOff.verifiedLogs || []).some(l => /Verified badge reconcile disabled \(ENABLE_VERIFIED_SYNC is exactly "false"\)/.test(l)), JSON.stringify(fiveOff.verifiedLogs));
+    // NAMED (Nov 29 2026, CB3): the order jobs, each on by default (orders-unset, orders-False, orders-false, debts-unset, debts-false).
+    // Every other default-on job is "false" here, so each stands alone.
+    const declOf = (expr) => { const c = calls.find(x => x.expression.value === expr && x.timezone.value === "UTC"); return c ? convertExpression(c.expression.value) + " @ UTC" : null; };
+    const ordersDeclared = declOf("35 * * * *"), debtsDeclared = declOf("50 * * * *");
+    const ordersUnset = loadServer(false, "false", "false", "false", "false", "false", "false", null);
+    check("ENABLE_ORDER_AUTOCOMPLETE unset: the order auto-complete is registered at :35 every hour UTC, alone, and says so; loaded as a check it never runs",
+      ordersUnset.listened === true && !ordersUnset.crashed && !!ordersDeclared && JSON.stringify(taskList(ordersUnset)) === JSON.stringify([ordersDeclared]) && ordersUnset.runs === 0 &&
+      (ordersUnset.orderLogs || []).some(l => /Order auto-complete scheduled — :35 every hour UTC/.test(l)), JSON.stringify([ordersUnset.tasks, ordersUnset.orderLogs]));
+    const ordersFalsey = loadServer(false, "false", "false", "false", "false", "false", "false", "False");
+    check("ENABLE_ORDER_AUTOCOMPLETE \"False\" (not exactly \"false\"): still registered",
+      ordersFalsey.listened === true && JSON.stringify(taskList(ordersFalsey)) === JSON.stringify([ordersDeclared]), JSON.stringify(ordersFalsey.tasks));
+    const debtsUnset = loadServer(false, "false", "false", "false", "false", "false", "false", "false", null);
+    check("ENABLE_REFUND_DEBTS unset: the refund debts job is registered at :50 every hour UTC, alone, and says so; loaded as a check it never runs",
+      debtsUnset.listened === true && !debtsUnset.crashed && !!debtsDeclared && JSON.stringify(taskList(debtsUnset)) === JSON.stringify([debtsDeclared]) && debtsUnset.runs === 0 &&
+      (debtsUnset.orderLogs || []).some(l => /Refund debts scheduled — :50 every hour UTC/.test(l)), JSON.stringify([debtsUnset.tasks, debtsUnset.orderLogs]));
+    check("both exactly \"false\" (with every other default-on job off): no task, and each says it is disabled",
+      Array.isArray(fiveOff.tasks) && fiveOff.tasks.length === 0 && (fiveOff.orderLogs || []).some(l => /Order auto-complete disabled \(ENABLE_ORDER_AUTOCOMPLETE is exactly "false"\)/.test(l)) &&
+      (fiveOff.orderLogs || []).some(l => /Refund debts disabled \(ENABLE_REFUND_DEBTS is exactly "false"\)/.test(l)), JSON.stringify(fiveOff.orderLogs));
     const schemaFalsey = loadServer(false, "false", "false", "false", "false", "False");
     check("ENABLE_SCHEMA_CHECK \"False\" (not exactly \"false\"): the schema check is still registered",
       schemaFalsey.listened === true && JSON.stringify(taskList(schemaFalsey)) === JSON.stringify([schemaDeclared]), JSON.stringify(schemaFalsey.tasks));
@@ -625,8 +652,9 @@ const reminderRead = (attempts) => (attempts || []).some(a => /calendar_events/.
     // the check below proves it is registered then.
     check("the card leads purge is exactly one call, at 04:45 UTC", PROGRAM_ONLY.length === 1, JSON.stringify(PROGRAM_ONLY));
     // NAMED (Nov 21 2026, P3-2): BEFORE twelve; AFTER thirteen, the Verified badge's reconcile (gates-set).
-    check("gates set: exactly the thirteen declared schedules other than the program-only purge are registered, with their expressions and timezones",
-      on.listened === true && !on.crashed && registered.length === 13 && JSON.stringify(registered) === JSON.stringify(declared),
+    // NAMED (Nov 29 2026, CB3): BEFORE thirteen; AFTER fifteen, the two order jobs (gates-set).
+    check("gates set: exactly the fifteen declared schedules other than the program-only purge are registered, with their expressions and timezones",
+      on.listened === true && !on.crashed && registered.length === 15 && JSON.stringify(registered) === JSON.stringify(declared),
       JSON.stringify(on.crashed || on.error || registered.map(r => r.slice(0, 40))) + " vs " + JSON.stringify(declared.map(r => r.slice(0, 40))));
     check("…none of them ran while server.js loaded, and still no reminder pass",
       on.listened === true && on.runs === 0 && off.runs === 0 && !reminderRead(on.attempts), JSON.stringify({ runs: on.runs, offRuns: off.runs, attempts: on.attempts }));

@@ -338,7 +338,12 @@ const EXPECTED_ADMIN = [
   // queue's tabs, the storage panel and one item (read-only), a decision (keep, hide or remove; logged, the author and reporters
   // told) and a court filing on a countered notice, every one requireAuth and requireAdmin (checkModerationQueue, checkCopyrightNotices).
   "get /api/admin/moderation", "get /api/admin/moderation/storage", "get /api/admin/moderation/item/:id",
-  "post /api/admin/moderation/item/:id/decide", "post /api/admin/moderation/notice/:id/court-filed"
+  "post /api/admin/moderation/item/:id/decide", "post /api/admin/moderation/notice/:id/court-filed",
+  // NAMED (Nov 29 2026, CB3, migration 212; admin 17 -> 20): BEFORE no disputes. AFTER moderation.html's Disputes tab (CB3ModDispute):
+  // the list and one dispute (read-only; photos as 10-minute signed links), and the decision (refund the buyer in full through
+  // bfc_refund_order in owner mode, side with the seller, or ask both for more once; logged, both sides told), every one
+  // requireAuth and requireAdmin (checkOrderFlow H3)
+  "get /api/admin/disputes", "get /api/admin/disputes/:id", "post /api/admin/disputes/:id/decide"
 ];
 
 /* Login-only routes that write something a stranger is served. */

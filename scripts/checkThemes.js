@@ -1490,6 +1490,9 @@ async function elements() {
     const css = noComments(f === UI ? FILES[f] : stylesOf(FILES[f]));
     ruleBodies(css, /btn|button|cta/i).forEach(r => {
       if (/theme-btn/.test(r.sel)) return;   // NAMED: digital-cards' card-theme swatches are a card's look
+      // NAMED (Nov 29 2026, CB3): BEFORE no exception. AFTER the two refund buttons (order.html .o-pbtn.o-red, CB3Refund; moderation.html
+      // .md-pbtn.md-red, CB3ModDispute) keep their warning red #F87171 to #DB2777 in every theme: it moves BizCash back and cannot be undone.
+      if ((f === "order.html" && /\.o-pbtn\.o-red$/.test(r.sel)) || (f === "moderation.html" && /\.md-pbtn\.md-red$/.test(r.sel))) return;
       if (/var\(--bf-btn-a, /.test(r.body)) { btnRules++; if (/(^|[;\s])color\s*:\s*#/.test(r.body)) btnLeft.push(f + " " + r.sel + " (its lettering)"); return; }
       if (GRAD_BARE.test(r.body)) btnLeft.push(f + " " + r.sel.slice(-50));
     });

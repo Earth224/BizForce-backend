@@ -92,7 +92,8 @@ const MUTATIONS = {
   "lib-digital-needs-address": [[LIB, "  if (!needed) return { ok: true, ship: null };\n", ""]],
   "lib-stock-negative": [[LIB, "  if (!Number.isInteger(n) || n < 0 || n > STOCK_MAX)", "  if (!Number.isInteger(n) || n > STOCK_MAX)"]],
   "view-anyone": [[LIB, "  if (!role) return null;\n", ""]],
-  "view-shipped-done": [[LIB, "{ step: \"shipped\", label: \"Shipped\", at: null, done: false }", "{ step: \"shipped\", label: \"Shipped\", at: o.created_at || null, done: true }"]],
+  // NAMED (Nov 29 2026, CB3): BEFORE the CB2 literal step; AFTER orderView's step() for the buyer's unshipped order (lib/buyFlow.js)
+  "view-shipped-done": [[LIB, "      : (buyer ? step(\"shipped\", \"Shipped\", null, \"future\") :", "      : (buyer ? step(\"shipped\", \"Shipped\", o.created_at, \"done\") :"]],
   "public-seller-id": [[SERVER, "      seller_id: listingViewer ? listing.seller_id : null,", "      seller_id: listing.seller_id,"]],
   "public-no-stock": [[SERVER, "    publicListing.stock = Number.isInteger(listing.stock) ? listing.stock : null;\n", ""]],
   "page-buy-to-market": [[LISTING, "        if (window.BFCheckout) window.BFCheckout.open(", "        if (false) window.BFCheckout.open("]],
@@ -420,15 +421,18 @@ const ADDR = { name: "Earth Rose", line1: "1234 Ocean View Blvd", line2: "", cit
   check("E1. the buyer: the order as before (receipts.html reads it) and the view: role buyer, BF-10001, the item, the seller's name",
     r.status === 200 && r.body.order && r.body.order.id === o1.id && !!v && v.role === "buyer" && v.number === "BF-10001" && v.title === "Hand-thrown ceramic mug" && v.amount_bfc === 120 &&
     v.other.name === "Maya Clay" && v.other.id === SELLER, J(r.body && r.body.view));
-  check("E2. the timeline: Paid with its date, then Shipped and Delivered not yet (CB3)", !!v && J(v.timeline) === J([{ step: "paid", label: "Paid", at: "2026-11-28T18:00:00.000Z", done: true },
-    { step: "shipped", label: "Shipped", at: null, done: false }, { step: "delivered", label: "Delivered", at: null, done: false }]), J(v && v.timeline));
+  /* NAMED (Nov 29 2026, CB3): BEFORE { step, label, at, done } per step. AFTER + state (done, current or future) and note; the
+     buyer's order that has not shipped is the same three steps, Shipped and Delivered future (checkOrderFlow J draws the rest). */
+  check("E2. the timeline: Paid with its date, then Shipped and Delivered not yet", !!v && J(v.timeline) === J([{ step: "paid", label: "Paid", at: "2026-11-28T18:00:00.000Z", done: true, state: "done", note: null },
+    { step: "shipped", label: "Shipped", at: null, done: false, state: "future", note: null }, { step: "delivered", label: "Delivered", at: null, done: false, state: "future", note: null }]), J(v && v.timeline));
   check("E3. the ship-to as one line, as the board shows it", !!v && v.ship_to === "Earth Rose, 1234 Ocean View Blvd, San Diego, CA 92101", v && v.ship_to);
   r = await og(SELLER, o1.id);
   check("E4. the seller: role seller, the buyer named", r.status === 200 && r.body.view.role === "seller" && r.body.view.other.name === "Earth Rose", J(r.body && r.body.view));
   r = await og(STRANGER, o1.id);
   check("E5. anyone else: 404, no view", r.status === 404 && !(r.body && r.body.view), J(r));
   r = await og(BUYER, oE.id);
-  check("E6. a digital order: Paid only, no ship-to", r.status === 200 && r.body.view.is_digital === true && r.body.view.timeline.length === 1 && r.body.view.ship_to === null, J(r.body && r.body.view));
+  // NAMED (Nov 29 2026, CB3): BEFORE "Paid only" (one step). AFTER Paid, then Download (the CB3Pickup board's digital order)
+  check("E6. a digital order: Paid, then Download; no ship-to", r.status === 200 && r.body.view.is_digital === true && r.body.view.timeline.length === 2 && r.body.view.timeline[1].step === "download" && r.body.view.ship_to === null, J(r.body && r.body.view));
   check("E7. orderView refuses a viewer who is neither side", BF.orderView(o1, STRANGER, {}) === null && BF.orderView(o1, null, {}) === null);
 
   db.listings[L_EBOOK].media = [{ url: "https://cdn.example/p1.jpg", type: "image/jpeg", name: "p1" }, { url: "http://insecure/p2.jpg", type: "image/jpeg" }, { url: "https://cdn.example/v.mp4", type: "video/mp4", name: "v", extra: "x" }];
@@ -502,10 +506,11 @@ const ADDR = { name: "Earth Rose", line1: "1234 Ocean View Blvd", line2: "", cit
     has(C, "window.location.href = \"/order.html?id=\" + encodeURIComponent(x.d.order_id) + \"&new=1\";") &&
     ["Full name", "Street address", "Apartment, suite (optional)", "City", "State", "ZIP"].every(w => has(C, "\"" + w + "\"")));
   check("F6. ...its field limits are the server's", BF.SHIP_FIELDS.filter(f => f[0] !== "country").every(f => has(C, "[\"" + f[0] + "\", ") && new RegExp("\\[\"" + f[0] + "\", \"[^\"]+\", " + f[2] + ", (true|false)\\]").test(C)));
-  check("F7. the order page: the banner on arrival, the number, the timeline, the ship-to, Message seller; no Mark delivered or dispute (CB3)",
+  // NAMED (Nov 29 2026, CB3): BEFORE + "no Mark delivered or dispute (CB3)". AFTER CB3 added both (checkOrderFlow I3 and I5 pin them)
+  check("F7. the order page: the banner on arrival, the number, the timeline, the ship-to, Message seller",
     has(O, "<b>Thank you. Your order is in.</b>") && has(O, " has been told. You will get a notice when it ships.") && has(O, "\"Order \" + v.number") &&
     has(O, "fetch(API_URL + \"/api/marketplace/orders/\" + encodeURIComponent(orderId)") && has(O, "(buyer ? \"Message seller\" : \"Message buyer\")") &&
-    has(O, "<div class=\"o-label\">Ship to</div>") && !/Mark delivered|dispute/i.test(O.replace(/<!--[\s\S]*?-->/g, "")));
+    has(O, "<div class=\"o-label\">Ship to</div>"));
   check("F8. My Purchases: each purchase's title opens its order page", has(MP, "'<h3 class=\"purchase-title\"><a class=\"purchase-link\" href=\"/order.html?id=' + encodeURIComponent(p.id) + '\">' + escapeHtml(p.listing_title || \"Untitled\") + '</a></h3>'"));
   check("F9. the feed's Offer strip opens the listing page (/listing/<id>), where Buy now buys", has(FILES[FEED], "var href = typeof L.link === \"string\" && /^\\/listing\\/[^\\/?#]+$/.test(L.link) ? L.link : \"/listing/\" + encodeURIComponent(L.id);") &&
     has(FILES[FEED], "'<span class=\"bfp-buy-go\" aria-hidden=\"true\">Buy</span></a>'"));

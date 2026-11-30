@@ -63,7 +63,11 @@ const EXEMPT = {
   "dashboard.html": "link tiles to the wallet and to crowdfunding; it reads no balance and moves no BFC",
   // NAMED (Nov 20 2026, P2-2): Settings, "Blocked and muted", says a blocked member can't send you BizCash; the page reads
   // no balance and calls no BFC route (callsBfcRoute is false for it), so it names BizCash only to explain a block.
-  "settings.html": "names BizCash only to say what a block stops; it reads no balance and moves no BFC"
+  "settings.html": "names BizCash only to say what a block stops; it reads no balance and moves no BFC",
+  // NAMED (Nov 29 2026, CB3): Moderation's Disputes tab (CB3ModDispute) names a disputed order's amount in BFC. It is the
+  // owner's page (requireAdmin), reads no balance and calls no BFC route (callsBfcRoute is false: /api/admin/disputes); the
+  // buyer and seller see the notice on order.html, where the refund lands.
+  "moderation.html": "the owner's page; names a disputed order's amount in BFC, reads no balance and calls no BFC route"
 };
 /* Routes where BFC is earned, sent, spent or shown. */
 const BFC_ROUTE = /\/api\/(wallet|marketplace|purchases|crowdfunding|certifications\/award)\b/;
