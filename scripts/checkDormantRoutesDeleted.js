@@ -505,7 +505,9 @@ const ADDED = [
   ["post", "/api/marketplace/orders/:id/dispute/answer"],    // login-only: the answer, or one more reply (590 -> 591)
   ["get", "/api/admin/disputes"],                            // admin: the disputes in Moderation (591 -> 592)
   ["get", "/api/admin/disputes/:id"],                        // admin: one dispute (592 -> 593)
-  ["post", "/api/admin/disputes/:id/decide"]                 // admin: refund, side with the seller, ask both for more (593 -> 594)
+  ["post", "/api/admin/disputes/:id/decide"],                // admin: refund, side with the seller, ask both for more (593 -> 594)
+  // NAMED (Nov 30 2026, CB4): BEFORE 594 routes; AFTER 595: the one-step Offer (lib/offerListing.js; checkOfferListing)
+  ["post", "/api/marketplace/offer"]                         // members: a listing and its Offer post, both or neither (594 -> 595)
 ];
 /* Routes removed since, each on purpose, by a later change. */
 const REMOVED = new Set([

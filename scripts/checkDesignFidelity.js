@@ -124,7 +124,8 @@ const MUTATIONS = {
   // NAMED (Nov 28 2026, CB1): BEFORE "fx4o4"; AFTER "cb1" (members' Buy sheet, message the seller from a listing, product and service toasts, own-site labels, Create fallback, the legal footer above the backdrop). FX4O4: BEFORE "fx4o"; AFTER "fx4o4" (My Chart and the Oracle moon on iPhones: each moon under the header with the top safe area; My Chart moved up, no gap above the chart). FX4O: BEFORE "fx4b4"; AFTER "fx4o" (the Oracle's top section on phones; My Chart's order and its moon on phones). FX4B4: BEFORE "fx4b"; AFTER "fx4b4" (My Chart on phones opens on the whole chart, double-tap or pinch to zoom in; the sigil card's heading Your Sigil). FX4B: BEFORE "fx4s"; AFTER "fx4b" (My Chart on phones opens with the Divine Triangle filling the width, drag, double-tap and pinch to see every house; the Oracle's Profile and Celestial panels solid on phones). FX4S: BEFORE "fx4m"; AFTER "fx4s" (the phone music library shows only in the open boombox and is not reopened at a phone launch). FX4M: BEFORE "fx4a"; AFTER "fx4m" (music carries on across pages and stops on Home; the Guide tab on the Inbox). FX4A: BEFORE "h1b"; AFTER "fx4a" (the boombox, AI Agent Tasks, the Oracle pages and the calendar on phones). H1B: BEFORE "h1"; AFTER "h1b" (no mist on Home or the composer; room under the mist at the end of card-view and proposals). H1: BEFORE "g1"; AFTER "h1" (the home tabs, Search and the storefront badge). HOTFIX-G1: BEFORE "lr4b"; AFTER "g1" (phone layouts restored; only the controls under the Guide tab moved). LR-4B: BEFORE "lr4"; AFTER "lr4b" (the storefront menu draws whichever loads first). LR-4: BEFORE "lr3b"; AFTER "lr4" (Get found). LR-3B: BEFORE "lr3"; AFTER "lr3b" (nothing to tap under the Guide tab on the phone). LR-3: BEFORE "lr2b"; AFTER "lr3" (Inbound, the storefront Message button). LR-2B: BEFORE "lr2"; LR-2: BEFORE "lr1b".
   // NAMED (Nov 29 2026, CB2B): BEFORE "cb1"; AFTER "cb2" (the listing page, the Checkout sheet, the order page, Stock and Local pickup, the bar on a listing for members)
   // NAMED (Nov 29 2026, CB3B): BEFORE "cb2"; AFTER "cb3" (the order page's shipping, delivery, pickup and service steps, the refund sheet, the dispute form and answer, Moderation's Disputes tab).
-  "shell-rev": [[SW, "var SHELL_REV = \"cb3\";", "var SHELL_REV = \"p33\";"]],   // NAMED (Nov 22 2026, FX3): BEFORE the anchor "p31b" (mutant "fx2"), which no longer matched; AFTER "fx3" (mutant "p31c")
+  // NAMED (Nov 30 2026, CB4): BEFORE "cb3"; AFTER "cb4" (the Create sheet to the board, the composer's Offer making its listing in one step, the posted sheet).
+  "shell-rev": [[SW, "var SHELL_REV = \"cb4\";", "var SHELL_REV = \"p33\";"]],   // NAMED (Nov 22 2026, FX3): BEFORE the anchor "p31b" (mutant "fx2"), which no longer matched; AFTER "fx3" (mutant "p31c")
     // NAMED (Nov 21 2026, P3-1B): the mutant is now "fx2", was "p32"; NAMED (Nov 21 2026, FX2): BEFORE "p32" (mutant "p23")
   // NAMED (Nov 21 2026, FX2)
   "tip-never-shown": [[FEED, "    \".bfp-feed.is-full .bfp-tip.is-member{visibility:visible}\",\n", ""]],
@@ -167,7 +168,33 @@ const MUTATIONS = {
   // NAMED (Nov 23 2026, P3-3): the owner's canvas row 4 (section H)
   "p33-header-tall": [[COMPOSE, "height:64px;margin:0 -16px 16px;padding:0 12px;border-bottom:1px solid #1e2848}", "height:56px;margin:0 -16px 16px;padding:0 12px;border-bottom:1px solid #1e2848}"]],
   "p33-post-pill": [[COMP, "\".bfc-pill{display:inline-flex;align-items:center;height:40px;padding:0 18px;border-radius:20px;", "\".bfc-pill{display:inline-flex;align-items:center;height:36px;padding:0 18px;border-radius:20px;"]],
-  "p33-tile-radius": [[COMP, "gap:2px;height:64px;box-sizing:border-box;padding:0 4px;border-radius:10px;", "gap:2px;height:64px;box-sizing:border-box;padding:0 4px;border-radius:14px;"]],
+  // NAMED (Nov 30 2026, CB4): BEFORE "p33-tile-radius" (the 64 px tiles, gone). AFTER the boards' chips, the phone header, the Create sheet and THE LISTING card
+  "cb4-chip-radius": [[COMP, "height:36px;box-sizing:border-box;padding:0 14px;border-radius:18px;border:1px solid #2b3a6b;background:rgba(14,20,40,.8);", "height:36px;box-sizing:border-box;padding:0 14px;border-radius:12px;border:1px solid #2b3a6b;background:rgba(14,20,40,.8);"]],
+  "cb4-chip-no-target": [[COMP, "\".bfc-ichip{position:relative;flex:none;display:flex;align-items:center;min-height:44px;", "\".bfc-ichip{position:relative;flex:none;display:flex;align-items:center;min-height:36px;"]],
+  "cb4-intent-tiles": [[COMP, "radios(\"bfcIntent\", INTENTS.map(function (i) { return [i[0], i[1]]; }), \"bfc-ichip\", startIntent)", "radios(\"bfcIntent\", INTENTS, \"bfc-ichip\", startIntent)"]],
+  "cb4-header-centred": [[COMPOSE, "      .compose-top h1{text-align:left;font-size:18px;font-weight:700}", "      .compose-top h1{text-align:center;font-size:18px;font-weight:700}"]],
+  "cb4-post-gradient": [[COMPOSE, "      .compose-top .bfc-pill{height:36px;padding:0 16px;border-radius:18px;background:var(--bf-accent-a, #22d3ee);font-size:14px}", "      .compose-top .bfc-pill{height:36px;padding:0 16px;border-radius:18px;font-size:14px}"]],
+  "cb4-back-x": [[COMPOSE, "      .compose-close .compose-x{display:none}\n      .compose-close .compose-back{display:block}\n", ""]],
+  "cb4-hub-tile-short": [[BAR, "\"#bf-create .bf-create-opt{min-height:84px;padding:12px;gap:6px;border-radius:14px;", "\"#bf-create .bf-create-opt{min-height:64px;padding:12px;gap:6px;border-radius:14px;"]],
+  "cb4-hub-icons": [[BAR, "    \"#bf-create a.bf-create-opt .bf-create-ic{display:none}\",\n", ""]],
+  "cb4-hub-over-bar": [[BAR, "\"html.bf-tabbar-on #bf-create{bottom:calc(56px + env(safe-area-inset-bottom, 0px));", "\"html.bf-tabbar-on #bf-create{bottom:0;"]],
+  "cb4-hub-note": [[BAR, "  var CREATE_NOTE = \"Member items unlock with membership\";", "  var CREATE_NOTE = \"Members only\";"]],
+  "cb4-card-radius": [[COMP, "\".bfc-lcard{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:16px;", "\".bfc-lcard{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:12px;"]],
+  "cb4-pay-label": [[COMP, "label: \"How buyers can pay (pick any)\"", "label: \"Price\""]],
+  "cb4-line-tall": [[COMP, "\".bfc-form.is-offer .bfc-text{height:48px;min-height:48px;", "\".bfc-form.is-offer .bfc-text{height:108px;min-height:108px;"]],
+  "cb4-posted-words": [[COMP, "live: \"You are live\"", "live: \"Posted\""]],
+  // NAMED (Nov 30 2026, CB4B): the four phone fixes
+  "cb4b-chip-36": [[COMP, "\".bfc-ichip .bfc-face,.bfc-form.is-offer .bfc-chip .bfc-face{height:38px}\",", "\".bfc-ichip .bfc-face,.bfc-form.is-offer .bfc-chip .bfc-face{height:36px}\","]],
+  "cb4b-chips-only-intent": [[COMP, "\".bfc-ichip .bfc-face,.bfc-form.is-offer .bfc-chip .bfc-face{height:38px}\",", "\".bfc-ichip .bfc-face{height:38px}\","]],
+  "cb4b-add-56": [[COMP, "\".bfc-ladd{width:58px;height:58px;border-radius:12px}\",", "\".bfc-ladd{width:56px;height:56px;border-radius:12px}\","]],
+  "cb4b-add-radius": [[COMP, "\".bfc-ladd{width:58px;height:58px;border-radius:12px}\",", "\".bfc-ladd{width:58px;height:58px;border-radius:10px}\","]],
+  "cb4b-ship-30": [[COMP, "\".bfc-ship .bfc-face{height:32px;border-radius:18px;padding:0 14px;font-size:13.5px}\",", "\".bfc-ship .bfc-face{height:30px;border-radius:18px;padding:0 14px;font-size:13.5px}\","]],
+  "cb4b-ship-radius": [[COMP, "\".bfc-ship .bfc-face{height:32px;border-radius:18px;padding:0 14px;font-size:13.5px}\",", "\".bfc-ship .bfc-face{height:32px;border-radius:15px;padding:0 14px;font-size:13.5px}\","]],
+  "cb4b-ship-before-chips": [[COMP, "    \".bfc-ichip .bfc-face,.bfc-form.is-offer .bfc-chip .bfc-face{height:38px}\",\n    \".bfc-ladd{width:58px;height:58px;border-radius:12px}\",\n    \".bfc-ship .bfc-face{height:32px;border-radius:18px;padding:0 14px;font-size:13.5px}\",\n",
+    "    \".bfc-ship .bfc-face{height:32px;border-radius:18px;padding:0 14px;font-size:13.5px}\",\n    \".bfc-ladd{width:58px;height:58px;border-radius:12px}\",\n    \".bfc-ichip .bfc-face,.bfc-form.is-offer .bfc-chip .bfc-face{height:38px}\",\n"]],
+  "cb4b-post-weight": [[COMP, "\".bfc-ph-p{font-size:15px;font-weight:800}\",", "\".bfc-ph-p{font-size:15px;font-weight:700}\","]],
+  "cb4b-post-font": [[COMP, "\".bfc-ph-p{font-size:15px;font-weight:800}\",", "\".bfc-ph-p{font-size:14.5px;font-weight:800}\","]],
+  "cb4b-desktop-too": [[COMP, "    \"@media (max-width: 760px){\",\n", ""]],
   "p33-tile-order": [[COMP, "var INTENTS = [[\"share\", \"Share\", \"Show your work\"], [\"offer\", \"Offer\", \"Sell or book\"], [\"need\", \"Need\", \"Ask for help\"]];", "var INTENTS = [[\"share\", \"Share\", \"Show your work\"], [\"need\", \"Need\", \"Ask for help\"], [\"offer\", \"Offer\", \"Sell or book\"]];"]],
   "p33-label-font": [[COMP, "\".bfc-lab{display:block;margin:0;font-size:13px;line-height:16px;", "\".bfc-lab{display:block;margin:0;font-size:12px;line-height:16px;"]],
   "p33-need-label": [[COMP, "need: \"What do you need?\" };", "need: \"Ask for help\" };"]],
@@ -458,7 +485,8 @@ console.log("\n══ E. the shell's version ══");
 // NAMED (Nov 28 2026, CB1): BEFORE "fx4o4"; AFTER "cb1" (members' Buy sheet, message the seller from a listing, product and service toasts, own-site labels, Create fallback, the legal footer above the backdrop). FX4O4: BEFORE "fx4o"; AFTER "fx4o4" (My Chart and the Oracle moon on iPhones: each moon under the header with the top safe area; My Chart moved up, no gap above the chart). FX4O: BEFORE "fx4b4"; AFTER "fx4o" (the Oracle's top section on phones; My Chart's order and its moon on phones). FX4B4: BEFORE "fx4b"; AFTER "fx4b4" (My Chart on phones opens on the whole chart, double-tap or pinch to zoom in; the sigil card's heading Your Sigil). FX4B: BEFORE "fx4s"; AFTER "fx4b" (My Chart on phones opens with the Divine Triangle filling the width, drag, double-tap and pinch to see every house; the Oracle's Profile and Celestial panels solid on phones). FX4S: BEFORE "fx4m"; AFTER "fx4s" (the phone music library shows only in the open boombox and is not reopened at a phone launch). FX4M: BEFORE "fx4a"; AFTER "fx4m" (music carries on across pages and stops on Home; the Guide tab on the Inbox). FX4A: BEFORE "h1b"; AFTER "fx4a" (the boombox, AI Agent Tasks, the Oracle pages and the calendar on phones). H1B: BEFORE "h1"; AFTER "h1b" (no mist on Home or the composer; room under the mist at the end of card-view and proposals). H1: BEFORE "g1"; AFTER "h1" (the home tabs, Search and the storefront badge). HOTFIX-G1: BEFORE "lr4b"; AFTER "g1" (phone layouts restored; only the controls under the Guide tab moved). LR-4B: BEFORE "lr4"; AFTER "lr4b" (the storefront menu draws whichever loads first). LR-4: BEFORE "lr3b"; AFTER "lr4" (Get found). LR-3B: BEFORE "lr3"; AFTER "lr3b" (nothing to tap under the Guide tab on the phone). LR-3: BEFORE "lr2b"; AFTER "lr3" (Inbound, the storefront Message button). LR-2B: BEFORE "lr2"; LR-2: BEFORE "lr1b".
 // NAMED (Nov 29 2026, CB2B): BEFORE "cb1"; AFTER "cb2" (the listing page, the Checkout sheet, the order page, Stock and Local pickup, the bar on a listing for members)
 // NAMED (Nov 29 2026, CB3B): BEFORE "cb2"; AFTER "cb3" (the order page's shipping, delivery, pickup and service steps, the refund sheet, the dispute form and answer, Moderation's Disputes tab).
-check("E1. sw.js SHELL_REV is \"cb3\"", /\nvar SHELL_REV = "cb3";[ \t]*(?:\/\/[^\n]*)?\n/.test(FILES[SW] || ""));
+// NAMED (Nov 30 2026, CB4): BEFORE "cb3"; AFTER "cb4" (the Create sheet to the board, the composer's Offer making its listing in one step, the posted sheet).
+check("E1. sw.js SHELL_REV is \"cb4\"", /\nvar SHELL_REV = "cb4";[ \t]*(?:\/\/[^\n]*)?\n/.test(FILES[SW] || ""));
 
 /* ── F (FX2) ── */
 (async () => {
@@ -591,18 +619,23 @@ check("E1. sw.js SHELL_REV is \"cb3\"", /\nvar SHELL_REV = "cb3";[ \t]*(?:\/\/[^
     { flex: "1", "text-align": "center", "font-size": px(CO.HEADER.TITLE_FONT), "font-weight": String(CO.HEADER.TITLE_WEIGHT) });
   check("H3. ...Close a plain " + CO.HEADER.X_ICON + " px X in a 44 px target; Post in the header, a " + CO.HEADER.POST.H + " px pill (radius " + CO.HEADER.POST.RADIUS + ", " + CO.HEADER.POST.FONT + " px) in a " + CO.HEADER.POST.HIT + " px button",
     holds(rule(cpage, "    .compose-close"), { width: "44px", height: "44px" }) && holds(rule(cpage, "    .compose-close svg"), { width: "24px", height: "24px" }) &&
-    cpage.indexOf('<span class="compose-post" id="composePost"></span>') !== -1 && cpage.indexOf('{ postSlot: document.getElementById("composePost") }') !== -1 &&
+    // NAMED (Nov 30 2026, CB4): BEFORE mount(..., { postSlot }). AFTER { postSlot, intent } (?intent=offer or need, the Create sheet's Offer and Need)
+    cpage.indexOf('<span class="compose-post" id="composePost"></span>') !== -1 && cpage.indexOf('{ postSlot: document.getElementById("composePost"), intent: composeIntent }') !== -1 &&
     holds(rule(cp, ".bfc-pill"), { height: px(CO.HEADER.POST.H), "border-radius": px(CO.HEADER.POST.RADIUS), font: "800 " + px(CO.HEADER.POST.FONT) + "/1 " + sys }) &&
     holds(rule(cp, ".bfc-post"), { "min-width": px(CO.HEADER.POST.HIT), "min-height": px(CO.HEADER.POST.HIT) }));
-  const T0 = CO.TILES;
-  check("H4. the tiles: " + T0.ITEMS.map(x => x[1] + " \"" + x[2] + "\"").join(", ") + ", in that order, " + T0.H + " px tall, " + T0.GAP + " px apart, radius " + T0.RADIUS + ", " + T0.BORDER + " px " + T0.LINE + " on " + T0.FILL + "; chosen " + T0.ON_FILL + " with a cyan edge and words",
-    cp.indexOf("  var INTENTS = " + J(T0.ITEMS).replace(/","/g, '", "').replace(/\],\[/g, "], [") + ";") !== -1 &&
-    holds(rule(cp, ".bfc-tiles"), { display: "grid", "grid-template-columns": "repeat(3,minmax(0,1fr))", gap: px(T0.GAP) }) &&
-    holds(rule(cp, ".bfc-tile .bfc-face"), { height: px(T0.H), "border-radius": px(T0.RADIUS), border: T0.BORDER + "px solid " + T0.LINE, background: T0.FILL }) &&
-    holds(rule(cp, ".bfc-tile b"), { "font-size": px(T0.TITLE_FONT), color: T0.TITLE }) && holds(rule(cp, ".bfc-tile small"), { "font-size": px(T0.SUB_FONT), color: T0.SUB }) &&
-    holds(rule(cp, ".bfc-tile input:checked+.bfc-face"), { background: T0.ON_FILL, "border-color": ACC }) && holds(rule(cp, ".bfc-tile input:checked+.bfc-face b"), { color: ACC }) &&
-    holds(rule(cp, ".bfc-tile input:checked+.bfc-face small"), { color: T0.ON_SUB }), J(rule(cp, ".bfc-tile .bfc-face")));
-  check("H5. a free account's Offer tile carries the \"" + T0.MEMBERS_TAG + "\" tag and opens the members panel (bf-access.js [data-members-only]); offers are members only",
+  const T0 = CO.TILES, K4 = DS.CB4, CH4 = K4.CHIP;
+  /* NAMED (Nov 30 2026, CB4, the owner's boards CB4Offer and CB4OfferExisting): BEFORE H4 held the three 64 px tiles (Share "Show your
+     work", Offer "Sell or book", Need "Ask for help"). AFTER the boards' three chips, the same radios and order (INTENTS kept), the
+     words only: 36 px faces (radius 18, 13.5 px 500, padded 14, #2b3a6b on rgba(14,20,40,.8)) in 44 px labels; chosen #0f2a3a with a
+     cyan edge and words. */
+  check("H4. the intent chips (CB4): " + K4.INTENTS.join(" / ") + ", in that order, " + CH4.H + " px (radius " + CH4.RADIUS + ", " + CH4.FONT + " px " + CH4.WEIGHT + ", padded " + CH4.PAD + ") in " + CH4.HIT + " px labels; chosen " + CH4.ON_FILL + " with a cyan edge and words",
+    cp.indexOf("  var INTENTS = " + J(T0.ITEMS).replace(/","/g, '", "').replace(/\],\[/g, "], [") + ";") !== -1 && J(T0.ITEMS.map(x => x[1])) === J(K4.INTENTS) &&
+    cp.indexOf('radios("bfcIntent", INTENTS.map(function (i) { return [i[0], i[1]]; }), "bfc-ichip", startIntent)') !== -1 &&
+    holds(rule(cp, ".bfc-ichip"), { "min-height": px(CH4.HIT) }) &&
+    holds(rule(cp, ".bfc-ichip .bfc-face"), { height: px(CH4.H), "border-radius": px(CH4.RADIUS), border: "1px solid " + CH4.LINE, background: CH4.FILL, color: CH4.TEXT, "font-size": px(CH4.FONT), "font-weight": String(CH4.WEIGHT), padding: "0 " + px(CH4.PAD) }) &&
+    holds(rule(cp, ".bfc-ichip input:checked+.bfc-face"), { background: CH4.ON_FILL, "border-color": ACC, color: ACC }) && cp.indexOf("\".bfc-tile") === -1 && cp.indexOf("}.bfc-tile") === -1, J(rule(cp, ".bfc-ichip .bfc-face")));
+  // NAMED (Nov 30 2026, CB4): BEFORE the Offer tile. AFTER the Offer chip, the same tag and panel
+  check("H5. a free account's Offer chip carries the \"" + T0.MEMBERS_TAG + "\" tag and opens the members panel (bf-access.js [data-members-only]); offers are members only",
     cp.indexOf('t.setAttribute("data-members-only", "");') !== -1 && cp.indexOf('tag.className = "bfc-mtag"; tag.textContent = "' + T0.MEMBERS_TAG + '";') !== -1 &&
     cp.indexOf("if (window.bfAccess && window.bfAccess.showPanel) window.bfAccess.showPanel();") !== -1 && cp.indexOf("      if (membersOffer()) { rules(); return; }") !== -1);
   const L0 = CO.LABEL;
@@ -665,6 +698,75 @@ check("E1. sw.js SHELL_REV is \"cb3\"", /\nvar SHELL_REV = "cb3";[ \t]*(?:\/\/[^
   check("H17. a Need without a photo: the board's backdrop, a " + K0.GLOW + " glow at " + K0.GLOW_AT + " over " + K0.TOP + " to " + K0.BOTTOM + ", its text in the caption",
     fd.indexOf("radial-gradient(circle at " + K0.GLOW_AT + "," + K0.GLOW + " 0,rgba(18,58,74,0) 52%),linear-gradient(180deg," + K0.TOP + " 0%,#080d22 50%," + K0.BOTTOM + " 100%)") !== -1 &&
     fd.indexOf("(textPost && !needText ? \"\" : (p.body ?") !== -1);
+
+  /* ── H18 to H27 ── NAMED (Nov 30 2026, CB4): the owner's canvas row 13 (CB4Hub, CB4Offer, CB4OfferExisting, CB4OfferNoPayout, CB4Posted) */
+  console.log("\n══ H18. CB4: the owner's canvas row 13 (" + DS.CB4.BOARDS.join(", ") + ") ══");
+  const HB = K4.HUB, barCb4 = flat(bar.slice(Math.max(0, bar.indexOf("NAMED (Nov 30 2026, CB4, the owner's board CB4Hub): BEFORE the sheet sat over the bar"))));
+  // a rule of the phone block: flattened, each selector follows the last rule's }
+  const rb = sel => { const k = barCb4.indexOf("}" + sel + "{"); return k < 0 ? null : rule(barCb4.slice(k + 1), sel); };
+  const createKeys = [...bar.matchAll(/^    \{ key: "([a-z]+)", (?:members: true, )?title: "([^"]+)", sub: "([^"]+)"/gm)].map(m => [m[1], m[2], m[3]]);
+  check("H18. CB4Hub: the ten items in the board's order, each a title and one line (Video as before)", J(createKeys) === J(HB.ITEMS) &&
+    bar.indexOf('  var CREATE_NOTE = "' + HB.NOTE + '";') !== -1 && bar.indexOf("'<div class=\"bf-create-head\"><h2 id=\"bf-create-title\">Create</h2><span class=\"bf-create-note\">' + CREATE_NOTE + '</span>' +") !== -1, J(createKeys));
+  check("H19. CB4Hub on a phone: the sheet on the bar, " + HB.BG + " under a 1 px " + HB.LINE + " line, radius " + HB.RADIUS + "; tiles " + HB.TILE.MIN_H + " px or taller (radius " + HB.TILE.RADIUS + ", padded " + HB.TILE.PAD + ", " + HB.TILE.GAP + " px inside), " + HB.GAP + " px apart; " + HB.TILE.TITLE_FONT + " and " + HB.TILE.SUB_FONT + " px; no icons but Video's",
+    holds(rule(barCb4, "\"html.bf-tabbar-on #bf-create"), { bottom: "calc(56px + env(safe-area-inset-bottom, 0px))" }) &&
+    holds(rb("#bf-create"), { background: HB.BG, "border-top": "1px solid " + HB.LINE, "border-radius": px(HB.RADIUS) + " " + px(HB.RADIUS) + " 0 0" }) &&
+    holds(rb("#bf-create .bf-create-grip"), { margin: "0 auto " + px(HB.GRIP_GAP), background: HB.LINE }) &&
+    holds(rb("#bf-create h2"), { "font-size": px(HB.TITLE_FONT), "font-weight": String(HB.TITLE_WEIGHT) }) &&
+    holds(rb("#bf-create .bf-create-note"), { "font-size": px(HB.NOTE_FONT), color: HB.NOTE_COLOR }) &&
+    holds(rb("#bf-create .bf-create-grid"), { gap: px(HB.GAP) }) &&
+    holds(rb("#bf-create .bf-create-opt"), { "min-height": px(HB.TILE.MIN_H), padding: px(HB.TILE.PAD), gap: px(HB.TILE.GAP), "border-radius": px(HB.TILE.RADIUS), background: HB.TILE.FILL, border: "1px solid " + HB.LINE }) &&
+    holds(rb("#bf-create a.bf-create-opt .bf-create-ic"), { display: "none" }) &&
+    holds(rb("#bf-create .bf-create-t"), { "font-size": px(HB.TILE.TITLE_FONT), "font-weight": "700" }) &&
+    holds(rb("#bf-create .bf-create-s"), { "font-size": px(HB.TILE.SUB_FONT), "line-height": String(HB.TILE.SUB_LINE) }), J(rb("#bf-create .bf-create-opt")));
+  const HD4 = K4.HEADER, cpagePhone = cpage.slice(cpage.indexOf("    @media (max-width: 760px){"));
+  check("H20. CB4Offer's header on a phone: Back (a chevron, " + HD4.BACK + " px), \"" + HD4.TITLE + "\" at the left (" + HD4.TITLE_FONT + " px " + HD4.TITLE_WEIGHT + "), Post a solid " + HD4.POST.H + " px pill (radius " + HD4.POST.RADIUS + ", " + HD4.POST.FONT + " px) in a " + HD4.POST.HIT + " px button",
+    holds(rule(cpagePhone, "      .compose-top h1"), { "text-align": "left", "font-size": px(HD4.TITLE_FONT), "font-weight": String(HD4.TITLE_WEIGHT) }) &&
+    holds(rule(cpagePhone, "      .compose-close .compose-x"), { display: "none" }) && holds(rule(cpagePhone, "      .compose-close .compose-back"), { display: "block" }) &&
+    holds(rule(cpage, "    .compose-close .compose-back"), { display: "none" }) && cpage.indexOf('<path d="M15 5l-7 7 7 7"/>') !== -1 &&
+    holds(rule(cpagePhone, "      .compose-top .bfc-pill"), { height: px(HD4.POST.H), padding: "0 " + px(HD4.POST.PAD), "border-radius": px(HD4.POST.RADIUS), background: ACC, "font-size": px(HD4.POST.FONT) }) &&
+    holds(rule(cp, ".bfc-post"), { "min-height": px(HD4.POST.HIT) }), J(rule(cpagePhone, "      .compose-top .bfc-pill")));
+  check("H21. CB4Offer: " + K4.MODES.join(" / ") + " (New listing first), \"" + K4.LINE + "\" " + K4.LINE_H + " px (" + K4.LINE_H_MINE + " px with one of my listings)",
+    cp.indexOf('var MODES = [["new", "New listing"], ["mine", "One of my listings"]];') !== -1 && cp.indexOf('radios("bfcMode", MODES, "bfc-ichip", "new")') !== -1 &&
+    cp.indexOf('var OFFER_LINE = "' + K4.LINE + '";') !== -1 &&
+    holds(rule(cp, ".bfc-form.is-offer .bfc-text"), { height: px(K4.LINE_H), "min-height": px(K4.LINE_H) }) && holds(rule(cp, ".bfc-form.is-mine .bfc-text"), { height: px(K4.LINE_H_MINE) }), J(rule(cp, ".bfc-form.is-offer .bfc-text")));
+  const CD4 = K4.CARD;
+  check("H22. THE LISTING card: radius " + CD4.RADIUS + ", padded " + CD4.PAD + ", " + CD4.LINE + " on " + CD4.FILL + "; its label " + CD4.LABEL_FONT + " px, spaced " + CD4.LABEL_SPACING + ", " + CD4.LABEL_COLOR + "; " + K4.KINDS.join(" / ") + "; " + CD4.PHOTO + " px photos, up to " + CD4.PHOTOS_MAX + "; Stock " + CD4.STOCK_W + " px",
+    holds(rule(cp, ".bfc-lcard"), { "border-radius": px(CD4.RADIUS), padding: px(CD4.PAD), border: "1px solid " + CD4.LINE, background: CD4.FILL }) &&
+    holds(rule(cp, ".bfc-llab"), { "font-size": px(CD4.LABEL_FONT), "letter-spacing": CD4.LABEL_SPACING + "px", color: CD4.LABEL_COLOR, "text-transform": "uppercase" }) &&
+    cp.indexOf('<span class="bfc-llab">' + CD4.LABEL + "</span>") !== -1 && cp.indexOf('var KINDS = [["product", "Product"], ["service", "Service"], ["digital", "Digital"]];') !== -1 &&
+    holds(rule(cp, ".bfc-lph"), { width: px(CD4.PHOTO), height: px(CD4.PHOTO) }) && holds(rule(cp, ".bfc-ladd"), { width: px(CD4.PHOTO), height: px(CD4.PHOTO) }) &&
+    cp.indexOf("var LISTING_PHOTOS_MAX = " + CD4.PHOTOS_MAX + ", STOCK_MAX = 9999;") !== -1 && holds(rule(cp, ".bfc-stock"), { width: px(CD4.STOCK_W) }), J(rule(cp, ".bfc-lcard")));
+  const PY = K4.PAY;
+  check("H23. the price rows: \"" + PY.LABEL + "\"; a " + PY.DOT + " px check (radius " + PY.DOT_RADIUS + "), a " + PY.BOX[0] + " x " + PY.BOX[1] + " field; Dollars and Hybrid only while market.dollars; the connect card (" + PY.CONNECT_LINE + ") for a seller with no payout account",
+    cp.indexOf('label: "' + PY.LABEL + '"') !== -1 && holds(rule(cp, ".bfc-dot"), { width: px(PY.DOT), height: px(PY.DOT), "border-radius": px(PY.DOT_RADIUS) }) &&
+    holds(rule(cp, ".bfc-pbox"), { width: px(PY.BOX[0]), height: px(PY.BOX[1]) }) && holds(rule(cp, ".bfc-connect"), { border: "1px solid " + PY.CONNECT_LINE }) &&
+    cp.indexOf('connect: "' + PY.CONNECT + '"') !== -1 && cp.indexOf('connectGo: "' + PY.CONNECT_GO + '"') !== -1 && cp.indexOf('fee: "' + PY.FEE + '"') !== -1 &&
+    cp.indexOf("      if (on) {\n        rows += '<div class=\"bfc-prow' + (can ? \"\" : \" is-off\") + '\"><label class=\"bfc-pname\" for=\"bfcPay_usd\">'") !== -1, J(rule(cp, ".bfc-dot")));
+  check("H24. Ships / Local pickup " + K4.SHIP.H + " px, for a Product only; the CATEGORY chips wrap in an Offer; the line \"" + K4.STEP + "\"",
+    holds(rule(cp, ".bfc-ship .bfc-face"), { height: px(K4.SHIP.H) }) && cp.indexOf('      ship.hidden = k !== "product";') !== -1 &&
+    holds(rule(cp, ".bfc-form.is-offer .bfc-chips"), { "flex-wrap": "wrap" }) && cp.indexOf('var OFFER_STEP = "' + K4.STEP + '";') !== -1);
+  const MN = K4.MINE;
+  check("H25. CB4OfferExisting: the member's listings as cards (padded " + MN.PAD + ", radius " + MN.RADIUS + ", a " + MN.PHOTO + " px photo), the chosen one cyan-edged with a check",
+    holds(rule(cp, ".bfc-mcard"), { padding: px(MN.PAD), "border-radius": px(MN.RADIUS) }) && holds(rule(cp, ".bfc-mphoto"), { width: px(MN.PHOTO), height: px(MN.PHOTO) }) &&
+    holds(rule(cp, ".bfc-mcard:has(input:checked)"), { "border-color": ACC }) && holds(rule(cp, ".bfc-mcard:has(input:checked) .bfc-mcheck"), { visibility: "visible" }));
+  const PO = K4.POSTED;
+  check("H26. CB4Posted: \"" + PO.LIVE + "\" / \"" + PO.REVIEW + "\", the item (" + PO.PHOTO + " px photo, its prices, Ships or Local pickup), the sentence, " + PO.LISTING + " and " + PO.POST + " (" + PO.BTN_H + " px)",
+    cp.indexOf('var POSTED = { live: "' + PO.LIVE + '", liveText: "' + PO.LIVE_TEXT + '",') !== -1 && cp.indexOf('review: "' + PO.REVIEW + '", reviewText: "' + PO.REVIEW_TEXT + '", listing: "' + PO.LISTING + '", post: "' + PO.POST + '" };') !== -1 &&
+    holds(rule(cp, ".bfc-ph-photo"), { width: px(PO.PHOTO), height: px(PO.PHOTO) }) && holds(rule(cp, ".bfc-ph-g,.bfc-ph-p"), { height: px(PO.BTN_H) }) &&
+    holds(rule(cp, ".bfc-posted"), { background: HB.BG, "border-top": "1px solid " + HB.LINE, "border-radius": px(HB.RADIUS) + " " + px(HB.RADIUS) + " 0 0" }));
+  // NAMED (Nov 30 2026, CB4B, the owner's decision): the four board fixes, phone only (the composer's closing @media block)
+  const P4 = K4.PHONE, cpPhone = cp.slice(cp.indexOf("@media (max-width: 760px){.bfc-ichip .bfc-face,"));
+  check("H28. on a phone, the boards' measures: every chip " + P4.CHIP_H + " px (the categories in an Offer too), the add tile " + P4.ADD + " px radius " + P4.ADD_RADIUS +
+    ", Ships / Local pickup " + P4.SHIP_H + " px radius " + P4.SHIP_RADIUS + " (" + P4.SHIP_FONT + " px), View post " + P4.POST_FONT + " px " + P4.POST_WEIGHT + "; the desktop as before",
+    cp.indexOf("@media (max-width: 760px){.bfc-ichip .bfc-face,") !== -1 &&
+    holds(rule(cpPhone, ".bfc-ichip .bfc-face,.bfc-form.is-offer .bfc-chip .bfc-face"), { height: px(P4.CHIP_H) }) &&
+    holds(rule(cpPhone, ".bfc-ladd"), { width: px(P4.ADD), height: px(P4.ADD), "border-radius": px(P4.ADD_RADIUS) }) &&
+    holds(rule(cpPhone, ".bfc-ship .bfc-face"), { height: px(P4.SHIP_H), "border-radius": px(P4.SHIP_RADIUS), padding: "0 " + px(P4.SHIP_PAD), "font-size": px(P4.SHIP_FONT) }) &&
+    holds(rule(cpPhone, ".bfc-ph-p"), { "font-size": px(P4.POST_FONT), "font-weight": String(P4.POST_WEIGHT) }) &&
+    cpPhone.indexOf(".bfc-ph-p{") > cpPhone.indexOf(".bfc-ichip .bfc-face") && cpPhone.indexOf(".bfc-ship .bfc-face{") > cpPhone.indexOf(".bfc-ichip .bfc-face,") &&
+    holds(rule(cp, ".bfc-ladd"), { width: px(CD4.PHOTO) }) && holds(rule(cp, ".bfc-ship .bfc-face"), { height: px(K4.SHIP.H) }), J(rule(cpPhone, ".bfc-ladd")));
+  check("H27. the boards' fonts are not used (the site's system stack; typed text 16 px)", !/Space Grotesk|\bInter\b/.test(cp + bar + cpage) &&
+    rule(cp, ".bfc-fld") && /16px/.test(rule(cp, ".bfc-fld").font || "") && /16px/.test(rule(cp, ".bfc-fld input").font || ""));
 
   /* ── I ── NAMED (Nov 23 2026, LR-2) */
   console.log("\n══ I. LR-2: the owner's canvas row 6 (" + DS.LEADS.BOARDS.join(", ") + ") ══");

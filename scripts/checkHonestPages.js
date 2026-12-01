@@ -65,14 +65,23 @@ const MUTATIONS = {
   "removed-route-read": [[SALES, "          var r = await fetch(API_URL + \"/api/ai/tasks?agent_type=sales&limit=50\", {", "          fetch(API_URL + \"/api/agents/sales/pipeline\");\n          var r = await fetch(API_URL + \"/api/ai/tasks?agent_type=sales&limit=50\", {"]],
   // a "Buy with USD" button left on one page
   "buy-usd-left": [["marketplace.html", "'<span class=\"not-for-sale\">Not for sale until the seller sets a BizCash price</span>') +\n",
-    "'<span class=\"not-for-sale\">Not for sale until the seller sets a BizCash price</span>') +\n        '<button type=\"button\" class=\"btn-sm btn-buy btn-buy-usd\"' + idAttr + '>Buy with USD</button>' +\n"]]
+    "'<span class=\"not-for-sale\">Not for sale until the seller sets a BizCash price</span>') +\n        '<button type=\"button\" class=\"btn-sm btn-buy btn-buy-usd\"' + idAttr + '>Buy with USD</button>' +\n"]],
+  // NAMED (Nov 30 2026, CB4): the composer's dollar gate (check 7's CB4 line). A mutation on a script is held in MUT_SCRIPTS.
+  // the Dollars and Hybrid prices sent with no switch and no payout account
+  "composer-usd-ungated": [["scripts/bf-composer.js", "      if (market.dollars && market.payout_connected) {\n        var usdOn", "      if (true) {\n        var usdOn"]],
+  // the composer assumes the switch is on before the server says so
+  "composer-market-default-on": [["scripts/bf-composer.js", "    var market = { dollars: false, payout_connected: false, connect_url: null };", "    var market = { dollars: true, payout_connected: true, connect_url: null };"]],
+  // any truthy answer turns the dollar rows on
+  "composer-trusts-truthy": [["scripts/bf-composer.js", "market = { dollars: info.market.dollars === true,", "market = { dollars: !!info.market.dollars,"]],
+  // a second price_usd send outside the gate
+  "composer-usd-second-send": [["scripts/bf-composer.js", "      if (market.dollars && market.payout_connected) {\n", "      listingBody.price_usd = null;\n      if (market.dollars && market.payout_connected) {\n"]]
 };
 
 // One rule for every mutation runner (scripts/_shared.js): an unmatched search text is an ERROR, never a catch.
 if (MUTATE === "all") s.runAllMutations(__filename, Object.keys(MUTATIONS));
 
 /* ── the frontend, every page but dashboard.html ───────────────────────── */
-const PAGES = {};
+const PAGES = {}, MUT_SCRIPTS = {};
 (function walk(dir) {
   fs.readdirSync(dir, { withFileTypes: true }).forEach(d => {
     const p = path.join(dir, d.name);
@@ -83,7 +92,11 @@ const PAGES = {};
 if (MUTATE) {
   const edits = MUTATIONS[MUTATE];
   if (!edits) { console.error("Unknown MUTATE=" + MUTATE + ". Known: all, " + Object.keys(MUTATIONS).join(", ")); process.exit(2); }
-  for (const [file, from, to] of edits) PAGES[file] = s.replaceOnce(PAGES[file], from, to, MUTATE + " in " + file);
+  // NAMED (Nov 30 2026, CB4): a script (scripts/*.js) is mutated in MUT_SCRIPTS, read by check 7, so PAGES stays html only
+  for (const [file, from, to] of edits) {
+    if (/\.js$/.test(file)) MUT_SCRIPTS[file] = s.replaceOnce(MUT_SCRIPTS[file] || fs.readFileSync(path.join(FRONTEND, file), "utf8").replace(/\r\n/g, "\n"), from, to, MUTATE + " in " + file);
+    else PAGES[file] = s.replaceOnce(PAGES[file], from, to, MUTATE + " in " + file);
+  }
   console.log("\n!! MUTATION: " + MUTATE + " (frontend, in memory)");
 }
 
@@ -207,14 +220,28 @@ const TASKS = [
   console.log("\n══ 7. no page offers a USD purchase ══");
   const scriptFiles = fs.existsSync(path.join(FRONTEND, "scripts")) ? fs.readdirSync(path.join(FRONTEND, "scripts")).filter(f => f.endsWith(".js")) : [];
   const ALL = Object.assign({}, PAGES);
-  scriptFiles.forEach(f => { ALL["scripts/" + f] = fs.readFileSync(path.join(FRONTEND, "scripts", f), "utf8"); });
+  scriptFiles.forEach(f => { ALL["scripts/" + f] = MUT_SCRIPTS["scripts/" + f] !== undefined ? MUT_SCRIPTS["scripts/" + f] : fs.readFileSync(path.join(FRONTEND, "scripts", f), "utf8"); });   // NAMED (Nov 30 2026, CB4): a mutated script
   const dash = path.join(FRONTEND, "dashboard.html");
   if (fs.existsSync(dash)) ALL["dashboard.html"] = fs.readFileSync(dash, "utf8");
   const offenders = (re) => Object.keys(ALL).filter(f => re.test(ALL[f]));
   const usdBuy = offenders(/Buy with USD|btn-buy-usd|buyWithUsd|checkout-usd/);
   check("7. no page or script has a \"Buy with USD\" button or calls the USD checkout (" + Object.keys(ALL).length + " files)", usdBuy.length === 0, usdBuy.join(", "));
-  const usdField = offenders(/id="fPriceUsd"|Price \(USD\)|Cash portion|price_usd\s*:/);
+  /* NAMED (Nov 30 2026, CB4, the owner's decision): BEFORE no file at all could name price_usd. AFTER the composer
+     (scripts/bf-composer.js) may, ONLY behind the server's switch: its Dollars and Hybrid rows are drawn, and price_usd is put
+     in a request, only when GET /api/posts/composer says market.dollars (MARKET_DOLLARS_ENABLED === "true") and the seller has a
+     connected payout account. Every other file is held to the rule as before; the composer is held to that gate here. */
+  const COMPOSER_JS = "scripts/bf-composer.js";
+  const usdField = offenders(/id="fPriceUsd"|Price \(USD\)|Cash portion|price_usd\s*:/).filter(f => f !== COMPOSER_JS);
   check("7. no USD price or cash-portion field, and no request sends price_usd", usdField.length === 0, usdField.join(", "));
+  const compJs = ALL[COMPOSER_JS] || "";
+  const usdSends = compJs.split("listingBody.price_usd =").length - 1;
+  const gate = compJs.indexOf("      if (market.dollars && market.payout_connected) {"), gateEnd = gate < 0 ? -1 : compJs.indexOf("\n      }\n", gate);
+  const sendAt = compJs.indexOf("listingBody.price_usd =");
+  check("7. the composer sends price_usd only behind the switch and a connected payout account (CB4)",
+    !/Cash portion|Price \(USD\)|id="fPriceUsd"/.test(compJs) && usdSends === 1 && gate > 0 && sendAt > gate && sendAt < gateEnd &&
+    compJs.indexOf("    var market = { dollars: false, payout_connected: false, connect_url: null };") !== -1 &&
+    compJs.indexOf("market = { dollars: info.market.dollars === true, payout_connected: info.market.payout_connected === true,") !== -1,
+    "sends " + usdSends + ", gate " + gate + ".." + gateEnd + ", send " + sendAt);
   const usdCopy = offenders(/cash portion in USD|BFC\/USD split|USD-only|a cash \(USD\) amount/i);
   check("7. no copy implies USD sales between members", usdCopy.length === 0, usdCopy.join(", "));
   const SELLER_FORMS = ["marketplace.html", "garage-sale.html"];

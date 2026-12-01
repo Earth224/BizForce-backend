@@ -50194,7 +50194,13 @@ app.post("/api/marketplace/listings", requireAuth, requireVerifiedEmail, async f
     const description = safeText(req.body.description, 2000);
     const category    = safeText(req.body.category, 40);
     const priceBfc    = Math.max(0, Math.round(Number(req.body.price_bfc) || 0));
-    if (listingPriceUsdRefused(req.body.price_usd)) return res.status(400).json({ error: LISTING_BFC_ONLY_MESSAGE, field: "price_usd" });
+    /* NAMED (Nov 30 2026, CB4): BEFORE every dollar price was refused. AFTER the same while MARKET_DOLLARS_ENABLED is off (and a Hybrid
+       price is refused as well); on, a seller with a connected payout account may price in dollars and Hybrid (lib/offerListing.js) */
+    const createDollarsOn = require("./lib/offerListing").dollarsEnabled(process.env);
+    if (!createDollarsOn && listingPriceUsdRefused(req.body.price_usd)) return res.status(400).json({ error: LISTING_BFC_ONLY_MESSAGE, field: "price_usd" });
+    const createDollars = require("./lib/offerListing").readPrices(req.body, { enabled: createDollarsOn,
+      connected: createDollarsOn && await require("./lib/offerListing").payoutConnected({ env: process.env }, req.user.id) });
+    if (!createDollars.ok) return res.status(createDollars.status).json(createDollars.body);
     const tags        = Array.isArray(req.body.tags)
       ? req.body.tags.map(function(t) { return safeText(t, 40); }).filter(Boolean).slice(0, 10)
       : [];
@@ -50206,7 +50212,7 @@ app.post("/api/marketplace/listings", requireAuth, requireVerifiedEmail, async f
     // required; it is stored as category_slug and, as before, category.
     if (!category) return res.status(400).json({ error: LISTING_CATEGORY_MESSAGE, field: "category" });
     if (!(await require("./lib/categories").find(supabase, category))) return res.status(400).json({ error: LISTING_CATEGORY_BAD_MESSAGE, field: "category" });
-    if (priceBfc <= 0) return res.status(400).json({ error: "Set a BizCash (BFC) price above 0. " + LISTING_BFC_ONLY_MESSAGE, field: "price_bfc" });
+    if (priceBfc <= 0 && !createDollars.priced) return res.status(400).json({ error: "Set a BizCash (BFC) price above 0. " + LISTING_BFC_ONLY_MESSAGE, field: "price_bfc" });
     // NAMED (Nov 28 2026, CB2, migration 211a): how many are left (0 to 9999), or none given / null for no limit
     const createStock = require("./lib/buyFlow").readStock(req.body);
     if (!createStock.ok) return res.status(createStock.status).json({ error: createStock.error, field: createStock.field });
@@ -50219,8 +50225,11 @@ app.post("/api/marketplace/listings", requireAuth, requireVerifiedEmail, async f
     const listingKind = req.body.listing_kind === undefined || req.body.listing_kind === null || req.body.listing_kind === "" ? "product" : req.body.listing_kind;
     if (listingKind !== "product" && listingKind !== "service") return res.status(400).json({ error: "listing_kind is product or service.", field: "listing_kind" });
     // NAMED (Nov 20 2026, P2-2): the content policy screen (marketplace, garage sale and services alike)
-    const screened = policyScreen({ title: title, description: description, tags: tags });
+    // NAMED (Nov 30 2026, CB4): the one-step Offer (POST /api/marketplace/offer) screens its post's text with these, in this one call
+    const screened = policyScreen(Object.assign({ title: title, description: description, tags: tags }, req.bfOfferStep ? req.bfOfferStep.screenFields() : {}));
     if (!screened.ok) return policyRefused(res, screened);
+    // NAMED (Nov 30 2026, CB4): ...and checks every rule of its post here, before anything is written (lib/offerListing.js)
+    if (req.bfOfferStep) { const offerGate = await req.bfOfferStep.beforeWrite(screened); if (offerGate) return res.status(offerGate.status).json(offerGate.body); }
     /* NAMED (Nov 28 2026, CB1, the owner's decision): BEFORE a listing with an unclear match went up at once (status active)
        and waited in the queue while public. AFTER it is saved as pending, as a post is (lib/posts.js), and goes up when
        Moderation keeps it (lib/moderation.js). Every public read asks for status active, so a pending listing is not shown. */
@@ -50231,11 +50240,54 @@ app.post("/api/marketplace/listings", requireAuth, requireVerifiedEmail, async f
       is_digital: isDigital, digital_file_path: isDigital ? digitalFilePath : null, digital_file_name: digitalFileName,
       local_pickup: createPickup.value === true,   // NAMED (Nov 29 2026, CB2B, 211e-1)
       created_at: nowIso(), updated_at: nowIso()
-    }, createStock.value === undefined || createStock.value === null ? {} : { stock: createStock.value }), "*");   // NAMED (Nov 28 2026, CB2): stock only when given, so a listing without one saves before 211 too
+    }, createStock.value === undefined || createStock.value === null ? {} : { stock: createStock.value }, createDollars.columns), "*");   // NAMED (Nov 30 2026, CB4): + the dollar columns, {} unless the switch is on   // NAMED (Nov 28 2026, CB2): stock only when given, so a listing without one saves before 211 too
     if (error) throw error;
+    if (req.bfOfferStep) req.bfOfferStep.written(data);   // NAMED (Nov 30 2026, CB4): from here on, a failure removes the listing (the Offer route's next)
     await policyQueue(screened, "listing", data && data.id, req.user.id);
+    if (req.bfOfferStep) return req.bfOfferStep.afterWrite(data, listingHeld, res);   // NAMED (Nov 30 2026, CB4): the Offer post, or the listing removed
     if (listingHeld) return res.status(201).json({ listing: data, review: true, message: LISTING_PENDING_MESSAGE });   // NAMED (CB1)
     return res.status(201).json({ listing: data });
+  } catch (error) { next(error); }
+});
+
+/* NAMED (Nov 30 2026, CB4): THE ONE-STEP OFFER. The composer's Offer with "New listing" makes the listing and the Offer post together,
+   both or neither (lib/offerListing.js). The listing is made by the handler of POST /api/marketplace/listings itself, so every
+   listing rule is exactly that route's; req.bfOfferStep adds the post's text to its one screen, checks every post rule (lib/posts.js
+   createPost, intent offer) before anything is written, then makes the post, removing the listing if the post fails. Body:
+   { listing: { the fields of POST /api/marketplace/listings }, post: { body, audience, search_visible, seo_title, seo_description } }. */
+function listingCreateHandler() {
+  const layers = (app._router && app._router.stack) || [];
+  for (const layer of layers) {
+    const r = layer.route;
+    if (r && r.path === "/api/marketplace/listings" && r.methods && r.methods.post && r.stack.length) return r.stack[r.stack.length - 1].handle;
+  }
+  return null;
+}
+async function removeOfferListing(listingId, sellerId) {
+  const gone = await supabase.from("moderation_queue").delete().eq("object_type", "listing").eq("object_id", listingId);
+  if (gone.error) throw gone.error;
+  const del = await supabase.from("marketplace_listings").delete().eq("id", listingId).eq("seller_id", sellerId);
+  if (del.error) throw del.error;
+}
+app.post("/api/marketplace/offer", requireAuth, requireVerifiedEmail, async function (req, res, next) {
+  try {
+    const OL = require("./lib/offerListing");
+    const split = OL.splitBody(req.body);
+    if (!split.ok) return res.status(split.status).json(split.body);
+    const makeListing = listingCreateHandler();
+    if (!makeListing) return res.status(503).json({ error: OL.MESSAGES.unavailable, reason: "offer_unavailable" });
+    const step = Object.create(req);
+    step.body = split.listing;
+    step.bfOfferStep = OL.offerStep(postDeps(), req.user.id, split.post, { removeListing: function (id) { return removeOfferListing(id, req.user.id); } });
+    // an error after the listing is written (its review queue row, say) removes it before the error goes on
+    return await makeListing(step, res, async function (err) {
+      const orphan = step.bfOfferStep.orphan();
+      if (orphan) {
+        try { await removeOfferListing(orphan, req.user.id); }
+        catch (e2) { console.error("[offer] the listing " + orphan + " could not be removed after an error (" + ((e2 && e2.message) || e2) + ")."); }
+      }
+      return next(err);
+    });
   } catch (error) { next(error); }
 });
 
@@ -50379,10 +50431,17 @@ app.put("/api/marketplace/listings/:id", requireAuth, async function (req, res, 
     if (req.body.title       !== undefined) updates.title       = safeText(req.body.title, 150);
     if (req.body.description !== undefined) updates.description = safeText(req.body.description, 2000);
     if (req.body.price_bfc   !== undefined) updates.price_bfc   = Math.max(0, Math.round(Number(req.body.price_bfc) || 0));
-    if (req.body.price_usd   !== undefined) {
+    // NAMED (Nov 30 2026, CB4): BEFORE always as below. AFTER as below while MARKET_DOLLARS_ENABLED is off (a Hybrid price refused too);
+    // on, a seller with a connected payout account may set dollars and Hybrid (lib/offerListing.js readPrices)
+    const editDollarsOn = require("./lib/offerListing").dollarsEnabled(process.env);
+    if (req.body.price_usd   !== undefined && !editDollarsOn) {
       if (listingPriceUsdRefused(req.body.price_usd)) return res.status(400).json({ error: LISTING_BFC_ONLY_MESSAGE, field: "price_usd" });
       updates.price_usd = null;
     }
+    const editDollars = require("./lib/offerListing").readPrices(req.body, { enabled: editDollarsOn,
+      connected: editDollarsOn && await require("./lib/offerListing").payoutConnected({ env: process.env }, req.user.id) });
+    if (!editDollars.ok) return res.status(editDollars.status).json(editDollars.body);
+    Object.assign(updates, editDollars.columns);
     /* NAMED (Nov 23 2026, P3-3): BEFORE a category outside the ten MARKETPLACE_CATEGORIES was silently left out. AFTER a category
        sent must be on the one list (lib/categories.js), else 400 and nothing changes; it is stored as category_slug and category.
        Any edit but a pause must leave the listing with a category (checked below with the price). */

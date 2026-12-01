@@ -276,6 +276,9 @@
                            and at 390 a member's Show in Google and indexable /p/ page;
                            the P3-1B screenshots go to Downloads\p31b.
 
+     PHONE_CB4=1           only CB4's own screens (cb4Run): the Create sheet, the composer's Offer (New listing, One of my
+                           listings, the posted sheet, the dollar switch), against the owner's boards (NAMED (Nov 30 2026,
+                           CB4)); screenshots to PHONE_CB4_OUT (default Downloads\cb4-shots)
      PHONE_P33=1           only P3-3's own screens (p33Run): the composer's Share, Offer or Need, the
                            Need post and I can help, Found, the Market's categories, Need alerts in Settings
                            (NAMED (Nov 23 2026, P3-3)); screenshots to PHONE_P33_OUT (default Downloads\p33)
@@ -364,7 +367,7 @@ let PAGES = ALL, BATCH = "all";
 if (process.env.PHONE_PAGES) { PAGES = process.env.PHONE_PAGES.split(",").map(s => s.trim()).filter(Boolean); BATCH = "list"; }
 else if (process.env.PHONE_BATCH) { const b = Number(process.env.PHONE_BATCH), n = Math.min(15, Number(process.env.PHONE_SIZE) || 15); PAGES = ALL.slice((b - 1) * n, b * n); BATCH = (n === 15 ? "" : "s" + n + "-") + b; }
 // NAMED (Nov 20 2026, P2-2): PHONE_P22 is its own run too; NAMED (Nov 20 2026, P2-3): and PHONE_P23
-if (process.env.PHONE_HQ1 !== "1" && process.env.PHONE_P21 !== "1" && process.env.PHONE_P22 !== "1" && process.env.PHONE_P23 !== "1" && process.env.PHONE_P31 !== "1" && process.env.PHONE_P32 !== "1" && process.env.PHONE_FX3 !== "1" && process.env.PHONE_P33 !== "1" && process.env.PHONE_LR2 !== "1" && process.env.PHONE_LR3 !== "1" && process.env.PHONE_LR4 !== "1" && process.env.PHONE_H1 !== "1" && PAGES.length > 15) {   // NAMED (Nov 25 2026, H1): and PHONE_H1   // NAMED (Nov 25 2026, LR-4): and PHONE_LR4
+if (process.env.PHONE_HQ1 !== "1" && process.env.PHONE_P21 !== "1" && process.env.PHONE_P22 !== "1" && process.env.PHONE_P23 !== "1" && process.env.PHONE_P31 !== "1" && process.env.PHONE_P32 !== "1" && process.env.PHONE_FX3 !== "1" && process.env.PHONE_P33 !== "1" && process.env.PHONE_CB4 !== "1" && process.env.PHONE_LR2 !== "1" && process.env.PHONE_LR3 !== "1" && process.env.PHONE_LR4 !== "1" && process.env.PHONE_H1 !== "1" && PAGES.length > 15) {   // NAMED (Nov 25 2026, H1): and PHONE_H1   // NAMED (Nov 25 2026, LR-4): and PHONE_LR4
     // NAMED (Nov 23 2026, P3-3): and PHONE_P33. NAMED (Nov 23 2026, LR-2): and PHONE_LR2   // HQ1 and P2-1: their own runs, no page list
  console.log("At most 15 pages a run: set PHONE_BATCH=1.." + Math.ceil(ALL.length / 15) + " or PHONE_PAGES."); process.exit(1); }
 const fileOf = (page, w, h) => page.replace(/[\/\\]/g, "_").replace(/\.html$/, "") + "-" + w + "x" + h + ".png";
@@ -579,7 +582,9 @@ function api(method, u, request) {
   // NAMED (Nov 21 2026, P3-2): with PHONE_P32=1, the profile and the storefront carry the server's verified field (p32Api)
   if (P32) { const a = p32Api(method, p); if (a !== undefined) return a; }
   // NAMED (Nov 23 2026, P3-3): with PHONE_P33=1, P3-3's fixtures (p33Api), then P2-3's posts and P2-1's fixtures
-  if (P33) { const a = p33Api(method, u, request); if (a !== undefined) return a; }
+  // NAMED (Nov 30 2026, CB4): with PHONE_CB4=1, the one-step Offer and the Market's photo path (cb4Api), then P3-3's fixtures
+  if (CB4M) { const a = cb4Api(method, u, request); if (a !== undefined) return a; }
+  if (P33 || CB4M) { const a = p33Api(method, u, request); if (a !== undefined) return a; }
   // NAMED (Nov 23 2026, P3-3): the one category list (GET /api/categories) for the runs that post (the composer requires a category); the rows lib/categories.js answers
   if ((P23 || P31 || P32) && p === "/api/categories") return { categories: P33_CATS };
   const since = "2026-11-07T10:00:00Z";
@@ -623,10 +628,10 @@ function api(method, u, request) {
   if (P22) { const a = p22Api(method, p); if (a !== undefined) return a; }
   // NAMED (Nov 20 2026, P2-3): with PHONE_P23=1, posts, the feed, comments and follows are lib/posts.js over P23S.db
   // (p23Api, a promise; the request handler awaits every answer), then P2-1's fixtures (the profile, the counts).
-  if ((P23 || P31 || P32 || P33 || LR4) && P23_IS(p)) return p23Api(method, u, request);   // NAMED (Nov 25 2026, LR-4): and PHONE_LR4 (Edit post, the Fix)
+  if ((P23 || P31 || P32 || P33 || CB4M || LR4) && P23_IS(p)) return p23Api(method, u, request);   // NAMED (Nov 30 2026, CB4): and PHONE_CB4   // NAMED (Nov 25 2026, LR-4): and PHONE_LR4 (Edit post, the Fix)
     // NAMED (Nov 21 2026, P3-2): and PHONE_P32. NAMED (Nov 23 2026, P3-3): and PHONE_P33
   if (P23) { const a = fx1Api(method, p); if (a !== undefined) return a; }   // NAMED (Nov 20 2026, FX1)
-  if (P21 || P22 || P23 || P31 || P32 || P33 || LR4) { const a = p21Api(method, p); if (a !== undefined) return a; }   // NAMED (Nov 25 2026, LR-4): and PHONE_LR4
+  if (P21 || P22 || P23 || P31 || P32 || P33 || CB4M || LR4) { const a = p21Api(method, p); if (a !== undefined) return a; }   // NAMED (Nov 30 2026, CB4): and PHONE_CB4   // NAMED (Nov 25 2026, LR-4): and PHONE_LR4
     // NAMED (Nov 21 2026, P3-2): and PHONE_P32. NAMED (Nov 23 2026, P3-3): and PHONE_P33
   if (p === "/api/user/preferences") return { ok: true, preferences: {} };
   if (method !== "GET") return { ok: true };
@@ -1014,7 +1019,7 @@ const ORBIT = String.raw`(function(){
           await cdp.send("Fetch.fulfillRequest", { requestId, responseCode: code, body: Buffer.from(body).toString("base64"),
             responseHeaders: [{ name: "Content-Type", value: "application/json" }, { name: "Access-Control-Allow-Origin", value: "*" },
               { name: "Access-Control-Allow-Headers", value: "*" }, { name: "Access-Control-Allow-Methods", value: "GET,POST,PUT,PATCH,DELETE,OPTIONS" }] });
-        } else if ((P23 || P32 || H1) && u.origin === P23_STORAGE) {   // NAMED (Nov 21 2026, P3-2): and PHONE_P32. NAMED (Nov 25 2026, H1): and PHONE_H1 (the Market's photos)
+        } else if ((P23 || P32 || H1 || CB4M) && u.origin === P23_STORAGE) {   // NAMED (Nov 30 2026, CB4): and PHONE_CB4 (the listing's photos)   // NAMED (Nov 21 2026, P3-2): and PHONE_P32. NAMED (Nov 25 2026, H1): and PHONE_H1 (the Market's photos)
           // NAMED (Nov 20 2026, P2-3): a post's photos, the frontend's own brand pictures
           const pic = P21_IMG[(u.pathname.length % P21_IMG.length)];
           await cdp.send("Fetch.fulfillRequest", { requestId, responseCode: 200, body: fs.readFileSync(path.join(FRONTEND, pic)).toString("base64"),
@@ -1050,6 +1055,7 @@ const ORBIT = String.raw`(function(){
     else if (P32) { await p32Run(cdp, origin); PAGES = []; }   // NAMED (Nov 21 2026, P3-2)
     else if (FX3) { await fx3Run(cdp, origin); PAGES = []; }   // NAMED (Nov 22 2026, FX3)
     else if (P33) { await p33Run(cdp, origin); PAGES = []; }   // NAMED (Nov 23 2026, P3-3)
+    else if (CB4M) { await cb4Run(cdp, origin); PAGES = []; }   // NAMED (Nov 30 2026, CB4)
     else if (LR2) { await lr2Run(cdp, origin); PAGES = []; }   // NAMED (Nov 23 2026, LR-2)
     else if (LR3) { await lr3Run(cdp, origin); PAGES = []; }   // NAMED (Nov 24 2026, LR-3)
     else if (LR4) { await lr4Run(cdp, origin); PAGES = []; }   // NAMED (Nov 25 2026, LR-4)
@@ -1511,10 +1517,13 @@ async function p21Run(cdp, origin) {
         const c = await ev("(function(){var s=document.getElementById('bf-create');if(!s||s.hidden)return null;var r=s.getBoundingClientRect();var bar=document.getElementById('bf-tabbar').getBoundingClientRect();" +
           "var top=document.elementFromPoint(bar.left+bar.width/2,bar.top+bar.height/2);" +
           "return {t:Math.round(r.top),b:Math.round(r.bottom),l:Math.round(r.left),r:Math.round(r.right),role:s.getAttribute('role'),opts:[].map.call(s.querySelectorAll('.bf-create-opt'),function(o){var q=o.getBoundingClientRect();return Math.round(q.width)+'x'+Math.round(q.height);})," +
-          "soon:s.querySelectorAll('.is-soon').length,overBar:!!top&&(s.contains(top)||top.id==='bf-create-backdrop'),focus:s.contains(document.activeElement)};})()");
-        check(at + "the Create sheet opens from + as a bottom sheet inside the screen, over the bar, focus in it", !!c && c.role === "dialog" && c.t >= 0 && c.b <= h + 1 && c.l <= 0 && c.r >= w - 1 && c.overBar && c.focus, J(c));
+          "soon:s.querySelectorAll('.is-soon').length,overBar:!!top&&(s.contains(top)||top.id==='bf-create-backdrop'),onBar:Math.abs(r.bottom-bar.top)<=1&&!!top&&document.getElementById('bf-tabbar').contains(top),focus:s.contains(document.activeElement)};})()");
+        // NAMED (Nov 30 2026, CB4): BEFORE the sheet covered the bar (c.overBar). AFTER the board CB4Hub: the sheet sits ON the bar (its
+        // bottom at the bar's top) and the bar stays lit and tappable above the dim (c.onBar); PHONE_CB4 measures the rest
+        check(at + "the Create sheet opens from + as a bottom sheet inside the screen, on the bar (the bar stays above the dim), focus in it", !!c && c.role === "dialog" && c.t >= 0 && c.b <= h + 1 && c.l <= 0 && c.r >= w - 1 && c.onBar && c.focus, J(c));
         // NAMED (Nov 20 2026, FX1): BEFORE "Post and Video say Coming soon" (c.soon === 2); P2-3 made Post live, so AFTER only Video does
-        check(at + "eight choices, each at least 44 px tall; Video says Coming soon (Post is live since P2-3)", !!c && c.opts.length === 8 && c.opts.every(o => Number(o.split("x")[1]) >= 44 && Number(o.split("x")[0]) >= 44) && c.soon === 1, J(c && [c.opts, c.soon]));
+        // NAMED (Nov 30 2026, CB4): BEFORE eight choices. AFTER the board's ten (Offer and Need added); Video still the only Coming soon
+        check(at + "ten choices, each at least 44 px tall; Video says Coming soon (Post is live since P2-3)", !!c && c.opts.length === 10 && c.opts.every(o => Number(o.split("x")[1]) >= 44 && Number(o.split("x")[0]) >= 44) && c.soon === 1, J(c && [c.opts, c.soon]));
         continue;
       }
       await ev("scrollTo(0,document.documentElement.scrollHeight),true");
@@ -2592,8 +2601,10 @@ async function p31Run(cdp, origin) {
     const cs = await ev("(function(){var s=document.getElementById('bf-create');if(!s||s.hidden)return null;return [].map.call(s.querySelectorAll('.bf-create-opt'),function(o){var t=o.querySelector('.bf-create-members'),q=t&&t.getBoundingClientRect(),r=o.getBoundingClientRect();" +
       "return [o.getAttribute('data-create'),!!t&&t.textContent,q?(q.right<=r.right+1&&q.bottom<=r.bottom+1):null];});})()");
     const tagged = (cs || []).filter(x => x[1] === "Members").map(x => x[0]);
-    check(at + "Product listing, Service, Ask an agent, Campaign, Garage sale item and Business card carry a \"Members\" tag inside their tiles; Post and Video do not",
-      J(tagged.slice().sort()) === J(["agent", "campaign", "card", "garage", "product", "service"]) && (cs || []).every(x => x[1] !== "Members" || x[2] === true), J(cs));
+    // NAMED (Nov 30 2026, CB4): BEFORE the six. AFTER Offer too (an Offer is members-only on the server: lib/posts.js offerMembers);
+    // Need stays untagged (a free account may post a Need, as before)
+    check(at + "Offer, Product listing, Service, Ask an agent, Campaign, Garage sale item and Business card carry a \"Members\" tag inside their tiles; Post, Video and Need do not",
+      J(tagged.slice().sort()) === J(["agent", "campaign", "card", "garage", "offer", "product", "service"]) && (cs || []).every(x => x[1] !== "Members" || x[2] === true), J(cs));
     await shotB("create-sheet-free");
     await ev("(function(){var a=document.querySelector('#bf-create a[data-create=product]');if(a)a.click();return !!a;})()"); await sleep(500);
     check(at + "tapping Product listing opens the members panel and stays on Home", (await ev("location.pathname")) === "/home.html" && (await ev("!!document.getElementById('bf-members-panel')")) === true);
@@ -3048,6 +3059,314 @@ const FX3_AGENTS = String.raw`(function(){var pg=document.querySelector('.page')
     return{agent:p[0],view:v,known:known,color:cs&&cs.color,wantColor:wantColor,ring:cs&&cs.borderTopColor,glow:cs&&cs.boxShadow,icon:s?s.innerHTML.replace(/\s+/g,' '):null,wantIcon:wantIcon,shown:!!e&&e.getBoundingClientRect().width>0};});
   probe.remove();return out;})()`;
 
+/* ══ CB4 (Nov 30 2026): PHONE_CB4=1 ═══════════════════════════════════════════════════════════════════════════════
+   The Create sheet and the composer's Offer, against the owner's boards CB4Hub, CB4Offer, CB4OfferExisting,
+   CB4OfferNoPayout and CB4Posted (scripts/designSpec.js CB4), at PHONE_CB4_WIDTHS (default 360, 390, 430), fixtures only:
+   P3-3's world (lib/posts.js over P2-3's in-memory database, the 32 categories) with POST /api/marketplace/offer answered
+   by lib/offerListing.js's own step (the listing written as server.js writes it, the post by lib/posts.js), the Market's
+   photo path (upload-url, the signed PUT, upload-check) answered here and the photos from the frontend's brand pictures.
+   Screenshots at 390 x 844 (and the composer at 1440) to PHONE_CB4_OUT (default Downloads\cb4-shots): cb4-hub,
+   cb4-offer, cb4-offer-existing, cb4-posted, cb4-posted-review, cb4-offer-switch-on, cb4-offer-switch-on-nopayout (each
+   -390.png), cb4-offer-1440.png and cb4-offer-modal-1440.png. The switch is off unless the screen's name says on. */
+const CB4M = process.env.PHONE_CB4 === "1";
+const CB4_WIDTHS = String(process.env.PHONE_CB4_WIDTHS || "360,390,430").split(",").map(Number).filter(Boolean);
+const CB4_OUT = process.env.PHONE_CB4_OUT || path.join(os.homedir(), "Downloads", "cb4-shots");
+const CB4_PIC = path.join(FRONTEND, "brand", "agent-network-tile-256.png");
+const CB4S = { offers: [], uploads: 0 };
+// every 390 screenshot also writes its element boxes (cb4-metrics-<name>.json) for the element-by-element board comparison
+const CB4_METRICS = `(function(){
+  var out = [], all = document.querySelectorAll("body *");
+  for (var i = 0; i < all.length && out.length < 260; i++) {
+    var e = all[i], r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+    if (!r.width || !r.height || cs.visibility === "hidden" || cs.display === "none") continue;
+    if (r.bottom < 0 || r.top > innerHeight + 2) continue;
+    var own = [].filter.call(e.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); }).map(function (n) { return n.textContent.trim(); }).join(" ");
+    var tag = e.tagName.toLowerCase();
+    var box = cs.backgroundColor !== "rgba(0, 0, 0, 0)" || cs.borderTopWidth !== "0px" || cs.borderRadius !== "0px";
+    if (!own && !box && !/^(img|button|input|textarea|select|a|svg)$/.test(tag)) continue;
+    if (/^(path|polyline|line|circle|rect)$/.test(tag)) continue;
+    out.push({ tag: tag, id: e.id || "", cls: typeof e.className === "string" ? e.className.slice(0, 50) : "", text: own.replace(/\\s+/g, " ").slice(0, 70),
+      ph: e.placeholder || "", box: [r.left, r.top, r.width, r.height].map(function (v) { return Math.round(v * 10) / 10; }),
+      font: cs.fontSize + " " + cs.fontWeight, color: cs.color, bg: cs.backgroundColor, border: cs.borderTopWidth + " " + cs.borderTopColor, radius: cs.borderTopLeftRadius });
+  }
+  return { w: innerWidth, h: innerHeight, scroll: scrollY, docH: document.documentElement.scrollHeight, list: out };
+})()`;
+function cb4Api(method, u, request) {
+  const p = u.pathname;
+  let b = {}; try { b = JSON.parse((request && request.postData) || "{}"); } catch (e) { b = {}; }
+  if (p === "/api/bfp/upload-url" && method === "POST") {
+    CB4S.uploads++;
+    const name = "cb4-" + CB4S.uploads + ".png";
+    return { signedUrl: "https://" + API_HOST + "/__cb4/put/" + name, path: ROSE.id + "/marketplace-media/" + name, publicUrl: P23_STORAGE + "/storage/v1/object/public/marketplace-media/" + name };
+  }
+  if (/^\/__cb4\/put\//.test(p)) return { ok: true };
+  if (p === "/api/bfp/upload-check" && method === "POST") return { ok: true };
+  if (p === "/api/marketplace/offer" && method === "POST") return cb4Offer(b);
+  return undefined;
+}
+async function cb4Offer(b) {
+  const OLm = require("../lib/offerListing"), CPm = require("../lib/contentPolicy"), d = P23S.deps;
+  CB4S.offers.push(b);
+  const split = OLm.splitBody(b);
+  if (!split.ok) return { __status: split.status, __body: split.body };
+  const L = split.listing;
+  const screened = CPm.screenFields({ title: L.title, description: L.description || "", tags: [], body: split.post.body }, { claims: () => null, surface: "public" });
+  if (!screened.ok) return { __status: 400, __body: CPm.refusalBody(screened) };
+  const step = OLm.offerStep(d, ROSE.id, split.post, { removeListing: async id => { P23S.db.t.marketplace_listings = P23S.db.t.marketplace_listings.filter(x => x.id !== id); } });
+  const gate = await step.beforeWrite(screened);
+  if (gate) return { __status: gate.status, __body: gate.body };
+  const held = !!screened.review;
+  const row = { id: uid(8800 + CB4S.offers.length), slug: String(L.title || "item").toLowerCase().replace(/[^a-z0-9]+/g, "-"), seller_id: ROSE.id, title: L.title, description: L.description || "",
+    listing_kind: L.listing_kind || "product", price_bfc: L.price_bfc, price_usd: null, category: L.category, category_slug: L.category, tags: [], media: L.media || [], status: held ? "pending" : "active",
+    stock: L.stock === undefined ? null : L.stock, local_pickup: L.local_pickup === true, is_digital: L.is_digital === true, created_at: new Date(NOW).toISOString(), updated_at: new Date(NOW).toISOString() };
+  P23S.db.t.marketplace_listings.push(row);
+  step.written(row);
+  const res = { code: 200, body: null, status(c) { this.code = c; return this; }, json(x) { this.body = x; return this; } };
+  await step.afterWrite(row, held, res);
+  return res.code === 200 ? res.body : { __status: res.code, __body: res.body };
+}
+// the boards' two listings ("Hand-thrown ceramic mug", "Glazed bowl set"), each with a photo, for One of my listings
+function cb4Listings() {
+  const at = hrs => new Date(NOW - hrs * 3600e3).toISOString();
+  const l = (id, title, price, stock, hrs) => ({ id, slug: title.toLowerCase().replace(/[^a-z0-9]+/g, "-"), seller_id: ROSE.id, title, description: title + ".", price_bfc: price, category: "crafts_handmade",
+    category_slug: "crafts_handmade", tags: [], media: [{ url: P23_STORAGE + "/storage/v1/object/public/marketplace-media/" + id + ".png", type: "image/png" }], status: "active", listing_kind: "product",
+    stock, local_pickup: false, created_at: at(hrs), updated_at: at(hrs) });
+  return [l("cccccccc-0000-4000-8000-000000004401", "Hand-thrown ceramic mug", 120, 3, 1), l("cccccccc-0000-4000-8000-000000004402", "Glazed bowl set", 300, 1, 2)];
+}
+async function cb4World(o) {
+  o = o || {};
+  const P = await p33World();
+  P23S.deps.env = Object.assign({}, P23S.deps.env, o.dollars ? { MARKET_DOLLARS_ENABLED: "true" } : {});
+  if (o.connected) P23S.deps.payoutConnected = async () => true; else delete P23S.deps.payoutConnected;
+  if (o.mine) P23S.db.t.marketplace_listings = cb4Listings().concat(P23S.db.t.marketplace_listings.filter(x => x.seller_id !== ROSE.id));
+  CB4S.offers = []; CB4S.uploads = 0;
+  return P;
+}
+async function cb4Run(cdp, origin) {
+  fs.mkdirSync(CB4_OUT, { recursive: true });
+  console.log("browserCheckPhone CB4 (the Create sheet; the composer's Offer: New listing, One of my listings, the posted sheet; the dollar switch) at " + CB4_WIDTHS.join(", "));
+  await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: "try{localStorage.setItem('bf_token'," + J(ID_TOKEN) + ");}catch(e){}" });
+  const ev = x => evaluate(cdp, x);
+  const HT = { 360: 780, 390: 844, 430: 932 };
+  const K = require("./designSpec").CB4;
+  const rgb = h => { const n = parseInt(h.slice(1), 16); return "rgb(" + (n >> 16) + ", " + ((n >> 8) & 255) + ", " + (n & 255) + ")"; };
+  const CYAN = rgb("#22d3ee");
+  const SHEET = /^(div|section)#bf-create(-backdrop)? |^div#bf-members-panel /;
+  const pageChecks = async (at, opts) => {
+    const m = await ev(MEASURE);
+    check(at + "no horizontal scroll", !m.hscroll, J(m.wide));
+    check(at + "no text cut off", m.clipped.length === 0, J(m.clipped));
+    check(at + "every tap target is at least 44 x 44", m.smallCount === 0, m.smallCount + " " + J(m.small));
+    const deco = m.deco.filter(x => !(opts && opts.sheet && SHEET.test(x)));
+    check(at + "decoration is under the text", deco.length === 0, J(deco));
+    const over = m.over.filter(x => !/^(div#tmx-presence-root|nav#bf-tabbar) /.test(x) && !(opts && opts.sheet && (SHEET.test(x) || /bfc-posted/.test(x))));
+    check(at + "no fixed element over text or a control at rest" + (opts && opts.sheet ? " (the sheet is meant to cover the page)" : ""), over.length === 0, J(over));
+  };
+  const READ = String.raw`(function(){
+    var q=function(s){return document.querySelector(s);},tx=function(e){return e?e.textContent.replace(/\s+/g,' ').trim():null;};
+    var box=function(e){if(!e)return null;var r=e.getBoundingClientRect(),cs=getComputedStyle(e);return {x:Math.round(r.left),y:Math.round(r.top),b:Math.round(r.bottom),w:Math.round(r.width),h:Math.round(r.height),r:cs.borderTopLeftRadius,bg:cs.backgroundColor,line:cs.borderTopColor,lw:cs.borderTopWidth,fs:cs.fontSize,fw:cs.fontWeight,pad:cs.paddingTop+' '+cs.paddingLeft,vis:r.height>0&&cs.display!=='none'&&cs.visibility!=='hidden'};};
+    var faces=function(sel){return [].map.call(document.querySelectorAll(sel),function(l){var f=l.querySelector('.bfc-face'),i=l.querySelector('input');return {v:l.getAttribute('data-v'),on:!!i&&i.checked,face:box(f),hit:box(l),t:tx(f)};});};
+    var href=function(s){var e=q(s);return e?e.getAttribute('href'):null;};
+    return {vw:innerWidth,vh:innerHeight,h1:box(q('.compose-top h1')),h1t:tx(q('.compose-top h1')),back:box(q('.compose-close')),backIcon:box(q('.compose-close .compose-back')),xIcon:box(q('.compose-close .compose-x')),
+      pill:box(q('.compose-top .bfc-pill')),post:box(q('#bfcPost')),intents:faces('#bfcIntent .bfc-ichip'),modes:faces('#bfcModes .bfc-ichip'),kinds:faces('#bfcKinds .bfc-ichip'),ship:faces('#bfcShip .bfc-ichip'),
+      text:box(q('#bfcText')),textPh:(q('#bfcText')||{}).placeholder,card:box(q('#bfcLCard')),cardLab:tx(q('#bfcLCard .bfc-llab')),title:box(q('#bfcLTitle')),
+      photos:[].map.call(document.querySelectorAll('#bfcLPhotos .bfc-lph'),box),add:box(q('#bfcLPhotos .bfc-ladd')),photosNote:tx(q('#bfcLPhotos .bfc-sub')),stock:box(q('.bfc-stock')),stockV:(q('#bfcStock')||{}).value,
+      payLab:tx(q('.bfc-paylab')),rows:[].map.call(document.querySelectorAll('#bfcPay .bfc-prow'),function(r){var c=r.querySelector('input[type=checkbox]');return {name:tx(r.querySelector('.bfc-pname')),off:r.classList.contains('is-off'),dot:box(r.querySelector('.bfc-dot')),fld:box(r.querySelector('.bfc-pbox')),control:!!c,checked:!!c&&c.checked,disabled:!!c&&c.disabled};}),
+      connect:box(q('.bfc-connect')),connectText:tx(q('.bfc-connect')),fee:tx(q('.bfc-fee')),cats:box(q('#bfcCats')),catWrap:q('#bfcCats')?getComputedStyle(q('#bfcCats')).flexWrap:null,cat0:box(q('#bfcCats .bfc-chip .bfc-face')),
+      catOn:(q('#bfcCats input:checked')||{}).value||null,catSec:box(q('#bfcCatSec')),step:box(q('#bfcStep')),stepText:tx(q('#bfcStep')),
+      mine:[].map.call(document.querySelectorAll('#bfcMine .bfc-mcard'),function(c){var i=c.querySelector('input');return {card:box(c),photo:box(c.querySelector('.bfc-mphoto')),title:tx(c.querySelector('b')),line:tx(c.querySelector('.bfc-mtext span')),on:!!i&&i.checked,check:box(c.querySelector('.bfc-mcheck'))};}),
+      aud:box(q('#bfcAudience')),photosSec:box(q('#bfcPhotosSec')),err:tx(q('#bfcErr'))||'',
+      posted:box(q('.bfc-posted')),postedText:tx(q('.bfc-posted')),postedH:tx(q('.bfc-ph-h')),postedPhoto:box(q('.bfc-ph-photo')),postedLine:tx(q('.bfc-ph-text span')),g:box(q('.bfc-ph-g')),p:box(q('.bfc-ph-p')),gHref:href('.bfc-ph-g'),pHref:href('.bfc-ph-p')};})()`;
+  const READ_HUB = String.raw`(function(){
+    var s=document.getElementById('bf-create'),bar=document.getElementById('bf-tabbar');if(!s)return null;
+    var box=function(e){if(!e)return null;var r=e.getBoundingClientRect(),cs=getComputedStyle(e);return {x:Math.round(r.left),y:Math.round(r.top),b:Math.round(r.bottom),w:Math.round(r.width),h:Math.round(r.height),r:cs.borderTopLeftRadius,bg:cs.backgroundColor,line:cs.borderTopColor,fs:cs.fontSize,fw:cs.fontWeight,vis:r.height>0&&cs.display!=='none'};};
+    var tiles=[].map.call(s.querySelectorAll('[data-create]'),function(t){var ic=t.querySelector('.bf-create-ic');return {k:t.getAttribute('data-create'),box:box(t),t:(t.querySelector('.bf-create-t')||{}).textContent,s:(t.querySelector('.bf-create-s')||{}).textContent,tfs:getComputedStyle(t.querySelector('.bf-create-t')).fontSize,sfs:getComputedStyle(t.querySelector('.bf-create-s')).fontSize,icon:!!ic&&box(ic).vis,soon:!!t.querySelector('.bf-create-soon'),link:t.tagName,href:t.getAttribute('href')};});
+    return {sheet:box(s),open:!s.hidden,bar:box(bar),barZ:bar?getComputedStyle(bar).zIndex:null,title:box(s.querySelector('h2')),note:box(s.querySelector('.bf-create-note')),noteText:(s.querySelector('.bf-create-note')||{}).textContent,grip:box(s.querySelector('.bf-create-grip')),tiles:tiles,
+      close:box(s.querySelector('.bf-create-close')),vw:innerWidth,vh:innerHeight};})()`;
+  const tap = sel => ev("(function(){var e=document.querySelector(" + J(sel) + ");if(!e)return false;(e.closest('label')||e).click();return true;})()");
+  const set = (id, v) => ev("(function(){var t=document.getElementById(" + J(id) + ");if(!t)return false;t.focus();t.value=" + J(v) + ";t.dispatchEvent(new Event('input',{bubbles:true}));t.blur();return true;})()");
+  const files = async (id, list) => {
+    const o = await cdp.send("Runtime.evaluate", { expression: "document.getElementById(" + J(id) + ")" });
+    await cdp.send("DOM.setFileInputFiles", { files: list, objectId: o.result.objectId });
+  };
+  const top = () => ev("(window.scrollTo(0,0),true)");
+  const shot = async (w, name) => { if (w !== 390) return; const r = await cdp.send("Page.captureScreenshot", { format: "png" }); fs.writeFileSync(path.join(CB4_OUT, name + ".png"), Buffer.from(r.data, "base64"));
+    fs.writeFileSync(path.join(CB4_OUT, "cb4-metrics-" + name + ".json"), JSON.stringify(await evaluate(cdp, CB4_METRICS), null, 1)); };
+  const fullShot = async (w, name) => { if (w !== 390) return; await shotPage(cdp, path.join(CB4_OUT, name + ".png"), w); };
+  // the board's New listing, filled as drawn: Product, the mug, two photos, Stock 3, 120 BFC, Ships, Crafts & Handmade
+  const fillNew = async (o) => {
+    o = o || {};
+    await set("bfcLTitle", o.title || "Hand-thrown ceramic mug");
+    if (o.desc) await set("bfcLDesc", o.desc);
+    await files("bfcLFile", [CB4_PIC, CB4_PIC]); await sleep(1500);
+    await set("bfcStock", "3"); await set("bfcBfc", "120");
+    if (o.usd) { await set("bfcUsd", "40.00"); await set("bfcHUsd", "25"); await set("bfcHBfc", "50"); }
+    await tap('input[name=bfcCat][value=crafts_handmade]'); await sleep(250);
+    if (o.line) await set("bfcText", o.line);
+  };
+  const near = (a, b) => Math.abs(a - b) <= 1;
+  const PH4 = K.PHONE;   // NAMED (Nov 30 2026, CB4B): the owner's four phone fixes (designSpec CB4.PHONE)
+  for (const w of CB4_WIDTHS) {
+    const h = HT[w] || 844;
+
+    // 1. CB4Hub
+    await cb4World();
+    await open(cdp, origin, "home.html", w, h, true);
+    await ev("(function(){var p=document.querySelector('#bf-tabbar .bf-tab-plus');if(p)p.click();return !!p;})()"); await sleep(500);
+    let at = "CB4 Create sheet at " + w + ": ";
+    const hub = await ev(READ_HUB);
+    const HB = K.HUB;
+    check(at + "open, the ten items in the board's order with their words", !!hub && hub.open && J(hub.tiles.map(t => [t.k, t.t, t.s])) === J(HB.ITEMS), J(hub && hub.tiles.map(t => [t.k, t.t, t.s])));
+    check(at + "\"Create\" (" + HB.TITLE_FONT + " px " + HB.TITLE_WEIGHT + ") and \"" + HB.NOTE + "\" (" + HB.NOTE_FONT + " px) in one row; the grip " + HB.GRIP.join(" x "),
+      !!hub && hub.title.fs === HB.TITLE_FONT + "px" && hub.title.fw === String(HB.TITLE_WEIGHT) && hub.noteText === HB.NOTE && hub.note.fs === HB.NOTE_FONT + "px" && Math.abs(hub.note.y - hub.title.y) < 12 &&
+      hub.grip.w === HB.GRIP[0] && hub.grip.h === HB.GRIP[1], J(hub && [hub.title, hub.note, hub.grip]));
+    check(at + "the sheet sits on the bar (its bottom at the bar's top), " + HB.BG + " with radius " + HB.RADIUS + "; the bar stays lit above the dim",
+      !!hub && near(hub.sheet.b, hub.bar.y) && hub.sheet.bg === rgb(HB.BG) && hub.sheet.r === HB.RADIUS + "px" && hub.sheet.line === rgb(HB.LINE) && Number(hub.barZ) > 2147483300, J(hub && [hub.sheet, hub.bar, hub.barZ]));
+    const cols = hub ? [...new Set(hub.tiles.map(t => t.box.x))] : [];
+    check(at + "two columns, " + HB.GAP + " px apart; every tile " + HB.TILE.MIN_H + " px or taller, radius " + HB.TILE.RADIUS + ", " + HB.TILE.FILL + ", words " + HB.TILE.TITLE_FONT + " and " + HB.TILE.SUB_FONT + " px",
+      cols.length === 2 && hub.tiles[1].box.x - hub.tiles[0].box.x - hub.tiles[0].box.w === HB.GAP && hub.tiles.every(t => t.box.h >= HB.TILE.MIN_H && t.box.r === HB.TILE.RADIUS + "px" && t.box.bg === rgb(HB.TILE.FILL) &&
+        t.tfs === HB.TILE.TITLE_FONT + "px" && t.sfs === HB.TILE.SUB_FONT + "px"), J(hub && hub.tiles.map(t => [t.k, t.box.x, t.box.h, t.box.r, t.tfs, t.sfs])));
+    check(at + "no icons but Video's; Video says Coming soon and is not a link; Offer and Need open the composer on their intent",
+      !!hub && hub.tiles.every(t => t.icon === (t.k === "video")) && hub.tiles[1].soon && hub.tiles[1].link === "DIV" &&
+      hub.tiles.find(t => t.k === "offer").href === "/compose.html?intent=offer" && hub.tiles.find(t => t.k === "need").href === "/compose.html?intent=need", J(hub && hub.tiles.map(t => [t.k, t.icon, t.link, t.href])));
+    check(at + "every tile inside the screen", !!hub && hub.tiles.every(t => t.box.x >= 0 && t.box.x + t.box.w <= w && t.box.b <= hub.bar.y), J(hub && hub.tiles.map(t => [t.box.x, t.box.w, t.box.b])));
+    await pageChecks(at, { sheet: true });
+    await shot(w, "cb4-hub-" + w);
+
+    // 2. CB4Offer: New listing, the switch off
+    await cb4World();
+    await open(cdp, origin, "compose.html?intent=offer", w, h, true);
+    at = "CB4 Offer, New listing, at " + w + ": ";
+    await fillNew(); await top(); await sleep(200);
+    let c = await ev(READ);
+    const HD = K.HEADER, CH = K.CHIP;
+    check(at + "the header: Back (a chevron, " + HD.BACK + " px), \"" + HD.TITLE + "\" at the left (" + HD.TITLE_FONT + " px " + HD.TITLE_WEIGHT + "), Post a solid " + HD.POST.H + " px pill (radius " + HD.POST.RADIUS + ") in a " + HD.POST.HIT + " px button",
+      c.back.w === HD.BACK && c.back.h === HD.BACK && c.backIcon.vis && !c.xIcon.vis && c.h1t === HD.TITLE && c.h1.x < c.back.x + c.back.w + 16 && c.h1.fs === HD.TITLE_FONT + "px" && c.h1.fw === String(HD.TITLE_WEIGHT) &&
+      c.pill.h === HD.POST.H && c.pill.r === HD.POST.RADIUS + "px" && c.pill.bg === CYAN && c.post.h >= HD.POST.HIT, J([c.back, c.h1, c.pill, c.post]));
+    // NAMED (Nov 30 2026, CB4B): BEFORE CH.H (36). AFTER the board's 38 on a phone (PH4.CHIP_H)
+    const chipOk = (list, n) => list.length === n && list.every(x => x.face.h === PH4.CHIP_H && x.face.r === CH.RADIUS + "px" && x.face.fs === CH.FONT + "px" && x.hit.h >= CH.HIT);
+    check(at + "Share / Offer / Need and New listing / One of my listings: " + PH4.CHIP_H + " px chips (radius " + CH.RADIUS + ", " + CH.FONT + " px) in 44 px labels; Offer and New listing chosen (" + CH.ON_FILL + ", cyan)",
+      chipOk(c.intents, 3) && J(c.intents.map(x => x.t)) === J(K.INTENTS) && chipOk(c.modes, 2) && J(c.modes.map(x => x.t)) === J(K.MODES) &&
+      c.intents[1].on && c.intents[1].face.bg === rgb(CH.ON_FILL) && c.intents[1].face.line === CYAN && c.modes[0].on && !c.intents[0].on && c.intents[0].face.line === rgb(CH.LINE), J([c.intents, c.modes]));
+    check(at + "\"" + K.LINE + "\", " + K.LINE_H + " px, under the chips and over the card", c.text.h === K.LINE_H && c.textPh === K.LINE && c.text.y > c.modes[0].hit.b - 4 && c.card.y > c.text.b, J([c.text, c.textPh]));
+    const CD = K.CARD;
+    check(at + "THE LISTING card: radius " + CD.RADIUS + ", padded " + CD.PAD + ", " + CD.LINE + " on " + CD.FILL + "; " + K.KINDS.join(" / ") + " (Product chosen); the title; " + CD.PHOTO + " px photos and the add tile; \"Up to 12 photos\"; Stock " + CD.STOCK_W + " px",
+      c.card.vis && c.card.r === CD.RADIUS + "px" && c.card.pad === CD.PAD + "px " + CD.PAD + "px" && c.card.line === rgb(CD.LINE) && c.card.bg === rgb(CD.FILL) && c.cardLab === "The listing" &&
+      chipOk(c.kinds, 3) && c.kinds[0].on && c.photos.length === 2 && c.photos.every(p => p.w === CD.PHOTO && p.h === CD.PHOTO) && c.add.w === PH4.ADD && c.add.h === PH4.ADD && c.add.r === PH4.ADD_RADIUS + "px" && c.photosNote === "Up to 12 photos" &&
+      c.stock.w === CD.STOCK_W && c.stockV === "3" && c.card.x >= 16 && c.card.x + c.card.w <= w - 15, J([c.card, c.photos, c.add, c.stock]));
+    const PY = K.PAY;
+    check(at + "\"" + PY.LABEL + "\": BizCash alone (the switch is off), its " + PY.DOT + " px check drawn (not a control), a " + PY.BOX.join(" x ") + " field; no Dollars, no Hybrid, no connect card",
+      c.payLab === PY.LABEL && J(c.rows.map(r => r.name)) === J(PY.ROWS_OFF) && c.rows[0].dot.w === PY.DOT && c.rows[0].dot.r === PY.DOT_RADIUS + "px" && !c.rows[0].control &&
+      c.rows[0].fld.w === PY.BOX[0] && c.rows[0].fld.h === PY.BOX[1] && !c.connect, J([c.payLab, c.rows]));
+    // NAMED (Nov 30 2026, CB4B): BEFORE Ships 30 px and the categories 36. AFTER the board's 32 (radius 18, 13.5 px) and 38 on a phone
+    check(at + "Ships / Local pickup " + PH4.SHIP_H + " px radius " + PH4.SHIP_RADIUS + " (Ships chosen) in 44 px labels; the category chips wrap (" + PH4.CHIP_H + " px), Crafts & Handmade chosen; \"" + K.STEP + "\"; no post photos",
+      c.ship.length === 2 && c.ship.every(x => x.face.h === PH4.SHIP_H && x.face.r === PH4.SHIP_RADIUS + "px" && x.face.fs === PH4.SHIP_FONT + "px" && x.hit.h >= 44) && c.ship[0].on && c.catWrap === "wrap" && c.cat0.h === PH4.CHIP_H && c.catOn === "crafts_handmade" &&
+      c.stepText === K.STEP && c.step.vis && !(c.photosSec && c.photosSec.vis) && c.aud.vis, J([c.ship, c.catWrap, c.cat0, c.stepText]));
+    await pageChecks(at);
+    await shot(w, "cb4-offer-" + w); await fullShot(w, "cb4-offer-full-" + w);
+    // tapping Service hides Ships / Local pickup; Digital shows the file button
+    await tap('input[name=bfcKind][value=service]'); await sleep(150);
+    const svc = await ev(READ);
+    await tap('input[name=bfcKind][value=digital]'); await sleep(150);
+    const dig = await ev("(function(){var d=document.getElementById('bfcDigital');return !!d&&!d.hidden&&d.getBoundingClientRect().height>0;})()");
+    const digShip = (await ev(READ)).ship.every(x => !x.hit.vis);
+    check(at + "Service and Digital hide Ships / Local pickup; Digital shows the file button", svc.ship.every(x => !x.hit.vis) && digShip && dig, J(svc.ship));
+    await tap('input[name=bfcKind][value=product]'); await sleep(150);
+
+    // 3. CB4Posted: Post makes both
+    const n0 = P23S.db.t.posts.length;
+    await ev("(function(){var b=document.getElementById('bfcPost');if(b)b.click();return !!b;})()"); await sleep(3000);
+    c = await ev(READ);
+    const made = P23S.db.t.marketplace_listings.find(l => l.title === "Hand-thrown ceramic mug" && l.seller_id === ROSE.id) || {};
+    const madePost = P23S.db.t.posts.slice(n0).find(p => p.author_id === ROSE.id) || {};
+    at = "CB4 posted at " + w + ": ";
+    check(at + "one POST /api/marketplace/offer made both: the listing active (two photos, stock 3, 120 BFC, ships) and the Offer post linked to it, published",
+      CB4S.offers.length === 1 && made.status === "active" && (made.media || []).length === 2 && made.stock === 3 && made.price_bfc === 120 && made.local_pickup === false &&
+      madePost.intent === "offer" && madePost.listing_id === made.id && madePost.status === "published" && madePost.category === "crafts_handmade", J([CB4S.offers, made, madePost]));
+    const PO = K.POSTED;
+    check(at + "\"" + PO.LIVE + "\": the item (" + PO.PHOTO + " px photo, \"120 BFC · Ships\"), \"" + PO.LIVE_TEXT + "\", " + PO.LISTING + " and " + PO.POST + " (" + PO.BTN_H + " px) to the listing and the post",
+      !!c.posted && c.posted.vis && c.postedH === PO.LIVE && c.postedPhoto.w === PO.PHOTO && c.postedLine === "120 BFC · Ships" && c.postedText.indexOf(PO.LIVE_TEXT) !== -1 &&
+      c.g.h === PO.BTN_H && c.p.h === PO.BTN_H && c.p.fs === PH4.POST_FONT + "px" && c.p.fw === String(PH4.POST_WEIGHT) && c.gHref === "/listing/" + made.slug && c.pHref === "/p/" + madePost.id && near(c.posted.b, c.vh) && c.posted.bg === rgb(K.HUB.BG), J([c.posted, c.postedH, c.postedLine, c.gHref, c.pHref]));
+    await pageChecks(at, { sheet: true });
+    await shot(w, "cb4-posted-" + w);
+
+    // 4. CB4Posted, held for review
+    await cb4World();
+    await open(cdp, origin, "compose.html?intent=offer", w, h, true);
+    await fillNew({ desc: "Holds a glass of wine." }); await top();
+    await ev("(function(){var b=document.getElementById('bfcPost');if(b)b.click();return !!b;})()"); await sleep(3000);
+    c = await ev(READ);
+    const heldL = P23S.db.t.marketplace_listings.find(l => l.title === "Hand-thrown ceramic mug" && l.seller_id === ROSE.id) || {};
+    const heldP = P23S.db.t.posts.find(p => p.author_id === ROSE.id && p.listing_id === heldL.id) || {};
+    at = "CB4 posted, held, at " + w + ": ";
+    check(at + "a review word in the description holds both: the listing and the post pending, each queued", heldL.status === "pending" && heldP.status === "pending" &&
+      (P23S.db.t.moderation_queue || []).some(q => q.object_type === "post" && q.object_id === heldP.id), J([heldL.status, heldP.status, P23S.db.t.moderation_queue]));
+    check(at + "\"" + PO.REVIEW + "\" and \"" + PO.REVIEW_TEXT + "\", with the same two buttons", c.postedH === PO.REVIEW && c.postedText.indexOf(PO.REVIEW_TEXT) !== -1 && c.g.vis && c.p.vis, J([c.postedH, c.postedText]));
+    await pageChecks(at, { sheet: true });
+    await shot(w, "cb4-posted-review-" + w);
+
+    // 5. CB4OfferExisting
+    await cb4World({ mine: true });
+    await open(cdp, origin, "compose.html?intent=offer", w, h, true);
+    await tap('input[name=bfcMode][value=mine]'); await sleep(300); await top();
+    c = await ev(READ);
+    at = "CB4 Offer, One of my listings, at " + w + ": ";
+    const MN = K.MINE;
+    check(at + "the member's listings as cards (" + MN.PHOTO + " px photo, the title, \"120 BFC · 3 left\" and \"300 BFC · 1 left\"), the first chosen with a check; no listing card, no category row",
+      c.mine.length === 2 && c.mine.every(m => m.photo.w === MN.PHOTO && m.card.r === MN.RADIUS + "px" && m.card.pad === MN.PAD + "px " + MN.PAD + "px") &&
+      J(c.mine.map(m => [m.title, m.line])) === J([["Hand-thrown ceramic mug", "120 BFC · 3 left"], ["Glazed bowl set", "300 BFC · 1 left"]]) &&
+      c.mine[0].on && c.mine[0].check.vis && !c.mine[1].check.vis && c.mine[0].card.line === CYAN && !c.card.vis && !(c.catSec && c.catSec.vis), J(c.mine));
+    check(at + "then the line (" + K.LINE_H_MINE + " px) and Public / Followers", c.text.h === K.LINE_H_MINE && c.text.y > c.mine[1].card.b && c.aud.vis && c.aud.y > c.text.b, J([c.text, c.aud]));
+    await set("bfcText", "Fresh out of the kiln this week.");
+    await pageChecks(at);
+    await shot(w, "cb4-offer-existing-" + w);
+    const n1 = P23S.db.t.posts.length, l1 = P23S.db.t.marketplace_listings.length;
+    await ev("(function(){var b=document.getElementById('bfcPost');if(b)b.click();return !!b;})()"); await sleep(2500);
+    const ex = P23S.db.t.posts.slice(n1).find(p => p.author_id === ROSE.id) || {};
+    check(at + "Post makes the Offer for the chosen listing (its id and category), and no new listing", ex.intent === "offer" && ex.listing_id === "cccccccc-0000-4000-8000-000000004401" &&
+      ex.category === "crafts_handmade" && P23S.db.t.marketplace_listings.length === l1 && CB4S.offers.length === 0, J(ex));
+
+    // 6. CB4Offer, the switch on, a connected payout account (a later stage's look)
+    await cb4World({ dollars: true, connected: true });
+    await open(cdp, origin, "compose.html?intent=offer", w, h, true);
+    await fillNew({ usd: true }); await top();
+    c = await ev(READ);
+    at = "CB4 Offer, switch on, connected, at " + w + ": ";
+    check(at + "BizCash, Dollars and Hybrid, each a real check (on) and a " + PY.BOX[0] + " px field; \"" + PY.FEE + "\"",
+      J(c.rows.map(r => r.name)) === J(PY.ROWS_ON) && c.rows.every(r => r.control && r.checked && !r.disabled && !r.off && r.dot.w === PY.DOT) && c.rows[1].fld.w === PY.BOX[0] && c.fee === PY.FEE && !c.connect, J(c.rows));
+    await pageChecks(at);
+    await shot(w, "cb4-offer-switch-on-" + w);
+
+    // 7. CB4OfferNoPayout
+    await cb4World({ dollars: true });
+    await open(cdp, origin, "compose.html?intent=offer", w, h, true);
+    await fillNew(); await top();
+    c = await ev(READ);
+    at = "CB4 Offer, switch on, no payout account, at " + w + ": ";
+    check(at + "Dollars and Hybrid greyed and shut, BizCash on; the card (" + PY.CONNECT_LINE + ") \"" + PY.CONNECT + "\" and \"" + PY.CONNECT_GO + "\" (words, no link: payout accounts are not built)",
+      J(c.rows.map(r => r.name)) === J(PY.ROWS_ON) && c.rows[0].checked && !c.rows[0].off && c.rows.slice(1).every(r => r.off && r.disabled && !r.checked) && !!c.connect && c.connect.line === rgb(PY.CONNECT_LINE) &&
+      c.connectText === PY.CONNECT + PY.CONNECT_GO && (await ev("!document.querySelector('.bfc-connect a')")), J([c.rows, c.connectText]));
+    await pageChecks(at);
+    await shot(w, "cb4-offer-switch-on-nopayout-" + w);
+  }
+
+  // 8. the composer at 1440: compose.html, and the modal the desktop opens over a page
+  await cb4World();
+  await open(cdp, origin, "compose.html?intent=offer", 1440, 900, false);
+  await fillNew();
+  let d = await ev(READ);
+  check("CB4 Offer at 1440: the desktop header as before (Close, \"New post\" centred), the same Offer content (chips, the card, BizCash, the step line)",
+    d.xIcon.vis && !d.backIcon.vis && d.intents[1].on && d.modes[0].on && d.card.vis && J(d.rows.map(r => r.name)) === J(["BizCash"]) && d.stepText === K.STEP, J([d.xIcon, d.backIcon, d.rows]));
+  await top();
+  await shotPage(cdp, path.join(CB4_OUT, "cb4-offer-1440.png"), 1440);
+  await open(cdp, origin, "home.html", 1440, 900, false);
+  await ev("(function(){if(window.BFComposer){BFComposer.openModal({intent:'offer'});return true;}var s=document.createElement('script');s.src='/scripts/bf-composer.js';s.onload=function(){BFComposer.openModal({intent:'offer'});};document.head.appendChild(s);return true;})()");
+  await sleep(1500);
+  d = await ev("(function(){var m=document.getElementById('bfc-modal');if(!m||m.hidden)return null;var o=m.querySelector('input[name=bfcIntent]:checked'),n=m.querySelector('input[name=bfcMode]:checked'),c=m.querySelector('#bfcLCard');return {intent:o&&o.value,mode:n&&n.value,card:!!c&&!c.hidden};})()");
+  check("CB4 the desktop's modal opens on Offer with New listing and the card", !!d && d.intent === "offer" && d.mode === "new" && d.card, J(d));
+  const r = await cdp.send("Page.captureScreenshot", { format: "png" }); fs.writeFileSync(path.join(CB4_OUT, "cb4-offer-modal-1440.png"), Buffer.from(r.data, "base64"));
+}
+
 /* ══ P3-3 (Nov 23 2026): PHONE_P33=1 ═════════════════════════════════════════════════════════════════════════════
    Share, Offer or Need at PHONE_P33_WIDTHS (default 360, 390, 430), fixtures only; the seven screenshots at 390 x 844 to
    PHONE_P33_OUT (default Downloads\p33). The posts are lib/posts.js over P2-3's in-memory database with the categories table
@@ -3133,7 +3452,8 @@ async function p33Run(cdp, origin) {
   const postIt = () => ev("(function(){var b=document.getElementById('bfcPost');if(b)b.click();return !!b;})()");
   const READ_COMPOSER = String.raw`(function(){
     var q=function(s){return document.querySelector(s);},vis=function(e){return !!e&&!e.hidden&&e.getBoundingClientRect().height>0;};
-    var tiles=[].map.call(document.querySelectorAll('.bfc-tile'),function(t){var f=t.querySelector('.bfc-face'),cs=getComputedStyle(f),r=f.getBoundingClientRect(),i=t.querySelector('input');
+    // NAMED (Nov 30 2026, CB4): BEFORE the three tiles (.bfc-tile). AFTER the boards' chips (#bfcIntent .bfc-ichip); BEFORE the listing <select>, AFTER One of my listings' cards
+    var tiles=[].map.call(document.querySelectorAll('#bfcIntent .bfc-ichip'),function(t){var f=t.querySelector('.bfc-face'),cs=getComputedStyle(f),r=f.getBoundingClientRect(),i=t.querySelector('input');
       return {v:t.getAttribute('data-v'),on:!!i&&i.checked,bg:cs.backgroundColor,edge:cs.borderTopColor,h:Math.round(r.height),tag:(t.querySelector('.bfc-mtag')||{}).textContent||null,members:t.hasAttribute('data-members-only')};});
     var cats=q('#bfcCats'),chips=cats?cats.querySelectorAll('input[name=bfcCat]'):[],on=cats&&cats.querySelector('input:checked'),chip0=cats&&cats.querySelector('.bfc-chip .bfc-face');
     var when=[].map.call(document.querySelectorAll('input[name=bfcWhen]'),function(i){return [i.value,i.checked];});
@@ -3141,7 +3461,7 @@ async function p33Run(cdp, origin) {
     var wr=q('.bfc-when'),wrR=wr&&wr.getBoundingClientRect();
     return {tiles:tiles,label:(q('#bfcTextL')||{}).textContent,chips:chips.length,chipH:chip0?Math.round(chip0.getBoundingClientRect().height):0,swipes:!!cats&&cats.scrollWidth>cats.clientWidth+4,
       wraps:!!cats&&getComputedStyle(cats).flexWrap,cat:on?on.value:null,note:(q('#bfcCatNote')||{}).textContent,need:vis(q('#bfcNeed')),place:place&&place.value,placeMax:place&&place.maxLength,when:when,
-      whenRight:wrR?Math.round(wrR.right):null,box:vis(box)?box.textContent.replace(/\s+/g,' ').trim():null,offer:vis(q('#bfcOffer')),listings:sel?[].map.call(sel.options,function(o){return o.value;}).filter(Boolean):[],
+      whenRight:wrR?Math.round(wrR.right):null,box:vis(box)?box.textContent.replace(/\s+/g,' ').trim():null,offer:vis(q('#bfcMine')),listings:[].map.call(document.querySelectorAll('input[name=bfcMine]'),function(o){return o.value;}),
       listing:sel&&sel.value,photos:vis(q('#bfcPhotos')),aud:vis(q('#bfcAudience')),seo:vis(q('#bfcSeo')),post:pr?Math.round(pr.getBoundingClientRect().height):0,err:(q('#bfcErr')||{}).textContent||'',
       panel:!!document.getElementById('bf-members-panel')};})()`;
   for (const w of P33_WIDTHS) {
@@ -3153,7 +3473,9 @@ async function p33Run(cdp, origin) {
     await open(cdp, origin, "compose.html", w, h, true);
     let at = "P33 composer (Need) at " + w + ": ";
     let c = await ev(READ_COMPOSER);
-    check(at + "three tiles Share, Offer, Need, " + CO.TILES.H + " px; Share chosen first", c.tiles.map(t => t.v).join() === "share,offer,need" && c.tiles.every(t => t.h === CO.TILES.H) && c.tiles[0].on, J(c.tiles));
+    // NAMED (Nov 30 2026, CB4): BEFORE three 64 px tiles. AFTER the boards' 36 px chips (designSpec CB4.CHIP)
+    // NAMED (Nov 30 2026, CB4B): the phone's 38 px (designSpec CB4.PHONE.CHIP_H)
+    check(at + "three chips Share, Offer, Need, " + DSC.CB4.PHONE.CHIP_H + " px; Share chosen first", c.tiles.map(t => t.v).join() === "share,offer,need" && c.tiles.every(t => t.h === DSC.CB4.PHONE.CHIP_H) && c.tiles[0].on, J(c.tiles));
     check(at + "the category chips: the 32 from the list, " + CO.CHIPS.H + " px, one row that swipes, the note \"" + CO.CHIPS.NOTE + "\"; none chosen", c.chips === 32 && c.chipH === CO.CHIPS.H && c.swipes && c.wraps === "nowrap" && c.note === CO.CHIPS.NOTE && c.cat === null, J(c));
     await tapIntent("need"); await sleep(250);
     c = await ev(READ_COMPOSER);
@@ -3186,10 +3508,12 @@ async function p33Run(cdp, origin) {
     await open(cdp, origin, "compose.html", w, h, true);
     at = "P33 composer (Offer, a member) at " + w + ": ";
     await tapIntent("offer"); await sleep(400);
+    // NAMED (Nov 30 2026, CB4): an Offer opens on New listing; One of my listings shows the member's own listings
+    await ev("(function(){var r=document.querySelector('input[name=bfcMode][value=mine]');if(r)(r.closest('label')||r).click();return !!r;})()"); await sleep(300);
     c = await ev(READ_COMPOSER);
     check(at + "the label \"" + CO.LABELS.offer + "\" and the picker of Rose's own active listings (the loaf and the basket; never Pat's or Lee's)", c.label === CO.LABELS.offer && c.offer &&
       J(c.listings.slice().sort()) === J([P33_L.rose, P33_L.bare].sort()) && !c.need && c.box === null, J(c));
-    await ev("(function(){var s=document.getElementById('bfcListing');if(!s)return false;s.value=" + J(P33_L.rose) + ";s.dispatchEvent(new Event('change',{bubbles:true}));return true;})()"); await sleep(250);
+    await ev("(function(){var r=document.querySelector('input[name=bfcMine][value=\"" + P33_L.rose + "\"]');if(!r)return false;(r.closest('label')||r).click();return true;})()"); await sleep(250);   // NAMED (Nov 30 2026, CB4): the card, not the <select>
     c = await ev(READ_COMPOSER);
     check(at + "the category follows the chosen listing's (Food & Cooking)", c.cat === "food", J(c.cat));
     await type("Sourdough loaves every morning from 7, rye on Saturdays.");

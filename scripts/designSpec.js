@@ -396,4 +396,39 @@ const HOME = {
 };
 
 // NAMED (Nov 25 2026, H1): + HOME. NAMED (Nov 25 2026, LR-4): + LEADS.FOUND, TABS four. NAMED (Nov 24 2026, LR-3): + LEADS.INBOUND. NAMED (Nov 23 2026, LR-2): + LEADS. NAMED (Nov 23 2026, P3-3): + COMPOSER, NEEDPOST. NAMED (Nov 21 2026, FX2): + AGENTS, HQ, ORBIT; NAMED (Nov 22 2026, FX3): + TMX, HQ.ABYSS for HQ.SUN
-module.exports = { TOLERANCE, SCREEN, PICTURED_SAFE_AREA, COLOR, FEED, BAR, PROFILE, AGENTS, HQ, ORBIT, TMX, COMPOSER, NEEDPOST, LEADS, HOME };
+/* NAMED (Nov 30 2026, CB4): THE OWNER'S CANVAS, ROW 13: CB4Hub (the Create sheet), CB4Offer, CB4OfferExisting, CB4OfferNoPayout and
+   CB4Posted, read from the boards' own CSS (Downloadsdesigncb4project*.dc.html). They replace COMPOSER's header and tiles on a
+   phone: the header (Back, "New post" at the left, a solid Post pill) and the Share / Offer / Need chips are in every state of the
+   composer, since the selector is shared. KEPT, and named in the report as deviations from the pictures:
+     the Video tile is today's (the owner's decision), not the board's "Coming next" / "Up to 60 seconds";
+     every tap target is 44 px (the 36 px chips, the 30 px Ships / Local pickup chips and the 36 px Post pill drawn inside);
+     text a member types is 16 px (the boards draw 15);
+     Public / Followers stays today's segment, and the category row today's chips (they wrap in an Offer, as the board). */
+const CB4 = {
+  BOARDS: ["CB4Hub", "CB4Offer", "CB4OfferExisting", "CB4OfferNoPayout", "CB4Posted"],
+  HUB: { BG: "#0d1328", LINE: "#2b3a6b", RADIUS: 22, PAD: "10px 16px 16px", GRIP: [40, 5], GRIP_GAP: 12, TITLE: "Create", TITLE_FONT: 18, TITLE_WEIGHT: 700,
+    NOTE: "Member items unlock with membership", NOTE_FONT: 12.5, NOTE_COLOR: "#a9b3cc", GAP: 10,
+    TILE: { MIN_H: 84, RADIUS: 14, PAD: 12, GAP: 6, FILL: "#0b1022", TITLE_FONT: 14, SUB_FONT: 11.5, SUB_LINE: 1.35 },
+    ITEMS: [["post", "Post", "Words and up to 4 photos"], ["video", "Video", "Short videos for your followers"], ["offer", "Offer", "Sell something. Makes the listing too"],
+      ["need", "Need", "Ask for what you are looking for"], ["product", "Product", "A listing in the Market"], ["service", "Service", "A service you sell"],
+      ["garage", "Garage item", "A quick local sale"], ["campaign", "Campaign", "Raise BizCash support"], ["card", "Business card", "Your digital card"], ["agent", "Ask an agent", "Let an agent draft it"]] },
+  HEADER: { BACK: 44, TITLE: "New post", TITLE_FONT: 18, TITLE_WEIGHT: 700, POST: { H: 36, RADIUS: 18, FONT: 14, PAD: 16, HIT: 44 } },
+  CHIP: { H: 36, RADIUS: 18, FONT: 13.5, WEIGHT: 500, PAD: 14, FILL: "rgba(14,20,40,.8)", LINE: "#2b3a6b", TEXT: "#c9d1e6", ON_FILL: "#0f2a3a", HIT: 44 },
+  INTENTS: ["Share", "Offer", "Need"], MODES: ["New listing", "One of my listings"], KINDS: ["Product", "Service", "Digital"],
+  LINE: "Say something about it (optional)", LINE_H: 48, LINE_H_MINE: 80,
+  CARD: { LABEL: "The listing", RADIUS: 16, PAD: 14, LINE: "#1b2547", FILL: "#0b1022", LABEL_FONT: 11, LABEL_SPACING: 1.6, LABEL_COLOR: "#8e9bbf", PHOTO: 56, PHOTOS_MAX: 12, STOCK_W: 130 },
+  PAY: { LABEL: "How buyers can pay (pick any)", DOT: 22, DOT_RADIUS: 5, BOX: [140, 38], ROWS_OFF: ["BizCash"], ROWS_ON: ["BizCash", "Dollars", "Hybrid"],
+    CONNECT_LINE: "#3b3486", CONNECT: "To take Dollars or Hybrid, connect a payout account once (about 5 minutes). BizCash works without it.", CONNECT_GO: "Connect payout account",
+    FEE: "Dollars go straight to your connected payout account. BizForce takes no fee." },
+  SHIP: { H: 30, ITEMS: ["Ships", "Local pickup"] },
+  STEP: "Posting puts the listing in the Market and this Offer in the feed, in one step.",
+  MINE: { PAD: 10, PHOTO: 52, RADIUS: 14 },
+  POSTED: { LIVE: "You are live", LIVE_TEXT: "Your listing is in the Market, and your Offer is in the feed.", REVIEW: "Waiting for review",
+    REVIEW_TEXT: "Your listing and your Offer go live together once they are approved.", LISTING: "View listing", POST: "View post", PHOTO: 56, BTN_H: 44 },
+  // NAMED (Nov 30 2026, CB4B, the owner's decision on the board comparison): on a phone the boards' own measures. Every composer
+  // chip 38 px (the category chips in an Offer too), the add-photo tile 58 px radius 12, Ships / Local pickup 32 px radius 18
+  // (13.5 px, padded 14), View post 15 px 800. The desktop keeps CHIP.H, CARD.PHOTO, SHIP.H and the posted buttons as above.
+  PHONE: { CHIP_H: 38, ADD: 58, ADD_RADIUS: 12, SHIP_H: 32, SHIP_RADIUS: 18, SHIP_FONT: 13.5, SHIP_PAD: 14, POST_FONT: 15, POST_WEIGHT: 800 }
+};
+
+module.exports = { TOLERANCE, SCREEN, PICTURED_SAFE_AREA, COLOR, FEED, BAR, PROFILE, AGENTS, HQ, ORBIT, TMX, COMPOSER, NEEDPOST, LEADS, HOME, CB4 };   // NAMED (Nov 30 2026, CB4): + CB4
