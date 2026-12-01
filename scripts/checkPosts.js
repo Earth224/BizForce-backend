@@ -88,7 +88,8 @@ const MUTATIONS = {
   // NAMED (Nov 20 2026, P3-1): BEFORE post-without-plan took requireActiveSubscription off. AFTER posting is free, so the mutation puts it back (I1 catches it).
   "post-needs-plan": [[SERVER, 'app.post("/api/posts", requireAuth, postRoute(', 'app.post("/api/posts", requireAuth, requireActiveSubscription, postRoute(']],
   // NAMED (Nov 21 2026, P3-1B): the owner's final rules (section J)
-  "free-text-share": [[POSTS, "    if (v.intent === \"share\" && v.kind !== \"photo\") return membersOnly(deps, FR.share_photo, \"photo_required\");\n", ""]],
+  // NAMED (Nov 30 2026, CB6): the line gained && v.kind !== "video" (a free account's short video is a share post too)
+  "free-text-share": [[POSTS, "    if (v.intent === \"share\" && v.kind !== \"photo\" && v.kind !== \"video\") return membersOnly(deps, FR.share_photo, \"photo_required\");\n", ""]],
   "free-links-listing": [[POSTS, "    if (v.listing_id) return membersOnly(deps, FR.listing_link, \"members_only\");\n", ""]],
   "free-post-searchable": [[POSTS, "Object.assign({ search_visible: true }, v.search) : { search_visible: false });", "Object.assign({ search_visible: true }, v.search) : { search_visible: true });"]],
   "member-search-off": [[POSTS, "tier === \"member\" ? Object.assign({ search_visible: true }, v.search)", "tier === \"member\" ? Object.assign({ search_visible: false }, v.search)"]],
@@ -134,8 +135,11 @@ const pid = n => "aaaaaaaa-0000-4000-8000-" + String(n).padStart(12, "0");
   /* ── A ── */
   console.log("\n══ A. a new post's shape ══");
   const v = b => P.validateNew(withIntent(b));   // NAMED (Nov 23 2026, P3-3)
-  check("A1. text and photo only: a video post is refused with the sentence that says the other kinds come later",
-    v({ kind: "video", body: "x" }).error === P.MESSAGES.kind && v({ kind: "text", body: "x" }).kind === "text" && J(P.KINDS_NOW) === J(["text", "photo"]));
+  // NAMED (Nov 30 2026, CB6): BEFORE text and photo only, a video refused. AFTER text, photo and video (a clip or a link, checked
+  // by checkVideoPosts); a product post is still refused with the sentence that says the other kinds come later
+  check("A1. text, photo and video only: a product post is refused with the sentence that says the other kinds come later; a video needs its clip or link",
+    v({ kind: "product", body: "x" }).error === P.MESSAGES.kind && v({ kind: "text", body: "x" }).kind === "text" && J(P.KINDS_NOW) === J(["text", "photo", "video"]) &&
+    v({ kind: "video", body: "x" }).field === "video" && v({ kind: "video", video_link: "https://youtu.be/dQw4w9WgXcQ" }).kind === "video");
   check("A2. public or followers; public when not given", v({ body: "x" }).audience === "public" && v({ body: "x", audience: "followers" }).audience === "followers" &&
     v({ body: "x", audience: "friends" }).field === "audience");
   const wide = String.fromCodePoint(0x20000).repeat(2200);   // a CJK ideograph: one character, two UTF-16 units, four bytes
@@ -336,8 +340,14 @@ const pid = n => "aaaaaaaa-0000-4000-8000-" + String(n).padStart(12, "0");
   check("I2. the routes pass the server's own pieces: the claims screen, ownerPagePublic, Web Push, the tier and the members panel",
     has(S, "  return { sb: supabase, now: nowIso, claims: blueskyClaimsRefusal, ownerPublic: ownerPagePublic, push: sendPushToUser, env: process.env,\n" +
       "    tierOf: async function (userId) { return accessTier(await getUserPlan(userId)); },\n" +
-      "    membersPanel: function () { return require(\"./lib/membership\").membersPanelFromCode(); },\n" +
-      "    request: require(\"./lib/guardedFetch\").guardedJsonRequest };"));   // NAMED (Nov 25 2026, H1): BEFORE the object ended at membersPanel; AFTER + request (lib/geo.js)
+      "    membersPanel: function () { return require(\"./lib/membership\").membersPanelFromCode(); },\n") &&   // NAMED (Nov 25 2026, H1): BEFORE the object ended at membersPanel; AFTER + request (lib/geo.js)
+    // NAMED (Nov 30 2026, CB6): + Storage, the storage release, the deletion queue, the ops alerts and guardedFetch, then request (still last)
+    has(S, "    storage: supabase.storage,\n" +
+      "    release: function (bucket, key) { return storageAccountRelease(bucket, key); },\n" +
+      "    queueDeletion: function (files, error) { return require(\"./lib/accountFiles\").queue(supabase, files, error, nowIso()); },\n" +
+      "    alerts: opsAlerts,\n" +
+      "    fetchPage: function (url, options) { return guardedFetch(url, options); },\n" +
+      "    request: require(\"./lib/guardedFetch\").guardedJsonRequest };"));
   check("I3. a member's posts answer a visitor not signed in, with a signed-in viewer's blocks applied (viewerIdFrom)",
     has(S, 'app.get("/api/posts/by/:userId", postRoute(async function (req) {\n  return require("./lib/posts").postsByAuthor(postDeps(), await viewerIdFrom(req), req.params.userId, req.query.cursor);'));
   check("I4. no emoji in lib/posts.js or this check", !/\p{Extended_Pictographic}/u.test(FILES[POSTS] + require("fs").readFileSync(__filename, "utf8")));

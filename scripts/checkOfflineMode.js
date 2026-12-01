@@ -391,7 +391,8 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
     // NAMED (Nov 29 2026, CB2B): BEFORE "cb1"; AFTER "cb2" (the listing page, the Checkout sheet, the order page, Stock and Local pickup, the bar on a listing for members)
     // NAMED (Nov 29 2026, CB3B): BEFORE "cb2"; AFTER "cb3" (the order page's shipping, delivery, pickup and service steps, the refund sheet, the dispute form and answer, Moderation's Disputes tab).
     // NAMED (Nov 30 2026, CB4): BEFORE "cb3"; AFTER "cb4" (the Create sheet to the board, the composer's Offer making its listing in one step, the posted sheet).
-    check("I7. the cache is named by the build and the shell's version: bf-shell-<commit>-cb4", names.length === 1 && names[0] === "bf-shell-abc1234-cb4", names.join(","));
+    // NAMED (Nov 30 2026, CB6): BEFORE "cb4"; AFTER "cb6" (video posts: the Create sheet's Video, the composer's video mode and the clip shrinker, video in the feed).
+    check("I7. the cache is named by the build and the shell's version: bf-shell-<commit>-cb6", names.length === 1 && names[0] === "bf-shell-abc1234-cb6", names.join(","));
     // NAMED (Nov 20 2026, P2-2): BEFORE at most 600 characters between BUILD and SHELL_REV; AFTER 800, for P2-2's one-line note.
     // NAMED (Nov 20 2026, P2-3): BEFORE 800; AFTER 1000, for P2-3 one-line note (861 today).
     // NAMED (Nov 20 2026, P3-1): BEFORE at most 1000 characters between BUILD and SHELL_REV; AFTER 1400, for P3-1's one-line note.
@@ -407,7 +408,8 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
       // NAMED (Nov 29 2026, CB2B): BEFORE "cb1"; AFTER "cb2" (the listing page, the Checkout sheet, the order page, Stock and Local pickup, the bar on a listing for members)
       // NAMED (Nov 29 2026, CB3B): BEFORE "cb2"; AFTER "cb3" (the order page's shipping, delivery, pickup and service steps, the refund sheet, the dispute form and answer, Moderation's Disputes tab).
       // NAMED (Nov 30 2026, CB4): BEFORE "cb3"; AFTER "cb4" (the Create sheet to the board, the composer's Offer making its listing in one step, the posted sheet).
-      /var BUILD = "__BF_BUILD__";\n[\s\S]{0,3200}?var SHELL_REV = "cb4";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW]));
+      // NAMED (Nov 30 2026, CB6): BEFORE "cb4"; AFTER "cb6" (video posts: the Create sheet's Video, the composer's video mode and the clip shrinker, video in the feed).
+      /var BUILD = "__BF_BUILD__";\n[\s\S]{0,3200}?var SHELL_REV = "cb6";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW]));
     const installed = sw.puts.map(p => p.key);
     const allowed = PAGES.map(p => "/" + p).concat(STATIC);
     check("I9. install caches the listed pages and files, and nothing else", installed.length === allowed.length && installed.every(k => allowed.indexOf(k) !== -1),
@@ -422,7 +424,8 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
     // NAMED (Nov 29 2026, CB2B): BEFORE "cb1"; AFTER "cb2" (the listing page, the Checkout sheet, the order page, Stock and Local pickup, the bar on a listing for members)
     // NAMED (Nov 29 2026, CB3B): BEFORE "cb2"; AFTER "cb3" (the order page's shipping, delivery, pickup and service steps, the refund sheet, the dispute form and answer, Moderation's Disputes tab).
     // NAMED (Nov 30 2026, CB4): BEFORE "cb3"; AFTER "cb4" (the Create sheet to the board, the composer's Offer making its listing in one step, the posted sheet).
-    check("I10. a new deploy deletes the older bf-shell cache on activate and keeps its own", sw.deleted.join(",") === "bf-shell-old0000" && sw.caches.has("bf-shell-abc1234-cb4") /* NAMED (Nov 23 2026, LR-1): BEFORE -p33 */ && sw.caches.has("someone-else"),
+    // NAMED (Nov 30 2026, CB6): BEFORE "cb4"; AFTER "cb6" (video posts: the Create sheet's Video, the composer's video mode and the clip shrinker, video in the feed).
+    check("I10. a new deploy deletes the older bf-shell cache on activate and keeps its own", sw.deleted.join(",") === "bf-shell-old0000" && sw.caches.has("bf-shell-abc1234-cb6") /* NAMED (Nov 23 2026, LR-1): BEFORE -p33 */ && sw.caches.has("someone-else"),
       sw.deleted.join(","));
 
     // requests it must never handle

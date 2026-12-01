@@ -10,6 +10,12 @@
         "missing"; a count of 0 is present; any other error is "unreadable", never "missing".
      P. READ-ONLY. A pass is exactly one head count per listed table and nothing else: no row
         fetched, nothing inserted, updated, upserted or deleted.
+        NAMED (Nov 30 2026, CB6): BEFORE nothing else at all. AFTER also one select(<columns>).limit(0)
+        per SCHEMA_COLUMNS entry, after the tables, which fetches no row.
+     C. NAMED (Nov 30 2026, CB6): COLUMNS. SCHEMA_COLUMNS holds 214's twelve video columns on posts,
+        each named in the migration that adds them; a 42703 answer is "missing", named with its
+        migration and alerted once under its own key; any other error is "unreadable"; present
+        columns are neither.
      R. ONE ALERT PER MISSING TABLE. The real lib/opsAlert.js, on an in-memory ops_alerts: one email
         per missing table naming the table and its migration file; none on a second pass a day later
         (past the 6-hour dedupe), none from a fresh process (the open key is read back from
@@ -37,6 +43,8 @@
      probe-fetches-rows          the probe asks for rows instead of a head count
      claim-skipped               the daily tick runs without claiming the day
      boot-runs-every-call        the boot run runs on every call
+     columns-not-probed          NAMED (CB6): the pass never asks for SCHEMA_COLUMNS
+     column-42703-ignored        NAMED (CB6): a 42703 answer is treated as an ordinary error
 */
 "use strict";
 const fs = require("fs");
@@ -67,7 +75,12 @@ const MUTATIONS = {
   "claim-skipped": ["schema",
     "    if (!(await claimSchemaCheckDay(supabase, startedMs))) {\n", "    if (false) {\n"],
   "boot-runs-every-call": ["schema",
-    "  if (bootRan) return { ran: false };\n", ""]
+    "  if (bootRan) return { ran: false };\n", ""],
+  // NAMED (Nov 30 2026, CB6)
+  "columns-not-probed": ["schema",
+    "  for (var c = 0; c < SCHEMA_COLUMNS.length; c++) {\n", "  for (var c = 0; c < 0; c++) {\n"],
+  "column-42703-ignored": ["schema",
+    "    if (res && res.error && res.error.code === \"42703\") return { state: \"missing\", error: errorText(res.error) };\n", ""]
 };
 const NAMES = Object.keys(MUTATIONS);
 const MUTATE = process.env.MUTATE || "";
@@ -115,10 +128,11 @@ function makeDb(gone) {
   const state = { gone: Object.assign({}, gone || {}), tables: { job_runs: [], ops_alerts: [], backup_runs: [] }, log: [] };
   function rowsOf(t) { if (!state.tables[t]) state.tables[t] = []; return state.tables[t]; }
   function from(table) {
-    const q = { table: table, op: null, head: false, count: null, filters: [], or: null, payload: null, onConflict: null };
+    const q = { table: table, op: null, head: false, count: null, filters: [], or: null, payload: null, onConflict: null, cols: "*" };
     const api = {
       select: function (cols, opts) {
         if (!q.op) q.op = "select";
+        if (typeof cols === "string") q.cols = cols;
         if (opts && opts.head) q.head = true;
         if (opts && opts.count) q.count = opts.count;
         return api;
@@ -129,7 +143,7 @@ function makeDb(gone) {
       delete: function () { q.op = "delete"; return api; },
       eq: function (c, v) { q.filters.push([c, v]); return api; },
       or: function (s) { q.or = s; return api; },
-      range: function () { return api; }, order: function () { return api; }, limit: function () { return api; }, in: function () { return api; },
+      range: function () { return api; }, order: function () { return api; }, limit: function (n) { q.lim = n; return api; }, in: function () { return api; },   // NAMED (Nov 30 2026, CB6): + the limit, so a columns probe (limit 0) is told apart
       then: function (ok, bad) { return Promise.resolve().then(run).then(ok, bad); }
     };
     function match(r) {
@@ -141,7 +155,13 @@ function makeDb(gone) {
       return true;
     }
     function run() {
-      state.log.push({ table: table, op: q.op, head: q.head, count: q.count });
+      state.log.push({ table: table, op: q.op, head: q.head, count: q.count, cols: q.cols });
+      // NAMED (Nov 30 2026, CB6): gone["<table>#cols"] = "42703" | "denied": how a columns probe (columns named, limit 0) answers
+      const probe = q.cols !== "*" && q.lim === 0;
+      const colHow = probe ? state.gone[table + "#cols"] : null;
+      if (q.op === "select" && colHow === "42703") return { data: null, error: { code: "42703", message: "column " + table + "." + q.cols.split(",")[0] + " does not exist" }, count: null, status: 400 };
+      if (q.op === "select" && colHow) return { data: null, error: { code: "42501", message: "permission denied for table " + table }, count: null, status: 403 };
+      if (probe && q.op === "select") return { data: [], error: null, count: null, status: 200 };
       const how = state.gone[table];
       if (q.op === "select" && how) {
         if (how === "null") return { data: null, error: null, count: null, status: 204 };
@@ -275,14 +295,52 @@ const NAMED = "member_support (run " + MIG150 + ")";
     J(pass.missing) === J([{ table: "member_gates", migration: "supabase/migrations/159_member_gates.sql" }, { table: "member_support", migration: MIG150 }]) &&
     pass.unreadable.length === 1 && pass.unreadable[0].table === "plan_cycles" && pass.checked === S.SCHEMA_TABLES.length, J(pass));
   const ops = pdb.state.log;
-  check("P2. exactly one call per listed table, each a head count with count \"exact\"",
-    ops.length === S.SCHEMA_TABLES.length && ops.every(function (o) { return o.op === "select" && o.head === true && o.count === "exact"; }) &&
-    J(ops.map(function (o) { return o.table; })) === J(names), J(ops.filter(function (o) { return !(o.op === "select" && o.head); }).slice(0, 3)));
+  // NAMED (Nov 30 2026, CB6): BEFORE every call was a table's head count. AFTER those, then one columns read per SCHEMA_COLUMNS entry.
+  const tableOps = ops.slice(0, S.SCHEMA_TABLES.length), colOps = ops.slice(S.SCHEMA_TABLES.length);
+  check("P2. exactly one call per listed table, each a head count with count \"exact\"; then one read per SCHEMA_COLUMNS entry naming its columns, no head and no count",
+    ops.length === S.SCHEMA_TABLES.length + S.SCHEMA_COLUMNS.length && tableOps.every(function (o) { return o.op === "select" && o.head === true && o.count === "exact" && o.cols === "*"; }) &&
+    J(tableOps.map(function (o) { return o.table; })) === J(names) &&
+    J(colOps.map(function (o) { return [o.table, o.op, o.head, o.cols]; })) === J(S.SCHEMA_COLUMNS.map(function (e) { return [e[0], "select", false, e[1].join(",")]; })),
+    J(ops.filter(function (o) { return !(o.op === "select" && o.head); }).slice(0, 3)));
   check("P3. nothing was written: no insert, update, upsert or delete",
     !ops.some(function (o) { return o.op !== "select"; }) && pdb.state.tables.job_runs.length === 0 && pdb.state.tables.ops_alerts.length === 0);
   check("P4. the status line names each missing table and its migration",
     /^Schema: MISSING member_gates \(run supabase\/migrations\/159_member_gates\.sql\); member_support \(run supabase\/migrations\/150_member_support\.sql\)/.test(S.schemaStatusLine(pass)) &&
     /^Schema: all 105 tables present/.test(S.schemaStatusLine({ checked_at: "x", checked: 105, missing: [], unreadable: [] })), S.schemaStatusLine(pass));
+
+  /* ── C. NAMED (Nov 30 2026, CB6): columns a later migration added ────── */
+  console.log("\n══ C. 214's video columns on posts: missing is named, alerted once, resolved ══");
+  const want214 = ["video_path", "video_poster_path", "video_bytes", "video_duration_s", "video_width", "video_height", "video_files_deleted_at",
+    "video_provider", "video_provider_id", "video_title", "video_channel", "video_thumb_url"];
+  const sql214 = read("supabase/migrations/214_video_posts.sql");
+  check("C1. SCHEMA_COLUMNS holds posts' twelve video columns, tagged 214_video_posts.sql, and the migration adds each one",
+    S.SCHEMA_COLUMNS.length === 1 && S.SCHEMA_COLUMNS[0][0] === "posts" && S.SCHEMA_COLUMNS[0][2] === "214_video_posts.sql" && J(S.SCHEMA_COLUMNS[0][1]) === J(want214) &&
+    want214.every(function (c) { return new RegExp("ADD COLUMN IF NOT EXISTS " + c + " ").test(sql214); }), J(S.SCHEMA_COLUMNS));
+  const cdb = makeDb({ "posts#cols": "42703" });
+  const cpass = await hush(S.runSchemaCheckPass)(cdb, CLOCK);
+  check("C2. a 42703 answer is missing, named \"posts columns from 214_video_posts\" with supabase/migrations/214_video_posts.sql; no table is missing",
+    J(cpass.missing) === J([{ table: "posts columns from 214_video_posts", migration: "supabase/migrations/214_video_posts.sql", columns: true }]) &&
+    cpass.unreadable.length === 0 && cpass.checked === S.SCHEMA_TABLES.length && cpass.columns_checked === 1, J(cpass));
+  check("C3. the status line names the columns and the migration to run",
+    /^Schema: MISSING posts columns from 214_video_posts \(run supabase\/migrations\/214_video_posts\.sql\)/.test(S.schemaStatusLine(cpass)), S.schemaStatusLine(cpass));
+  const ddb = makeDb({ "posts#cols": "denied" });
+  const dpass = await hush(S.runSchemaCheckPass)(ddb, CLOCK);
+  check("C4. another error on the columns read is unreadable, never missing",
+    dpass.missing.length === 0 && dpass.unreadable.length === 1 && dpass.unreadable[0].table === "posts columns from 214_video_posts", J(dpass));
+  const okdb = makeDb({});
+  const okpass = await hush(S.runSchemaCheckPass)(okdb, CLOCK);
+  check("C5. present columns are neither missing nor unreadable", okpass.missing.length === 0 && okpass.unreadable.length === 0 && okpass.columns_checked === 1, J(okpass));
+  const CS = freshSchema(), co = makeOps(cdb);
+  const cn1 = await hush(CS.noteSchemaResult)(co.ops, await hush(CS.runSchemaCheckPass)(cdb, CLOCK));
+  const cn2 = await hush(CS.noteSchemaResult)(co.ops, await hush(CS.runSchemaCheckPass)(cdb, CLOCK));
+  check("C6. one email for the missing columns, naming 214_video_posts.sql, key schema_missing:posts columns from 214_video_posts; none on the second pass",
+    co.emails.length === 1 && J(cn1.raised) === J(["posts columns from 214_video_posts"]) && cn2.raised.length === 0 &&
+    co.emails[0].text.indexOf("214_video_posts.sql") !== -1 && /Columns the code relies on are missing/.test(co.emails[0].subject + co.emails[0].text) &&
+    cdb.state.tables.ops_alerts.length === 1 && cdb.state.tables.ops_alerts[0].alert_key === "schema_missing:posts columns from 214_video_posts",
+    J([co.emails.map(function (e) { return e.subject; }), cn1, cn2]));
+  cdb.state.gone = {};
+  const cn3 = await hush(CS.noteSchemaResult)(co.ops, await hush(CS.runSchemaCheckPass)(cdb, CLOCK));
+  check("C7. once the columns are there, the alert is resolved", J(cn3.resolved) === J(["posts columns from 214_video_posts"]), J(cn3));
 
   /* ── R. one alert per missing table ───────────────────────────────────── */
   console.log("\n══ R. one email per missing table, through the real lib/opsAlert.js ══");
@@ -380,7 +438,7 @@ const NAMED = "member_support (run " + MIG150 + ")";
   const b1 = await hush(BS.schemaCheckBoot)(bdb2, null, CLOCK);
   const b2 = await hush(BS.schemaCheckBoot)(bdb2, null, CLOCK);
   check("J6. the boot run runs once per process; a second call does nothing",
-    b1.ran === true && b2.ran === false && bdb2.state.log.length === S.SCHEMA_TABLES.length, J([b1.ran, b2.ran, bdb2.state.log.length]));
+    b1.ran === true && b2.ran === false && bdb2.state.log.length === S.SCHEMA_TABLES.length + S.SCHEMA_COLUMNS.length, J([b1.ran, b2.ran, bdb2.state.log.length]));   // NAMED (Nov 30 2026, CB6): + the columns reads
   check("J7. the boot run claims nothing and writes nothing", !bdb2.state.log.some(function (o) { return o.op !== "select"; }));
 
   /* ── H. the wiring ────────────────────────────────────────────────────── */

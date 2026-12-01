@@ -441,7 +441,9 @@ function centerBody() {
       articles_latest: [0, 1, 2].map(i => ({ id: uid(8000 + i), title: ["Spring cakes", "Our sourdough starter", "Wedding cake season"][i], status: "published", published_at: ago(24 * (i + 1)), created_at: ago(24 * (i + 2)) })) } },
     spend: { ok: true, data: { usd: 4.25, monthly_cap_usd: 60, resets_at: "2026-12-01T00:00:00.000Z", note: "Figures are estimates from token counts at list prices; the provider's bill can differ." } },
     usage: { ok: true, data: { model_calls_today: 12, model_calls_daily_cap: 250, model_calls_unavailable: null, subscription_active: true } },
-    platform: { ok: true, data: { job_runs: jobRuns, jobs_on_time: verdicts, job_cadence: {}, radar_status: [{ source: "news", last_tick_finished_at: ago(1), last_outcome: "ok", last_error: null }], ceiling: { spent_usd: 3.1, cap_usd: 25 } } }
+    platform: { ok: true, data: { job_runs: jobRuns, jobs_on_time: verdicts, job_cadence: {}, radar_status: [{ source: "news", last_tick_finished_at: ago(1), last_outcome: "ok", last_error: null }], ceiling: { spent_usd: 3.1, cap_usd: 25 },
+      // NAMED (Nov 30 2026, CB6): + the post video storage meter (lib/postVideos.js meter), 250 MB of the 1 GB plan
+      post_videos: { bytes: 262144000, clips: 12, limit_bytes: 1073741824, percent: 24.4, alert_percent: 80, alerting: false } } }
   };
 }
 function topBody() {
@@ -1523,7 +1525,8 @@ async function p21Run(cdp, origin) {
         check(at + "the Create sheet opens from + as a bottom sheet inside the screen, on the bar (the bar stays above the dim), focus in it", !!c && c.role === "dialog" && c.t >= 0 && c.b <= h + 1 && c.l <= 0 && c.r >= w - 1 && c.onBar && c.focus, J(c));
         // NAMED (Nov 20 2026, FX1): BEFORE "Post and Video say Coming soon" (c.soon === 2); P2-3 made Post live, so AFTER only Video does
         // NAMED (Nov 30 2026, CB4): BEFORE eight choices. AFTER the board's ten (Offer and Need added); Video still the only Coming soon
-        check(at + "ten choices, each at least 44 px tall; Video says Coming soon (Post is live since P2-3)", !!c && c.opts.length === 10 && c.opts.every(o => Number(o.split("x")[1]) >= 44 && Number(o.split("x")[0]) >= 44) && c.soon === 1, J(c && [c.opts, c.soon]));
+        // NAMED (Nov 30 2026, CB6): BEFORE Video said Coming soon (c.soon === 1). AFTER video posts are built: nothing is Coming soon
+        check(at + "ten choices, each at least 44 px tall; none says Coming soon (Post since P2-3, Video since CB6)", !!c && c.opts.length === 10 && c.opts.every(o => Number(o.split("x")[1]) >= 44 && Number(o.split("x")[0]) >= 44) && c.soon === 0, J(c && [c.opts, c.soon]));
         continue;
       }
       await ev("scrollTo(0,document.documentElement.scrollHeight),true");
@@ -1537,7 +1540,8 @@ async function p21Run(cdp, origin) {
         "return {tiles:q('#marketList .tile'),camps:q('#campaignList .tile'),people:q('#peopleList .person'),soon:t('#soonLine'),tab:(document.querySelector('[role=tab][aria-selected=true]')||{}).id||null," +
         "rows:q('#listBody .item'),msgs:q('#paneOpen .msg, #paneOpen [data-msg], #paneOpen li'),shell:t('#pfShell'),open:document.body.className};})()");
       // NAMED (Nov 20 2026, FX1): BEFORE /Posts are coming/; since P2-3 the line reads "Video posts are coming. ..."
-      if (name === "home") check(at + "Home shows the market, campaigns and people from the fixtures, and the line about video posts", k.tiles === 4 && k.camps === 2 && k.people === 2 && /^Video posts are coming/.test(k.soon), J(k));
+      // NAMED (Dec 1 2026, CB6B, the owner's decision 2): since CB6B it reads "Share a photo, a short video, or a YouTube or TikTok link."
+      if (name === "home") check(at + "Home shows the market, campaigns and people from the fixtures, and the line about what to share", k.tiles === 4 && k.camps === 2 && k.people === 2 && k.soon === "Share a photo, a short video, or a YouTube or TikTok link.", J(k));
       if (name === "inbox-messages") check(at + "the Messages tab lists the two conversations", k.tab === "tab-messages" && k.rows === 2, J(k));
       if (name === "inbox-thread") check(at + "?with= opens the conversation with its messages", k.tab === "tab-messages" && k.msgs >= 2, J(k));
       if (name === "inbox-approvals") check(at + "the Approvals tab lists the waiting proposals", k.tab === "tab-approvals" && k.rows === 10, J(k));
@@ -3226,8 +3230,10 @@ async function cb4Run(cdp, origin) {
     check(at + "two columns, " + HB.GAP + " px apart; every tile " + HB.TILE.MIN_H + " px or taller, radius " + HB.TILE.RADIUS + ", " + HB.TILE.FILL + ", words " + HB.TILE.TITLE_FONT + " and " + HB.TILE.SUB_FONT + " px",
       cols.length === 2 && hub.tiles[1].box.x - hub.tiles[0].box.x - hub.tiles[0].box.w === HB.GAP && hub.tiles.every(t => t.box.h >= HB.TILE.MIN_H && t.box.r === HB.TILE.RADIUS + "px" && t.box.bg === rgb(HB.TILE.FILL) &&
         t.tfs === HB.TILE.TITLE_FONT + "px" && t.sfs === HB.TILE.SUB_FONT + "px"), J(hub && hub.tiles.map(t => [t.k, t.box.x, t.box.h, t.box.r, t.tfs, t.sfs])));
-    check(at + "no icons but Video's; Video says Coming soon and is not a link; Offer and Need open the composer on their intent",
-      !!hub && hub.tiles.every(t => t.icon === (t.k === "video")) && hub.tiles[1].soon && hub.tiles[1].link === "DIV" &&
+    // NAMED (Nov 30 2026, CB6): BEFORE Video kept its icon and "Coming soon" and was not a link. AFTER it is a tile like the others
+    // (the board's "Up to 60 seconds", no icon), a link to the composer in video mode
+    check(at + "no icons; Video opens the composer in video mode; Offer and Need open the composer on their intent",
+      !!hub && hub.tiles.every(t => t.icon === false) && !hub.tiles[1].soon && hub.tiles[1].link === "A" && hub.tiles[1].href === "/compose.html?video=1" &&
       hub.tiles.find(t => t.k === "offer").href === "/compose.html?intent=offer" && hub.tiles.find(t => t.k === "need").href === "/compose.html?intent=need", J(hub && hub.tiles.map(t => [t.k, t.icon, t.link, t.href])));
     check(at + "every tile inside the screen", !!hub && hub.tiles.every(t => t.box.x >= 0 && t.box.x + t.box.w <= w && t.box.b <= hub.bar.y), J(hub && hub.tiles.map(t => [t.box.x, t.box.w, t.box.b])));
     await pageChecks(at, { sheet: true });

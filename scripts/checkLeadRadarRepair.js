@@ -427,7 +427,8 @@ function sendWorld(lead, opts) {
     // NAMED (Nov 29 2026, CB2B): BEFORE "cb1"; AFTER "cb2" (the listing page, the Checkout sheet, the order page, Stock and Local pickup, the bar on a listing for members)
     // NAMED (Nov 29 2026, CB3B): BEFORE "cb2"; AFTER "cb3" (the order page's shipping, delivery, pickup and service steps, the refund sheet, the dispute form and answer, Moderation's Disputes tab).
     // NAMED (Nov 30 2026, CB4): BEFORE "cb3"; AFTER "cb4" (the Create sheet to the board, the composer's Offer making its listing in one step, the posted sheet).
-    check("G8. sw.js SHELL_REV is \"cb4\"", /var SHELL_REV = "cb4";/.test(FILES["sw.js"]));
+    // NAMED (Nov 30 2026, CB6): BEFORE "cb4"; AFTER "cb6" (video posts: the Create sheet's Video, the composer's video mode and the clip shrinker, video in the feed).
+    check("G8. sw.js SHELL_REV is \"cb6\"", /var SHELL_REV = "cb6";/.test(FILES["sw.js"]));
     check("G9. the Privacy Policy no longer says Mastodon receives outreach replies", !/Bluesky and Mastodon: replies sent through outreach/.test(FILES["privacy.html"]));
     const smsPage = FILES[SMS] || "";
     check("G10. sms.html sends where and when consent was given, or no consent", /consent_source: source, consent_at: day \+ "T00:00:00\.000Z"/.test(smsPage) && /id="sms-add-source"/.test(smsPage) && /id="sms-bulk-source"/.test(smsPage));

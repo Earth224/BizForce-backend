@@ -123,7 +123,11 @@ function base(extra) { return memDb(Object.assign({ posts: [], post_comments: []
   const S = FILES[SERVER];
   // NAMED (Nov 23 2026, LR-2): BEFORE "the last step"; Lead Radar's retention now follows it.
   check("E3. a step of the 04:45 UTC chain after the copyright restore (Lead Radar's retention follows), through the shared daily claim", has(S, ".then(safetyRetentionTick).then(copyrightRestoreTick).then(postRetentionTick)\n        .then(memberLeadsPurgeTick);") &&
-    has(S, 'return await require("./lib/postRetention").tick({ supabase: supabase, claimDailyJob: require("./lib/accountFiles").claimDailyJob });') && R.JOB_NAME === "post_retention");
+    // NAMED (Nov 30 2026, CB6): BEFORE { supabase, claimDailyJob }. AFTER + storage, release and queueDeletion (a removed post's clip
+    // files, and clips never posted; lib/postRetention.js steps 4 and 5, held by checkVideoPosts)
+    has(S, 'return await require("./lib/postRetention").tick({ supabase: supabase, claimDailyJob: require("./lib/accountFiles").claimDailyJob,\n' +
+      '      storage: supabase.storage, release: function (bucket, key) { return storageAccountRelease(bucket, key); },\n' +
+      '      queueDeletion: function (files, error) { return require("./lib/accountFiles").queue(supabase, files, error, nowIso()); } });') && R.JOB_NAME === "post_retention");
   // NAMED (Nov 23 2026, LR-2): BEFORE post_retention closed the list; member_leads_purge now follows it.
   check("E4. lib/jobSchedules.js lists post_retention in the 04:45 entry", /\{ tick: "cardLeadsPurgeTick\(", cron: "45 4 \* \* \*",[\s\S]*?"post_retention",\n[^\n]*\n\s*"member_leads_purge"\] \},/.test(FILES[JS]));
   const LPX = require("../lib/legalPages");   // the real one: it reads its sources from disk

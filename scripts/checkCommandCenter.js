@@ -643,8 +643,11 @@ const SECTIONS = ["needs_you", "plans", "activity", "autopilot", "outbound", "sp
      model_calls ledger read. On the 1st of a month (UTC) the fixture's rows dated MONTH_START are TODAY's, so
      platformSpendTestAccounts also runs and reads users (id, email) for those accounts, to leave test accounts out
      of the ceiling. AFTER: that read is platform's too (admin-only, as the checks below hold the ledger read). */
+  /* NAMED (Nov 30 2026, CB6): BEFORE the ledger read and the test accounts read. AFTER also the post videos storage meter
+     (lib/postVideos.js meter: posts' video_bytes across every account), admin-only like the ledger. */
   const platformLedgerRead = q => (q.table === "model_calls" && !q.filters.some(f => f[0] === "eq" && f[1] === "user_id")) ||
-    (q.table === "users" && q.filters.some(f => f[0] === "in" && f[1] === "id"));
+    (q.table === "users" && q.filters.some(f => f[0] === "in" && f[1] === "id")) ||
+    (q.table === "posts" && /video_bytes/.test(String(q.cols || "")));
   check("every query of every table was scoped to the caller (user_id or owner_id), except platform's",
     b.db.log.filter(q => ["job_runs", "radar_status", "email_sequence_enrollments"].indexOf(q.table) === -1 && !platformLedgerRead(q))
       .every(q => q.filters.some(f => f[0] === "eq" && (f[1] === "user_id" || f[1] === "owner_id"))),
@@ -653,6 +656,13 @@ const SECTIONS = ["needs_you", "plans", "activity", "autopilot", "outbound", "sp
     owner.platform && owner.platform.ok === true && owner.platform.data.job_runs.length === 1 && owner.platform.data.radar_status.length === 1,
     JSON.stringify(owner.platform));
   check("platform: absent for a non-admin", other.platform === undefined && !("platform" in other), JSON.stringify(Object.keys(other)));
+  // NAMED (Nov 30 2026, CB6): the storage meter, in the admin's platform section only
+  check("platform: the admin's carries the post videos storage meter (bytes, clips, the 1 GB limit, the 80% alert line)",
+    !!owner.platform && !!owner.platform.data.post_videos && (owner.platform.data.post_videos.unavailable ||
+      (typeof owner.platform.data.post_videos.bytes === "number" && owner.platform.data.post_videos.limit_bytes === 1073741824 && owner.platform.data.post_videos.alert_percent === 80)),
+    JSON.stringify(owner.platform && owner.platform.data.post_videos));
+  check("platform: the meter read posts once, ordered and ranged (a page), never scoped to a user",
+    b.db.log.filter(q => q.table === "posts" && /video_bytes/.test(String(q.cols || ""))).length >= 1, JSON.stringify(b.db.log.filter(q => q.table === "posts").map(q => q.cols)));
   check("platform: the admin's carries today's ceiling, the cap and the spend in dollars",
     !!owner.platform && !!owner.platform.data.ceiling && owner.platform.data.ceiling.cap_usd === 25 && typeof owner.platform.data.ceiling.spent_usd === "number",
     JSON.stringify(owner.platform && owner.platform.data.ceiling));
@@ -689,8 +699,9 @@ const SECTIONS = ["needs_you", "plans", "activity", "autopilot", "outbound", "sp
     check("existing fields unchanged: outbound keeps its three and adds social_latest and articles_latest; plans is still a list of five",
       keysOf(o.outbound.data) === ["articles_latest", "content_published_30d", "email_sequences", "social_drafts_by_status", "social_latest"].join(",") &&
       Array.isArray(o.plans.data) && o.plans.data.length === 5, keysOf(o.outbound.data));
-    check("existing fields unchanged: platform keeps job_runs, radar_status, ceiling and adds job_cadence and jobs_on_time",
-      keysOf(o.platform.data) === ["ceiling", "job_cadence", "job_runs", "jobs_on_time", "radar_status"].join(","), keysOf(o.platform.data));
+    // NAMED (Nov 30 2026, CB6): + post_videos (the storage meter)
+    check("existing fields unchanged: platform keeps job_runs, radar_status, ceiling and adds job_cadence, jobs_on_time and post_videos",
+      keysOf(o.platform.data) === ["ceiling", "job_cadence", "job_runs", "jobs_on_time", "post_videos", "radar_status"].join(","), keysOf(o.platform.data));
 
     /* activity.counts_7d: the last 7 days only, dry runs excluded */
     check("activity.counts_7d: by agent and status over the last 7 days (not the 7.5- and 10-day-old failures), sales dry runs excluded",

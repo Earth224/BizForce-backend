@@ -10,7 +10,7 @@
         sheet and the Guide's panel; the Guide button 56 px higher and its
         spacer 136 px; the page's end (the legal footer) above the spacer;
         every target 44 px
-     C  the Create sheet: Post and Video "Coming soon" and inert; the other six
+     C  the Create sheet (CB6: Video now opens the composer in video mode; none is Coming soon): Post and Video "Coming soon" and inert; the other six
         open their real creators; a dialog with Escape and a focus trap;
         nothing created. The creators read ?create, and a listing's kind
         reaches POST /api/marketplace/listings.
@@ -155,6 +155,9 @@ const MUTATIONS = {
   // Post's own address, the composer, sent elsewhere (C opts pins "post:/compose.html")
   // NAMED (Nov 30 2026, CB4): BEFORE the anchor read Post's old sub line ("Photo or text to your followers"); AFTER the board's
   // ("Words and up to 4 photos"), the same mutation
+  // NAMED (Nov 30 2026, CB6): Video back to Coming soon
+  "video-soon-again": [[BAR, "{ key: \"video\", title: \"Video\", sub: \"Up to 60 seconds\", href: \"/compose.html?video=1\", modal: { video: true },", "{ key: \"video\", title: \"Video\", sub: \"Up to 60 seconds\", soon: true,"]],
+  "video-old-line": [[BAR, "sub: \"Up to 60 seconds\", href: \"/compose.html?video=1\"", "sub: \"Short videos for your followers\", href: \"/compose.html?video=1\""]],
   "post-not-soon": [[BAR, "{ key: \"post\", title: \"Post\", sub: \"Words and up to 4 photos\", href: \"/compose.html\",", "{ key: \"post\", title: \"Post\", sub: \"Words and up to 4 photos\", href: \"/run.html\","]],
   "service-wrong-kind": [[BAR, "href: \"/marketplace.html?create=service\"", "href: \"/marketplace.html?create=product\""]],
   "no-escape": [[BAR, "      if (e.key === \"Escape\") { e.preventDefault(); closeCreate(); return; }\n", ""]],
@@ -179,7 +182,8 @@ const MUTATIONS = {
   // NAMED (Nov 29 2026, CB2B): BEFORE "cb1"; AFTER "cb2" (the listing page, the Checkout sheet, the order page, Stock and Local pickup, the bar on a listing for members)
   // NAMED (Nov 29 2026, CB3B): BEFORE "cb2"; AFTER "cb3" (the order page's shipping, delivery, pickup and service steps, the refund sheet, the dispute form and answer, Moderation's Disputes tab).
   // NAMED (Nov 30 2026, CB4): BEFORE "cb3"; AFTER "cb4" (the Create sheet to the board, the composer's Offer making its listing in one step, the posted sheet).
-  "sw-old-rev": [[SW, "var SHELL_REV = \"cb4\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
+  // NAMED (Nov 30 2026, CB6): BEFORE "cb4"; AFTER "cb6" (video posts: the Create sheet's Video, the composer's video mode and the clip shrinker, video in the feed).
+  "sw-old-rev": [[SW, "var SHELL_REV = \"cb6\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
     "var SHELL_REV = \"hq1\";"]],
   "sw-no-bar": [[SW, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n", "  \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"]],
   // NAMED (Nov 20 2026, FX1): BEFORE the anchor had no comma after "inbox.html" (P2-2 added one; a MUTATION ANCHOR ERROR since)
@@ -294,13 +298,18 @@ async function page(pathname, opts) {
   const opts = sheet ? Array.from(sheet.querySelectorAll("[data-create]")).map(n => n.getAttribute("data-create") + ":" + (n.getAttribute("href") || (n.getAttribute("aria-disabled") === "true" ? "soon" : "?"))) : [];
   check("C1. a modal dialog, titled Create", sheet && !sheet.hidden && sheet.getAttribute("role") === "dialog" && sheet.getAttribute("aria-modal") === "true" && d.doc.getElementById("bf-create-title").textContent === "Create");
   // NAMED (Nov 20 2026, P2-3): BEFORE Post was Coming soon too. AFTER Post opens the composer (/compose.html; a desktop opens it as a modal); Video stays Coming soon.
-  check("C2. Video is Coming soon and goes nowhere; Post opens the composer; the rest open their real creators",
+  // NAMED (Nov 30 2026, CB6): BEFORE Video was Coming soon and went nowhere. AFTER it opens the composer in video mode (compose.html?video=1).
+  check("C2. Video opens the composer in video mode; Post opens the composer; the rest open their real creators",
     // NAMED (Nov 30 2026, CB4, the owner's board CB4Hub): BEFORE eight items (post, video, product, service, agent, campaign, garage, card).
     // AFTER the board's ten in its order: + offer (the composer on Offer) and need (the composer on Need); agent moves last. Video is unchanged.
-    J(opts) === J(["post:/compose.html", "video:soon", "offer:/compose.html?intent=offer", "need:/compose.html?intent=need", "product:/marketplace.html?create=product",
+    J(opts) === J(["post:/compose.html", "video:/compose.html?video=1", "offer:/compose.html?intent=offer", "need:/compose.html?intent=need", "product:/marketplace.html?create=product",
       "service:/marketplace.html?create=service", "garage:/garage-sale.html?create=item", "campaign:/campaigns.html?create=campaign", "card:/digital-cards.html", "agent:/run.html"]), J(opts));
   const soon = Array.from(sheet.querySelectorAll(".is-soon"));
-  check("C3. each Coming soon item says so and is not a link or a button", soon.length === 1 && soon.every(n => n.tagName === "DIV" && /Coming soon/.test(n.textContent) && !n.querySelector("a,button")));
+  // NAMED (Nov 30 2026, CB6): BEFORE one Coming soon item (Video). AFTER none; Video says "Video" and "Up to 60 seconds" (the board's line), no Coming soon.
+  const vid = sheet.querySelector('[data-create="video"]');
+  check("C3. no item is Coming soon; Video is a link reading Video and Up to 60 seconds, with no Coming soon tag",
+    soon.length === 0 && !/Coming soon/.test(sheet.textContent) && !!vid && vid.tagName === "A" && vid.querySelector(".bfc-create-t, .bf-create-t").textContent === "Video" &&
+    vid.querySelector(".bf-create-s").textContent === "Up to 60 seconds", J([soon.length, vid && vid.outerHTML.slice(0, 200)]));
   check("C4. focus goes into the sheet; Escape closes it and returns focus to +", d.doc.activeElement === sheet.querySelector("a.bf-create-opt") &&
     (sheet.dispatchEvent(new d.w.KeyboardEvent("keydown", { key: "Escape", bubbles: true })), sheet.hidden === true && d.doc.activeElement === plus));
   d.w.BFTabbar.openCreate(plus);
@@ -357,7 +366,8 @@ async function page(pathname, opts) {
   // NAMED (Nov 29 2026, CB2B): BEFORE "cb1"; AFTER "cb2" (the listing page, the Checkout sheet, the order page, Stock and Local pickup, the bar on a listing for members)
   // NAMED (Nov 29 2026, CB3B): BEFORE "cb2"; AFTER "cb3" (the order page's shipping, delivery, pickup and service steps, the refund sheet, the dispute form and answer, Moderation's Disputes tab).
   // NAMED (Nov 30 2026, CB4): BEFORE "cb3"; AFTER "cb4" (the Create sheet to the board, the composer's Offer making its listing in one step, the posted sheet).
-  check("W1. SHELL_REV \"cb4\" in the cache's name", /var SHELL_REV = "cb4";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
+  // NAMED (Nov 30 2026, CB6): BEFORE "cb4"; AFTER "cb6" (video posts: the Create sheet's Video, the composer's video mode and the clip shrinker, video in the feed).
+  check("W1. SHELL_REV \"cb6\" in the cache's name", /var SHELL_REV = "cb6";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
   check("W2. the bar, the profile header and Settings, Local are in the shell", has(sw, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"));
   // NAMED (Nov 20 2026, P2-2): BEFORE the line ended the list; AFTER a comma follows it, and P2-2's two pages come next.
   check("W3. Home and the Inbox are offline pages", has(sw, "  \"home.html\", \"inbox.html\",   // NAMED (Nov 19 2026, P2-1)"));

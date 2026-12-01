@@ -424,7 +424,8 @@ const MEMBER_ROUTES = {
   const CP = FILES[COMPOSER] || "", PL = T.libRequire("./lib/posts");
   check("J10. the composer: a free account's share post needs a photo, says why and is not sent; a Need may be text",
     has(CP, "var FREE_PHOTO_NOTE = \"A free account's share post needs at least one photo. Text-only posts are for members; a Need can be text.\";") &&
-    has(CP, "      if (tier === \"free\" && intent() === \"share\" && !photos.length) { err.textContent = FREE_PHOTO_NOTE; freeNote.hidden = false; return; }\n"));
+    // NAMED (Nov 30 2026, CB6): BEFORE every share post; AFTER every share post but a video (a free account may post a short video)
+    has(CP, "      if (tier === \"free\" && intent() === \"share\" && !photos.length && !isVideo) { err.textContent = FREE_PHOTO_NOTE; freeNote.hidden = false; return; }"));
   check("J11. ...a member gets Show in Google (on by default) with a search title of " + PL.SEO_TITLE_MAX + " and a description of " + PL.SEO_DESCRIPTION_MAX + " characters, the server's own limits",
     has(CP, "  var SEO_TITLE_MAX = " + PL.SEO_TITLE_MAX + ", SEO_DESCRIPTION_MAX = " + PL.SEO_DESCRIPTION_MAX + ";") && has(CP, "<input type=\"checkbox\" id=\"bfcSearch\" checked> Show in Google") &&
     has(CP, "      seoBox.hidden = !(tier === \"member\" && audienceNow() === \"public\");\n") && PL.SEO_TITLE_MAX === 70 && PL.SEO_DESCRIPTION_MAX === 160);

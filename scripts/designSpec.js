@@ -409,7 +409,8 @@ const CB4 = {
   HUB: { BG: "#0d1328", LINE: "#2b3a6b", RADIUS: 22, PAD: "10px 16px 16px", GRIP: [40, 5], GRIP_GAP: 12, TITLE: "Create", TITLE_FONT: 18, TITLE_WEIGHT: 700,
     NOTE: "Member items unlock with membership", NOTE_FONT: 12.5, NOTE_COLOR: "#a9b3cc", GAP: 10,
     TILE: { MIN_H: 84, RADIUS: 14, PAD: 12, GAP: 6, FILL: "#0b1022", TITLE_FONT: 14, SUB_FONT: 11.5, SUB_LINE: 1.35 },
-    ITEMS: [["post", "Post", "Words and up to 4 photos"], ["video", "Video", "Short videos for your followers"], ["offer", "Offer", "Sell something. Makes the listing too"],
+    // NAMED (Nov 30 2026, CB6): BEFORE Video kept its old line (the CB4 hold). AFTER the board's own "Up to 60 seconds"
+    ITEMS: [["post", "Post", "Words and up to 4 photos"], ["video", "Video", "Up to 60 seconds"], ["offer", "Offer", "Sell something. Makes the listing too"],
       ["need", "Need", "Ask for what you are looking for"], ["product", "Product", "A listing in the Market"], ["service", "Service", "A service you sell"],
       ["garage", "Garage item", "A quick local sale"], ["campaign", "Campaign", "Raise BizCash support"], ["card", "Business card", "Your digital card"], ["agent", "Ask an agent", "Let an agent draft it"]] },
   HEADER: { BACK: 44, TITLE: "New post", TITLE_FONT: 18, TITLE_WEIGHT: 700, POST: { H: 36, RADIUS: 18, FONT: 14, PAD: 16, HIT: 44 } },

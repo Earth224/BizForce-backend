@@ -9166,6 +9166,15 @@ function postDeps() {
   return { sb: supabase, now: nowIso, claims: blueskyClaimsRefusal, ownerPublic: ownerPagePublic, push: sendPushToUser, env: process.env,
     tierOf: async function (userId) { return accessTier(await getUserPlan(userId)); },
     membersPanel: function () { return require("./lib/membership").membersPanelFromCode(); },
+    /* NAMED (Nov 30 2026, CB6): video posts (lib/postVideos.js): Storage (a clip is read back and checked, a deleted post's files
+       removed), the account's storage release, the deletion queue for a file Storage refuses to delete, the ops alerts (the
+       storage meter's 80% alert), and guardedFetch for a TikTok short link's redirects (every hop checked). oEmbed is read
+       with request below. */
+    storage: supabase.storage,
+    release: function (bucket, key) { return storageAccountRelease(bucket, key); },
+    queueDeletion: function (files, error) { return require("./lib/accountFiles").queue(supabase, files, error, nowIso()); },
+    alerts: opsAlerts,
+    fetchPage: function (url, options) { return guardedFetch(url, options); },
     request: require("./lib/guardedFetch").guardedJsonRequest };   // NAMED (Nov 25 2026, H1): lib/geo.js's city point lookups
 }
 function postRoute(run) {
@@ -9203,6 +9212,36 @@ app.post("/api/posts/photos", requireAuth, postPhotoLimiter, function (req, res,
     } catch (error) { next(error); }
   });
 });
+/* NAMED (Nov 30 2026, CB6, migration 214): a video post's clip and its poster, two signed upload URLs in bf-public
+   (post-video/<user id>/), after the declared type, size and length are checked and the shared storage guard and the account's
+   storage are asked (lib/postVideos.js uploadUrl). POST /api/posts then checks the stored clip itself. Twenty an hour. */
+const postVideoLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 20,
+  keyGenerator: function (req) { return "post-video:" + (req.user && req.user.id); },
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Twenty video uploads an hour at most. Try again later.", reason: "rate_limited" }
+});
+app.post("/api/posts/video/upload-url", requireAuth, postVideoLimiter, postRoute(function (req) {
+  return require("./lib/postVideos").uploadUrl({ storage: supabase.storage,
+    guard: function (bytes) { return storageGuard(bytes); },
+    account: function (bucket, key, bytes) { return storageAccountReserve(req.user.id, bucket, key, bytes); },
+    release: function (bucket, key) { return storageAccountRelease(bucket, key); } }, req.user.id, req.body);
+}));
+/* NAMED (Nov 30 2026, CB6): the composer's link card (title, channel, thumbnail from oEmbed, cached), read before posting; nothing
+   is stored. Sixty an hour. */
+const postVideoLinkLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 60,
+  keyGenerator: function (req) { return "post-video-link:" + (req.user && req.user.id); },
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many links checked. Try again later.", reason: "rate_limited" }
+});
+app.post("/api/posts/video/link", requireAuth, postVideoLinkLimiter, postRoute(function (req) {
+  return require("./lib/postVideos").linkPreview(postDeps(), req.body);
+}));
 app.post("/api/posts", requireAuth, postRoute(function (req) { return require("./lib/posts").createPost(postDeps(), req.user.id, req.body); }));
 app.get("/api/posts/saved", requireAuth, postRoute(function (req) { return require("./lib/posts").savedPosts(postDeps(), req.user.id, req.query.cursor); }));
 /* NAMED (Nov 23 2026, P3-3): the composer's own facts (the member's place for a Need's Where, their active listings and services
@@ -36024,7 +36063,10 @@ async function safetyRetentionTick() {
    a removed post's photos released after 30 days, share-day rows older than 30 days deleted. Never rejects. */
 async function postRetentionTick() {
   try {
-    return await require("./lib/postRetention").tick({ supabase: supabase, claimDailyJob: require("./lib/accountFiles").claimDailyJob });
+    // NAMED (Nov 30 2026, CB6): + Storage, the account's storage release and the deletion queue, for a removed post's clip files
+    return await require("./lib/postRetention").tick({ supabase: supabase, claimDailyJob: require("./lib/accountFiles").claimDailyJob,
+      storage: supabase.storage, release: function (bucket, key) { return storageAccountRelease(bucket, key); },
+      queueDeletion: function (files, error) { return require("./lib/accountFiles").queue(supabase, files, error, nowIso()); } });
   } catch (err) {
     console.error("[PostRetention] Scheduled run error: " + ((err && err.code) || "error"));
     return null;
@@ -44354,9 +44396,21 @@ async function commandCenterPlatform(now) {
      from lib/jobSchedules.js, the one list of the server's schedules (its header states the on-time rule). */
   var jobSchedules = require("./lib/jobSchedules");
   var jobRows = jobs.data || [];
+  /* NAMED (Nov 30 2026, CB6, the owner's rule 2): the storage meter for post videos, the bytes of every clip whose files are
+     still stored against the plan's 1 GB, and its ops alert (raised at 80%, resolved under). An unreadable meter is said so,
+     never shown as zero. */
+  var postVideos;
+  try {
+    var PVm = require("./lib/postVideos");
+    postVideos = await PVm.meter(supabase);
+    await PVm.noteMeter(opsAlerts, postVideos);
+  } catch (meterErr) {
+    postVideos = { unavailable: "the post video storage could not be read (" + ((meterErr && (meterErr.code || meterErr.message)) || "error") + ")" };
+  }
   return { job_runs: jobRows, radar_status: radar.data || [], ceiling: ceiling,
     job_cadence: jobSchedules.jobCadences(jobRows, process.env),
-    jobs_on_time: jobRows.map(function (row) { return jobSchedules.jobOnTime(row, now, process.env); }) };
+    jobs_on_time: jobRows.map(function (row) { return jobSchedules.jobOnTime(row, now, process.env); }),
+    post_videos: postVideos };
 }
 
 app.get("/api/command-center", requireAuth, async function (req, res, next) {

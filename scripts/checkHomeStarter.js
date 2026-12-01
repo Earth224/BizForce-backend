@@ -33,7 +33,7 @@ const MUTATIONS = {
   "route-public": [[SERVER, "app.get(\"/api/home/starter\", requireAuth, async function", "app.get(\"/api/home/starter\", async function"]],
   "people-leak-id": [[SERVER, "return { username: p.username, name: p.display_name || \"@\" + p.username,", "return { user_id: p.user_id, username: p.username, name: p.display_name || \"@\" + p.username,"]],
   "page-no-create": [[PAGE, "  if (window.BFTabbar) { window.BFTabbar.openCreate(btn); return; }", "  return;"]],
-  "page-no-soon-line": [[PAGE, "Video posts are coming. The Local, Market and For You tabs arrive later.", "Welcome home."]],
+  "page-no-soon-line": [[PAGE, "Share a photo, a short video, or a YouTube or TikTok link.", "Welcome home."]],
   "page-sample-content": [[PAGE, "  if (!list.length) { el.innerHTML = '<p class=\"empty\">No public member pages yet.</p>'; return; }", "  if (!list.length) list = [{ name: \"Jane Doe\", username: \"jane\", link: \"/@jane\" }];"]],
   "page-desktop-one-column": [[PAGE, ".home-grid{display:grid;grid-template-columns:minmax(0,600px) minmax(0,300px);", ".home-grid{display:grid;grid-template-columns:minmax(0,600px);"]],
   "page-error-as-empty": [[PAGE, "  } catch (e) {\n    showError();\n  }", "  } catch (e) {\n    renderMarket([]); renderCampaigns([]); renderPeople([]);\n  }"]],
@@ -94,7 +94,8 @@ const id = n => "aaaaaaaa-0000-4000-8000-" + String(n).padStart(12, "0");
   check("P4. a failed load says so, and does not claim there is nothing", has(pg, "It is not a statement that there is nothing here.") && has(pg, "  } catch (e) {\n    showError();\n  }"));
   // NAMED (Nov 20 2026, P2-3): BEFORE "Posts are coming. The Following, Local, Market and For You tabs arrive with them." AFTER posts
   // and the Following tab are here; video and the other three tabs are what is still to come.
-  check("P5. the plain line: video posts and the three other tabs arrive later", has(pg, "Video posts are coming. The Local, Market and For You tabs arrive later."));
+  // NAMED (Dec 1 2026, CB6B, the owner's decision 2): BEFORE "Video posts are coming. The Local, Market and For You tabs arrive later." AFTER video posts are here.
+  check("P5. the plain line: share a photo, a short video, or a YouTube or TikTok link", has(pg, "Share a photo, a short video, or a YouTube or TikTok link.") && !has(pg, ">Video posts are coming"));
   check("P6. people have a Visit button to their page", has(pg, "aria-label=\"Visit ' + escapeHtml(p.name) + '\">Visit</a>"));
   check("P7. a desktop has the 600 px column and a right column; a phone one column",
   // NAMED (Nov 20 2026, P2-3): BEFORE the phone rule sat within 200 characters of the media query; AFTER 1200: the feed's full-screen rules come first.

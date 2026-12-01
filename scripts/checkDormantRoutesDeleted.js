@@ -507,7 +507,10 @@ const ADDED = [
   ["get", "/api/admin/disputes/:id"],                        // admin: one dispute (592 -> 593)
   ["post", "/api/admin/disputes/:id/decide"],                // admin: refund, side with the seller, ask both for more (593 -> 594)
   // NAMED (Nov 30 2026, CB4): BEFORE 594 routes; AFTER 595: the one-step Offer (lib/offerListing.js; checkOfferListing)
-  ["post", "/api/marketplace/offer"]                         // members: a listing and its Offer post, both or neither (594 -> 595)
+  ["post", "/api/marketplace/offer"],                        // members: a listing and its Offer post, both or neither (594 -> 595)
+  // NAMED (Nov 30 2026, CB6, migration 214): BEFORE 595 routes; AFTER 597: video posts (lib/postVideos.js; checkVideoPosts)
+  ["post", "/api/posts/video/upload-url"],                   // login-only: a clip's and its picture's upload addresses, checked first (595 -> 596)
+  ["post", "/api/posts/video/link"]                          // login-only: a YouTube or TikTok link's card before posting, nothing stored (596 -> 597)
 ];
 /* Routes removed since, each on purpose, by a later change. */
 const REMOVED = new Set([

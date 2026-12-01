@@ -428,7 +428,10 @@ async function main() {
   check("B4. PAGE_SERVICES names the hosts the pages use: www.youtube-nocookie.com and player.vimeo.com", ps && J(ps.hosts) === J(["www.youtube-nocookie.com", "player.vimeo.com"]), ps && J(ps.hosts));
   const headers = readFe("_headers");
   const frame = (/frame-src (https:[^;]+);/.exec(headers) || [])[1] || "";
-  check("B5. the CSP's frame-src swaps www.youtube.com for www.youtube-nocookie.com and allows nothing more", frame === "https://www.youtube-nocookie.com https://player.vimeo.com", frame);
+  // NAMED (Nov 30 2026, CB6): BEFORE nothing more than the two players. AFTER + www.tiktok.com, TikTok's own embed player for a feed
+  // video post that links TikTok (the owner's brief: youtube-nocookie.com and tiktok.com only, in frame-src only); still no www.youtube.com
+  check("B5. the CSP's frame-src swaps www.youtube.com for www.youtube-nocookie.com and allows nothing more (CB6: + TikTok's embed player)",
+    frame === "https://www.youtube-nocookie.com https://player.vimeo.com https://www.tiktok.com", frame);
 
   /* ══ C. the YouTube data rules ══ */
   OUT("\n== C. the YouTube data rules ==");

@@ -211,7 +211,9 @@ function bigBody(o) {
     usage: { ok: true, data: { model_calls_today: 41, model_calls_daily_cap: 250, model_calls_unavailable: null, subscription_active: true } }
   };
   if (o.admin !== false) body.platform = { ok: true, data: { job_runs: jobRuns, jobs_on_time: verdicts, job_cadence: {},
-    radar_status: [{ source: "news", last_tick_finished_at: ago(1), last_outcome: "ok", last_error: null }], ceiling: { spent_usd: 3, cap_usd: 50 } } };
+    radar_status: [{ source: "news", last_tick_finished_at: ago(1), last_outcome: "ok", last_error: null }], ceiling: { spent_usd: 3, cap_usd: 50 },
+    // NAMED (Nov 30 2026, CB6): the post videos storage meter (lib/postVideos.js meterOf: 250 MB of 1 GB, 12 clips)
+    post_videos: { bytes: 262144000, clips: 12, limit_bytes: 1073741824, percent: 24.4, alert_percent: 80, alerting: false } } };
   return body;
 }
 function emptyBody() {
@@ -423,8 +425,9 @@ async function mountExec(o) {
     [...cmdLists[1].querySelectorAll("a")].map(a => a.getAttribute("href")).join() === [0, 1, 2].map(i => "run.html?id=" + uid(9000 + i)).join());
   check("Command: no email sender line", !/Email/.test(p.text("ccCommand")));
   const chips = [...p.$("ccChips").querySelectorAll(".cc-chip")].map(c => c.textContent);
-  check("Command chips: model calls, subscription, spend and the admin's platform ceiling",
-    chips.join(" | ") === "Model calls today: 41 of 250 | Subscription active | Spend this month: $12.50 of $60.00 | Platform ceiling today: $3.00 of $50.00", chips.join(" | "));
+  // NAMED (Nov 30 2026, CB6): + the post videos storage chip after the ceiling
+  check("Command chips: model calls, subscription, spend, the admin's platform ceiling and post videos storage",
+    chips.join(" | ") === "Model calls today: 41 of 250 | Subscription active | Spend this month: $12.50 of $60.00 | Platform ceiling today: $3.00 of $50.00 | Post videos: 250 MB of 1.00 GB (24.4%)", chips.join(" | "));
   await p.open("plans");
   const plansTab = p.$("ccPlansTab");
   const activeCards = [...plansTab.querySelectorAll(".cc-plan")].filter(c => /Plan goal \d+$/.test(c.querySelector(".cc-plan-head strong").textContent) &&

@@ -125,7 +125,8 @@ const MUTATIONS = {
   // NAMED (Nov 29 2026, CB2B): BEFORE "cb1"; AFTER "cb2" (the listing page, the Checkout sheet, the order page, Stock and Local pickup, the bar on a listing for members)
   // NAMED (Nov 29 2026, CB3B): BEFORE "cb2"; AFTER "cb3" (the order page's shipping, delivery, pickup and service steps, the refund sheet, the dispute form and answer, Moderation's Disputes tab).
   // NAMED (Nov 30 2026, CB4): BEFORE "cb3"; AFTER "cb4" (the Create sheet to the board, the composer's Offer making its listing in one step, the posted sheet).
-  "shell-rev": [[SW, "var SHELL_REV = \"cb4\";", "var SHELL_REV = \"p33\";"]],   // NAMED (Nov 22 2026, FX3): BEFORE the anchor "p31b" (mutant "fx2"), which no longer matched; AFTER "fx3" (mutant "p31c")
+  // NAMED (Nov 30 2026, CB6): BEFORE "cb4"; AFTER "cb6" (video posts: the Create sheet's Video, the composer's video mode and the clip shrinker, video in the feed).
+  "shell-rev": [[SW, "var SHELL_REV = \"cb6\";", "var SHELL_REV = \"p33\";"]],   // NAMED (Nov 22 2026, FX3): BEFORE the anchor "p31b" (mutant "fx2"), which no longer matched; AFTER "fx3" (mutant "p31c")
     // NAMED (Nov 21 2026, P3-1B): the mutant is now "fx2", was "p32"; NAMED (Nov 21 2026, FX2): BEFORE "p32" (mutant "p23")
   // NAMED (Nov 21 2026, FX2)
   "tip-never-shown": [[FEED, "    \".bfp-feed.is-full .bfp-tip.is-member{visibility:visible}\",\n", ""]],
@@ -486,7 +487,8 @@ console.log("\n══ E. the shell's version ══");
 // NAMED (Nov 29 2026, CB2B): BEFORE "cb1"; AFTER "cb2" (the listing page, the Checkout sheet, the order page, Stock and Local pickup, the bar on a listing for members)
 // NAMED (Nov 29 2026, CB3B): BEFORE "cb2"; AFTER "cb3" (the order page's shipping, delivery, pickup and service steps, the refund sheet, the dispute form and answer, Moderation's Disputes tab).
 // NAMED (Nov 30 2026, CB4): BEFORE "cb3"; AFTER "cb4" (the Create sheet to the board, the composer's Offer making its listing in one step, the posted sheet).
-check("E1. sw.js SHELL_REV is \"cb4\"", /\nvar SHELL_REV = "cb4";[ \t]*(?:\/\/[^\n]*)?\n/.test(FILES[SW] || ""));
+// NAMED (Nov 30 2026, CB6): BEFORE "cb4"; AFTER "cb6" (video posts: the Create sheet's Video, the composer's video mode and the clip shrinker, video in the feed).
+check("E1. sw.js SHELL_REV is \"cb6\"", /\nvar SHELL_REV = "cb6";[ \t]*(?:\/\/[^\n]*)?\n/.test(FILES[SW] || ""));
 
 /* ── F (FX2) ── */
 (async () => {
@@ -620,7 +622,8 @@ check("E1. sw.js SHELL_REV is \"cb4\"", /\nvar SHELL_REV = "cb4";[ \t]*(?:\/\/[^
   check("H3. ...Close a plain " + CO.HEADER.X_ICON + " px X in a 44 px target; Post in the header, a " + CO.HEADER.POST.H + " px pill (radius " + CO.HEADER.POST.RADIUS + ", " + CO.HEADER.POST.FONT + " px) in a " + CO.HEADER.POST.HIT + " px button",
     holds(rule(cpage, "    .compose-close"), { width: "44px", height: "44px" }) && holds(rule(cpage, "    .compose-close svg"), { width: "24px", height: "24px" }) &&
     // NAMED (Nov 30 2026, CB4): BEFORE mount(..., { postSlot }). AFTER { postSlot, intent } (?intent=offer or need, the Create sheet's Offer and Need)
-    cpage.indexOf('<span class="compose-post" id="composePost"></span>') !== -1 && cpage.indexOf('{ postSlot: document.getElementById("composePost"), intent: composeIntent }') !== -1 &&
+    // NAMED (Nov 30 2026, CB6): AFTER { postSlot, intent, video } (?video=1, the Create sheet's Video)
+    cpage.indexOf('<span class="compose-post" id="composePost"></span>') !== -1 && cpage.indexOf('{ postSlot: document.getElementById("composePost"), intent: composeIntent, video: composeVideo }') !== -1 &&
     holds(rule(cp, ".bfc-pill"), { height: px(CO.HEADER.POST.H), "border-radius": px(CO.HEADER.POST.RADIUS), font: "800 " + px(CO.HEADER.POST.FONT) + "/1 " + sys }) &&
     holds(rule(cp, ".bfc-post"), { "min-width": px(CO.HEADER.POST.HIT), "min-height": px(CO.HEADER.POST.HIT) }));
   const T0 = CO.TILES, K4 = DS.CB4, CH4 = K4.CHIP;
@@ -705,7 +708,7 @@ check("E1. sw.js SHELL_REV is \"cb4\"", /\nvar SHELL_REV = "cb4";[ \t]*(?:\/\/[^
   // a rule of the phone block: flattened, each selector follows the last rule's }
   const rb = sel => { const k = barCb4.indexOf("}" + sel + "{"); return k < 0 ? null : rule(barCb4.slice(k + 1), sel); };
   const createKeys = [...bar.matchAll(/^    \{ key: "([a-z]+)", (?:members: true, )?title: "([^"]+)", sub: "([^"]+)"/gm)].map(m => [m[1], m[2], m[3]]);
-  check("H18. CB4Hub: the ten items in the board's order, each a title and one line (Video as before)", J(createKeys) === J(HB.ITEMS) &&
+  check("H18. CB4Hub: the ten items in the board's order, each a title and one line (CB6: Video's line the board's, Up to 60 seconds)", J(createKeys) === J(HB.ITEMS) &&
     bar.indexOf('  var CREATE_NOTE = "' + HB.NOTE + '";') !== -1 && bar.indexOf("'<div class=\"bf-create-head\"><h2 id=\"bf-create-title\">Create</h2><span class=\"bf-create-note\">' + CREATE_NOTE + '</span>' +") !== -1, J(createKeys));
   check("H19. CB4Hub on a phone: the sheet on the bar, " + HB.BG + " under a 1 px " + HB.LINE + " line, radius " + HB.RADIUS + "; tiles " + HB.TILE.MIN_H + " px or taller (radius " + HB.TILE.RADIUS + ", padded " + HB.TILE.PAD + ", " + HB.TILE.GAP + " px inside), " + HB.GAP + " px apart; " + HB.TILE.TITLE_FONT + " and " + HB.TILE.SUB_FONT + " px; no icons but Video's",
     holds(rule(barCb4, "\"html.bf-tabbar-on #bf-create"), { bottom: "calc(56px + env(safe-area-inset-bottom, 0px))" }) &&

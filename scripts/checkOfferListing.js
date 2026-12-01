@@ -89,9 +89,11 @@ const MUTATIONS = {
   "composer-trusts-any":     [[COMP, "market = { dollars: info.market.dollars === true,", "market = { dollars: !!info.market,"]],
   "composer-no-connect":     [[COMP, "    var on = market.dollars, can = on && market.payout_connected;", "    var on = market.dollars, can = on;"]],
   // I: the Create sheet and the composer's two ways
-  "video-tile-changed":      [[BAR, "{ key: \"video\", title: \"Video\", sub: \"Short videos for your followers\", soon: true,", "{ key: \"video\", title: \"Video\", sub: \"Up to 60 seconds\", soon: true,"]],
+  // NAMED (Nov 30 2026, CB6): BEFORE the anchor was the Coming soon entry. AFTER the live entry, its line changed
+  "video-tile-changed":      [[BAR, "{ key: \"video\", title: \"Video\", sub: \"Up to 60 seconds\", href: \"/compose.html?video=1\",", "{ key: \"video\", title: \"Video\", sub: \"Short videos\", href: \"/compose.html?video=1\","]],
   "hub-offer-plain":         [[BAR, "href: \"/compose.html?intent=offer\", intent: \"offer\"", "href: \"/compose.html\", intent: \"offer\""]],
-  "compose-ignores-intent":  [[COMPOSE, "{ postSlot: document.getElementById(\"composePost\"), intent: composeIntent }", "{ postSlot: document.getElementById(\"composePost\") }"]],
+  // NAMED (Nov 30 2026, CB6): + video: composeVideo in the anchor
+  "compose-ignores-intent":  [[COMPOSE, "{ postSlot: document.getElementById(\"composePost\"), intent: composeIntent, video: composeVideo }", "{ postSlot: document.getElementById(\"composePost\"), video: composeVideo }"]],
   "composer-new-to-posts":   [[COMP, "return postJson(\"/api/marketplace/offer\", { listing: listingBody, post: postBody });", "return postJson(\"/api/posts\", Object.assign({ intent: \"offer\" }, postBody));"]],
   "composer-mine-sticks":    [[COMP, "      if (n === \"bfcMine\") { listing.value = e.target.value; err.textContent = \"\"; linkedCategory(); }", "      if (n === \"bfcMine\") { err.textContent = \"\"; linkedCategory(); }"]]
 };
@@ -222,6 +224,14 @@ async function sheet(file, desktop) {
 }
 // the Video item exactly as frontend 86949ed draws it (scripts/bf-tabbar.js at HEAD, rendered in jsdom on Nov 30 2026)
 const VIDEO_BEFORE = '<li><div class="bf-create-opt is-soon" data-create="video" aria-disabled="true"><span class="bf-create-ic" style="color:#f472b6"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="6" width="13" height="12" rx="2"></rect><path d="M16 10l5-3v10l-5-3"></path></svg></span><span class="bf-create-t">Video</span><span class="bf-create-s">Short videos for your followers</span><span class="bf-create-soon">Coming soon</span></div></li>';
+
+/* NAMED (Nov 30 2026, CB6): BEFORE CB4 held Video exactly as VIDEO_BEFORE (the owner's hold until video posts were built). AFTER CB6
+   built them: the same icon, colour and title, now a link to the composer in video mode, its line the board's "Up to 60 seconds",
+   no Coming soon tag. VIDEO_AFTER is VIDEO_BEFORE with exactly those three changes. */
+const VIDEO_AFTER = VIDEO_BEFORE
+  .split('<div class="bf-create-opt is-soon" data-create="video" aria-disabled="true">').join('<a class="bf-create-opt" data-create="video" href="/compose.html?video=1">')
+  .split("Short videos for your followers").join("Up to 60 seconds")
+  .split('<span class="bf-create-soon">Coming soon</span></div>').join("</a>");
 
 (async function main() {
   console.log("\n══ checkOfferListing: " + (T.MUTATE ? "MUTATED (" + T.MUTATE + ")" : "the code as it stands") + " ══");
@@ -419,7 +429,8 @@ const VIDEO_BEFORE = '<li><div class="bf-create-opt is-soon" data-create="video"
   check("I1. the board's ten, in its order, each a title and one line", J(items.map(x => x.getAttribute("data-create"))) === J(["post", "video", "offer", "need", "product", "service", "garage", "campaign", "card", "agent"]) &&
     items.every(x => x.querySelector(".bf-create-t") && x.querySelector(".bf-create-s")) && /Member items unlock with membership/.test(sh.doc.getElementById("bf-create").textContent), J(items.map(x => x.getAttribute("data-create"))));
   const video = sh.doc.querySelector('#bf-create [data-create="video"]');
-  check("I2. the Video item is byte for byte as before (Coming soon, not a link or a button)", !!video && video.closest("li").outerHTML === VIDEO_BEFORE, video && video.closest("li").outerHTML);
+  check("I2. NAMED (CB6): the Video item is CB4's byte for byte but for three changes: a link to compose.html?video=1, the line \"Up to 60 seconds\", no Coming soon",
+    !!video && VIDEO_AFTER !== VIDEO_BEFORE && video.closest("li").outerHTML === VIDEO_AFTER, video && video.closest("li").outerHTML);
   const offerA = sh.doc.querySelector('#bf-create a[data-create="offer"]'), needA = sh.doc.querySelector('#bf-create a[data-create="need"]');
   check("I3. on a phone Offer opens the composer on Offer (New listing), Need on Need", !!offerA && offerA.getAttribute("href") === "/compose.html?intent=offer" && !!needA && needA.getAttribute("href") === "/compose.html?intent=need");
   sh = await sheet(FILES[BAR], true);
@@ -427,7 +438,8 @@ const VIDEO_BEFORE = '<li><div class="bf-create-opt is-soon" data-create="video"
   await settle(2);
   check("I4. on a desktop Offer opens the composer's modal on Offer", J(sh.opened) === J([{ intent: "offer" }]), J(sh.opened));
   check("I5. compose.html hands ?intent= to the composer", (FILES[COMPOSE] || "").indexOf('var composeIntent = (new URLSearchParams(location.search).get("intent") || "").toLowerCase();') !== -1 &&
-    (FILES[COMPOSE] || "").indexOf('{ postSlot: document.getElementById("composePost"), intent: composeIntent }') !== -1);
+    // NAMED (Nov 30 2026, CB6): + video: composeVideo (?video=1)
+    (FILES[COMPOSE] || "").indexOf('{ postSlot: document.getElementById("composePost"), intent: composeIntent, video: composeVideo }') !== -1);
   c = await composer({ market: { dollars: false }, offers: [] });
   const chosen = n => (c.el.querySelector('input[name="' + n + '"]:checked') || {}).value;
   check("I6. the composer opened on Offer: Offer and New listing chosen, THE LISTING card shown, the line \"Say something about it (optional)\"",
