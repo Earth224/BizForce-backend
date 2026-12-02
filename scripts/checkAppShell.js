@@ -182,8 +182,8 @@ const MUTATIONS = {
   // NAMED (Nov 29 2026, CB2B): BEFORE "cb1"; AFTER "cb2" (the listing page, the Checkout sheet, the order page, Stock and Local pickup, the bar on a listing for members)
   // NAMED (Nov 29 2026, CB3B): BEFORE "cb2"; AFTER "cb3" (the order page's shipping, delivery, pickup and service steps, the refund sheet, the dispute form and answer, Moderation's Disputes tab).
   // NAMED (Nov 30 2026, CB4): BEFORE "cb3"; AFTER "cb4" (the Create sheet to the board, the composer's Offer making its listing in one step, the posted sheet).
-  // NAMED (Nov 30 2026, CB6): BEFORE "cb4"; AFTER "cb6" (video posts: the Create sheet's Video, the composer's video mode and the clip shrinker, video in the feed).
-  "sw-old-rev": [[SW, "var SHELL_REV = \"cb6\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
+  // NAMED (Dec 1 2026, CB7): BEFORE "cb6"; AFTER "cb7" (the iPhone clip fix: the attached work video, the watchdog and its ways, the Start tap, H.264 .mov as is, 24 fps on the second pass, a link cancels the clip, "Preparing your video", the link badge in BizForce colours, &vlog=1).
+  "sw-old-rev": [[SW, "var SHELL_REV = \"cb7\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
     "var SHELL_REV = \"hq1\";"]],
   "sw-no-bar": [[SW, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n", "  \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"]],
   // NAMED (Nov 20 2026, FX1): BEFORE the anchor had no comma after "inbox.html" (P2-2 added one; a MUTATION ANCHOR ERROR since)
@@ -366,8 +366,8 @@ async function page(pathname, opts) {
   // NAMED (Nov 29 2026, CB2B): BEFORE "cb1"; AFTER "cb2" (the listing page, the Checkout sheet, the order page, Stock and Local pickup, the bar on a listing for members)
   // NAMED (Nov 29 2026, CB3B): BEFORE "cb2"; AFTER "cb3" (the order page's shipping, delivery, pickup and service steps, the refund sheet, the dispute form and answer, Moderation's Disputes tab).
   // NAMED (Nov 30 2026, CB4): BEFORE "cb3"; AFTER "cb4" (the Create sheet to the board, the composer's Offer making its listing in one step, the posted sheet).
-  // NAMED (Nov 30 2026, CB6): BEFORE "cb4"; AFTER "cb6" (video posts: the Create sheet's Video, the composer's video mode and the clip shrinker, video in the feed).
-  check("W1. SHELL_REV \"cb6\" in the cache's name", /var SHELL_REV = "cb6";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
+  // NAMED (Dec 1 2026, CB7): BEFORE "cb6"; AFTER "cb7" (the iPhone clip fix: the attached work video, the watchdog and its ways, the Start tap, H.264 .mov as is, 24 fps on the second pass, a link cancels the clip, "Preparing your video", the link badge in BizForce colours, &vlog=1).
+  check("W1. SHELL_REV \"cb7\" in the cache's name", /var SHELL_REV = "cb7";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
   check("W2. the bar, the profile header and Settings, Local are in the shell", has(sw, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"));
   // NAMED (Nov 20 2026, P2-2): BEFORE the line ended the list; AFTER a comma follows it, and P2-2's two pages come next.
   check("W3. Home and the Inbox are offline pages", has(sw, "  \"home.html\", \"inbox.html\",   // NAMED (Nov 19 2026, P2-1)"));

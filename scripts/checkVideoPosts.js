@@ -47,6 +47,21 @@
         result (to land under about 14 MB) and 540p when the encoder overshot,
         with "Making it smaller (second pass)"; a second pass under 15 MB
         uploads; one still over is refused with the link suggestion.
+        NAMED (Dec 1 2026, CB7, the owner's boards CB7Preparing,
+        CB7SecondPass, CB7Stalled, CB7TapStart, CB7SetAside, CB7LinkBadge and
+        CB7FeedLinkBadge, and decisions 2 to 4; CB6-IOS-READ2's iPhone stall):
+        "Preparing your video" (second pass "..., almost there") with the
+        percent alone and no MB figure anywhere; a held clip then a link: Post
+        free, the clip's work cancelled once, nothing redrawn, asked for or
+        sent, the link posted alone; the set-aside screen; the shrinker's
+        watchdog on a fake clock (no first frame in 12 s, no progress for 15 s,
+        60 s of progress never stopped), the Stalled line, the Start tap and
+        the ways' order; an H.264 .mov as is as video/mp4, HEVC never as is;
+        a file over 200 MB never read whole; the sound and the poster limited
+        to 20 s; the second pass at 24 fps with frames dropped evenly; the
+        work video attached before play() and removed after; cancel closes
+        everything; the step log only with vlog=1; the server takes an H.264
+        .mov as mp4 and refuses HEVC; the link badges in BizForce colours.
      I. MIGRATION 214 AND THE CSP: paste-safe; the CHECKs as the code; frame-src
         gains only www.tiktok.com.
 
@@ -63,6 +78,8 @@ const CATEGORY_ROWS = require("./_categories").rows();
 const PVF = "@lib/postVideos.js", POSTS = "@lib/posts.js", RET = "@lib/postRetention.js", OL = "@lib/offerListing.js", MVF = "@lib/memberVideos.js";
 const MIG = "@supabase/migrations/214_video_posts.sql";
 const FEED = "scripts/bf-feed.js", COMP = "scripts/bf-composer.js", SHRINK = "scripts/bf-video-shrink.js", BAR = "scripts/bf-tabbar.js", HEAD = "_headers", COMPOSE = "compose.html";
+// NAMED (Dec 1 2026, CB7B): the public /p/ page, the privacy text's source and the built privacy.html
+const PP = "@lib/postPage.js", LEGAL = "@lib/legalPages.js", PRIV = "privacy.html";
 const MUTATIONS = {
   // A: the upload addresses
   "upload-length-unchecked": [[PVF, "  if (b.duration_ms > CLIP_MAX_MS) return refusal(422, MESSAGES.tooLong, \"too_long\", \"duration_ms\");\n", ""]],
@@ -71,7 +88,10 @@ const MUTATIONS = {
   // B: the stored clip
   "stored-length-unchecked": [[PVF, "  if (!no && ms > CLIP_MAX_MS) no = refusal(422, MESSAGES.tooLong, \"too_long\", \"video\");\n", ""]],
   "stored-size-unchecked":   [[PVF, "  if (m.tooBig) no = refusal(413, MESSAGES.tooBig, \"too_big\", \"video\");", "  if (false) no = null;"]],
-  "no-sniff":                [[PVF, "  else if (MV.sniffVideo(m.head) !== ext) no = refusal(415, MESSAGES.notVideo, \"not_video\", \"video\");", "  else if (false) no = null;"]],
+  // NAMED (Dec 1 2026, CB7): BEFORE anchored on "else if (MV.sniffVideo(m.head) !== ext)"; the sniff now goes through sniffOk with the codec
+  "no-sniff":                [[PVF, "  else if (!sniffOk(MV.sniffVideo(m.head), ext, codec)) no = refusal(415, MESSAGES.notVideo, \"not_video\", \"video\");", "  else if (false) no = null;"]],
+  "server-hevc-ok":          [[PVF, "  if (HEVC_CODECS.indexOf(codec) !== -1) return false;\n", ""]],   // NAMED (Dec 1 2026, CB7)
+  "server-mov-refused":      [[PVF, "  return ext === \"mp4\" && sniff === \"mov\" && codec === \"avc1\";", "  return false;"]],   // NAMED (Dec 1 2026, CB7)
   "refused-files-kept":      [[PVF, "    await removeBoth(deps, [v.path, v.poster_path]);\n    no.body.deleted = true;", "    no.body.deleted = true;"]],
   "poster-unchecked":        [[PVF, "      if (buf.length > POSTER_MAX_BYTES || sniffPoster(buf) !== POSTER_RE.exec(v.poster_path)[3]) no =", "      if (false) no ="]],
   "others-files":            [[PVF, "  if (!clipOwned(v.path, userId) || !posterOwned(v.poster_path, userId)) return", "  if (false) return"]],
@@ -116,10 +136,12 @@ const MUTATIONS = {
   "feed-mute-dead":          [[FEED, "    box.querySelector(\".bfp-mute\").addEventListener(\"click\", toggle);\n", ""]],
   // H: the composer and the shrinker
   "composer-no-length":      [[COMP, "        if (plan.action === \"too_long\") throw new Error(VMSG.tooLong);\n", ""]],
-  "composer-post-early":     [[COMP, "    function setBusy(on) { vbusy = on; post.disabled = on; }", "    function setBusy(on) { vbusy = on; }"]],
+  // NAMED (Dec 1 2026, CB7): BEFORE anchored on "function setBusy(on) { vbusy = on; post.disabled = on; }"
+  "composer-post-early":     [[COMP, "    function setBusy(on) { vbusy = on; post.disabled = on && vsrc() === \"clip\"; }", "    function setBusy(on) { vbusy = on; }"]],
   "composer-free-photo":     [[COMP, "if (tier === \"free\" && intent() === \"share\" && !photos.length && !isVideo) {", "if (tier === \"free\" && intent() === \"share\" && !photos.length) {"]],
   "composer-no-link-card":   [[COMP, "        vlink = d.video; vCard(d.video);", "        vlink = d.video;"]],
-  "shrink-as-is-always":     [[SHRINK, "    if (okType && short <= L.short_edge && bps <= L.bitrate * 1.35 && info.bytes <= L.max_bytes) return { action: \"as_is\" };", "    if (okType) return { action: \"as_is\" };"]],
+  // NAMED (Dec 1 2026, CB7, the owner's decision 2): BEFORE anchored on the 720p / bitrate as-is line, which is gone
+  "shrink-as-is-always":     [[SHRINK, "    if (asIsOk(info, L)) return { action: \"as_is\" };", "    return { action: \"as_is\" };"]],
   "shrink-keeps-1080":       [[SHRINK, "var short = Math.min(info.width, info.height), k = short > L.short_edge ? L.short_edge / short : 1;", "var short = Math.min(info.width, info.height), k = 1;"]],
   "shrink-mvhd-zero":        [[SHRINK, "u32(1000), u32(Math.round(durationMs)), u32(0x10000)", "u32(1000), u32(0), u32(0x10000)"]],
   "no-second-pass":          [[COMP, "            var two = S.secondPass(info, vlimits, first.blob.size);", "            var two = null;"]],
@@ -128,7 +150,49 @@ const MUTATIONS = {
   "second-pass-keeps-720":   [[SHRINK, "    var edge = Math.min(L.short_edge, low ? SECOND_LOW_EDGE : L.short_edge);", "    var edge = L.short_edge;"]],
   "second-pass-always-540":  [[SHRINK, "    var low = over > SECOND_DROP_OVER || bitrate < L.bitrate * SECOND_DROP_BELOW;", "    var low = true;"]],
   "second-pass-first-limits":[[COMP, "            return S.shrink(f, info, two.L, function (share)", "            return S.shrink(f, info, vlimits, function (share)"]],
-  "second-pass-no-line":     [[COMP, "    shrinking2: \"Making it smaller (second pass)\"", "    shrinking2: \"Making it smaller\""]],
+  // NAMED (Dec 1 2026, CB7, the owner's board CB7SecondPass): BEFORE "Making it smaller (second pass)" to "Making it smaller"
+  "second-pass-no-line":     [[COMP, "    shrinking2: \"Preparing your video, almost there\",", "    shrinking2: \"Preparing your video\","]],
+  // NAMED (Dec 1 2026, CB7): the iPhone clip fix, each must turn the run red
+  "link-no-cancel":          [[COMP, "        if (link && vbusy) vCancel();", "        if (false) vCancel();"]],
+  "busy-any-pane":           [[COMP, "post.disabled = on && vsrc() === \"clip\"; }", "post.disabled = on; }"]],
+  "upload-not-aborted":      [[COMP, "      if (vxhr) { try { vxhr.abort(); } catch (x) { /* done */ } vxhr = null; }\n      vaside = true;", "      vaside = true;"]],
+  "first-frame-120s":        [[SHRINK, "var FIRST_FRAME_MS = 12000,", "var FIRST_FRAME_MS = 120000,"]],
+  "stall-150s":              [[SHRINK, "STALL_MS = 15000,", "STALL_MS = 150000,"]],
+  "overall-cap-off":         [[SHRINK, "CAP_MS = 3 * info.duration_ms + 30000;", "CAP_MS = 1e9;"]],
+  "work-video-detached":     [[SHRINK, "    (document.body || document.documentElement).appendChild(v);\n", ""]],
+  "work-video-loadeddata":   [[SHRINK, "      whenMeta(v).then(function () {\n        ctx.log(\"metadata\"", "      once(v, \"loadeddata\").then(function () {\n        ctx.log(\"metadata\""]],
+  "ways-swapped":            [[SHRINK, "        if (c.webcodecs) steps.push(\"webcodecs\");\n        if (c.recorder && typeof opts.tap === \"function\") steps.push(\"recorder\");",
+                                       "        if (c.recorder && typeof opts.tap === \"function\") steps.push(\"recorder\");\n        if (c.webcodecs) steps.push(\"webcodecs\");"]],
+  "silent-version":          [[SHRINK, "          if (!sound && info.has_audio === true) { log(\"sound\", \"not decoded\"); next(i + 1); return; }", ""]],
+  "big-file-read":           [[SHRINK, "        if (file.size > BIG_READ_BYTES) {", "        if (false) {"]],
+  "sound-no-limit":          [[SHRINK, "    return within(work, SOUND_MS, \"sound\").then(", "    return work.then("]],
+  "poster-no-limit":         [[SHRINK, "      t = setTimeout(function () { log(\"poster\", \"no picture in \"", "      t = 0 && setTimeout(function () { log(\"poster\", \"no picture in \""]],
+  "poster-no-seek":          [[SHRINK, "        v.currentTime = Math.min(0.1, (v.duration || 1) / 10);\n", ""]],
+  "cancel-keeps-encoder":    [[SHRINK, "      ctx.onCancel(function () { stop(); dropWork(v); try { if (venc.state !== \"closed\") venc.close(); } catch (e) { /* closed */ } });", "      ctx.onCancel(function () { stop(); });"]],
+  "tap-awaits-first":        [[SHRINK, "      ctx.tap(function inTap() {", "      ctx.tap(function inTap() { Promise.resolve().then(function () { inTapBody(); }); }); function inTapBody() {"],
+                              [SHRINK, "        if (p && p.catch) p.catch(function (e) { bad(e); });\n      });\n    });", "        if (p && p.catch) p.catch(function (e) { bad(e); });\n      }\n    });"]],
+  "hevc-as-is":              [[SHRINK, "    if (!(info.bytes <= L.max_bytes) || isHevc(info.codec)) return false;", "    if (!(info.bytes <= L.max_bytes)) return false;"]],
+  "mov-sent-as-mov":         [[SHRINK, "  function uploadType(info) { return info && info.type === \"video/quicktime\" ? \"video/mp4\" : info && info.type; }", "  function uploadType(info) { return info && info.type; }"]],
+  "second-pass-30fps":       [[SHRINK, "  var SECOND_FPS = 24;", "  var SECOND_FPS = 30;"]],
+  "frames-not-dropped":      [[SHRINK, "        if (!keep(ts)) return;\n", ""]],
+  "mb-line-kept":            [[COMP, "            vnote.textContent = VIDEO.readyNote;\n            vlog(\"ready\"", "            vnote.textContent = VIDEO.clipNote + \" (about \" + Math.max(1, Math.round(out.blob.size / 1048576)) + \" MB).\";\n            vlog(\"ready\""]],
+  "no-set-aside":            [[COMP, "        if (!link && vaside) vSetAside();", "        if (false) vSetAside();"]],
+  "stall-line-gone":         [[COMP, "        onStall: function () { if (job === vjob) vWork(title, 0, VIDEO.stalled); },", "        onStall: function () { },"]],
+  "vlog-always":             [[COMP, "var vlogOn = isVideo && /[?&]vlog=1(&|$)/.test(", "var vlogOn = isVideo || /[?&]vlog=1(&|$)/.test("]],
+  "badge-red":               [[COMP, "padding:2px 6px;border:1px solid var(--bf-accent-a, #22d3ee);border-radius:6px;background:#0f2a3a;color:var(--bf-accent-a, #22d3ee)}", "padding:3px 7px;border-radius:6px;background:#e11d48;color:#fff}"],
+                              [FEED, "padding:2px 6px;border:1px solid var(--bf-accent-a, #22d3ee);border-radius:6px;background:#0f2a3a;color:var(--bf-accent-a, #22d3ee);pointer-events:none}", "padding:3px 7px;border-radius:6px;background:#e11d48;color:#fff;pointer-events:none}"]],
+  "badge-wider":             [[FEED, "padding:2px 6px;border:1px solid var(--bf-accent-a, #22d3ee)", "padding:2px 7px;border:1px solid var(--bf-accent-a, #22d3ee)"]],
+  // NAMED (Dec 1 2026, CB7B, the owner's decisions 1 to 6): each puts the words or colours from before back
+  "clip-note-old":           [[COMP, "    clipNote: \"Up to 60 seconds.\",", "    clipNote: \"Up to 60 seconds. Your phone makes it smaller before it uploads.\","]],
+  "too-big-old":             [[COMP, "    tooBig: \"This clip is still over 15 MB after preparing it. Post a YouTube or TikTok link instead.\",", "    tooBig: \"This clip is still over 15 MB after making it smaller. Post a YouTube or TikTok link instead.\","]],
+  "cant-shrink-old":         [[COMP, "    cantShrink: \"This phone can't prepare this clip. Post a YouTube or TikTok link instead.\",", "    cantShrink: \"This phone can't make this clip smaller, and it is over 15 MB as it is. Post a YouTube or TikTok link instead.\","]],
+  "server-too-big-old":      [[PVF, "  tooBig: \"This clip is still over 15 MB after preparing it. Post a YouTube or TikTok link instead.\",", "  tooBig: \"A clip is at most 15 MB after your phone makes it smaller. \" + LINK_HINT,"]],
+  "server-cant-shrink-old":  [[PVF, "  cantShrink: \"This phone can't prepare this clip. Post a YouTube or TikTok link instead.\",", "  cantShrink: \"This phone can't make the clip smaller, and it is over 15 MB or 60 seconds. \" + LINK_HINT,"]],
+  "server-hint-twice":       [[PVF, "  tooBig: \"This clip is still over 15 MB after preparing it. Post a YouTube or TikTok link instead.\",", "  tooBig: \"This clip is still over 15 MB after preparing it. Post a YouTube or TikTok link instead. \" + LINK_HINT,"]],
+  "post-page-badge-red":     [[PP, "padding:2px 6px;border:1px solid #22d3ee;border-radius:6px;background:#0f2a3a;color:#22d3ee;", "padding:3px 7px;border-radius:6px;background:#e11d48;"]],
+  "post-page-badge-wider":   [[PP, "padding:2px 6px;border:1px solid #22d3ee;", "padding:3px 7px;border:1px solid #22d3ee;"]],
+  "privacy-always-smaller":  [[LEGAL, "upload to a post is usually made smaller on your device", "upload to a post is made smaller on your device"]],
+  "privacy-page-old":        [[PRIV, "A clip you upload to a post is usually made smaller on your device", "A clip you upload to a post is made smaller on your device"]],
   "too-big-uploads":         [[COMP, "        if (out.blob.size > vlimits.max_bytes) throw new Error(VMSG.tooBig);\n", ""]],
   "create-video-soon":       [[BAR, "{ key: \"video\", title: \"Video\", sub: \"Up to 60 seconds\", href: \"/compose.html?video=1\", modal: { video: true },", "{ key: \"video\", title: \"Video\", sub: \"Up to 60 seconds\", soon: true,"]],
   // I: migration 214 and the CSP
@@ -136,7 +200,7 @@ const MUTATIONS = {
   "mig-any-provider":        [[MIG, "AND video_provider IN ('youtube', 'tiktok')", "AND video_provider IS NOT NULL"]],
   "csp-no-tiktok":           [[HEAD, "https://player.vimeo.com https://www.tiktok.com;", "https://player.vimeo.com;"]]
 };
-const T = H.setup(__filename, MUTATIONS, [PVF, POSTS, RET, OL, MVF, MIG, FEED, COMP, SHRINK, BAR, HEAD, COMPOSE, "@lib/postMedia.js", "@lib/membership.js"]);
+const T = H.setup(__filename, MUTATIONS, [PVF, POSTS, RET, OL, MVF, MIG, FEED, COMP, SHRINK, BAR, HEAD, COMPOSE, "@lib/postMedia.js", "@lib/membership.js", PP, LEGAL, PRIV]);
 const { FILES, check, J, has } = T;
 const PV = T.libRequire("./lib/postVideos");
 const MV = T.libRequire("./lib/memberVideos");
@@ -249,7 +313,10 @@ const CLIP = (uid, name) => ({ path: clipPath(uid || ME, name), poster_path: cli
   check("A2. 61 s: 422 too_long, the sentence suggesting a YouTube or TikTok link, nothing signed",
     a.r.status === 422 && a.r.body.reason === "too_long" && a.r.body.error === PV.MESSAGES.tooLong && /YouTube or TikTok link/.test(a.r.body.error) && /60 seconds/.test(a.r.body.error) && a.st.log.signed.length === 0, J(a.r));
   a = await up({ bytes: 16 * MB });
-  check("A3. 16 MB: 413 too_big, nothing signed", a.r.status === 413 && a.r.body.reason === "too_big" && a.st.log.signed.length === 0, J(a.r));
+  // NAMED (Dec 1 2026, CB7B, owner decision 4): BEFORE no words pinned here; AFTER the composer's tooBig, the link hint once
+  check("A3. 16 MB: 413 too_big, nothing signed, the member reads \"This clip is still over 15 MB after preparing it. Post a YouTube or TikTok link instead.\"",
+    a.r.status === 413 && a.r.body.reason === "too_big" && a.st.log.signed.length === 0 &&
+    a.r.body.error === "This clip is still over 15 MB after preparing it. Post a YouTube or TikTok link instead." && a.r.body.error.split("YouTube or TikTok link").length === 2, J(a.r));
   a = await up({ bytes: 15 * MB });
   check("A4. exactly 15 MB is the most a clip may be: signed", a.r.status === 200, J(a.r));
   a = await up({ mime: "video/quicktime" });
@@ -458,6 +525,11 @@ const CLIP = (uid, name) => ({ path: clipPath(uid || ME, name), poster_path: cli
   /* ── G ── */
   console.log("\n══ G. the feed ══");
   const { JSDOM } = require("jsdom");
+  // NAMED (Dec 1 2026, CB7, the owner's boards CB7LinkBadge and CB7FeedLinkBadge): a rule's text as the page's stylesheet holds it,
+  // and the badge's: #0f2a3a, cyan words, a 1 px cyan border, radius 6, padded 2px 6px (with the border, the old 3px 7px box)
+  const cssRule = (w, sel) => { for (const sh of Array.from(w.document.styleSheets)) for (const r of Array.from(sh.cssRules || [])) if (r.selectorText === sel) return r.style.cssText; return null; };
+  const badgeCss = t => !!t && /background(-color)?: (#0f2a3a|rgb\(15, 42, 58\))/i.test(t) && /(^|; )color: var\(--bf-accent-a, #22d3ee\)/.test(t) &&
+    /border: 1px solid var\(--bf-accent-a, #22d3ee\)/.test(t) && /border-radius: 6px/.test(t) && /padding: 2px 6px/.test(t) && !/e11d48|box-shadow|color: (#fff|rgb\(255, 255, 255\))/.test(t);
   {
     const dom = new JSDOM("<!doctype html><html><head></head><body><div id=\"f\"></div></body></html>", { url: "https://bizforceai.net/home.html", runScripts: "outside-only", pretendToBeVisual: true });
     const fw = dom.window, observers = [], plays = [];
@@ -503,10 +575,17 @@ const CLIP = (uid, name) => ({ path: clipPath(uid || ME, name), poster_path: cli
       A.querySelector(".bfp-mute").getAttribute("aria-label") === "Turn sound off");
     const tk = fw.BFFeed.postEl(Object.assign(base(u(74)), { video: { kind: "link", provider: "tiktok", id: "7301234567890123456", embed_url: PV.embedUrl("tiktok", "7301234567890123456") } }));
     check("G9. a TikTok link: TikTok's tag and its tall player box", tk.querySelector(".bfp-vtag").textContent === "TikTok" && box(tk).classList.contains("is-tiktok"));
+    fw.fetch = () => new Promise(() => {});   // the feed adds its stylesheet when it mounts; nothing is loaded
+    fw.BFFeed.mount(fw.document.createElement("div"), {});
+    const ftag = cssRule(fw, ".bfp-vtag"), ftk = cssRule(fw, ".bfp-vtag.is-tiktok");
+    check("G10. CB7: the feed's YouTube and TikTok badge in BizForce colours (#0f2a3a, cyan words and a 1 px cyan border, radius 6), the same box and place as before (2px 6px plus the border = 3px 7px; left 58, top 19); no TikTok-only colours",
+      badgeCss(ftag) && /left: 58px/.test(ftag) && /top: 19px/.test(ftag) && ftk === null && L.querySelector(".bfp-vtag").textContent === "YouTube", J([ftag, ftk]));
   }
 
   /* ── H ── */
   console.log("\n══ H. the composer in video mode ══");
+  // NAMED (Dec 1 2026, CB7): an element's text, or null when it is not there (a check fails, the run goes on)
+  const txt = (root, sel) => { const e = root.querySelector(sel); return e ? e.textContent : null; };
   async function composer(o) {
     o = o || {};
     const dom = new JSDOM("<!doctype html><html><head></head><body><div id=\"c\"></div></body></html>", { url: "https://bizforceai.net/compose.html?video=1", runScripts: "outside-only", pretendToBeVisual: true });
@@ -533,6 +612,7 @@ const CLIP = (uid, name) => ({ path: clipPath(uid || ME, name), poster_path: cli
     S.shrink = async (file, info, L, onProgress) => { shrunk.push({ info, L, size: S.sizeFor(info, L) }); if (onProgress) onProgress(0.64); const sz = S.sizeFor(info, L);
       const n = Array.isArray(o.outBytes) ? o.outBytes[shrunk.length - 1] : o.outBytes;   // CB6B: one size per pass
       if (n === "hang") return new Promise(() => {});
+      if (n === "fail") throw new Error("The video couldn't be played to make it smaller.");   // NAMED (Dec 1 2026, CB7B): every way failed
       return { blob: new cw.Blob([new Uint8Array(n || 6 * MB)]), type: "video/mp4", width: sz.w, height: sz.h, duration_ms: info.duration_ms, path: "webcodecs" }; };
     S.poster = async () => ({ blob: new cw.Blob([new Uint8Array(20000)]), type: "image/webp" });
     cw.eval(FILES[COMP]);
@@ -553,7 +633,9 @@ const CLIP = (uid, name) => ({ path: clipPath(uid || ME, name), poster_path: cli
   let c = await composer({ probe: { duration_ms: 75000, width: 1920, height: 1080, type: "video/mp4", bytes: 140 * MB } });
   const words = c.el.textContent;
   check("H1. video mode carries the boards' words: Upload a clip, YouTube or TikTok link, the 60 seconds line, the link line",
-    /Upload a clip/.test(words) && /YouTube or TikTok link/.test(words) && /Up to 60 seconds\. Your phone makes it smaller before it uploads/.test(words) &&
+    // NAMED (Dec 1 2026, CB7B, owner decision 1): BEFORE /Up to 60 seconds\. Your phone makes it smaller before it uploads/; AFTER the
+    // line under the choice is exactly "Up to 60 seconds."
+    /Upload a clip/.test(words) && /YouTube or TikTok link/.test(words) && txt(c.el, "#bfcVNote") === "Up to 60 seconds." && !/makes it smaller/.test(words) &&
     /Any length\. It plays in the BizForce feed; YouTube or TikTok hosts it\./.test(words) && c.el.querySelector("form").classList.contains("is-video") &&
     !!c.el.querySelector("#bfcPhotosSec") && c.el.querySelector("#bfcPhotosSec").hidden === true, words.slice(0, 300));
   await c.choose();
@@ -567,9 +649,9 @@ const CLIP = (uid, name) => ({ path: clipPath(uid || ME, name), poster_path: cli
   check("H3. a 40 s 1080p clip is made smaller to 1280 x 720 (720 on its short edge) at about 1.2 Mbps, then its upload addresses asked for with the smaller size",
     c.shrunk.length === 1 && J(c.shrunk[0].size) === J({ w: 1280, h: 720 }) && c.shrunk[0].L.bitrate === 1200000 && !!asked && asked.body.width === 1280 && asked.body.height === 720 &&
     asked.body.bytes === 6 * MB && asked.body.duration_ms === 40000 && asked.body.poster_mime === "image/webp", J([c.shrunk.map(x => x.size), asked && asked.body]));
-  check("H4. ...both files PUT to their addresses, then Post is enabled, the length 0:40 and Change video shown",
+  check("H4. ...both files PUT to their addresses, then Post is enabled, the length 0:40 and Change video shown, the line under it \"Up to 60 seconds.\"",
     c.puts.length === 2 && c.puts[0].u === "https://x.supabase.co/up/clip" && c.puts[1].u === "https://x.supabase.co/up/poster" && c.post.disabled === false &&
-    c.el.querySelector(".bfc-vlen").textContent === "0:40" && /Change video/.test(c.el.querySelector("#bfcVBox").textContent) && /about 6 MB/.test(c.el.querySelector("#bfcVNote").textContent),
+    c.el.querySelector(".bfc-vlen").textContent === "0:40" && /Change video/.test(c.el.querySelector("#bfcVBox").textContent) && c.el.querySelector("#bfcVNote").textContent === "Up to 60 seconds.",   // NAMED (Dec 1 2026, CB7, the owner's boards): BEFORE /about 6 MB/
     J([c.puts, c.post.disabled]));
   await c.submit();
   const made = c.sent.filter(s => s.p === "/api/posts" && s.m === "POST").pop();
@@ -581,14 +663,15 @@ const CLIP = (uid, name) => ({ path: clipPath(uid || ME, name), poster_path: cli
     let release;
     k.cw.BFVideoShrink.shrink = (file, info, L, onProgress) => { onProgress(0.64); return new Promise(r2 => { release = r2; }); };
     await k.choose();
-    check("H6. while it is made smaller: \"Making it smaller\", the share and \"then uploading about 6 MB\", the keep-open line, and Post disabled",
-      /Making it smaller/.test(k.el.querySelector("#bfcVBox").textContent) && /64% · then uploading about 6 MB/.test(k.el.querySelector("#bfcVBox").textContent) &&
+    // NAMED (Dec 1 2026, CB7, the owner's board CB7Preparing): BEFORE "Making it smaller" and "64% · then uploading about 6 MB"
+    check("H6. while it is prepared: \"Preparing your video\", the bar, the percent alone (\"64%\"), the keep-open line, and Post disabled",
+      txt(k.el, "#bfcVBox .bfc-vwork") === "Preparing your video" && !!k.el.querySelector("#bfcVBox .bfc-vbar") && txt(k.el, "#bfcVBox .bfc-vnote") === "64%" &&
       k.el.querySelector("#bfcVNote").textContent === "Keep this screen open. You can write your caption while it works." && k.post.disabled === true, k.el.querySelector("#bfcVBox").textContent);
     if (release) release({ blob: new k.cw.Blob([new Uint8Array(10)]), type: "video/mp4", width: 1280, height: 720, duration_ms: 40000 });
   }
   c = await composer({ probe: { duration_ms: 40000, width: 1280, height: 720, type: "video/mp4", bytes: 4 * MB } });
   await c.choose();
-  check("H7. a clip already 720p and about 1 Mbps goes as it is: nothing re-encoded, its own 4 MB asked for", c.shrunk.length === 0 && (c.sent.find(s => s.p === "/api/posts/video/upload-url") || { body: {} }).body.bytes === 16,
+  check("H7. a clip of 60 s or less and 15 MB or less, an MP4, goes as it is: nothing re-encoded, its own bytes asked for",   // NAMED (Dec 1 2026, CB7, the owner's decision 2): BEFORE "already 720p and about 1 Mbps" c.shrunk.length === 0 && (c.sent.find(s => s.p === "/api/posts/video/upload-url") || { body: {} }).body.bytes === 16,
     J(c.shrunk));
   c = await composer({});
   c.pickCat();
@@ -596,7 +679,7 @@ const CLIP = (uid, name) => ({ path: clipPath(uid || ME, name), poster_path: cli
   const url = c.el.querySelector("#bfcVUrl"); url.value = "https://youtu.be/7sKp2xA9Qe0"; url.dispatchEvent(new c.cw.Event("change", { bubbles: true }));
   await settle(6);
   const card = c.el.querySelector("#bfcVCard");
-  check("H8. a link shows its card: the thumbnail, the red YouTube tag, the title, \"Maya Clay Studio · Plays from YouTube\"",
+  check("H8. a link shows its card: the thumbnail, the YouTube tag (CB7: in BizForce colours, H33), the title, \"Maya Clay Studio · Plays from YouTube\"",
     !card.hidden && card.querySelector(".bfc-vtag").textContent === "YouTube" && card.querySelector("b").textContent === "Throwing a mug on the wheel, start to finish" &&
     card.querySelector(".bfc-vmeta span").textContent === "Maya Clay Studio · Plays from YouTube" && !!card.querySelector("img") && c.el.querySelector("#bfcVClip").hidden === true, card.innerHTML.slice(0, 300));
   await c.submit();
@@ -635,18 +718,566 @@ const CLIP = (uid, name) => ({ path: clipPath(uid || ME, name), poster_path: cli
     J([c.shrunk.map(x => [x.L.bitrate, x.size]), asked2 && asked2.body, c.el.querySelector("#bfcVErr").textContent]));
   c = await composer({ probe: { duration_ms: 60000, width: 1920, height: 1080, type: "video/mp4", bytes: 160 * MB }, outBytes: [Math.round(16.8 * MB), "hang"] });
   await c.choose();
-  check("H15. ...during the second pass the Shrinking screen keeps its look and says \"Making it smaller (second pass)\", about 14 MB to upload, Post disabled",
-    /^Making it smaller \(second pass\)/.test(c.el.querySelector("#bfcVBox").textContent) && !!c.el.querySelector("#bfcVBox .bfc-vbar") && /64% · then uploading about 14 MB/.test(c.el.querySelector("#bfcVBox").textContent) &&
+  // NAMED (Dec 1 2026, CB7, the owner's board CB7SecondPass): BEFORE "Making it smaller (second pass)" and "64% · then uploading about 14 MB"
+  check("H15. ...during the second pass the screen keeps its look and says \"Preparing your video, almost there\", the percent alone, Post disabled",
+    txt(c.el, "#bfcVBox .bfc-vwork") === "Preparing your video, almost there" && !!c.el.querySelector("#bfcVBox .bfc-vbar") && txt(c.el, "#bfcVBox .bfc-vnote") === "64%" &&
     c.post.disabled === true, c.el.querySelector("#bfcVBox").textContent);
   c = await composer({ probe: { duration_ms: 60000, width: 1920, height: 1080, type: "video/mp4", bytes: 160 * MB }, outBytes: [Math.round(16.8 * MB), Math.round(15.2 * MB)] });
   await c.choose();
   check("H16. a second pass still over 15 MB is refused with the too-big message and the link suggestion; nothing is asked for or sent",
-    c.shrunk.length === 2 && c.el.querySelector("#bfcVErr").textContent === "This clip is still over 15 MB after making it smaller. Post a YouTube or TikTok link instead." &&
+    // NAMED (Dec 1 2026, CB7B, owner decision 2): BEFORE "This clip is still over 15 MB after making it smaller. Post a YouTube or TikTok link instead."
+    c.shrunk.length === 2 && c.el.querySelector("#bfcVErr").textContent === "This clip is still over 15 MB after preparing it. Post a YouTube or TikTok link instead." &&
     !c.sent.some(s => s.p === "/api/posts/video/upload-url") && c.puts.length === 0, J([c.shrunk.length, c.el.querySelector("#bfcVErr").textContent]));
   c = await composer({ probe: { duration_ms: 60000, width: 1920, height: 1080, type: "video/mp4", bytes: 160 * MB }, outBytes: [14 * MB] });
   await c.choose();
   check("H17. a first pass under 15 MB does no second pass: one shrink, its 14 MB asked for",
     c.shrunk.length === 1 && (c.sent.find(s => s.p === "/api/posts/video/upload-url") || { body: {} }).body.bytes === 14 * MB, J(c.shrunk.length));
+
+  /* ── H, CB7 (Dec 1 2026): the iPhone clip fix ── */
+  console.log("\n══ H. CB7: the iPhone clip fix ══");
+  const flush = async n => { for (let i = 0; i < (n || 8); i++) await new Promise(r => setImmediate(r)); };
+  /* A fake clock on a jsdom window (its own setTimeout, setInterval, Date.now, performance.now). advance(ms) runs every timer due,
+     in time order, letting promises settle between them. Node's own timers are untouched. */
+  function fakeClock(w) {
+    let now = 0, seq = 0;
+    const q = new Map(), T0 = Date.parse(NOW);
+    w.setTimeout = (fn, ms) => { const id = ++seq; q.set(id, { at: now + Math.max(0, Number(ms) || 0), fn }); return id; };
+    w.setInterval = (fn, ms) => { const id = ++seq, every = Math.max(1, Number(ms) || 0); q.set(id, { at: now + every, fn, every }); return id; };
+    w.clearTimeout = w.clearInterval = id => { q.delete(id); };
+    if (w.Date !== Date) w.Date.now = () => T0 + now;
+    try { Object.defineProperty(w.performance, "now", { configurable: true, value: () => now }); } catch (e) { /* kept */ }
+    return {
+      get now() { return now; },
+      async advance(ms) {
+        const end = now + ms;
+        for (;;) {
+          let id = null, e = null;
+          for (const [k, v] of q) if (v.at <= end && (!e || v.at < e.at)) { id = k; e = v; }
+          if (!e) break;
+          now = e.at;
+          if (e.every) e.at += e.every; else q.delete(id);
+          try { e.fn(); } catch (x) { /* the timer's own error */ }
+          await flush(4);
+        }
+        now = end;
+        await flush(4);
+      }
+    };
+  }
+  /* The media parts jsdom does not have, recorded in rec: play() with where the element is, load, pause, seeking, frames by
+     requestVideoFrameCallback (driven by frames()), a canvas, the encoders, a recorder, an AudioContext. */
+  function mediaLab(w, rec, log) {
+    const MP = w.HTMLMediaElement.prototype, VP = w.HTMLVideoElement.prototype;
+    w.URL.createObjectURL = () => "blob:https://bizforceai.net/clip"; w.URL.revokeObjectURL = () => {};
+    MP.load = function () { rec.push(["load", this.isConnected]); };
+    MP.pause = function () { rec.push(["pause"]); };
+    MP.play = function () {
+      const cs = this.style;
+      rec.push(["play", { inDoc: this.isConnected, position: cs.position, w: cs.width, h: cs.height, opacity: cs.opacity, pe: cs.pointerEvents, display: cs.display,
+        muted: this.muted, inline: this.playsInline === true || this.hasAttribute("playsinline") }]);
+      return Promise.resolve();
+    };
+    Object.defineProperty(MP, "readyState", { configurable: true, get() { return this.__rs || 0; } });
+    Object.defineProperty(MP, "duration", { configurable: true, get() { return this.__dur || NaN; } });
+    Object.defineProperty(MP, "currentTime", { configurable: true, get() { return this.__ct || 0; }, set(v) { this.__ct = v; rec.push(["seek", v]); } });
+    Object.defineProperty(MP, "ended", { configurable: true, get() { return !!this.__ended; } });
+    Object.defineProperty(VP, "videoWidth", { configurable: true, get() { return 1920; } });
+    Object.defineProperty(VP, "videoHeight", { configurable: true, get() { return 1080; } });
+    VP.requestVideoFrameCallback = function (cb) { this.__rvfc = cb; return 1; };
+    VP.cancelVideoFrameCallback = function () { this.__rvfc = null; };
+    w.HTMLCanvasElement.prototype.getContext = () => ({ drawImage() {} });
+    w.HTMLCanvasElement.prototype.toBlob = function (cb, type) { cb(new w.Blob([new Uint8Array(1200)], { type })); };
+    w.HTMLCanvasElement.prototype.captureStream = () => ({ addTrack() {}, getTracks() { return []; } });
+    w.VideoFrame = function (src, init) { this.timestamp = init.timestamp; this.close = () => {}; };
+    w.VideoEncoder = function (init) {
+      const me = this; me.state = "unconfigured"; me.encodeQueueSize = 0; me.frames = []; log.venc.push(me);
+      me.configure = c => { me.cfg = c; me.state = "configured"; };
+      me.encode = f => { me.frames.push(f.timestamp); };
+      me.flush = () => { me.frames.forEach((ts, i) => init.output({ byteLength: 10, copyTo() {}, timestamp: ts, type: i === 0 ? "key" : "delta" }, i === 0 ? { decoderConfig: { description: new Uint8Array(AVCC) } } : {})); return Promise.resolve(); };
+      me.close = () => { me.closed = true; me.state = "closed"; rec.push(["venc.close"]); };
+    };
+    w.VideoEncoder.isConfigSupported = c => Promise.resolve({ supported: true, config: c });
+    w.AudioData = function () { this.close = () => {}; };
+    w.AudioEncoder = function () { const me = this; log.aenc.push(me); me.configure = () => {}; me.encode = () => {}; me.flush = () => Promise.resolve(); me.close = () => { me.closed = true; }; };
+    w.AudioEncoder.isConfigSupported = () => Promise.resolve({ supported: true });
+    w.MediaRecorder = function (stream, o2) {
+      const me = this; me.state = "inactive"; me.mimeType = o2.mimeType; log.rec.push(me);
+      me.start = () => { me.state = "recording"; rec.push(["rec.start"]); };
+      me.stop = () => { me.state = "inactive"; me.stopped = true; rec.push(["rec.stop"]); if (me.onstop) me.onstop(); };
+    };
+    w.MediaRecorder.isTypeSupported = t => t === "video/mp4";
+    w.AudioContext = function () {
+      const me = this; me.state = "suspended"; log.actx.push(me); rec.push(["actx.new"]);
+      me.resume = () => { rec.push(["actx.resume"]); me.state = "running"; return Promise.resolve(); };
+      me.close = () => { me.closed = true; rec.push(["actx.close"]); return Promise.resolve(); };
+      me.createMediaElementSource = () => ({ connect() {} });
+      me.createMediaStreamDestination = () => ({ stream: { getAudioTracks() { return [{}]; } } });
+      me.decodeAudioData = () => { rec.push(["decodeAudioData"]); };   // never answers (the iPhone that never decodes)
+    };
+  }
+  /* The real shrinker (scripts/bf-video-shrink.js) in its own jsdom window with a fake clock and mediaLab */
+  function lab() {
+    const dom = new JSDOM("<!doctype html><html><head></head><body></body></html>", { url: "https://bizforceai.net/compose.html?video=1", runScripts: "outside-only", pretendToBeVisual: true });
+    const w = dom.window, rec = [], log = { venc: [], aenc: [], rec: [], actx: [] };
+    const clock = fakeClock(w);
+    mediaLab(w, rec, log);
+    w.eval(FILES[SHRINK]);
+    return { w, S: w.BFVideoShrink, clock, rec, log, work: () => w.document.querySelector(".bfvs-work") };
+  }
+  async function frames(X, from, to, fps) {
+    for (let i = from; i < to; i++) { const v = X.work(), cb = v && v.__rvfc; if (!cb) return i - from; v.__rvfc = null; cb(0, { mediaTime: i / fps }); await flush(2); }
+    return to - from;
+  }
+  // an event on the work video, when there is one (a mutation that never attaches it must fail its check, not crash the run)
+  const fire = (X, ev) => { const v = X.work(); if (v) v.dispatchEvent(new X.w.Event(ev)); return !!v; };
+  const L7 = Object.assign({}, PV.composerLimits());
+  const INFO7 = { duration_ms: 1000, width: 1920, height: 1080, type: "video/quicktime", bytes: 40 * MB, has_audio: false };
+  /* One way's stub: what it does with its ctx, and the order the ways started in */
+  const stubWays = (X, order, wc, recd) => {
+    X.S.methods.webcodecs = (file, info, L, size, sound, ctx) => { order.push("webcodecs"); return wc(ctx, size, info); };
+    X.S.methods.recorder = (file, info, L, size, ctx) => { order.push("recorder"); return recd(ctx, size, info); };
+  };
+  const doneOut = (X, size, info, way) => ({ blob: new X.w.Blob([new Uint8Array(1000)], { type: "video/mp4" }), type: "video/mp4", width: size.w, height: size.h, duration_ms: info.duration_ms, path: way });
+  const never = () => new Promise(() => {});
+  const tapped = X => (ctx, size, info) => new Promise(ok => ctx.tap(() => { X.inTap = X.rec.length; ctx.progress(0.5); ok(doneOut(X, size, info, "mediarecorder")); }));
+
+  // H18-H19: the WebCodecs way's work video and frames, for real (the media steps stubbed)
+  {
+    const X = lab();
+    X.S.caps = () => Promise.resolve({ webcodecs: true, recorder: false });
+    X.S.decodeSound = () => Promise.resolve(null);
+    let out = null, err = null;
+    X.S.shrink(new X.w.Blob([new Uint8Array(64)]), INFO7, Object.assign({}, L7, { fps: 24 }), null, { tap() {} }).then(r => { out = r; }, e => { err = e; });
+    await flush();
+    const v = X.work(), loadAt = X.rec.findIndex(r => r[0] === "load"), beforeMeta = !!v && v.isConnected && !X.rec.some(r => r[0] === "play") && loadAt !== -1 && X.rec[loadAt][1] === true;
+    fire(X, "loadedmetadata");   // never loadeddata, as on the iPhone
+    await flush();
+    const play = (X.rec.find(r => r[0] === "play") || [])[1];
+    const got = await frames(X, 0, 30, 30);
+    if (v) v.__ended = true;
+    fire(X, "ended");
+    await flush(16);
+    const enc = X.log.venc[0] || {};
+    check("H18. CB7: the work video is attached to the page (2 x 2 px, fixed, opacity 0.01, no pointer events, never display none), muted and inline, loaded, played straight after loadedmetadata (no loadeddata), and removed when done",
+      beforeMeta && !!play && play.inDoc && play.position === "fixed" && play.w === "2px" && play.h === "2px" && play.opacity === "0.01" && play.pe === "none" && play.display !== "none" &&
+      play.muted && play.inline && !!out && !err && !X.work(), J([beforeMeta, play, X.rec.slice(0, 6), got, out && out.path, err && String(err)]));
+    const gaps = (enc.frames || []).slice(1).map((t, i) => t - enc.frames[i]);
+    const X30 = lab();
+    X30.S.caps = () => Promise.resolve({ webcodecs: true, recorder: false });
+    X30.S.decodeSound = () => Promise.resolve(null);
+    X30.S.shrink(new X30.w.Blob([new Uint8Array(64)]), INFO7, L7, null, { tap() {} });
+    await flush();
+    fire(X30, "loadedmetadata"); await flush();
+    await frames(X30, 0, 30, 30);
+    const enc30 = X30.log.venc[0] || {};
+    check("H19. CB7: at 24 fps (the second pass) the encoder is told 24 and 24 of a second's 30 frames are kept, evenly (each 1/30 or 2/30 s apart); at the first pass's 30, all 30",
+      enc.cfg && enc.cfg.framerate === 24 && (enc.frames || []).length === 24 && !!out && out.frames === 24 && out.fps === 24 && gaps.every(g => [33333, 33334, 66666, 66667].indexOf(g) !== -1) &&
+      enc30.cfg && enc30.cfg.framerate === 30 && (enc30.frames || []).length === 30, J([enc.cfg && enc.cfg.framerate, enc.frames, enc30.cfg && enc30.cfg.framerate, (enc30.frames || []).length]));
+    const tp = SH.secondPass({ duration_ms: 60000, width: 1920, height: 1080, type: "video/mp4", bytes: 160 * MB }, L7, Math.round(16.8 * MB));
+    check("H20. CB7: the second pass asks for 24 fps on top of its lower bitrate and 540p (the owner's decision 3)", !!tp && tp.fps === 24 && tp.L.fps === 24 && tp.L.short_edge === 540 && tp.L.bitrate < L7.bitrate, J(tp));
+  }
+  // H21-H23: the watchdog on the fake clock
+  {
+    const X = lab(), order = [], stalls = [];
+    let taps = 0, out = null, err = null;
+    X.S.caps = () => Promise.resolve({ webcodecs: true, recorder: true });
+    X.S.decodeSound = () => Promise.resolve(null);
+    stubWays(X, order, never, tapped(X));
+    X.S.shrink(new X.w.Blob([new Uint8Array(64)]), INFO7, L7, null, { onStall: () => stalls.push(X.clock.now), tap: start => { taps++; X.start = start; } }).then(r => { out = r; }, e => { err = e; });
+    await flush();
+    await X.clock.advance(11900);
+    const at119 = [stalls.length, order.join(",")];
+    await X.clock.advance(200);
+    const at121 = [stalls.length, order.join(",")];
+    await X.clock.advance(2500);
+    const waiting = [order.join(","), taps];
+    await X.clock.advance(600000);   // the tap is waited for without a limit
+    const later = [!!out, !!err];
+    if (X.start) X.start();
+    await flush(16);
+    check("H21. CB7: a way with no first frame in 12 s is cancelled (not at 11.9 s, at 12 s), the Stalled note given, and the next way (the Start tap) begins after it; the tap is waited for without a limit, and the clip is made after it",
+      J(at119) === J([0, "webcodecs"]) && J(at121) === J([1, "webcodecs"]) && stalls[0] === 12000 && J(waiting) === J(["webcodecs,recorder", 1]) && J(later) === J([false, false]) &&
+      !!out && out.path === "mediarecorder" && !err, J([at119, at121, stalls, waiting, later, out && out.path, err && String(err)]));
+  }
+  {
+    const X = lab(), order = [], stalls = [];
+    X.S.caps = () => Promise.resolve({ webcodecs: true, recorder: true });
+    X.S.decodeSound = () => Promise.resolve(null);
+    stubWays(X, order, ctx => { X.w.setTimeout(() => ctx.progress(0.1), 1000); return never(); }, tapped(X));
+    X.S.shrink(new X.w.Blob([new Uint8Array(64)]), INFO7, L7, null, { onStall: () => stalls.push(X.clock.now), tap: () => {} });
+    await flush();
+    await X.clock.advance(1000 + 14900);
+    const before = stalls.length;
+    await X.clock.advance(200);
+    const X2 = lab(), order2 = [], stalls2 = [];
+    let out2 = null;
+    X2.S.caps = () => Promise.resolve({ webcodecs: true, recorder: true });
+    X2.S.decodeSound = () => Promise.resolve(null);
+    stubWays(X2, order2, (ctx, size, info) => new Promise(ok => { let n = 0; const iv = X2.w.setInterval(() => { n++; ctx.progress(Math.min(0.99, n / 61)); if (n >= 60) { X2.w.clearInterval(iv); ok(doneOut(X2, size, info, "webcodecs")); } }, 1000); }), tapped(X2));
+    X2.S.shrink(new X2.w.Blob([new Uint8Array(64)]), Object.assign({}, INFO7, { duration_ms: 60000 }), L7, null, { onStall: () => stalls2.push(X2.clock.now), tap: () => {} }).then(r => { out2 = r; });
+    await flush();
+    await X2.clock.advance(61000);
+    check("H22. CB7: progress at 1 s then none: still working 14.9 s after it, cancelled with the Stalled note at 15 s; a way that moves every second for 60 s is never stopped and finishes",
+      before === 0 && stalls.length === 1 && stalls[0] === 16000 && order.join(",") === "webcodecs" && stalls2.length === 0 && order2.join(",") === "webcodecs" && !!out2 && out2.path === "webcodecs",
+      J([before, stalls, order, stalls2, order2, out2 && out2.path]));
+  }
+  {
+    const X = lab(), order = [];
+    let err = null;
+    X.S.caps = () => Promise.resolve({ webcodecs: true, recorder: false });
+    X.S.decodeSound = () => Promise.resolve(null);
+    stubWays(X, order, ctx => { const iv = X.w.setInterval(() => ctx.progress(Math.random()), 10000); return never(); }, tapped(X));
+    X.S.shrink(new X.w.Blob([new Uint8Array(64)]), INFO7, L7, null, { tap: () => {} }).catch(e => { err = e; });   // 1 s: the cap is 3 x 1 s + 30 s
+    await flush();
+    await X.clock.advance(32900);
+    const before = !!err;
+    await X.clock.advance(200);
+    check("H23. CB7: one overall cap of 3 x the clip's length plus 30 s (33 s for a 1 s clip), then a refusal (the composer's existing one)", !before && !!err && err.message === "too_slow", J([before, err && err.message]));
+  }
+  // H24-H25: the ways' order under the browser's capabilities; the sound first only for WebCodecs; over 200 MB never read
+  {
+    const run = async (caps, wcFails, size, hasAudio) => {
+      const X = lab(), order = [];
+      let reads = 0, out = null, err = null;
+      X.S.caps = () => Promise.resolve(caps);
+      X.S.decodeSound = () => { reads++; return Promise.resolve(null); };
+      stubWays(X, order, (ctx, sz, info) => wcFails ? Promise.reject(new Error("encoder")) : Promise.resolve(doneOut(X, sz, info, "webcodecs")), tapped(X));
+      const file = { size: size || 40 * MB, type: "video/quicktime" };
+      X.S.shrink(file, Object.assign({}, INFO7, { has_audio: hasAudio === undefined ? false : hasAudio }), L7, null, { tap: start => start() }).then(r => { out = r; }, e => { err = e; });
+      await flush(16);
+      return { order: order.join(","), reads, out: out && out.path, err: err && err.message };
+    };
+    const a = await run({ webcodecs: true, recorder: true }, false), b = await run({ webcodecs: true, recorder: true }, true), c = await run({ webcodecs: false, recorder: true }, false);
+    const d = await run({ webcodecs: true, recorder: false }, true), e = await run({ webcodecs: false, recorder: false }, false), f = await run({ webcodecs: true, recorder: true }, false, 0, true);
+    check("H24. CB7: the ways in order: WebCodecs with AAC, then the tap-started recorder, then a refusal; the file read for its sound only before WebCodecs; a clip with sound the browser cannot decode skips to the recorder (the sound is kept, never a silent version)",
+      J(a) === J({ order: "webcodecs", reads: 1, out: "webcodecs", err: null }) && J(b) === J({ order: "webcodecs,recorder", reads: 1, out: "mediarecorder", err: null }) &&
+      J(c) === J({ order: "recorder", reads: 0, out: "mediarecorder", err: null }) && J(d) === J({ order: "webcodecs", reads: 1, out: null, err: "no_way" }) &&
+      J(e) === J({ order: "", reads: 0, out: null, err: "no_way" }) && J(f) === J({ order: "recorder", reads: 1, out: "mediarecorder", err: null }), J([a, b, c, d, e, f]));
+    const big = await run({ webcodecs: true, recorder: true }, false, 201 * MB);
+    check("H25. CB7: an original over 200 MB is never read whole: WebCodecs (which needs the sound read) is skipped for the recorder, and it is not refused for that alone",
+      J(big) === J({ order: "recorder", reads: 0, out: "mediarecorder", err: null }), J(big));
+  }
+  // H26-H27: the sound and the poster each within 20 s; the poster sought after loadedmetadata
+  {
+    const X = lab();
+    let err = null, ok = null;
+    X.S.decodeSound(new X.w.Blob([new Uint8Array(100)])).then(r => { ok = r; }, e => { err = e; });
+    await flush(16);
+    const asked = X.rec.some(r => r[0] === "decodeAudioData");
+    await X.clock.advance(19900);
+    const before = !!err || ok !== null;
+    await X.clock.advance(200);
+    check("H26. CB7: decodeAudioData that never answers is given up at 20 s (not before) and its AudioContext closed",
+      asked && !before && !!err && /no answer in 20 s/.test(err.message) && X.log.actx.length === 1 && X.log.actx[0].closed === true, J([asked, before, err && err.message, X.log.actx.map(a => a.closed)]));
+  }
+  {
+    const X = lab();
+    let err = null, pic = null;
+    X.S.poster(new X.w.Blob([new Uint8Array(100)])).then(r => { pic = r; }, e => { err = e; });
+    await flush();
+    const attached = !!X.work();
+    await X.clock.advance(19900);
+    const before = !!err || !!pic;
+    await X.clock.advance(200);
+    const timedOut = !!err && err.message === "The preview picture couldn't be made." && !X.work();
+    const Y = lab();
+    let pic2 = null;
+    Y.S.poster(new Y.w.Blob([new Uint8Array(100)])).then(r => { pic2 = r; });
+    await flush();
+    fire(Y, "loadedmetadata"); await flush();
+    const sought = Y.rec.some(r => r[0] === "seek" && r[1] > 0), early = !!pic2;
+    fire(Y, "seeked"); await flush(12);
+    const Z = lab();
+    let pic3 = null;
+    Z.S.poster(new Z.w.Blob([new Uint8Array(100)])).then(r => { pic3 = r; });
+    await flush();
+    fire(Z, "loadedmetadata"); await flush();
+    await Z.clock.advance(5000);
+    await frames(Z, 0, 1, 30); await flush(12);
+    check("H27. CB7: the poster's work video is attached; it seeks after loadedmetadata and draws on seeked; a phone that never seeks is played muted for its first frame after 5 s; a poster that never comes is given up at 20 s (not before) and its video removed",
+      attached && !before && timedOut && sought && !early && !!pic2 && pic2.type === "image/webp" && !Y.work() && Z.rec.some(r => r[0] === "play") && !!pic3 && !Z.work(),
+      J([attached, before, err && err.message, sought, early, pic2 && pic2.type, !!pic3]));
+  }
+  // H28: cancel stops everything
+  {
+    const X = lab(), ac = new X.w.AbortController();
+    let err = null;
+    X.S.caps = () => Promise.resolve({ webcodecs: true, recorder: false });
+    X.S.decodeSound = () => Promise.resolve(null);
+    X.S.shrink(new X.w.Blob([new Uint8Array(64)]), INFO7, L7, null, { signal: ac.signal, tap() {} }).catch(e => { err = e; });
+    await flush();
+    fire(X, "loadedmetadata"); await flush();
+    await frames(X, 0, 5, 30);
+    ac.abort(); await flush();
+    const wc = { err: err && err.name, work: !!X.work(), paused: X.rec.some(r => r[0] === "pause"), venc: X.log.venc[0] && X.log.venc[0].closed };
+    const Y = lab(), ac2 = new Y.w.AbortController();
+    let err2 = null, seqTap = null;
+    Y.S.caps = () => Promise.resolve({ webcodecs: false, recorder: true });
+    Y.S.shrink(new Y.w.Blob([new Uint8Array(64)]), INFO7, L7, null, { signal: ac2.signal, tap: start => { const n = Y.rec.length; start(); seqTap = Y.rec.slice(n).map(r => r[0]); } }).catch(e => { err2 = e; });
+    await flush();
+    await frames(Y, 0, 3, 30);
+    ac2.abort(); await flush();
+    const rd = { err: err2 && err2.name, work: !!Y.work(), stopped: !!Y.log.rec[0] && Y.log.rec[0].stopped === true, actx: !!Y.log.actx[0] && Y.log.actx[0].closed === true };
+    check("H28. CB7: cancel (an AbortSignal) pauses and removes the work video and closes the encoder; on the recorder way it stops the recorder and closes the AudioContext; inside the Start tap the AudioContext is made and resumed and play() called before anything waits",
+      J(wc) === J({ err: "AbortError", work: false, paused: true, venc: true }) && J(rd) === J({ err: "AbortError", work: false, stopped: true, actx: true }) &&
+      !!seqTap && seqTap.indexOf("actx.new") === 0 && seqTap.indexOf("actx.resume") === 1 && seqTap.indexOf("play") > 1, J([wc, rd, seqTap]));
+  }
+  // H29-H35: the composer (scripts/bf-composer.js in jsdom) with the shrinker's media steps stubbed
+  async function composer7(o) {
+    o = o || {};
+    const dom = new JSDOM("<!doctype html><html><head></head><body><div id=\"c\"></div></body></html>", { url: "https://bizforceai.net/compose.html?video=1" + (o.vlog ? "&vlog=1" : ""), runScripts: "outside-only", pretendToBeVisual: true });
+    const cw = dom.window, sent = [], puts = [], xhrs = [], shrunk = [], X = { cancels: 0, onp: null, release: null, w: cw };
+    cw.localStorage.setItem("bf_token", "x.eyJpZCI6IjEifQ.y");
+    cw.matchMedia = q => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} });
+    const clock = o.clock ? fakeClock(cw) : null;
+    cw.URL.createObjectURL = () => "blob:https://bizforceai.net/x"; cw.URL.revokeObjectURL = () => {};
+    cw.fetch = (url, init) => {
+      const p = String(url).replace(/^https?:\/\/[^/]+/, ""), m = (init && init.method) || "GET";
+      let body = {}; try { body = JSON.parse((init && init.body) || "{}"); } catch (e) { body = {}; }
+      sent.push({ p, m, body });
+      const ok = d => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(d) });
+      if (p === "/api/categories") return ok({ categories: CATEGORY_ROWS.filter(c => c.active !== false).map(c => ({ slug: c.slug, name: c.name })) });
+      if (p === "/api/posts/composer") return ok({ place: null, offers: [], market: { dollars: false }, video: PV.composerLimits() });
+      if (p === "/api/posts/video/upload-url") return ok({ clip: { upload_url: "https://x.supabase.co/up/clip", path: clipPath(ME), mime: body.mime }, poster: { upload_url: "https://x.supabase.co/up/poster", path: clipPath(ME, NAME, "webp"), mime: body.poster_mime } });
+      if (p === "/api/posts/video/link") return ok({ video: { kind: "link", provider: o.tiktok ? "tiktok" : "youtube", id: "7sKp2xA9Qe0", title: "Throwing a mug on the wheel, start to finish", channel: "Maya Clay Studio", thumb_url: null, embed_url: PV.embedUrl("youtube", "7sKp2xA9Qe0") } });
+      if (p === "/api/posts" && m === "POST") return ok({ post: { id: u(80) }, message: "Your post is up." });
+      return ok({});
+    };
+    cw.XMLHttpRequest = function () {
+      const x = this; xhrs.push(x); x.upload = {}; x.headers = {};
+      x.open = (m, u2) => { x.m = m; x.u = u2; };
+      x.setRequestHeader = (k, v) => { x.headers[k] = v; };
+      x.abort = () => { x.aborted = true; if (x.onabort) x.onabort(); };
+      x.send = blob => {
+        puts.push({ m: x.m, u: x.u, size: blob.size, type: x.headers["Content-Type"] });
+        if (o.holdPut && /\/clip$/.test(x.u)) return;
+        setTimeout(() => { if (x.aborted) return; if (x.upload.onprogress) x.upload.onprogress({ lengthComputable: true, loaded: 1, total: 1 }); x.status = 200; x.onload(); }, 1);
+      };
+    };
+    cw.eval(FILES[SHRINK]);
+    const S = cw.BFVideoShrink;
+    S.probe = async () => Object.assign({}, o.probe);
+    S.codecOf = async () => Object.assign({ brand: null, codec: null }, o.codec);
+    S.poster = async () => ({ blob: new cw.Blob([new Uint8Array(20000)]), type: "image/webp" });
+    if (o.ways) {
+      const w7 = o.ways(cw, X);
+      S.caps = () => Promise.resolve(w7.caps); S.decodeSound = () => Promise.resolve(null);
+      S.methods.webcodecs = w7.webcodecs; S.methods.recorder = w7.recorder;
+    } else {
+      S.shrink = (file, info, L, onp, opts) => {
+        shrunk.push({ info, L, size: S.sizeFor(info, L) });
+        if (opts && opts.signal) opts.signal.addEventListener("abort", () => { X.cancels++; });
+        X.onp = onp; if (onp) onp(0.64);
+        const sz = S.sizeFor(info, L), n = Array.isArray(o.outBytes) ? o.outBytes[shrunk.length - 1] : o.outBytes;
+        const res = () => ({ blob: new cw.Blob([new Uint8Array(n || 6 * MB)]), type: "video/mp4", width: sz.w, height: sz.h, duration_ms: info.duration_ms, path: "webcodecs" });
+        if (n === "hang") return new Promise(() => {});
+        if (o.hold) return new Promise(r => { X.release = () => r(res()); });
+        return Promise.resolve(res());
+      };
+    }
+    cw.eval(FILES[COMP]);
+    const el = cw.document.getElementById("c");
+    cw.BFComposer.mount(el, { video: true, onDone: () => {} });
+    cw.document.dispatchEvent(new cw.CustomEvent("bf-access", { detail: { tier: o.tier || "member" } }));
+    await settle(8);
+    if (clock) await clock.advance(1000);
+    const t = s => { const e = el.querySelector(s); return e ? e.textContent : null; };
+    return {
+      cw, el, sent, puts, xhrs, shrunk, X, clock, post: el.querySelector("#bfcPost"),
+      choose: async (name, type) => {
+        const inp = el.querySelector("#bfcVFile");
+        Object.defineProperty(inp, "files", { value: [new cw.File([new Uint8Array(16)], name || "clip.mp4", { type: type || "video/mp4" })], configurable: true });
+        inp.dispatchEvent(new cw.Event("change", { bubbles: true }));
+        await settle(12);
+      },
+      src: async v => { const r = el.querySelector('input[name="bfcVSrc"][value="' + v + '"]'); r.checked = true; r.dispatchEvent(new cw.Event("change", { bubbles: true })); await settle(4); },
+      link: async () => { const url = el.querySelector("#bfcVUrl"); url.value = "https://youtu.be/7sKp2xA9Qe0"; url.dispatchEvent(new cw.Event("change", { bubbles: true })); await settle(6); },
+      pickCat: () => { const c = el.querySelector('input[name="bfcCat"]'); c.checked = true; c.dispatchEvent(new cw.Event("change", { bubbles: true })); },
+      submit: async () => { el.querySelector("form").dispatchEvent(new cw.Event("submit", { bubbles: true, cancelable: true })); await settle(10); },
+      box: () => ({ work: t("#bfcVBox .bfc-vwork"), line: t("#bfcVBox .bfc-vnote"), btn: t("#bfcVBox .bfc-vstart"), all: el.querySelector("#bfcVBox").textContent.replace(/\s+/g, " ").trim(), html: el.querySelector("#bfcVBox").innerHTML, under: t("#bfcVNote") })
+    };
+  }
+  const screens = [];   // every box and line the clip flow showed, for H32
+  const seen = c => { const b = c.box(); screens.push(b.all, b.under); return b; };
+  const HEVC7 = { duration_ms: 30000, width: 1920, height: 1080, type: "video/quicktime", bytes: 48 * MB, has_audio: false };
+  {
+    const c = await composer7({ probe: HEVC7, codec: { brand: "qt  ", codec: "hvc1" }, hold: true });
+    c.pickCat();
+    await c.choose("IMG_0001.MOV", "video/quicktime");
+    const held = seen(c), heldPost = c.post.disabled;
+    await c.src("link");
+    const after = c.box(), afterPost = c.post.disabled, cancels = c.X.cancels;
+    if (c.X.onp) c.X.onp(0.9);
+    await settle(2);
+    const redraw = c.box();
+    if (c.X.release) c.X.release();
+    await settle(16);
+    const sentAfter = c.sent.filter(s => s.p === "/api/posts/video/upload-url").length + c.puts.length;
+    await c.link();
+    await c.submit();
+    const made = c.sent.filter(s => s.p === "/api/posts" && s.m === "POST").pop();
+    check("H29. CB7: a clip held while it is prepared, then the link: Post is free at once (it was disabled), the clip's work cancelled once, its later progress and its finishing draw nothing and send nothing (no upload-url, no PUT)",
+      heldPost === true && afterPost === false && cancels === 1 && redraw.html === after.html && sentAfter === 0 && held.work === "Preparing your video" && held.line === "64%",
+      J([heldPost, afterPost, cancels, redraw.html === after.html, sentAfter, held]));
+    check("H30. CB7: ...and Post then sends the link alone: kind video, video_link, no clip, no photos",
+      !!made && made.body.kind === "video" && made.body.video_link === "https://youtu.be/7sKp2xA9Qe0" && !made.body.video && J(made.body.media) === "[]", J(made && made.body));
+    await c.src("clip");
+    const aside = seen(c);
+    check("H31. CB7: back on Upload a clip, the set-aside board: a \"Choose a video\" button for the file picker, \"The clip was set aside when you chose a link. Choose it again to post it.\", \"Up to 60 seconds.\" under it, Post free, nothing sent",
+      aside.btn === "Choose a video" && c.el.querySelector("#bfcVBox .bfc-vstart").getAttribute("for") === "bfcVFile" && aside.line === "The clip was set aside when you chose a link. Choose it again to post it." &&
+      aside.under === "Up to 60 seconds." && c.post.disabled === false && !c.puts.length, J([aside, c.post.disabled]));
+  }
+  {
+    // the clip pane hidden: a clip that arrives then (a picker answering late) never disables the link's Post
+    const c = await composer7({ probe: HEVC7, codec: { brand: "qt  ", codec: "hvc1" }, hold: true });
+    await c.src("link");
+    await c.choose("IMG_0002.MOV", "video/quicktime");
+    const linkPost = c.post.disabled;
+    // an upload under way, then the link: the PUT is aborted and nothing more is sent
+    const d = await composer7({ probe: { duration_ms: 20000, width: 1920, height: 1080, type: "video/quicktime", bytes: 10 * MB, has_audio: true }, codec: { brand: "qt  ", codec: "avc1" }, holdPut: true });
+    await d.choose("IMG_0003.MOV", "video/quicktime");
+    const putting = d.puts.length === 1 && d.post.disabled === true;
+    await d.src("link");
+    await settle(8);
+    check("H32. CB7: setBusy disables Post only while the clip pane shows (a clip arriving while the link shows leaves Post free); a link chosen mid-upload aborts the clip's PUT and sends nothing more",
+      linkPost === false && putting && d.xhrs[0].aborted === true && d.puts.length === 1 && d.post.disabled === false, J([linkPost, putting, d.xhrs.map(x => x.aborted), d.puts.length, d.post.disabled]));
+  }
+  {
+    // the watchdog through the composer, on the fake clock: the Stalled line, then the Start board, then ready
+    const ways = (cw, X) => ({ caps: { webcodecs: true, recorder: true }, webcodecs: () => new Promise(() => {}),
+      recorder: (file, info, L, size, ctx) => new Promise(ok => ctx.tap(() => { X.inTap = true; ctx.progress(0.6); X.ok = () => ok({ blob: new cw.Blob([new Uint8Array(3 * MB)], { type: "video/mp4" }), type: "video/mp4", width: size.w, height: size.h, duration_ms: info.duration_ms, path: "mediarecorder" }); })) });
+    const c = await composer7({ probe: HEVC7, codec: { brand: "qt  ", codec: "hvc1" }, ways, clock: true });
+    await c.choose("IMG_0004.MOV", "video/quicktime");
+    await c.clock.advance(11900);
+    const s119 = seen(c);
+    await c.clock.advance(200);
+    const s121 = seen(c);
+    await c.clock.advance(2500);
+    const tap = seen(c), tapLine = c.el.querySelector("#bfcVBox .bfc-vtap");
+    const startBtn = c.el.querySelector("#bfcVStart");
+    if (startBtn) startBtn.dispatchEvent(new c.cw.MouseEvent("click", { bubbles: true, cancelable: true }));
+    const moving = seen(c);
+    if (c.X.ok) c.X.ok();
+    await settle(20);
+    const done = seen(c);
+    check("H33. CB7: through the composer: \"Preparing your video\" 0% at 11.9 s; at 12 s the Stalled board (\"Still at 0%. Trying another way.\", the bar at 0); then the Start board (\"Your phone needs a tap to start. Keep this screen open.\" and Start); after the tap the percent alone, then ready",
+      s119.work === "Preparing your video" && s119.line === "0%" && s121.work === "Preparing your video" && s121.line === "Still at 0%. Trying another way." && !!c.el &&
+      tap.work === "Preparing your video" && !!tapLine && tapLine.textContent === "Your phone needs a tap to start. Keep this screen open." && tap.btn === "Start" &&
+      c.X.inTap === true && moving.work === "Preparing your video" && moving.line === "60%" && /Change video/.test(done.all) && done.under === "Up to 60 seconds." && c.post.disabled === false,
+      J([s119, s121, tap, moving, done]));
+  }
+  {
+    // AS IS: an H.264 .mov of 15 MB or less goes as it is, as video/mp4; HEVC never
+    const mov = await composer7({ probe: { duration_ms: 20000, width: 1920, height: 1080, type: "video/quicktime", bytes: 10 * MB }, codec: { brand: "qt  ", codec: "avc1" } });
+    await mov.choose("IMG_0005.MOV", "video/quicktime");
+    const a = mov.sent.find(s => s.p === "/api/posts/video/upload-url");
+    const hm = await composer7({ probe: { duration_ms: 20000, width: 1920, height: 1080, type: "video/quicktime", bytes: 10 * MB }, codec: { brand: "qt  ", codec: "hvc1" } });
+    await hm.choose("IMG_0006.MOV", "video/quicktime");
+    const h4 = await composer7({ probe: { duration_ms: 20000, width: 1920, height: 1080, type: "video/mp4", bytes: 10 * MB }, codec: { brand: "isom", codec: "hvc1" } });
+    await h4.choose("clip.mp4", "video/mp4");
+    const ah = h4.sent.find(s => s.p === "/api/posts/video/upload-url");
+    check("H34. CB7: a 20 s 10 MB H.264 .mov (brand qt, avc1) goes as it is, uploaded as video/mp4 (its own bytes, PUT as video/mp4); an HEVC .mov and an HEVC .mp4 of the same size are prepared, never sent as they are",
+      mov.shrunk.length === 0 && !!a && a.body.mime === "video/mp4" && a.body.bytes === 16 && mov.puts[0] && mov.puts[0].type === "video/mp4" && mov.puts[0].size === 16 &&
+      hm.shrunk.length === 1 && h4.shrunk.length === 1 && !!ah && ah.body.bytes === 6 * MB, J([mov.shrunk.length, a && a.body, mov.puts, hm.shrunk.length, h4.shrunk.length]));
+    const P7 = (o2) => SH.plan(Object.assign({ duration_ms: 20000, width: 1920, height: 1080, type: "video/quicktime", bytes: 10 * MB, brand: "qt  ", codec: "avc1" }, o2), L7).action;
+    check("H35. CB7: the as-is rule: 60 s or less, 15 MB or less, MP4 or WebM, or a QuickTime .mov (brand qt) whose video is H.264; never HEVC; a .mov whose codec cannot be read is prepared",
+      P7({}) === "as_is" && P7({ duration_ms: 60000, bytes: L7.max_bytes }) === "as_is" && P7({ bytes: L7.max_bytes + 1 }) === "shrink" && P7({ duration_ms: 60001 }) === "too_long" &&
+      P7({ codec: "hvc1" }) === "shrink" && P7({ codec: "hev1" }) === "shrink" && P7({ codec: null }) === "shrink" && P7({ brand: "isom" }) === "shrink" &&
+      P7({ type: "video/mp4", brand: "isom" }) === "as_is" && P7({ type: "video/mp4", brand: "isom", codec: "hvc1" }) === "shrink" && P7({ type: "video/webm", brand: null, codec: null }) === "as_is" &&
+      SH.uploadType({ type: "video/quicktime" }) === "video/mp4", "");
+  }
+  {
+    // the step log: only with vlog=1
+    const off = await composer7({ probe: HEVC7, codec: { brand: "qt  ", codec: "hvc1" }, hold: true });
+    const before = off.el.querySelector("#bfcVideo").children.length;
+    await off.choose("IMG_0007.MOV", "video/quicktime");
+    const offLog = { log: !!off.el.querySelector("#bfcVLog, .bfc-vlog"), kids: off.el.querySelector("#bfcVideo").children.length - before };
+    const on = await composer7({ probe: HEVC7, codec: { brand: "qt  ", codec: "hvc1" }, hold: true, vlog: true });
+    await on.choose("IMG_0007.MOV", "video/quicktime");
+    await on.src("link");
+    const lines = Array.from(on.el.querySelectorAll("#bfcVLog li")).map(l => l.textContent);
+    check("H36. CB7: without vlog=1 no step log is drawn or added; with compose.html?video=1&vlog=1 each step is listed under the video with its ms and result",
+      J(offLog) === J({ log: false, kids: 0 }) && ["chosen", "shrinker", "probe", "boxes", "plan", "set aside"].every(w => lines.some(l => l.indexOf(w + " · ") === 0 && / · \d+ ms · /.test(l))) &&
+      lines.some(l => /^plan · \d+ ms · shrink$/.test(l)), J([offLog, lines]));
+  }
+  // the words: exactly the boards', and no MB figure anywhere in the clip flow
+  {
+    const k = await composer7({ probe: { duration_ms: 60000, width: 1920, height: 1080, type: "video/mp4", bytes: 160 * MB }, outBytes: [Math.round(16.8 * MB), "hang"] });
+    await k.choose();
+    seen(k);
+    const r = await composer7({ probe: { duration_ms: 40000, width: 1920, height: 1080, type: "video/mp4", bytes: 95 * MB } });
+    await r.choose();
+    const ready = seen(r);
+    const words = r.el.textContent + " " + screens.join(" ");
+    check("H37. CB7: the clip flow's words are the boards' (ready: \"Up to 60 seconds.\") and no MB figure is shown anywhere in it (" + screens.length + " screens and lines read)",
+      ready.under === "Up to 60 seconds." && screens.some(x => /^Preparing your video, almost there/.test(x)) && !/\bMB\b/.test(screens.join(" ")) && !/\d\s*MB\b/.test(words),
+      J([screens.filter(x => /MB/.test(x)), /\d\s*MB\b/.exec(words)]));
+  }
+  // the server: an H.264 .mov stored as .mp4 is taken, HEVC is not
+  {
+    const variant = (buf, qt, hevc) => {
+      const b2 = Buffer.from(buf);
+      if (qt) { b2.write("qt  ", 8, "latin1"); b2.write("qt  ", 16, "latin1"); }
+      if (hevc) { const a = b2.indexOf("avc1", 40, "latin1"), c2 = b2.indexOf("avcC", a, "latin1"); b2.write("hvc1", a, "latin1"); b2.write("hvcC", c2, "latin1"); }
+      return b2;
+    };
+    const base = mp4Of(20, 4 * MB), m1 = variant(base, true, false), m2 = variant(base, true, true), m3 = variant(base, false, true);
+    const codecOf = buf => { let c = null; const rd = MV.durationReader({ onMoov: x => { c = PV.videoCodec(x); } }); rd.push(buf); return [MV.sniffVideo(buf), c, rd.result()]; };
+    const r1 = await clipCase(m1), r2 = await clipCase(m2), r3 = await clipCase(m3);
+    check("H38. CB7: the server reads the video track's codec in the same pass: an H.264 QuickTime .mov stored as .mp4 is accepted (20 s); an HEVC .mov and an HEVC .mp4 are refused not_video and both files deleted",
+      J(codecOf(m1)) === J(["mov", "avc1", 20000]) && J(codecOf(m2)) === J(["mov", "hvc1", 20000]) && J(codecOf(m3)) === J(["mp4", "hvc1", 20000]) &&
+      !!r1.r.fields && r1.r.fields.video_duration_s === 20 && r1.st.log.removed.length === 0 &&
+      !!r2.r.refusal && r2.r.refusal.body.reason === "not_video" && r2.st.log.removed.length === 2 && !!r3.r.refusal && r3.r.refusal.body.reason === "not_video" && r3.st.log.removed.length === 2,
+      J([codecOf(m1), codecOf(m2), codecOf(m3), r1.r.fields || r1.r.refusal, r2.r.refusal, r3.r.refusal]));
+  }
+  // the link badge in BizForce colours, the same box as before (the composer's card)
+  {
+    const c = await composer7({});
+    await c.src("link");
+    await c.link();
+    const tag = cssRule(c.cw, ".bfc-vtag"), tk = cssRule(c.cw, ".bfc-vtag.is-tiktok");
+    check("H39. CB7: the composer card's YouTube and TikTok badge in BizForce colours (#0f2a3a, cyan words and a 1 px cyan border, radius 6), the same box as before (padding 2px 6px plus the 1 px border = the old 3px 7px; 11 px 700 on 14 px); no TikTok-only colours",
+      badgeCss(tag) && /font-size: 11px/.test(tag) && /line-height: 14px/.test(tag) && /left: 10px/.test(tag) && /top: 10px/.test(tag) && tk === null &&
+      txt(c.el, "#bfcVCard .bfc-vtag") === "YouTube", J([tag, tk]));
+  }
+
+  /* NAMED (Dec 1 2026, CB7B, the owner's decisions 1 to 6, approved Dec 1 2026). The words a member reads, exactly; the server
+     says what the app says; the public /p/ page's badge in BizForce colours with the same box; the privacy sentence. BEFORE:
+     clipNote "Up to 60 seconds. Your phone makes it smaller before it uploads." tooBig "...after making it smaller. ..."
+     cantShrink "This phone can't make this clip smaller, and it is over 15 MB as it is. ..." the server's "A clip is at most 15 MB
+     after your phone makes it smaller. " and "This phone can't make the clip smaller, and it is over 15 MB or 60 seconds. " each
+     + "For a longer video, post a YouTube or TikTok link instead." the /p/ badge red (#e11d48, white, 3px 7px), and privacy's
+     "A clip you upload to a post is made smaller on your device before it is sent". */
+  {
+    c = await composer({ probe: { duration_ms: 40000, width: 1920, height: 1080, type: "video/mp4", bytes: 60 * MB }, outBytes: ["fail"] });
+    await c.choose();
+    check("H40. CB7B: a clip this phone cannot prepare is refused with exactly \"This phone can't prepare this clip. Post a YouTube or TikTok link instead.\", the line under the choice exactly \"Up to 60 seconds.\"; nothing asked for or sent",
+      txt(c.el, "#bfcVErr") === "This phone can't prepare this clip. Post a YouTube or TikTok link instead." && txt(c.el, "#bfcVNote") === "Up to 60 seconds." &&
+      !c.sent.some(s => s.p === "/api/posts/video/upload-url") && c.puts.length === 0, J([txt(c.el, "#bfcVErr"), txt(c.el, "#bfcVNote")]));
+    c = await composer({ probe: { duration_ms: 75000, width: 1920, height: 1080, type: "video/mp4", bytes: 140 * MB } });
+    await c.choose();
+    check("H41. CB7B: after a refusal the line under the choice is again exactly \"Up to 60 seconds.\"",
+      !!txt(c.el, "#bfcVErr") && txt(c.el, "#bfcVNote") === "Up to 60 seconds.", J([txt(c.el, "#bfcVErr"), txt(c.el, "#bfcVNote")]));
+    const once = t => typeof t === "string" && t.split("YouTube or TikTok link").length === 2;
+    check("H42. CB7B: the server's tooBig and cantShrink are the composer's, word for word, the link hint once in each",
+      PV.MESSAGES.tooBig === "This clip is still over 15 MB after preparing it. Post a YouTube or TikTok link instead." &&
+      PV.MESSAGES.cantShrink === "This phone can't prepare this clip. Post a YouTube or TikTok link instead." && once(PV.MESSAGES.tooBig) && once(PV.MESSAGES.cantShrink) &&
+      (FILES[COMP] || "").indexOf("    tooBig: " + JSON.stringify(PV.MESSAGES.tooBig) + ",") !== -1 &&
+      (FILES[COMP] || "").indexOf("    cantShrink: " + JSON.stringify(PV.MESSAGES.cantShrink) + ",") !== -1, J([PV.MESSAGES.tooBig, PV.MESSAGES.cantShrink]));
+    const PPM = T.libRequire("./lib/postPage");
+    const page = PPM.renderPostPage({ id: u(81), body: "A mug on the wheel", created_at: NOW, author: { username: "maya", display_name: "Maya" },
+      video: { kind: "link", provider: "youtube", id: "7sKp2xA9Qe0", title: "Throwing a mug", thumb_url: "https://img.youtube.com/vi/7sKp2xA9Qe0/hqdefault.jpg" } });
+    const pw = new JSDOM(page, { url: "https://bizforceai.net/p/" + u(81) }).window;
+    const pt = cssRule(pw, ".pp-video span");
+    check("H43. CB7B: the public /p/ page's YouTube and TikTok badge in BizForce colours (#0f2a3a, #22d3ee words, 1px solid #22d3ee, radius 6px), the same box as before (padding 2px 6px plus the 1 px border = the old 3px 7px; 11 px 700 on 14 px, at 10 px, 10 px); no red left on the page",
+      !!pt && /background(-color)?: (#0f2a3a|rgb\(15, 42, 58\))/i.test(pt) && /(^|; )color: (#22d3ee|rgb\(34, 211, 238\))/i.test(pt) && /border: 1px solid (#22d3ee|rgb\(34, 211, 238\))/i.test(pt) &&
+      /border-radius: 6px/.test(pt) && /padding: 2px 6px/.test(pt) && /left: 10px/.test(pt) && /top: 10px/.test(pt) && /font: 700 11px ?\/ ?14px/.test(pt) &&
+      !/e11d48/i.test(page) && txt(pw.document, ".pp-video span") === "Watch on YouTube", J([pt, txt(pw.document, ".pp-video span")]));
+    const SENT = "A clip you upload to a post is usually made smaller on your device before it is sent, is stored with your post, and its files are deleted when you delete the post.";
+    check("H44. CB7B: privacy says a clip is \"usually made smaller on your device before it is sent\" (a small H.264 clip goes as it is), in lib/legalPages.js and the built privacy.html, the rest of the sentence unchanged",
+      (FILES[LEGAL] || "").indexOf("upload to a post is usually made smaller on your device before it is sent, is stored with your post, and its files are deleted when you delete the post.\";") !== -1 &&
+      (FILES[PRIV] || "").indexOf(SENT) !== -1 && !/is made smaller on your device/.test(FILES[PRIV] || "") && (FILES[LEGAL] || "").indexOf("\"upload to a post is made smaller") === -1);
+  }
 
   /* ── I ── */
   console.log("\n══ I. migration 214 and the CSP ══");
