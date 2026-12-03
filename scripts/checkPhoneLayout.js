@@ -119,8 +119,8 @@ const MUTATIONS = {
   // NAMED (Nov 29 2026, CB2B): BEFORE "cb1"; AFTER "cb2" (the listing page, the Checkout sheet, the order page, Stock and Local pickup, the bar on a listing for members)
   // NAMED (Nov 29 2026, CB3B): BEFORE "cb2"; AFTER "cb3" (the order page's shipping, delivery, pickup and service steps, the refund sheet, the dispute form and answer, Moderation's Disputes tab).
   // NAMED (Nov 30 2026, CB4): BEFORE "cb3"; AFTER "cb4" (the Create sheet to the board, the composer's Offer making its listing in one step, the posted sheet).
-  // NAMED (Dec 1 2026, CB7): BEFORE "cb6"; AFTER "cb7" (the iPhone clip fix: the attached work video, the watchdog and its ways, the Start tap, H.264 .mov as is, 24 fps on the second pass, a link cancels the clip, "Preparing your video", the link badge in BizForce colours, &vlog=1).
-  "sw-not-bumped": [[SW, "var SHELL_REV = \"cb7\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
+  // NAMED (Dec 2 2026, CB8): BEFORE "cb7"; AFTER "cb8" (the clip's sound kept: the camera's AAC copied as it is, a soundless result refused, the sound read from the clip's own boxes).
+  "sw-not-bumped": [[SW, "var SHELL_REV = \"cb8\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
     "var SHELL_REV = \"\";"]],
   // bf-phone.css is not cached for offline (S)
   "sw-without-phone-css": [[SW, "  \"/css/bf-phone.css\",", ""]],
@@ -306,8 +306,8 @@ const W = FILES[SW] || "";
 // NAMED (Nov 29 2026, CB2B): BEFORE "cb1"; AFTER "cb2" (the listing page, the Checkout sheet, the order page, Stock and Local pickup, the bar on a listing for members)
 // NAMED (Nov 29 2026, CB3B): BEFORE "cb2"; AFTER "cb3" (the order page's shipping, delivery, pickup and service steps, the refund sheet, the dispute form and answer, Moderation's Disputes tab).
 // NAMED (Nov 30 2026, CB4): BEFORE "cb3"; AFTER "cb4" (the Create sheet to the board, the composer's Offer making its listing in one step, the posted sheet).
-// NAMED (Dec 1 2026, CB7): BEFORE "cb6"; AFTER "cb7" (the iPhone clip fix: the attached work video, the watchdog and its ways, the Start tap, H.264 .mov as is, 24 fps on the second pass, a link cancels the clip, "Preparing your video", the link badge in BizForce colours, &vlog=1).
-check("S1. the shell's cache version is bumped: SHELL_REV \"cb7\" (PH1's \"ph1\", bumped by HQ1, P2-1, P2-2, P2-3, FX1 and LR-1) in the cache's name", /var SHELL_REV = "cb7";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(W));
+// NAMED (Dec 2 2026, CB8): BEFORE "cb7"; AFTER "cb8" (the clip's sound kept: the camera's AAC copied as it is, a soundless result refused, the sound read from the clip's own boxes).
+check("S1. the shell's cache version is bumped: SHELL_REV \"cb8\" (PH1's \"ph1\", bumped by HQ1, P2-1, P2-2, P2-3, FX1 and LR-1) in the cache's name", /var SHELL_REV = "cb8";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(W));
 check("S2. css/bf-phone.css is cached with the shell, for a page opened offline", /\n  "\/css\/bf-phone\.css",/.test(W));
 
 /* ── N. no emoji ── */

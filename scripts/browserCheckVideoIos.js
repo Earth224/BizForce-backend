@@ -32,6 +32,23 @@
      busy     Chromium, a busy 60 s 1080p clip recorded in the page (480 moving
               shapes, CB6B's): the first pass over 15 MB, the second pass at
               24 fps lands at or under 15 MB.
+     NAMED (Dec 2 2026, CB8, the owner's rule "keep the sound, no silent
+     version"; CB7-SOUND-READ found three iPhone clips posted with no sound):
+     soundmake  the sound clips, made in Chromium with WebCodecs (a 440 Hz tone at
+              0.5, AAC 48 kHz stereo) and packaged as iPhone camera clips by
+              scripts/_movFixture.js (QuickTime v1 sound entry with its esds in a
+              wave box, interleaved chunks, moov last): 20 s 1080p HEVC .mov with
+              a timed-metadata trak, 20 s 1080p H.264 .mov, a calmer 20 s H.264
+              .mov under 15 MB (as is), and a 20 s H.264 .mov with no sound trak.
+     sound    Chromium, each through the whole composer to ready, then the
+              uploaded file read: its sound trak (codec, samples), decoded
+              (decodeAudioData: peak and RMS) and played unmuted through an
+              AnalyserNode for 3 s; every clip that had sound keeps it (peak over
+              0.3, RMS over 0.2), the clip without stays video only; sizes, passes
+              and times. One HEVC run with the page's decodeAudioData made to
+              refuse (the copy keeps the sound without it). CLIPS=busy runs CB6B's
+              busy 60 s clip with its tone instead. Real iPhone proof is the
+              owner's phone with &vlog=1.
    Env: VIDEO_IOS_DIR (default ~/Downloads/cb7-ios), BIZFORCE_FRONTEND_DIR,
         PLAYWRIGHT_BROWSERS_PATH (Playwright's own), PW_CHROMIUM_EXE (a full
         Chromium to launch instead of Playwright's headless shell).
@@ -595,9 +612,196 @@ async function jobMake() {
   await b.close(); srv.close();
 }
 
+/* ── NAMED (Dec 2 2026, CB8): THE SOUND JOB ── */
+const MF = require("./_movFixture");
+const SOUND_CLIPS = [
+  { f: "snd-hevc-1080p-20s.mov", codec: "hvc1.1.6.L120.90", entry: "hvc1", bitrate: 10e6, shapes: 300, sound: true, meta: true, way: "webcodecs" },
+  { f: "snd-h264-1080p-20s.mov", codec: "avc1.640028", entry: "avc1", bitrate: 10e6, shapes: 300, sound: true, way: "webcodecs" },
+  { f: "snd-h264-10mb-20s.mov", codec: "avc1.640028", entry: "avc1", bitrate: 3.9e6, shapes: 24, sound: true, way: "as_is" },
+  { f: "snd-h264-nosound-20s.mov", codec: "avc1.640028", entry: "avc1", bitrate: 10e6, shapes: 300, sound: false, way: "webcodecs" }
+];
+async function jobSoundMake() {
+  fs.mkdirSync(OUT, { recursive: true });
+  const srv = await serve(), port = srv.address().port, b = await launch("chromium"), sent = [];
+  const ctx = await b.newContext();
+  await stub(ctx, port, sent);
+  const page = await ctx.newPage();
+  await page.goto("http://127.0.0.1:" + port + "/robots.txt");
+  results.browser = "chromium " + b.version(); results.made = [];
+  for (const spec of SOUND_CLIPS.filter(c => !process.env.CLIPS || process.env.CLIPS.split(",").indexOf(c.f) !== -1)) {
+    const t0 = Date.now();
+    const r = await page.evaluate(async (spec) => {
+      const W = 1920, H = 1080, FPS = 30, N = 20 * FPS, hevc = spec.entry === "hvc1";
+      const cfg = Object.assign({ codec: spec.codec, width: W, height: H, bitrate: spec.bitrate, framerate: FPS }, hevc ? { hevc: { format: "hevc" } } : { avc: { format: "avc" } });
+      const sup = await VideoEncoder.isConfigSupported(cfg).catch(e => ({ supported: false }));
+      if (!sup.supported) return { unsupported: true };
+      const c = new OffscreenCanvas(W, H), g = c.getContext("2d"), vparts = [], vsizes = [], keys = [];
+      let desc = null, err = null;
+      const enc = new VideoEncoder({ output(ch, meta) { if (meta && meta.decoderConfig && meta.decoderConfig.description && !desc) desc = new Uint8Array(meta.decoderConfig.description);
+        const u = new Uint8Array(ch.byteLength); ch.copyTo(u); vparts.push(u); vsizes.push(u.length); if (ch.type === "key") keys.push(vsizes.length); }, error(e) { err = String(e); } });
+      enc.configure(cfg);
+      let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const shapes = Array.from({ length: spec.shapes }, () => ({ x: rnd() * W, y: rnd() * H, r: 10 + rnd() * 60, dx: (rnd() - .5) * 30, dy: (rnd() - .5) * 30, h: rnd() * 360 }));
+      for (let i = 0; i < N; i++) {
+        g.fillStyle = "hsl(" + (i % 360) + ",40%,20%)"; g.fillRect(0, 0, W, H);
+        for (const s of shapes) { s.x = (s.x + s.dx + W) % W; s.y = (s.y + s.dy + H) % H; g.fillStyle = "hsl(" + ((s.h + i * 3) % 360) + ",80%,55%)"; g.beginPath(); g.arc(s.x, s.y, s.r, 0, 6.283); g.fill(); }
+        g.fillStyle = "#fff"; g.font = "bold 90px sans-serif"; g.fillText("frame " + i, 60, 140);
+        const f = new VideoFrame(c, { timestamp: Math.round(i * 1e6 / FPS) });
+        enc.encode(f, { keyFrame: i % 60 === 0 }); f.close();
+        while (enc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 2));
+      }
+      await enc.flush(); enc.close();
+      const aparts = [], asizes = []; let asc = null;
+      if (spec.sound) {
+        const rate = 48000, ch = 2;
+        const aenc = new AudioEncoder({ output(c2, meta) { if (meta && meta.decoderConfig && meta.decoderConfig.description && !asc) asc = new Uint8Array(meta.decoderConfig.description);
+          const u = new Uint8Array(c2.byteLength); c2.copyTo(u); aparts.push(u); asizes.push(u.length); }, error(e) { err = String(e); } });
+        aenc.configure({ codec: "mp4a.40.2", sampleRate: rate, numberOfChannels: ch, bitrate: 128000 });
+        const total = rate * 20, step = 4096;
+        for (let i = 0; i < total; i += step) { const n = Math.min(step, total - i), pl = new Float32Array(n * ch);
+          for (let k = 0; k < n; k++) { const v = 0.5 * Math.sin(2 * Math.PI * 440 * (i + k) / rate); pl[k] = v; pl[n + k] = v; }
+          const d = new AudioData({ format: "f32-planar", sampleRate: rate, numberOfFrames: n, numberOfChannels: ch, timestamp: Math.round(i * 1e6 / rate), data: pl }); aenc.encode(d); d.close(); }
+        await aenc.flush(); aenc.close();
+      }
+      if (err) return { err };
+      const b64 = parts => { let n = 0; parts.forEach(p => { n += p.length; }); const all = new Uint8Array(n); let at = 0; parts.forEach(p => { all.set(p, at); at += p.length; });
+        let s = ""; for (let i = 0; i < all.length; i += 0x8000) s += String.fromCharCode.apply(null, all.subarray(i, i + 0x8000)); return btoa(s); };
+      return { v: b64(vparts), vsizes, keys, desc: b64([desc]), a: b64(aparts), asizes, asc: asc ? b64([asc]) : null };
+    }, spec);
+    if (r.unsupported || r.err) { check(spec.f + ": made", false, r.err || "this Chromium cannot encode " + spec.codec); continue; }
+    const split = (b64, sizes) => { const all = Buffer.from(b64, "base64"), out = []; let at = 0; sizes.forEach(n => { out.push(all.subarray(at, at + n)); at += n; }); return out; };
+    const tracks = [{ handler: "vide", entry: MF.videoEntry(spec.entry, 1920, 1080, spec.entry === "hvc1" ? "hvcC" : "avcC", Buffer.from(r.desc, "base64")), timescale: 600,
+      deltas: r.vsizes.map(() => 20), sizes: r.vsizes, data: split(r.v, r.vsizes), sync: r.keys, width: 1920, height: 1080 }];
+    if (spec.sound) tracks.push({ handler: "soun", entry: MF.mp4aEntry({ version: 1, channels: 2, rate: 48000, asc: r.asc ? Buffer.from(r.asc, "base64") : MF.ascFor(48000, 2) }), timescale: 48000,
+      deltas: r.asizes.map(() => 1024), sizes: r.asizes, data: split(r.a, r.asizes) });
+    if (spec.meta) tracks.push({ handler: "meta", entry: MF.mebxEntry(), timescale: 600, deltas: [12000], sizes: [12], data: [Buffer.alloc(12, 1)] });
+    const mov = MF.buildMov({ tracks });
+    fs.writeFileSync(path.join(OUT, spec.f), mov);
+    const back = MF.readTracks(mov), sn = back.find(t => t.handler === "soun");
+    const row = { name: spec.f, mb: +(mov.length / MB).toFixed(2), video: back[0].entry, frames: back[0].sizes.length, sound: sn ? sn.entry + ", " + sn.sizes.length + " samples" : "none",
+      traks: back.map(t => t.handler).join(","), make_s: (Date.now() - t0) / 1000 };
+    results.made.push(row);
+    console.log("  " + JSON.stringify(row));
+    check(spec.f + ": made (" + row.mb + " MB, " + row.traks + ", " + row.sound + ")", back[0].entry === spec.entry && !!sn === spec.sound && (spec.way !== "as_is" || mov.length <= LIMITS.max_bytes), JSON.stringify(row));
+  }
+  check("soundmake: nothing left the machine", !sent.some(x => x.blocked), JSON.stringify(sent.filter(x => x.blocked)));
+  await ctx.close(); await b.close(); srv.close();
+}
+/* the uploaded file, read in a page of its own: decoded (peak, RMS) and played unmuted through an analyser for 3 s */
+async function hear(b, port, buf) {
+  const ctx = await b.newContext(), page = await ctx.newPage();
+  await page.goto("http://127.0.0.1:" + port + "/robots.txt");
+  const r = await page.evaluate(async (b64) => {
+    const bin = atob(b64), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const out = {};
+    try {
+      const ab = await new OfflineAudioContext(2, 48000, 48000).decodeAudioData(bytes.buffer.slice(0));
+      let peak = 0, sum = 0, n = 0; const from = Math.floor(ab.sampleRate * 0.2), to = ab.length - Math.floor(ab.sampleRate * 0.2);
+      for (let c = 0; c < ab.numberOfChannels; c++) { const d = ab.getChannelData(c); for (let i = from; i < to; i++) { const x = Math.abs(d[i]); if (x > peak) peak = x; sum += d[i] * d[i]; n++; } }
+      Object.assign(out, { decoded: true, channels: ab.numberOfChannels, seconds: +ab.duration.toFixed(3), peak: +peak.toFixed(4), rms: +Math.sqrt(sum / Math.max(1, n)).toFixed(4) });
+    } catch (e) { Object.assign(out, { decoded: false, error: String(e && e.name) }); }
+    const v = document.createElement("video"); v.src = URL.createObjectURL(new Blob([bytes], { type: "video/mp4" })); v.playsInline = true; v.muted = false; v.volume = 1; document.body.appendChild(v);
+    const ac = new AudioContext(); await ac.resume();
+    const src = ac.createMediaElementSource(v), an = ac.createAnalyser(); an.fftSize = 2048; src.connect(an); an.connect(ac.destination);
+    let playErr = null; try { await v.play(); } catch (e) { playErr = String(e); }
+    await new Promise(r => setTimeout(r, 300));
+    const d = new Float32Array(an.fftSize); let peak = 0, sum = 0, n = 0; const t0 = performance.now();
+    while (performance.now() - t0 < 3000) { await new Promise(r => setTimeout(r, 50)); an.getFloatTimeDomainData(d); for (const x of d) { if (Math.abs(x) > peak) peak = Math.abs(x); sum += x * x; n++; } }
+    out.played = { playErr, t: +v.currentTime.toFixed(2), muted: v.muted, peak: +peak.toFixed(4), rms: +Math.sqrt(sum / Math.max(1, n)).toFixed(4), audioBytes: v.webkitAudioDecodedByteCount };
+    v.pause(); ac.close();
+    return out;
+  }, Buffer.from(buf).toString("base64"));
+  await ctx.close();
+  return r;
+}
+const REFUSE_DECODE = `(() => { window.__decodes = 0; const D = BaseAudioContext.prototype.decodeAudioData;
+  BaseAudioContext.prototype.decodeAudioData = function (buf, ok, bad) { window.__decodes++;
+    if (window.__refuseDecode) { const e = new DOMException("refused for the check", "EncodingError"); if (bad) setTimeout(() => bad(e), 0); return Promise.reject(e); }
+    return D.apply(this, arguments); }; })();`;
+async function soundRun(b, port, file, mime, refuse) {
+  const ctx = await phone(b, "chromium"), sent = [];
+  await stub(ctx, port, sent);
+  await ctx.addInitScript(SIGNED_IN);
+  await ctx.addInitScript(CR_INIT);
+  await ctx.addInitScript(REFUSE_DECODE);
+  if (refuse) await ctx.addInitScript("window.__refuseDecode = true;");
+  const page = await ctx.newPage(), errors = [];
+  page.on("pageerror", e => errors.push(String(e)));
+  await openComposer(page, port, "&vlog=1");
+  const t0 = Date.now(), seen = [];
+  if (file) await page.setInputFiles("#bfcVFile", { name: path.basename(file), mimeType: mime, buffer: fs.readFileSync(file) });
+  else {
+    await page.evaluate(MAKE_BUSY);
+    await page.evaluate(() => window.__mkBusy(59.8, 480).then(f => { window.__busy = f; }));
+    await page.evaluate(() => { const inp = document.getElementById("bfcVFile"), dt = new DataTransfer(); dt.items.add(window.__busy); inp.files = dt.files; inp.dispatchEvent(new Event("change", { bubbles: true })); });
+  }
+  let st = null;
+  while (Date.now() - t0 < (file ? 240000 : 500000)) {
+    await page.waitForTimeout(250);
+    st = await state(page);
+    const key = st.box.replace(/\d+%/, "N%");
+    if (seen[seen.length - 1] !== key) seen.push(key);
+    if (/Change video/.test(st.box) || st.err) break;
+  }
+  const R = await page.evaluate(() => window.__R), decodes = await page.evaluate(() => window.__decodes);
+  const log = await page.evaluate(() => Array.from(document.querySelectorAll("#bfcVLog li")).map(l => l.textContent));
+  await ctx.close();
+  return { ms: Date.now() - t0, end: st, seen, R, log, decodes, errors, asked: sent.filter(x => x.p === "/api/posts/video/upload-url").map(x => x.body), put: sent.find(x => x.p === "/clip") };
+}
+async function jobSound() {
+  const busy = (process.env.CLIPS || "") === "busy";
+  const runs = busy ? [{ f: null, label: "busy 60 s 1080p (recorded in the page, 440 Hz tone)", sound: true, way: "webcodecs" }]
+    : SOUND_CLIPS.map(c => ({ f: c.f, label: c.f, sound: c.sound, way: c.way }))
+      .concat([{ f: SOUND_CLIPS[0].f, label: SOUND_CLIPS[0].f + " with decodeAudioData refused", sound: true, way: "webcodecs", refuse: true }])
+      .filter(c => !process.env.CLIPS || process.env.CLIPS.split(",").some(x => x === c.f || x === c.label));
+  const srv = await serve(), port = srv.address().port, b = await launch("chromium");
+  results.browser = "chromium " + b.version(); results.sound = [];
+  console.log("Chromium " + b.version() + ", 390 x 844, sound clips from " + OUT);
+  for (const c of runs) {
+    const file = c.f ? path.join(OUT, c.f) : null;
+    if (file && !fs.existsSync(file)) { check(c.label + ": the clip exists (run the soundmake job first)", false, file); continue; }
+    const inBuf = file ? fs.readFileSync(file) : null;
+    const r = await soundRun(b, port, file, "video/quicktime", !!c.refuse);
+    const run = r.R.runs[r.R.runs.length - 1], plan = r.R.plans[0] || {}, asked = r.asked[r.asked.length - 1] || {};
+    const way = run ? run.out && run.out.path : plan.action;
+    const up = r.put && r.put.body ? r.put.body : null;
+    const tr = up ? (MF.readTracks(up) || []) : [], sn = tr.filter(t => t.handler === "soun");
+    const heard = up ? await hear(b, port, up) : null;
+    const src = inBuf ? (MF.readTracks(inBuf) || []).find(t => t.handler === "soun") : null;
+    const row = { clip: c.label, in_mb: inBuf ? +(inBuf.length / MB).toFixed(2) : null, plan: plan.action, way, passes: r.R.runs.map(x => ({ L: x.L, s: x.ms / 1000, out: x.out, error: x.error })),
+      upload_mb: up ? +(up.length / MB).toFixed(2) : null, traks: tr.map(t => t.handler + ":" + t.entry).join(","), sound_samples: sn[0] ? sn[0].sizes.length : 0, source_samples: src ? src.sizes.length : null,
+      decoded: heard, total_s: +(r.ms / 1000).toFixed(1), decodeAudioData_calls: r.decodes, vlog: r.log.filter(l => /^(boxes|sound|webcodecs|recorder|plan|upload|ready) /.test(l)) };
+    results.sound.push(row);
+    console.log("  " + c.label + ": " + JSON.stringify({ way, upload_mb: row.upload_mb, traks: row.traks, samples: row.sound_samples, decoded: heard && { peak: heard.peak, rms: heard.rms, s: heard.seconds }, played: heard && heard.played && { peak: heard.played.peak, rms: heard.played.rms }, s: row.total_s }));
+    const ready = /Change video/.test(r.end.box) && !r.end.err && r.end.post === false;
+    check(c.label + ": ends ready by " + c.way + " in " + row.total_s + " s", ready && way === c.way, JSON.stringify([r.end, row.passes, r.seen]));
+    if (c.sound) {
+      check(c.label + ": the uploaded file keeps its sound: an mp4a trak (" + row.sound_samples + " samples), decoded peak " + (heard && heard.peak) + " and RMS " + (heard && heard.rms) + " (over 0.3 and 0.2)",
+        sn.length === 1 && sn[0].entry === "mp4a" && !!heard && heard.decoded && heard.peak > 0.3 && heard.rms > 0.2, JSON.stringify([row.traks, heard]));
+      check(c.label + ": played unmuted through an analyser for 3 s: peak " + (heard && heard.played.peak) + ", RMS " + (heard && heard.played.rms),
+        !!heard && heard.played.peak > 0.3 && heard.played.rms > 0.2 && heard.played.muted === false, JSON.stringify(heard && heard.played));
+      if (c.way === "webcodecs" && src) check(c.label + ": the camera's AAC copied as it is (\"sound copied, mp4a, " + src.sizes.length + " samples\"), no decodeAudioData (" + r.decodes + " calls)",
+        r.log.some(l => /^sound · \d+ ms · copied, mp4a, \d+ samples$/.test(l)) && r.decodes === 0 && sn[0].samples.every((x, i) => x.equals(src.samples[i])), JSON.stringify(r.log));
+      if (c.way === "as_is") check(c.label + ": sent as it is: the original's own bytes, its sound trak with it", !!up && up.equals(inBuf), "");
+    } else {
+      check(c.label + ": a clip with no sound stays video only (one vide trak), and posts", tr.length === 1 && tr[0].handler === "vide" && ready, row.traks);
+    }
+    if (!busy && !c.sound) check(c.label + ": the step log says the boxes have no sound (\"sound false\")", r.log.some(l => /^boxes · \d+ ms · .*, sound false$/.test(l)), JSON.stringify(r.log));
+    if (c.sound && c.f) check(c.label + ": the step log says the boxes have sound (\"sound true mp4a\")", r.log.some(l => /^boxes · \d+ ms · .*, sound true mp4a$/.test(l)), JSON.stringify(r.log));
+    /* the clip with no sound track: Chromium's callback-form decodeAudioData also returns a promise, which rejects unhandled
+       ("EncodingError: Unable to decode audio data", shown in a bare page with no BizForce code); decodeSound's line is c31c075's
+       unchanged, so that one error is named here, not hidden, and nothing else is let through */
+    const known = c.sound ? [] : ["EncodingError: Unable to decode audio data"];
+    const other = r.errors.filter(e => known.indexOf(e) === -1);
+    check(c.label + ": no page error" + (known.length ? " (beyond Chromium's own unhandled decodeAudioData rejection for a file with no sound: " + r.errors.length + ")" : ""), other.length === 0, r.errors.join(" | "));
+  }
+  await b.close(); srv.close();
+}
+
 (async () => {
-  const jobs = { make: jobMake, webkit: jobWebkit, clips: jobClips, busy: jobBusy };
-  if (!jobs[JOB]) { console.error("usage: node scripts/browserCheckVideoIos.js make|webkit|clips|busy"); process.exit(2); }
+  // NAMED (Dec 2 2026, CB8): soundmake and sound added
+  const jobs = { make: jobMake, webkit: jobWebkit, clips: jobClips, busy: jobBusy, soundmake: jobSoundMake, sound: jobSound };
+  if (!jobs[JOB]) { console.error("usage: node scripts/browserCheckVideoIos.js make|webkit|clips|busy|soundmake|sound"); process.exit(2); }
   if (!fs.existsSync(path.join(FE, "compose.html"))) { console.error("no frontend at " + FE + " (BIZFORCE_FRONTEND_DIR)"); process.exit(2); }
   fs.mkdirSync(OUT, { recursive: true });
   await jobs[JOB]();

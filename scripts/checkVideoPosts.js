@@ -62,6 +62,16 @@
         work video attached before play() and removed after; cancel closes
         everything; the step log only with vlog=1; the server takes an H.264
         .mov as mp4 and refuses HEVC; the link badges in BizForce colours.
+     K. THE SOUND KEPT (CB8, Dec 2 2026, the owner's rule "keep the sound, no
+        silent version"; CB7-SOUND-READ): codecOf reads the sound from the
+        clip's own boxes (K1); a clip whose boxes say sound never comes out
+        without it: nothing decoded moves to the next way (K2), an encoder that
+        writes nothing fails the way (K3), a result with no sound track is
+        refused and the member sees the existing refusal (K4); the camera's AAC
+        is copied as it is, its edit list kept (K5); the second pass counts it
+        at its own rate (K6); a clip with no sound still posts (K7); the new
+        step-log lines only with vlog=1 (K8); the writer's other outputs as
+        c31c075's, and as is unchanged (K9).
      I. MIGRATION 214 AND THE CSP: paste-safe; the CHECKs as the code; frame-src
         gains only www.tiktok.com.
 
@@ -74,6 +84,10 @@ const { Readable } = require("stream");
 const H = require("./_p21Harness");
 const { memDb } = require("./_p23Db");
 const CATEGORY_ROWS = require("./_categories").rows();
+// NAMED (Dec 2 2026, CB8): K reads files, git (c31c075's writer) and the iPhone-style fixtures
+const fs = require("fs"), path = require("path"), os = require("os");
+const { execFileSync } = require("child_process");
+const F = require("./_movFixture");
 
 const PVF = "@lib/postVideos.js", POSTS = "@lib/posts.js", RET = "@lib/postRetention.js", OL = "@lib/offerListing.js", MVF = "@lib/memberVideos.js";
 const MIG = "@supabase/migrations/214_video_posts.sql";
@@ -144,7 +158,8 @@ const MUTATIONS = {
   "shrink-as-is-always":     [[SHRINK, "    if (asIsOk(info, L)) return { action: \"as_is\" };", "    return { action: \"as_is\" };"]],
   "shrink-keeps-1080":       [[SHRINK, "var short = Math.min(info.width, info.height), k = short > L.short_edge ? L.short_edge / short : 1;", "var short = Math.min(info.width, info.height), k = 1;"]],
   "shrink-mvhd-zero":        [[SHRINK, "u32(1000), u32(Math.round(durationMs)), u32(0x10000)", "u32(1000), u32(0), u32(0x10000)"]],
-  "no-second-pass":          [[COMP, "            var two = S.secondPass(info, vlimits, first.blob.size);", "            var two = null;"]],
+  // NAMED (Dec 2 2026, CB8): BEFORE anchored on "var two = S.secondPass(info, vlimits, first.blob.size);" (the call now passes the copied sound's rate)
+  "no-second-pass":          [[COMP, "            var two = S.secondPass(info, vlimits, first.blob.size, first.sound_bps);", "            var two = null;"]],
   "second-pass-always":      [[SHRINK, "    if (!(firstBytes > L.max_bytes) || !info || !(info.duration_ms > 0)) return null;", "    if (!info || !(info.duration_ms > 0)) return null;"]],
   "second-pass-same-rate":   [[SHRINK, "    var bitrate = Math.max(SECOND_MIN_BPS, Math.floor(room / over * SECOND_MARGIN));", "    var bitrate = L.bitrate;"]],
   "second-pass-keeps-720":   [[SHRINK, "    var edge = Math.min(L.short_edge, low ? SECOND_LOW_EDGE : L.short_edge);", "    var edge = L.short_edge;"]],
@@ -163,7 +178,8 @@ const MUTATIONS = {
   "work-video-loadeddata":   [[SHRINK, "      whenMeta(v).then(function () {\n        ctx.log(\"metadata\"", "      once(v, \"loadeddata\").then(function () {\n        ctx.log(\"metadata\""]],
   "ways-swapped":            [[SHRINK, "        if (c.webcodecs) steps.push(\"webcodecs\");\n        if (c.recorder && typeof opts.tap === \"function\") steps.push(\"recorder\");",
                                        "        if (c.recorder && typeof opts.tap === \"function\") steps.push(\"recorder\");\n        if (c.webcodecs) steps.push(\"webcodecs\");"]],
-  "silent-version":          [[SHRINK, "          if (!sound && info.has_audio === true) { log(\"sound\", \"not decoded\"); next(i + 1); return; }", ""]],
+  // NAMED (Dec 2 2026, CB8): BEFORE anchored on "if (!sound && info.has_audio === true) {...}" (the rule is now soundOptional)
+  "silent-version":          [[SHRINK, "          if (!sound && !silentOk) { log(\"sound\", \"not decoded\"); next(i + 1); return; }", ""]],
   "big-file-read":           [[SHRINK, "        if (file.size > BIG_READ_BYTES) {", "        if (false) {"]],
   "sound-no-limit":          [[SHRINK, "    return within(work, SOUND_MS, \"sound\").then(", "    return work.then("]],
   "poster-no-limit":         [[SHRINK, "      t = setTimeout(function () { log(\"poster\", \"no picture in \"", "      t = 0 && setTimeout(function () { log(\"poster\", \"no picture in \""]],
@@ -195,6 +211,25 @@ const MUTATIONS = {
   "privacy-page-old":        [[PRIV, "A clip you upload to a post is usually made smaller on your device", "A clip you upload to a post is made smaller on your device"]],
   "too-big-uploads":         [[COMP, "        if (out.blob.size > vlimits.max_bytes) throw new Error(VMSG.tooBig);\n", ""]],
   "create-video-soon":       [[BAR, "{ key: \"video\", title: \"Video\", sub: \"Up to 60 seconds\", href: \"/compose.html?video=1\", modal: { video: true },", "{ key: \"video\", title: \"Video\", sub: \"Up to 60 seconds\", soon: true,"]],
+  // NAMED (Dec 2 2026, CB8, the owner's rule "keep the sound, no silent version"): K1 to K9, each must turn the run red
+  "k1-sound-always-null":    [[SHRINK, "      if (b) { info.codec = stsdCodec(b); soundInto(info, b); }", "      if (b) { info.codec = stsdCodec(b); }"]],
+  "k1-skip-soun-test":       [[SHRINK, "    var all = traks(b), soun = all.filter(function (x) { return x.handler === \"soun\"; });", "    var all = traks(b), soun = all.filter(function (x) { return true; });"]],
+  "k2-has-audio-hint":       [[SHRINK, "          if (!sound && !silentOk) { log(\"sound\", \"not decoded\"); next(i + 1); return; }", "          if (!sound && info.has_audio === true) { log(\"sound\", \"not decoded\"); next(i + 1); return; }"]],
+  "k2-recorder-hint":        [[SHRINK, "        if (!routed && !soundOptional(info)) {", "        if (!routed && info.has_audio !== false) {"]],
+  "k3-encoder-silent-ok":    [[SHRINK, "        if (!t.sizes.length) return bad(new Error(\"no_sound_written\"));", "        if (!t.sizes.length) return ok(null);"]],
+  "k4-no-result-check":      [[SHRINK, "            if (has === false) { log(name, \"failed: no sound in the result\"); next(i + 1); return; }\n", ""]],
+  "k5-drop-track":           [[SHRINK, "          var tracks = [vt].concat(at2 ? [at2] : []);", "          var tracks = [vt];"]],
+  "k5-count-off-by-one":     [[SHRINK, "deltas: src.deltas.slice(first, last + 1), sizes: src.sizes.slice(first, last + 1), data: src.data.slice(first, last + 1),",
+                                       "deltas: src.deltas.slice(first, last), sizes: src.sizes.slice(first, last), data: src.data.slice(first, last),"]],
+  "k5-wrong-asc":            [[SHRINK, "sampleRate: t.sampleRate, channels: t.channels, asc: t.asc,", "sampleRate: t.sampleRate, channels: t.channels, asc: new Uint8Array([0x12, 0x10]),"]],
+  "k5-ignore-elst":          [[SHRINK, "    if (el) {\n      var ef = fullAt(b, el[0])", "    if (false) {\n      var ef = fullAt(b, el[0])"]],
+  "k5-no-copy":              [[SHRINK, "        var copy = info.sound === true && info.sound_codec === \"mp4a\" ?", "        var copy = false ?"]],
+  "k6-audio-96000":          [[SHRINK, "audio = soundBps > 0 ? soundBps : (L.audio_bitrate || 96000);", "audio = L.audio_bitrate || 96000;"]],
+  "k6-composer-no-sound-bps":[[COMP, "            var two = S.secondPass(info, vlimits, first.blob.size, first.sound_bps);", "            var two = S.secondPass(info, vlimits, first.blob.size);"]],
+  "k7-refuse-soundless":     [[SHRINK, "  function soundOptional(info) { return !!info && (info.sound === false || (info.sound !== true && info.has_audio === false)); }", "  function soundOptional(info) { return false; }"]],
+  "k8-vlog-always":          [[COMP, "var vlogOn = isVideo && /[?&]vlog=1(&|$)/.test(", "var vlogOn = isVideo || /[?&]vlog=1(&|$)/.test("]],
+  "k8-boxes-no-sound":       [[COMP, "codec \" + c.codec + \", sound \" + info.sound + (info.sound_codec ? \" \" + info.sound_codec : \"\"));", "codec \" + c.codec);"]],
+  "k9-elst-for-all":         [[SHRINK, "        if (t.edit) {\n          var e = t.edit,", "        if (!vid) {\n          var e = t.edit,"]],
   // I: migration 214 and the CSP
   "mig-61-seconds":          [[MIG, "AND video_duration_s > 0 AND NOT (video_duration_s > 60)", "AND video_duration_s > 0 AND NOT (video_duration_s > 61)"]],
   "mig-any-provider":        [[MIG, "AND video_provider IN ('youtube', 'tiktok')", "AND video_provider IS NOT NULL"]],
@@ -1061,7 +1096,8 @@ const CLIP = (uid, name) => ({ path: clipPath(uid || ME, name), poster_path: cli
     S.poster = async () => ({ blob: new cw.Blob([new Uint8Array(20000)]), type: "image/webp" });
     if (o.ways) {
       const w7 = o.ways(cw, X);
-      S.caps = () => Promise.resolve(w7.caps); S.decodeSound = () => Promise.resolve(null);
+      S.caps = () => Promise.resolve(w7.caps); S.decodeSound = w7.decodeSound || (() => Promise.resolve(null));   // NAMED (Dec 2 2026, CB8): BEFORE always null
+      if (w7.copySound) S.copySound = w7.copySound;   // NAMED (Dec 2 2026, CB8)
       S.methods.webcodecs = w7.webcodecs; S.methods.recorder = w7.recorder;
     } else {
       S.shrink = (file, info, L, onp, opts) => {
@@ -1069,7 +1105,8 @@ const CLIP = (uid, name) => ({ path: clipPath(uid || ME, name), poster_path: cli
         if (opts && opts.signal) opts.signal.addEventListener("abort", () => { X.cancels++; });
         X.onp = onp; if (onp) onp(0.64);
         const sz = S.sizeFor(info, L), n = Array.isArray(o.outBytes) ? o.outBytes[shrunk.length - 1] : o.outBytes;
-        const res = () => ({ blob: new cw.Blob([new Uint8Array(n || 6 * MB)]), type: "video/mp4", width: sz.w, height: sz.h, duration_ms: info.duration_ms, path: "webcodecs" });
+        const res = () => Object.assign({ blob: new cw.Blob([new Uint8Array(n || 6 * MB)]), type: "video/mp4", width: sz.w, height: sz.h, duration_ms: info.duration_ms, path: "webcodecs" },
+          o.soundBps ? { sound_bps: o.soundBps } : {});   // NAMED (Dec 2 2026, CB8): a copied sound's rate, when a check gives one
         if (n === "hang") return new Promise(() => {});
         if (o.hold) return new Promise(r => { X.release = () => r(res()); });
         return Promise.resolve(res());
@@ -1277,6 +1314,246 @@ const CLIP = (uid, name) => ({ path: clipPath(uid || ME, name), poster_path: cli
     check("H44. CB7B: privacy says a clip is \"usually made smaller on your device before it is sent\" (a small H.264 clip goes as it is), in lib/legalPages.js and the built privacy.html, the rest of the sentence unchanged",
       (FILES[LEGAL] || "").indexOf("upload to a post is usually made smaller on your device before it is sent, is stored with your post, and its files are deleted when you delete the post.\";") !== -1 &&
       (FILES[PRIV] || "").indexOf(SENT) !== -1 && !/is made smaller on your device/.test(FILES[PRIV] || "") && (FILES[LEGAL] || "").indexOf("\"upload to a post is made smaller") === -1);
+  }
+
+  /* ── K. CB8 (Dec 2 2026, the owner's rule "keep the sound, no silent version"; CB7-SOUND-READ found the owner's three Dec 2
+     clips posted with no sound track): the sound read from the clip's own boxes, the camera's AAC copied as it is, a soundless
+     result never accepted for a clip that has sound, the second pass counting the copied sound, the step log's new lines ── */
+  console.log("\n══ K. CB8: the clip's sound kept ══");
+  // the shrinker in a plain vm with real timers and Node's Blob: the boxes, the copy and the writer run on real bytes
+  const kCtx = { window: {}, Uint8Array, Float32Array, Array, Math, Number, String, Object, Promise, Error, Blob, setTimeout, clearTimeout };
+  vm.createContext(kCtx);
+  vm.runInContext(FILES[SHRINK] || "", kCtx);
+  const KS = kCtx.window.BFVideoShrink;
+  const kBlob = buf => new Blob([buf]);
+  const ASC = F.ascFor(48000, 2), AAC_S = 1024 / 48000;
+  const kVideo = s => ({ kind: "video", timescale: 1000000, deltas: Array(s * 30).fill(33333), sizes: Array(s * 30).fill(40), sync: [1], data: Array(s * 30).fill(new Uint8Array(40)),
+    width: 720, height: 1280, avcC: new Uint8Array(AVCC) });
+  const kAudio = n => ({ kind: "audio", timescale: 48000, deltas: Array(n).fill(1024), sizes: Array.from({ length: n }, (_, i) => 100 + i % 30),
+    data: Array.from({ length: n }, (_, i) => new Uint8Array(100 + i % 30).fill(i & 255)), sampleRate: 48000, channels: 2, asc: new Uint8Array(ASC) });
+  /* an iPhone-style clip (scripts/_movFixture.js): s seconds of 30 fps video and of 48 kHz AAC in a QuickTime v1 entry (its esds
+     in a wave box), chunked and interleaved, moov last; o.iso an ISO .mp4 (v0 entry, moov first); o.prime an edit list starting
+     2048 samples in (the encoder's priming); o.delay an empty edit first; o.meta a timed-metadata trak; o.apac / o.apacFirst an
+     APAC trak after / before the AAC one; o.apacOnly APAC alone; o.noSound none; o.co64 co64 chunk offsets */
+  function movFix(o) {
+    o = o || {};
+    const s = o.seconds || 4, vN = s * 30, aN = Math.ceil(s * 48000 / 1024) + (o.prime ? 2 : 0);
+    const vsz = Array.from({ length: vN }, (_, i) => 300 + (i % 50));
+    const video = { handler: "vide", entry: F.videoEntry(o.h264 ? "avc1" : "hvc1", 1920, 1080, o.h264 ? "avcC" : "hvcC", Buffer.from(AVCC)), timescale: 600, deltas: Array(vN).fill(20), sizes: vsz,
+      data: vsz.map((n, i) => Buffer.alloc(n, i & 255)), sync: [1], width: 1920, height: 1080 };
+    const asz = Array.from({ length: aN }, (_, i) => 200 + ((i * 7) % 90));
+    const sound = { handler: "soun", entry: F.mp4aEntry({ version: o.iso ? 0 : 1, channels: 2, rate: 48000, asc: ASC }), timescale: 48000, deltas: Array(aN).fill(1024), sizes: asz,
+      data: asz.map((n, i) => Buffer.alloc(n, (i * 3 + 1) & 255)) };
+    if (o.prime) sound.elst = [{ ms: s * 1000, mediaTime: 2048 }];
+    if (o.delay) sound.elst = [{ ms: o.delay, mediaTime: -1 }, { ms: s * 1000, mediaTime: 0 }];
+    const apac = { handler: "soun", entry: F.apacEntry(), timescale: 48000, deltas: Array(8).fill(1024), sizes: Array(8).fill(40), data: Array(8).fill(Buffer.alloc(40, 9)), flags: 0 };
+    const meta = { handler: "meta", entry: F.mebxEntry(), timescale: 600, deltas: [s * 600], sizes: [12], data: [Buffer.alloc(12, 1)] };
+    const tracks = [video].concat(o.apacFirst ? [apac] : [], o.noSound ? [] : o.apacOnly ? [apac] : [sound], o.apac ? [apac] : [], o.meta ? [meta] : []);
+    return { buf: F.buildMov({ tracks, co64: !!o.co64, brand: o.iso ? "isom" : "qt  ", moovFirst: !!o.iso }), sound };
+  }
+  const soun = buf => (F.readTracks(Buffer.from(buf)) || []).filter(t => t.handler === "soun");
+  // K1: the sound flag from the file's own boxes
+  {
+    const got = [];
+    const kOf = async (name, buf) => { const c = await KS.codecOf(kBlob(buf)); got.push([name, c.sound, c.sound_codec, c.sound_bps]); return c; };
+    const owner = await kOf("the phone's own writer, video only (the shape of the owner's Dec 2 clips)", mp4Of(20, 2 * MB));
+    const OWNER_FILE = path.join(os.homedir(), "Downloads", "cb7-sound", "5c19f5f609b1fd6cacdfadaf01e6a116.mp4");
+    const ownerReal = fs.existsSync(OWNER_FILE) ? await kOf("the owner's downloaded clip", fs.readFileSync(OWNER_FILE)) : null;
+    const control = await kOf("the writer with an AAC track (control-tone's shape)", Buffer.from(SH.mp4([kVideo(2), kAudio(94)], 2000)));
+    const f1 = movFix(), m1 = await kOf("iPhone-style .mov, mp4a", f1.buf);
+    const m2 = await kOf("...and a metadata trak", movFix({ meta: true }).buf);
+    const m3 = await kOf("...an APAC trak before the mp4a one, co64", movFix({ apacFirst: true, meta: true, co64: true }).buf);
+    const m4 = await kOf("...an APAC trak after it", movFix({ apac: true }).buf);
+    const ap = await kOf("APAC alone", movFix({ apacOnly: true }).buf);
+    const ns = await kOf("a .mov with no sound trak", movFix({ noSound: true }).buf);
+    const wm = await kOf("a WebM", webmOf(4096));
+    const bps1 = Math.round(f1.sound.sizes.reduce((a, c) => a + c, 0) * 8 / (f1.sound.deltas.reduce((a, c) => a + c, 0) / 48000));
+    if (!ownerReal) console.log("   (the owner's downloaded clip is not on this machine; the writer's own video-only MP4 stands for it)");
+    check("K1. CB8: codecOf reads the sound from the boxes: the owner's clip" + (ownerReal ? " (Downloads\\cb7-sound, read)" : "") + " and the writer's video-only MP4 false; control-tone's shape true/mp4a; an iPhone-style .mov (QuickTime v1 entry, esds in wave) true/mp4a with its own bits a second, also with a metadata trak and with an APAC trak before or after the AAC one; APAC alone true/apac; no sound trak false; a WebM null",
+      owner.sound === false && owner.codec === "avc1" && (!ownerReal || (ownerReal.sound === false && ownerReal.codec === "avc1")) && control.sound === true && control.sound_codec === "mp4a" &&
+      [m1, m2, m3, m4].every(c => c.sound === true && c.sound_codec === "mp4a" && c.brand === "qt  " && c.codec === "hvc1") && m1.sound_bps === bps1 &&
+      ap.sound === true && ap.sound_codec === "apac" && ns.sound === false && wm.sound === null, J(got));
+  }
+  // K2: the boxes say sound, the browser cannot say, nothing decodes: never the WebCodecs way; the recorder's gate the same
+  {
+    const X = lab(), order = [], logs = [];
+    let err = null, out = null;
+    X.S.caps = () => Promise.resolve({ webcodecs: true, recorder: false });
+    X.S.decodeSound = () => Promise.resolve(null);
+    stubWays(X, order, (ctx, size, info) => Promise.resolve(doneOut(X, size, info, "webcodecs")), tapped(X));
+    X.S.shrink(new X.w.Blob([new Uint8Array(64)]), Object.assign({}, INFO7, { has_audio: null, sound: true, sound_codec: "apac" }), L7, null, { tap() {}, log: (s, r) => logs.push(s + ": " + r) })
+      .then(r => { out = r; }, e => { err = e; });
+    await flush(16);
+    const Y = lab(), ylogs = [];
+    let yerr = null, yout = null;
+    Y.S.caps = () => Promise.resolve({ webcodecs: false, recorder: true });
+    const AC = Y.w.AudioContext;
+    Y.w.AudioContext = function () { AC.call(this); this.createMediaElementSource = () => { throw new Error("no route"); }; };
+    Y.S.shrink(new Y.w.Blob([new Uint8Array(64)]), Object.assign({}, INFO7, { has_audio: false, sound: true, sound_codec: "mp4a" }), L7, null, { tap: start => start(), log: (s, r) => ylogs.push(s + ": " + r) })
+      .then(r => { yout = r; }, e => { yerr = e; });
+    await flush(16);
+    check("K2. CB8: boxes sound true, has_audio null, the sound not decoded: \"sound not decoded\", the WebCodecs way never starts, no way left (no_way); the recorder refuses when the sound cannot be routed and the boxes say sound, even when the browser's hint says none",
+      order.length === 0 && !out && !!err && err.message === "no_way" && logs.indexOf("sound: not decoded") !== -1 &&
+      !yout && !!yerr && yerr.message === "no_way" && ylogs.indexOf("recorder: failed: no_sound_route") !== -1, J([order, logs, err && err.message, ylogs, yerr && yerr.message]));
+  }
+  // K3: an AudioEncoder that writes nothing fails the way
+  {
+    const X = lab(), logs = [];
+    let err = null, out = null;
+    X.S.caps = () => Promise.resolve({ webcodecs: true, recorder: false });
+    const ab = { numberOfChannels: 2, sampleRate: 48000, length: 4800, getChannelData: () => new Float32Array(4800) };
+    X.S.decodeSound = () => Promise.resolve(ab);
+    X.S.shrink(new X.w.Blob([new Uint8Array(64)]), Object.assign({}, INFO7, { has_audio: null, sound: true, sound_codec: "apac" }), L7, null, { tap() {}, log: (s, r) => logs.push(s + ": " + r) })
+      .then(r => { out = r; }, e => { err = e; });
+    await flush();
+    fire(X, "loadedmetadata"); await flush();
+    await frames(X, 0, 30, 30);
+    const v = X.work(); if (v) v.__ended = true;
+    fire(X, "ended");
+    await flush(24);
+    let direct = null;
+    await X.S.encodeSound(ab, L7).then(r => { direct = r; }, e => { direct = e.message; });
+    check("K3. CB8: the sound decoded but the AAC encoder writes no chunks: the WebCodecs way fails no_sound_written (no video-only file), and with no way left the refusal; encodeSound itself rejects no_sound_written",
+      !out && !!err && err.message === "no_way" && logs.indexOf("webcodecs: failed: no_sound_written") !== -1 && direct === "no_sound_written", J([logs, err && err.message, direct]));
+  }
+  // K4: a way that hands back a video-only MP4 for a clip with sound
+  {
+    const X = lab(), order = [], logs = [];
+    let err = null, out = null;
+    X.S.caps = () => Promise.resolve({ webcodecs: true, recorder: true });
+    X.S.decodeSound = () => Promise.resolve({ numberOfChannels: 2 });
+    const vOnly = (size, info, way) => ({ blob: new X.w.Blob([mp4Of(1, 20000)], { type: "video/mp4" }), type: "video/mp4", width: size.w, height: size.h, duration_ms: info.duration_ms, path: way });
+    stubWays(X, order, (ctx, size, info) => Promise.resolve(vOnly(size, info, "webcodecs")), (ctx, size, info) => new Promise(ok => ctx.tap(() => { ctx.progress(0.5); ok(vOnly(size, info, "mediarecorder")); })));
+    X.S.shrink(new X.w.Blob([new Uint8Array(64)]), Object.assign({}, INFO7, { has_audio: null, sound: true, sound_codec: "apac" }), L7, null, { tap: start => start(), log: (s, r) => logs.push(s + ": " + r) })
+      .then(r => { out = r; }, e => { err = e; });
+    await flush(24);
+    const ways = cw => ({ caps: { webcodecs: true, recorder: false }, decodeSound: () => Promise.resolve({ numberOfChannels: 2 }),
+      webcodecs: (file, info, L, size) => Promise.resolve({ blob: new cw.Blob([mp4Of(1, 20000)], { type: "video/mp4" }), type: "video/mp4", width: size.w, height: size.h, duration_ms: info.duration_ms, path: "webcodecs" }),
+      recorder: () => Promise.reject(new Error("unused")) });
+    const c = await composer7({ probe: Object.assign({}, HEVC7, { has_audio: null }), codec: { brand: "qt  ", codec: "hvc1", sound: true, sound_codec: "apac" }, ways });
+    await c.choose("IMG_0008.MOV", "video/quicktime");
+    await settle(20);
+    check("K4. CB8: a way whose result has no sound track is \"<way> failed: no sound in the result\" and the next way; with none left the refusal, and the member sees exactly \"This phone can't prepare this clip. Post a YouTube or TikTok link instead.\" with nothing asked for or sent",
+      J(order) === J(["webcodecs", "recorder"]) && !out && !!err && err.message === "no_way" && logs.indexOf("webcodecs: failed: no sound in the result") !== -1 && logs.indexOf("recorder: failed: no sound in the result") !== -1 &&
+      txt(c.el, "#bfcVErr") === "This phone can't prepare this clip. Post a YouTube or TikTok link instead." && !c.sent.some(s => s.p === "/api/posts/video/upload-url") && c.puts.length === 0,
+      J([order, logs, err && err.message, txt(c.el, "#bfcVErr"), c.puts.length]));
+  }
+  // K5: the camera's AAC copied: the same samples, the same bytes, the same AudioSpecificConfig, lined up with the video
+  {
+    const rows = [], vid4 = 120 * 33333;
+    const caseOf = async (name, fix, durUs, want) => {
+      const src = fix.sound, tr = await KS.copySound(kBlob(fix.buf));
+      const fit = tr && KS.fitSound(tr, 0, durUs);
+      let out = null, e2 = null;
+      try { out = fit ? soun(Buffer.from(KS.mp4([kVideo(Math.round(durUs / 1e6)), fit], Math.round(durUs / 1000))))[0] : null; } catch (x) { e2 = String(x); }
+      const n = want.count, first = want.first || 0;
+      const sameBytes = !!out && out.samples.length === n && out.samples.every((x, i) => x.equals(src.data[first + i]));
+      const presented = out ? (out.elst.length ? out.elst.reduce((a, x) => a + x.ms, 0) / 1000 : out.deltas.reduce((a, x) => a + x, 0) / 48000) : -1;
+      const ok = sameBytes && !!out.asc && out.asc.equals(ASC) && Math.abs(presented - durUs / 1e6) <= AAC_S + 0.001 && J(out.elst) === J(want.elst || []);
+      rows.push({ name, ok, source: src.sizes.length, copied: tr && tr.sizes.length, out: out && out.samples.length, want: n, elst: out && out.elst, asc: out && out.asc && out.asc.toString("hex"), presented, e2 });
+      return ok;
+    };
+    const aN = s => Math.ceil(s * 48000 / 1024);
+    const a = await caseOf(".mov, QuickTime v1 entry, metadata trak", movFix({ meta: true }), vid4, { count: aN(4) });
+    const b = await caseOf(".mp4, ISO entry, moov first", movFix({ iso: true }), vid4, { count: aN(4) });
+    const p = await caseOf(".mov with an edit list starting 2048 in (priming)", movFix({ prime: true }), vid4, { count: aN(4) + 2, elst: [{ ms: Math.round((aN(4) * 1024) * 1000 / 48000), mediaTime: 2048 }] });
+    const d = await caseOf(".mov with a 100 ms empty edit first", movFix({ delay: 100 }), vid4,
+      { count: Math.ceil((4 - 0.1) * 48000 / 1024), elst: [{ ms: 100, mediaTime: -1 }, { ms: Math.round(Math.ceil((4 - 0.1) * 48000 / 1024) * 1024 * 1000 / 48000), mediaTime: 0 }] });
+    const t2 = await caseOf("the same .mov for a 2 s video (trimmed at its end)", movFix({ apacFirst: true, co64: true }), 60 * 33333, { count: Math.ceil(60 * 33333 / 1e6 * 48000 / 1024) });
+    // through the real WebCodecs way: copied, no decode, written, and the result read back
+    const X = lab(), logs = [];
+    let out = null, err = null, decodes = 0;
+    X.S.caps = () => Promise.resolve({ webcodecs: true, recorder: false });
+    X.S.decodeSound = () => { decodes++; return Promise.resolve(null); };
+    const fx = movFix({ meta: true });
+    X.S.shrink(new X.w.Blob([fx.buf]), Object.assign({}, INFO7, { duration_ms: 4000, bytes: fx.buf.length, has_audio: null, sound: true, sound_codec: "mp4a" }), L7, null, { tap() {}, log: (s, r) => logs.push(s + ": " + r) })
+      .then(r => { out = r; }, e => { err = e; });
+    await flush(24);
+    fire(X, "loadedmetadata"); await flush();
+    await frames(X, 0, 120, 30);
+    const v = X.work(); if (v) v.__ended = true;
+    fire(X, "ended");
+    await flush(24);
+    const back = out ? soun(Buffer.from(await out.blob.arrayBuffer()))[0] : null;
+    const way = !!back && back.samples.length === aN(4) && back.samples.every((x, i) => x.equals(fx.sound.data[i])) && back.asc.equals(ASC) && decodes === 0 &&
+      logs.indexOf("sound: copied, mp4a, " + aN(4) + " samples") !== -1 && out.sound_bps === Math.round(fx.sound.sizes.reduce((s, x) => s + x, 0) * 8 / (out.duration_ms / 1000));
+    check("K5. CB8: the camera's AAC is copied as it is from a .mov (QuickTime v1 entry, metadata trak) and an .mp4: the same sample count, the same sample bytes and the same AudioSpecificConfig, its length the video's within one AAC frame; an edit list (priming 2048 in, a 100 ms empty edit) is kept; samples past a shorter video's end left out; through the real WebCodecs way with no decodeAudioData, \"sound copied, mp4a, <n> samples\" and its own bits a second",
+      a && b && p && d && t2 && way, J([rows, logs, err && err.message, back && back.samples.length, decodes, out && out.sound_bps]));
+  }
+  // K6: the second pass counts the copied sound at its own rate
+  {
+    const info60 = { duration_ms: 60000, width: 1920, height: 1080, type: "video/quicktime", bytes: 160 * MB };
+    const first = Math.round(16.8 * MB), dflt = SH.secondPass(info60, L7, first), copied = SH.secondPass(info60, L7, first, 256000);
+    const want = bps => { const s = 60, over = Math.max(1, Math.max(1, first * 8 / s - bps) / L7.bitrate), room = Math.max(1, SH.SECOND_TARGET_BYTES * 8 / s - bps); return Math.max(250000, Math.floor(room / over * 0.92)); };
+    const c = await composer7({ probe: Object.assign({}, info60, { has_audio: true }), outBytes: [first, 12 * MB], soundBps: 256000 });
+    await c.choose("IMG_0009.MOV", "video/quicktime");
+    check("K6. CB8: secondPass counts the first pass's copied sound at its own rate (256 kbps: " + (copied && copied.bitrate) + " bps against " + (dflt && dflt.bitrate) + " at 96 kbps), and the composer passes it",
+      !!dflt && !!copied && dflt.bitrate === want(L7.audio_bitrate || 96000) && copied.bitrate === want(256000) && copied.bitrate < dflt.bitrate && c.shrunk.length === 2 && c.shrunk[1].L.bitrate === copied.bitrate,
+      J([dflt && dflt.bitrate, copied && copied.bitrate, want(256000), c.shrunk.map(x => x.L.bitrate)]));
+  }
+  // K7: a clip with no sound still posts, video only
+  {
+    const X = lab(), logs = [];
+    let out = null, err = null;
+    X.S.caps = () => Promise.resolve({ webcodecs: true, recorder: false });
+    X.S.decodeSound = () => Promise.resolve(null);
+    X.S.shrink(new X.w.Blob([new Uint8Array(64)]), Object.assign({}, INFO7, { has_audio: false, sound: false, sound_codec: null }), L7, null, { tap() {}, log: (s, r) => logs.push(s + ": " + r) })
+      .then(r => { out = r; }, e => { err = e; });
+    await flush();
+    fire(X, "loadedmetadata"); await flush();
+    await frames(X, 0, 30, 30);
+    const v = X.work(); if (v) v.__ended = true;
+    fire(X, "ended");
+    await flush(24);
+    const tr = out ? F.readTracks(Buffer.from(await out.blob.arrayBuffer())) : null;
+    const ways = cw => ({ caps: { webcodecs: true, recorder: false },
+      webcodecs: (file, info, L, size) => Promise.resolve({ blob: new cw.Blob([mp4Of(1, 20000)], { type: "video/mp4" }), type: "video/mp4", width: size.w, height: size.h, duration_ms: info.duration_ms, path: "webcodecs" }),
+      recorder: () => Promise.reject(new Error("unused")) });
+    const c = await composer7({ probe: Object.assign({}, HEVC7, { has_audio: false }), codec: { brand: "qt  ", codec: "hvc1", sound: false }, ways });
+    await c.choose("IMG_0010.MOV", "video/quicktime");
+    await settle(20);
+    check("K7. CB8: a clip with no sound (boxes false, has_audio false) is still prepared video only and posts: the real WebCodecs way writes one video track (\"sound none\"), and the composer ends ready with both files sent",
+      !!out && !err && out.path === "webcodecs" && !!tr && tr.length === 1 && tr[0].handler === "vide" && logs.indexOf("sound: none") !== -1 && /Change video/.test(c.box().all) && c.puts.length === 2,
+      J([logs, err && err.message, tr && tr.map(t => t.handler), c.box().all, c.puts.length]));
+  }
+  // K8: the new step-log lines, only with vlog=1
+  {
+    const run = async (vlog, which) => {
+      const ways = cw => ({ caps: { webcodecs: true, recorder: false },
+        copySound: () => Promise.resolve({ kind: "audio", copied: true, sizes: [1, 2, 3, 4, 5] }),
+        decodeSound: () => Promise.resolve(which === "nodecode" ? null : { numberOfChannels: 2 }),
+        webcodecs: (file, info, L, size) => Promise.resolve({ blob: new cw.Blob([which === "copy" ? Buffer.from(SH.mp4([kVideo(1), kAudio(47)], 1000)) : mp4Of(1, 20000)], { type: "video/mp4" }),
+          type: "video/mp4", width: size.w, height: size.h, duration_ms: info.duration_ms, path: "webcodecs" }),
+        recorder: () => Promise.reject(new Error("unused")) });
+      const c = await composer7({ vlog, probe: Object.assign({}, HEVC7, { has_audio: null }), codec: { brand: "qt  ", codec: "hvc1", sound: true, sound_codec: which === "copy" ? "mp4a" : "apac" }, ways });
+      await c.choose("IMG_0011.MOV", "video/quicktime");
+      await settle(20);
+      return { lines: Array.from(c.el.querySelectorAll("#bfcVLog li")).map(l => l.textContent), drawn: !!c.el.querySelector("#bfcVLog, .bfc-vlog") };
+    };
+    const on = { copy: await run(true, "copy"), nodecode: await run(true, "nodecode"), noresult: await run(true, "noresult") };
+    const off = [await run(false, "copy"), await run(false, "nodecode"), await run(false, "noresult")];
+    const hasLine = (r, re) => r.lines.some(l => re.test(l));
+    check("K8. CB8: with vlog=1 the new lines \"sound · <ms> · copied, mp4a, 5 samples\", \"sound · <ms> · not decoded\" and \"webcodecs · <ms> · failed: no sound in the result\", and the boxes line \"..., codec hvc1, sound true mp4a\"; without vlog=1 none of it is drawn",
+      hasLine(on.copy, /^sound · \d+ ms · copied, mp4a, 5 samples$/) && hasLine(on.copy, /^boxes · \d+ ms · brand qt {2}, codec hvc1, sound true mp4a$/) && hasLine(on.nodecode, /^sound · \d+ ms · not decoded$/) &&
+      hasLine(on.noresult, /^webcodecs · \d+ ms · failed: no sound in the result$/) && hasLine(on.noresult, /^boxes · \d+ ms · brand qt {2}, codec hvc1, sound true apac$/) &&
+      off.every(r => !r.drawn && r.lines.length === 0), J([on, off]));
+  }
+  // K9: the writer's other outputs are byte for byte c31c075's (video only, the encoded AAC); as is still sends the file itself
+  {
+    let same = false, why = "";
+    try {
+      const old = execFileSync("git", ["show", "c31c075:scripts/bf-video-shrink.js"], { cwd: H.FRONTEND, maxBuffer: 1 << 26 }).toString("utf8");
+      const oCtx = { window: {}, Uint8Array, Array, Math, Number, String, Object, Promise, Error, Blob: function () {} };
+      vm.createContext(oCtx); vm.runInContext(old, oCtx);
+      const OLD = oCtx.window.BFVideoShrink;
+      const ins = [[[kVideo(3)], 3000], [[kVideo(2), kAudio(94)], 2000], [[kVideo(1), Object.assign(kAudio(47), { channels: 1, asc: new Uint8Array([0x11, 0x88]) })], 1000]];
+      same = ins.every(([t, ms]) => Buffer.from(OLD.mp4(t, ms)).equals(Buffer.from(SH.mp4(t, ms))));
+      why = ins.map(([t, ms]) => Buffer.from(OLD.mp4(t, ms)).equals(Buffer.from(SH.mp4(t, ms)))).join(",");
+    } catch (e) { why = String(e); }
+    const mov = await composer7({ probe: { duration_ms: 20000, width: 1920, height: 1080, type: "video/quicktime", bytes: 10 * MB, has_audio: true }, codec: { brand: "qt  ", codec: "avc1", sound: true, sound_codec: "mp4a" } });
+    await mov.choose("IMG_0012.MOV", "video/quicktime");
+    check("K9. CB8: mp4() writes a video-only clip and one with an encoded AAC track (stereo and mono) byte for byte as c31c075 did; a small H.264 .mov with sound still goes as it is (the original file, its sound with it), nothing prepared",
+      same && mov.shrunk.length === 0 && !!mov.puts[0] && mov.puts[0].size === 16 && mov.puts[0].type === "video/mp4", J([why, mov.shrunk.length, mov.puts]));
   }
 
   /* ── I ── */
