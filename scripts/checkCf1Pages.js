@@ -5,7 +5,8 @@
    copyright row, on the real page scripts (jsdom) and the real lib/posts.js.
 
      A  marketplace.html: a product's form says "Product Title *" with
-        "e.g. Hand-thrown ceramic mug"; the Service form keeps its words
+        "e.g. Hand-thrown ceramic mug"; the Service form keeps its words; Edit
+        Listing takes the listing's kind (CF2 A, Dec 4 2026)
      C  bf-composer.js: the Offer category is one row you swipe (no wrap) with
         "The same list as the Market. Swipe for more."; the chosen chip is
         scrolled into view when the row comes back (Offer, Share, Need)
@@ -38,6 +39,10 @@ const MUTATIONS = {
   "service-label-changed": [[MKT, "service: { label: \"Service Title *\", hint: \"e.g. Complete SEO Audit & Strategy\" }", "service: { label: \"Title *\", hint: \"e.g. Complete SEO Audit & Strategy\" }"]],
   "product-words-stick": [[MKT, "  setTitleWords(\"service\");   // NAMED (Dec 3 2026, CF1): back to the Service words after a product form", ""]],
   "link-no-words": [[MKT, "  setTitleWords(kind);", ""]],
+  // NAMED (Dec 4 2026, CF2 A): Edit Listing takes the listing's kind; these put the CF1 text back, or swap the kinds
+  "edit-old-service-words": [[MKT, "  setTitleWords(listing.listing_kind === \"service\" ? \"service\" : \"product\");", "  setTitleWords(\"service\");   // NAMED (Dec 3 2026, CF1): Edit Listing keeps its words as before"]],
+  "edit-service-as-product": [[MKT, "  setTitleWords(listing.listing_kind === \"service\" ? \"service\" : \"product\");", "  setTitleWords(\"product\");"]],
+  "edit-no-kind-as-service": [[MKT, "  setTitleWords(listing.listing_kind === \"service\" ? \"service\" : \"product\");", "  setTitleWords(listing.listing_kind === \"product\" ? \"product\" : \"service\");"]],
   "offer-wraps": [[COMP, "\".bfc-form.is-offer .bfc-chips{gap:0 8px}\"", "\".bfc-form.is-offer .bfc-chips{flex-wrap:wrap;overflow:visible;gap:0 8px}\""]],
   "offer-no-note": [[COMP, "catNote.hidden = isVideo && catNote.textContent === CAT_NOTE;", "catNote.hidden = (isOffer || isVideo) && catNote.textContent === CAT_NOTE;"]],
   "chosen-not-in-view": [[COMP, "      if (n === \"bfcIntent\" || n === \"bfcMode\") showChosen();", ""]],
@@ -127,9 +132,33 @@ function page(url, html) {
   check("A3. the page loads with the Service words (the label and the input as before, the label now with an id)",
     has(mk, "<label class=\"form-label\" id=\"fTitleLabel\">Service Title *</label>\n      <input class=\"form-input\" id=\"fTitle\" type=\"text\" placeholder=\"e.g. Complete SEO Audit &amp; Strategy\" maxlength=\"150\">"));
   const fnBody = name => { const i = mk.indexOf("function " + name + "("); return i === -1 ? "" : mk.slice(i, mk.indexOf("\n}\n", i)); };
-  check("A4. a product opened from Create sets its words; a new or edited listing goes back to the Service words",
-    has(fnBody("openCreateFromLink"), "setTitleWords(kind);") && has(fnBody("openCreateModal"), "setTitleWords(\"service\");") && has(fnBody("openEditModal"), "setTitleWords(\"service\");"),
-    J([fnBody("openCreateFromLink").length, fnBody("openCreateModal").length, fnBody("openEditModal").length]));
+  // NAMED (Dec 4 2026, CF2 A): BEFORE A4 also pinned setTitleWords("service") in openEditModal. AFTER A5-A7 run the real openEditModal.
+  check("A4. a product opened from Create sets its words; a new listing goes back to the Service words",
+    has(fnBody("openCreateFromLink"), "setTitleWords(kind);") && has(fnBody("openCreateModal"), "setTitleWords(\"service\");"),
+    J([fnBody("openCreateFromLink").length, fnBody("openCreateModal").length]));
+  const editDom = new JSDOM("<h2 id=\"modalTitle\">List a Service</h2><button id=\"submitBtn\">List Service</button><label id=\"fTitleLabel\">Service Title *</label>" +
+    "<input id=\"fTitle\" placeholder=\"e.g. Complete SEO Audit &amp; Strategy\"><textarea id=\"fDesc\"></textarea><input id=\"fPrice\"><input id=\"fStock\">" +
+    "<input id=\"fPickup\" type=\"checkbox\"><input id=\"fTags\"><div id=\"listingModal\"></div>", { runScripts: "outside-only" });
+  let eran = !!fnBody("openEditModal");
+  try {
+    if (eran) editDom.window.eval("var myListings = [], editingId = null, editingMediaJson = null, listingMedia = [];\nfunction setCategory() {}\nfunction renderMediaPreview() {}\n" +
+      words + "\n" + fnBody("openEditModal") + "\n}\nwindow.openEditModal = openEditModal; window.setList = function (l) { myListings = l; };");
+  } catch (e) { eran = false; }
+  const ew = editDom.window;
+  const seen = l => {
+    if (!eran || !ew.openEditModal) return ["did not run"];
+    ew.setList([l]); ew.openEditModal(l.id);
+    return [ew.document.getElementById("modalTitle").textContent, ew.document.getElementById("fTitleLabel").textContent, ew.document.getElementById("fTitle").getAttribute("placeholder"), ew.document.getElementById("fTitle").value];
+  };
+  const eProd = seen({ id: "p1", title: "Blue mug", listing_kind: "product" });
+  check("A5. Edit Listing of a product: \"Product Title *\", placeholder \"e.g. Hand-thrown ceramic mug\" (still \"Edit Listing\", its title filled)",
+    J(eProd) === J(["Edit Listing", "Product Title *", "e.g. Hand-thrown ceramic mug", "Blue mug"]), J(eProd));
+  const eServ = seen({ id: "s1", title: "SEO audit", listing_kind: "service" });
+  check("A6. Edit Listing of a service keeps \"Service Title *\" and \"e.g. Complete SEO Audit & Strategy\" (after a product)",
+    J(eServ) === J(["Edit Listing", "Service Title *", "e.g. Complete SEO Audit & Strategy", "SEO audit"]), J(eServ));
+  const eNone = seen({ id: "p2", title: "Old listing", listing_kind: null });
+  check("A7. a listing with no kind reads as a product, as the server reads it (the column's default)",
+    J(eNone) === J(["Edit Listing", "Product Title *", "e.g. Hand-thrown ceramic mug", "Old listing"]), J(eNone));
 
   /* ── C ── */
   console.log("\n══ C. the Offer category row ══");
