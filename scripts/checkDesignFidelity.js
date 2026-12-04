@@ -126,7 +126,8 @@ const MUTATIONS = {
   // NAMED (Nov 29 2026, CB3B): BEFORE "cb2"; AFTER "cb3" (the order page's shipping, delivery, pickup and service steps, the refund sheet, the dispute form and answer, Moderation's Disputes tab).
   // NAMED (Nov 30 2026, CB4): BEFORE "cb3"; AFTER "cb4" (the Create sheet to the board, the composer's Offer making its listing in one step, the posted sheet).
   // NAMED (Dec 2 2026, CB8): BEFORE "cb7"; AFTER "cb8" (the clip's sound kept: the camera's AAC copied as it is, a soundless result refused, the sound read from the clip's own boxes).
-  "shell-rev": [[SW, "var SHELL_REV = \"cb8\";", "var SHELL_REV = \"p33\";"]],   // NAMED (Nov 22 2026, FX3): BEFORE the anchor "p31b" (mutant "fx2"), which no longer matched; AFTER "fx3" (mutant "p31c")
+  // NAMED (Dec 3 2026, CF1): BEFORE "cb8"; AFTER "cf1" (Tip BizCash, the profile grid's tags, the edit sheet's category and Need parts, the Offer category row, the copyright row, Ask an agent).
+  "shell-rev": [[SW, "var SHELL_REV = \"cf1\";", "var SHELL_REV = \"p33\";"]],   // NAMED (Nov 22 2026, FX3): BEFORE the anchor "p31b" (mutant "fx2"), which no longer matched; AFTER "fx3" (mutant "p31c")
     // NAMED (Nov 21 2026, P3-1B): the mutant is now "fx2", was "p32"; NAMED (Nov 21 2026, FX2): BEFORE "p32" (mutant "p23")
   // NAMED (Nov 21 2026, FX2)
   "tip-never-shown": [[FEED, "    \".bfp-feed.is-full .bfp-tip.is-member{visibility:visible}\",\n", ""]],
@@ -380,14 +381,15 @@ check("B7. the follow badge " + R.BADGE + " px " + C.ACCENT + ", centred on the 
   holds(dot, { width: px(R.BADGE), height: px(R.BADGE), background: ACC, "border-radius": "50%" }) && holds(badge, { width: "44px", height: "44px" }) && dotCentreY === R.AVATAR && dotCentreX === R.AVATAR / 2, J([badge, dot]));
 const order = (() => {
   const fn = feed.slice(feed.indexOf("function actionsHtml(p) {"), feed.indexOf("function actionsHtml(p) {") + 1400);
-  return [["avatar", fn.indexOf("railAvatar(p)")], ["like", fn.indexOf('act("like"')], ["talk", fn.indexOf('act("talk"')], ["tip", fn.indexOf("tipHtml()")] /* NAMED (Nov 21 2026, FX2): BEFORE the markup was inline ("bfp-act bfp-tip"); AFTER tipHtml() */,
+  return [["avatar", fn.indexOf("railAvatar(p)")], ["like", fn.indexOf('act("like"')], ["talk", fn.indexOf('act("talk"')], ["tip", fn.indexOf("tipHtml(p)")] /* NAMED (Nov 21 2026, FX2): BEFORE the markup was inline ("bfp-act bfp-tip"); AFTER tipHtml(). NAMED (Dec 3 2026, CF1): BEFORE tipHtml(); AFTER tipHtml(p) (the post's can_tip) */,
     ["save", fn.indexOf('data-act="save"')], ["share", fn.indexOf('act("share"')]].filter(x => x[1] >= 0).sort((a, b) => a[1] - b[1]).map(x => x[0]);
 })();
 check("B8. the rail's order: " + R.ORDER.join(", "), J(order) === J(R.ORDER), J(order));
 // NAMED (Nov 21 2026, FX2): BEFORE "B9. Tip BFC's slot kept, unseen" and "B10. Tip BFC cannot be reached" for everyone. AFTER that is a free
 // viewer's (and anyone's until their tier is known); a paid member's Tip is shown (F1 to F3).
 ruleCheck("B9. Tip BFC's slot kept, unseen, gold, for a viewer who is not a paid member", feedPhone, ".bfp-feed.is-full .bfp-tip", { display: "flex", visibility: "hidden", color: C.GOLD });
-check("B10. and for them Tip BFC cannot be reached (disabled, out of the tab order, hidden from readers)", feed.indexOf(": '<button type=\"button\" class=\"bfp-act bfp-tip\" data-act=\"tip\" disabled tabindex=\"-1\" aria-hidden=\"true\">'") !== -1);
+// NAMED (Dec 3 2026, CF1): BEFORE the markup ended data-act="tip" disabled ...; AFTER a post that can be tipped also carries data-tip="1" (still disabled until a paid member's tier is known)
+check("B10. and for them Tip BFC cannot be reached (disabled, out of the tab order, hidden from readers)", feed.indexOf(": '<button type=\"button\" class=\"bfp-act bfp-tip\" data-act=\"tip\"' + (can ? ' data-tip=\"1\"' : \"\") + ' disabled tabindex=\"-1\" aria-hidden=\"true\">'") !== -1);
 ruleCheck("B11. the bottom-left block " + M.LEFT + " px from the left, its right edge " + M.RIGHT + " px in, its bottom " + M.BOTTOM_ABOVE_BAR + " px above the bar, " + M.GAP + " px gaps", feedPhone, ".bfp-feed.is-full .bfp-meta",
   { left: px(M.LEFT), right: px(M.RIGHT), bottom: px(M.BOTTOM_ABOVE_BAR), gap: px(M.GAP) });
 ruleCheck("B12. the name " + M.NAME_FONT + " px, weight " + M.NAME_WEIGHT, feedPhone, ".bfp-feed.is-full .bfp-name", { font: M.NAME_WEIGHT + " " + px(M.NAME_FONT) + '/1.2 system-ui,-apple-system,"Segoe UI",Arial,sans-serif', color: C.TEXT });
@@ -488,18 +490,24 @@ console.log("\n══ E. the shell's version ══");
 // NAMED (Nov 29 2026, CB3B): BEFORE "cb2"; AFTER "cb3" (the order page's shipping, delivery, pickup and service steps, the refund sheet, the dispute form and answer, Moderation's Disputes tab).
 // NAMED (Nov 30 2026, CB4): BEFORE "cb3"; AFTER "cb4" (the Create sheet to the board, the composer's Offer making its listing in one step, the posted sheet).
 // NAMED (Dec 2 2026, CB8): BEFORE "cb7"; AFTER "cb8" (the clip's sound kept: the camera's AAC copied as it is, a soundless result refused, the sound read from the clip's own boxes).
-check("E1. sw.js SHELL_REV is \"cb8\"", /\nvar SHELL_REV = "cb8";[ \t]*(?:\/\/[^\n]*)?\n/.test(FILES[SW] || ""));
+// NAMED (Dec 3 2026, CF1): BEFORE "cb8"; AFTER "cf1" (Tip BizCash, the profile grid's tags, the edit sheet's category and Need parts, the Offer category row, the copyright row, Ask an agent).
+check("E1. sw.js SHELL_REV is \"cf1\"", /\nvar SHELL_REV = "cf1";[ \t]*(?:\/\/[^\n]*)?\n/.test(FILES[SW] || ""));
 
 /* ── F (FX2) ── */
 (async () => {
   console.log("\n══ F. FX2: Tip, the strip, the tabs, the banner, the Agent Directory's look, the settle ══");
   ruleCheck("F1. a paid member's Tip BFC is shown (gold, as B9)", feedPhone, ".bfp-feed.is-full .bfp-tip.is-member", { visibility: "visible" });
   check("F2. a paid member's Tip can be reached (no disabled, no aria-hidden, a label); the tier is bfAccess's, and only \"member\" shows it",
-    feed.indexOf("? '<button type=\"button\" class=\"bfp-act bfp-tip is-member\" data-act=\"tip\" aria-label=\"Tip BFC\">'") !== -1 &&
+    // NAMED (Dec 3 2026, CF1): BEFORE every post's Tip for a member, and setMember's `if (MEMBER) {`; AFTER only a post with can_tip (data-tip="1"),
+    // `if (live) {` (checkCf1Pages T1 to T5 run it)
+    feed.indexOf("? '<button type=\"button\" class=\"bfp-act bfp-tip is-member\" data-act=\"tip\" data-tip=\"1\" aria-label=\"Tip BFC\">'") !== -1 &&
     feed.indexOf("window.bfAccess.ready.then(function (a) { setMember(!!a && a.tier === \"member\"); });") !== -1 && feed.indexOf("    watchAccess(40);   // NAMED (Nov 21 2026, FX2)") !== -1 &&
-    feed.indexOf("if (MEMBER) { b.removeAttribute(\"tabindex\"); b.removeAttribute(\"aria-hidden\"); b.setAttribute(\"aria-label\", \"Tip BFC\"); }") !== -1);
-  check("F3. tapping it (a member) opens the Coming soon sheet: sending BizCash is not built yet", feed.indexOf("else if (kind === \"tip\") { if (MEMBER === true) soon(\"tip\", act); }") !== -1 &&
-    /\n    tip: \["Tip BFC", "Send the author BizCash to say thanks\. Sending BizCash is for members\."\]/.test(feed));
+    feed.indexOf("if (live) { b.removeAttribute(\"tabindex\"); b.removeAttribute(\"aria-hidden\"); b.setAttribute(\"aria-label\", \"Tip BFC\"); }") !== -1);
+  // NAMED (Dec 3 2026, CF1): BEFORE "F3. tapping it (a member) opens the Coming soon sheet" (soon("tip"), the SOON tip line); AFTER the Tip BizCash
+  // sheet (tipSheet; its words and sending are checkCf1Pages T6 to T17), and no Coming soon line for Tip
+  check("F3. tapping it (a member, a post that can be tipped) opens the Tip BizCash sheet; Tip is no longer Coming soon",
+    feed.indexOf("else if (kind === \"tip\") { if (MEMBER === true && act.getAttribute(\"data-tip\") === \"1\") tipSheet(post, act); }") !== -1 &&
+    !/\n    tip: \["Tip BFC"/.test(feed));
   check("F4. the strip is drawn in the bottom-left block whenever a post carries a listing, as one link to the listing",
     // NAMED (Nov 23 2026, P3-3): BEFORE the strip ended the block; AFTER a Need's I can help strip follows it (helpHtml, section H)
     feed.indexOf("status + stripHtml(p) + helpHtml(p) + '</div></div>'") !== -1 && feed.indexOf("if (!L || typeof L.id !== \"string\" || !L.id) return \"\";") !== -1 &&
@@ -745,9 +753,11 @@ check("E1. sw.js SHELL_REV is \"cb8\"", /\nvar SHELL_REV = "cb8";[ \t]*(?:\/\/[^
     holds(rule(cp, ".bfc-pbox"), { width: px(PY.BOX[0]), height: px(PY.BOX[1]) }) && holds(rule(cp, ".bfc-connect"), { border: "1px solid " + PY.CONNECT_LINE }) &&
     cp.indexOf('connect: "' + PY.CONNECT + '"') !== -1 && cp.indexOf('connectGo: "' + PY.CONNECT_GO + '"') !== -1 && cp.indexOf('fee: "' + PY.FEE + '"') !== -1 &&
     cp.indexOf("      if (on) {\n        rows += '<div class=\"bfc-prow' + (can ? \"\" : \" is-off\") + '\"><label class=\"bfc-pname\" for=\"bfcPay_usd\">'") !== -1, J(rule(cp, ".bfc-dot")));
-  check("H24. Ships / Local pickup " + K4.SHIP.H + " px, for a Product only; the CATEGORY chips wrap in an Offer; the line \"" + K4.STEP + "\"",
+  // NAMED (Dec 3 2026, CF1, board CFOfferCats): BEFORE "the CATEGORY chips wrap in an Offer" ({ "flex-wrap": "wrap" }); AFTER one row you
+  // swipe, as Share and Need (no wrap, the 8 px gap kept; checkCf1Pages C1 to C5 run it)
+  check("H24. Ships / Local pickup " + K4.SHIP.H + " px, for a Product only; the CATEGORY chips one swipe row in an Offer (CF1); the line \"" + K4.STEP + "\"",
     holds(rule(cp, ".bfc-ship .bfc-face"), { height: px(K4.SHIP.H) }) && cp.indexOf('      ship.hidden = k !== "product";') !== -1 &&
-    holds(rule(cp, ".bfc-form.is-offer .bfc-chips"), { "flex-wrap": "wrap" }) && cp.indexOf('var OFFER_STEP = "' + K4.STEP + '";') !== -1);
+    holds(rule(cp, ".bfc-form.is-offer .bfc-chips"), { gap: "0 8px" }) && !/wrap|visible/.test(J(rule(cp, ".bfc-form.is-offer .bfc-chips"))) && cp.indexOf('var OFFER_STEP = "' + K4.STEP + '";') !== -1);
   const MN = K4.MINE;
   check("H25. CB4OfferExisting: the member's listings as cards (padded " + MN.PAD + ", radius " + MN.RADIUS + ", a " + MN.PHOTO + " px photo), the chosen one cyan-edged with a check",
     holds(rule(cp, ".bfc-mcard"), { padding: px(MN.PAD), "border-radius": px(MN.RADIUS) }) && holds(rule(cp, ".bfc-mphoto"), { width: px(MN.PHOTO), height: px(MN.PHOTO) }) &&

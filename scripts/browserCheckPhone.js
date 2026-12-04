@@ -3177,7 +3177,7 @@ async function cb4Run(cdp, origin) {
       photos:[].map.call(document.querySelectorAll('#bfcLPhotos .bfc-lph'),box),add:box(q('#bfcLPhotos .bfc-ladd')),photosNote:tx(q('#bfcLPhotos .bfc-sub')),stock:box(q('.bfc-stock')),stockV:(q('#bfcStock')||{}).value,
       payLab:tx(q('.bfc-paylab')),rows:[].map.call(document.querySelectorAll('#bfcPay .bfc-prow'),function(r){var c=r.querySelector('input[type=checkbox]');return {name:tx(r.querySelector('.bfc-pname')),off:r.classList.contains('is-off'),dot:box(r.querySelector('.bfc-dot')),fld:box(r.querySelector('.bfc-pbox')),control:!!c,checked:!!c&&c.checked,disabled:!!c&&c.disabled};}),
       connect:box(q('.bfc-connect')),connectText:tx(q('.bfc-connect')),fee:tx(q('.bfc-fee')),cats:box(q('#bfcCats')),catWrap:q('#bfcCats')?getComputedStyle(q('#bfcCats')).flexWrap:null,cat0:box(q('#bfcCats .bfc-chip .bfc-face')),
-      catOn:(q('#bfcCats input:checked')||{}).value||null,catSec:box(q('#bfcCatSec')),step:box(q('#bfcStep')),stepText:tx(q('#bfcStep')),
+      catOn:(q('#bfcCats input:checked')||{}).value||null,catOnFace:box(q('#bfcCats input:checked')&&q('#bfcCats input:checked').closest('.bfc-chip')),catNoteT:tx(q('#bfcCatNote')),catNoteVis:!!q('#bfcCatNote')&&!q('#bfcCatNote').hidden,catSec:box(q('#bfcCatSec')),step:box(q('#bfcStep')),stepText:tx(q('#bfcStep')),
       mine:[].map.call(document.querySelectorAll('#bfcMine .bfc-mcard'),function(c){var i=c.querySelector('input');return {card:box(c),photo:box(c.querySelector('.bfc-mphoto')),title:tx(c.querySelector('b')),line:tx(c.querySelector('.bfc-mtext span')),on:!!i&&i.checked,check:box(c.querySelector('.bfc-mcheck'))};}),
       aud:box(q('#bfcAudience')),photosSec:box(q('#bfcPhotosSec')),err:tx(q('#bfcErr'))||'',
       posted:box(q('.bfc-posted')),postedText:tx(q('.bfc-posted')),postedH:tx(q('.bfc-ph-h')),postedPhoto:box(q('.bfc-ph-photo')),postedLine:tx(q('.bfc-ph-text span')),g:box(q('.bfc-ph-g')),p:box(q('.bfc-ph-p')),gHref:href('.bfc-ph-g'),pHref:href('.bfc-ph-p')};})()`;
@@ -3265,9 +3265,12 @@ async function cb4Run(cdp, origin) {
       c.payLab === PY.LABEL && J(c.rows.map(r => r.name)) === J(PY.ROWS_OFF) && c.rows[0].dot.w === PY.DOT && c.rows[0].dot.r === PY.DOT_RADIUS + "px" && !c.rows[0].control &&
       c.rows[0].fld.w === PY.BOX[0] && c.rows[0].fld.h === PY.BOX[1] && !c.connect, J([c.payLab, c.rows]));
     // NAMED (Nov 30 2026, CB4B): BEFORE Ships 30 px and the categories 36. AFTER the board's 32 (radius 18, 13.5 px) and 38 on a phone
-    check(at + "Ships / Local pickup " + PH4.SHIP_H + " px radius " + PH4.SHIP_RADIUS + " (Ships chosen) in 44 px labels; the category chips wrap (" + PH4.CHIP_H + " px), Crafts & Handmade chosen; \"" + K.STEP + "\"; no post photos",
-      c.ship.length === 2 && c.ship.every(x => x.face.h === PH4.SHIP_H && x.face.r === PH4.SHIP_RADIUS + "px" && x.face.fs === PH4.SHIP_FONT + "px" && x.hit.h >= 44) && c.ship[0].on && c.catWrap === "wrap" && c.cat0.h === PH4.CHIP_H && c.catOn === "crafts_handmade" &&
-      c.stepText === K.STEP && c.step.vis && !(c.photosSec && c.photosSec.vis) && c.aud.vis, J([c.ship, c.catWrap, c.cat0, c.stepText]));
+    // NAMED (Dec 3 2026, CF1, board CFOfferCats): BEFORE the category chips wrap (catWrap "wrap"). AFTER one row you swipe (nowrap), the
+    // note "The same list as the Market. Swipe for more." shown under it, and the chosen chip scrolled into the row's visible box
+    check(at + "Ships / Local pickup " + PH4.SHIP_H + " px radius " + PH4.SHIP_RADIUS + " (Ships chosen) in 44 px labels; the category is one swipe row (" + PH4.CHIP_H + " px) with \"The same list as the Market. Swipe for more.\", Crafts & Handmade chosen and in view; \"" + K.STEP + "\"; no post photos",
+      c.ship.length === 2 && c.ship.every(x => x.face.h === PH4.SHIP_H && x.face.r === PH4.SHIP_RADIUS + "px" && x.face.fs === PH4.SHIP_FONT + "px" && x.hit.h >= 44) && c.ship[0].on && c.catWrap === "nowrap" && c.cat0.h === PH4.CHIP_H && c.catOn === "crafts_handmade" &&
+      c.catNoteVis && c.catNoteT === "The same list as the Market. Swipe for more." && !!c.catOnFace && c.catOnFace.x >= c.cats.x - 1 && c.catOnFace.x + c.catOnFace.w <= c.cats.x + c.cats.w + 1 && c.cats.h <= PH4.CHIP_H + 12 &&
+      c.stepText === K.STEP && c.step.vis && !(c.photosSec && c.photosSec.vis) && c.aud.vis, J([c.ship, c.catWrap, c.cat0, c.cats, c.catOnFace, c.catNoteT, c.stepText]));
     await pageChecks(at);
     await shot(w, "cb4-offer-" + w); await fullShot(w, "cb4-offer-full-" + w);
     // tapping Service hides Ships / Local pickup; Digital shows the file button

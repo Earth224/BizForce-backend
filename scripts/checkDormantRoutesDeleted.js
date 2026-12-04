@@ -510,7 +510,9 @@ const ADDED = [
   ["post", "/api/marketplace/offer"],                        // members: a listing and its Offer post, both or neither (594 -> 595)
   // NAMED (Nov 30 2026, CB6, migration 214): BEFORE 595 routes; AFTER 597: video posts (lib/postVideos.js; checkVideoPosts)
   ["post", "/api/posts/video/upload-url"],                   // login-only: a clip's and its picture's upload addresses, checked first (595 -> 596)
-  ["post", "/api/posts/video/link"]                          // login-only: a YouTube or TikTok link's card before posting, nothing stored (596 -> 597)
+  ["post", "/api/posts/video/link"],                         // login-only: a YouTube or TikTok link's card before posting, nothing stored (596 -> 597)
+  // NAMED (Dec 3 2026, CF1, migration 215): BEFORE 597 routes; AFTER 598: Tip BizCash on a post (lib/postTips.js; checkPostTips)
+  ["post", "/api/posts/:id/tip"]                             // login-only, per-sender limit: a tip, every rule in lib/postTips.js and bfc_tip_post (597 -> 598)
 ];
 /* Routes removed since, each on purpose, by a later change. */
 const REMOVED = new Set([

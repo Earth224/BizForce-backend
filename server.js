@@ -9166,6 +9166,7 @@ function postDeps() {
   return { sb: supabase, now: nowIso, claims: blueskyClaimsRefusal, ownerPublic: ownerPagePublic, push: sendPushToUser, env: process.env,
     tierOf: async function (userId) { return accessTier(await getUserPlan(userId)); },
     membersPanel: function () { return require("./lib/membership").membersPanelFromCode(); },
+    isTest: function (userId) { return bfcReceiverIsTest(userId); },   // NAMED (Dec 3 2026, CF1): Tip BizCash (lib/postTips.js), test accounts never send or receive
     /* NAMED (Nov 30 2026, CB6): video posts (lib/postVideos.js): Storage (a clip is read back and checked, a deleted post's files
        removed), the account's storage release, the deletion queue for a file Storage refuses to delete, the ops alerts (the
        storage meter's 80% alert), and guardedFetch for a TikTok short link's redirects (every hop checked). oEmbed is read
@@ -9264,6 +9265,18 @@ app.delete("/api/posts/:id/like", requireAuth, postRoute(function (req) { return
 app.post("/api/posts/:id/save", requireAuth, postRoute(function (req) { return require("./lib/posts").save(postDeps(), req.user.id, req.params.id, true); }));
 app.delete("/api/posts/:id/save", requireAuth, postRoute(function (req) { return require("./lib/posts").save(postDeps(), req.user.id, req.params.id, false); }));
 app.post("/api/posts/:id/share", requireAuth, postRoute(function (req) { return require("./lib/posts").share(postDeps(), req.user.id, req.params.id); }));
+/* NAMED (Dec 3 2026, CF1, migration 215): Tip BizCash on a post (lib/postTips.js; every rule is there). Per sender, after
+   requireAuth, like BizCash support (bfcSupportLimiter): 20 tips in 10 minutes is far above what a person does and slow for a
+   script; the database's 24-hour total (transfers, donations and tips together) is the money limit. */
+const postTipLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 20,
+  keyGenerator: function (req) { return "post-tip:" + (req.user && req.user.id); },
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many tips in a short time. Try again in a few minutes. Nothing was sent.", reason: "rate_limited" }
+});
+app.post("/api/posts/:id/tip", requireAuth, postTipLimiter, postRoute(function (req) { return require("./lib/postTips").tipPost(postDeps(), req.user.id, req.params.id, req.body); }));
 app.get("/api/feed/following", requireAuth, postRoute(function (req) { return require("./lib/posts").followingFeed(postDeps(), req.user.id, req.query.cursor); }));
 app.post("/api/follows", requireAuth, postRoute(function (req) { return require("./lib/posts").follow(postDeps(), req.user.id, req.body); }));
 app.delete("/api/follows/:userId", requireAuth, postRoute(function (req) { return require("./lib/posts").unfollow(postDeps(), req.user.id, req.params.userId); }));

@@ -183,7 +183,8 @@ const MUTATIONS = {
   // NAMED (Nov 29 2026, CB3B): BEFORE "cb2"; AFTER "cb3" (the order page's shipping, delivery, pickup and service steps, the refund sheet, the dispute form and answer, Moderation's Disputes tab).
   // NAMED (Nov 30 2026, CB4): BEFORE "cb3"; AFTER "cb4" (the Create sheet to the board, the composer's Offer making its listing in one step, the posted sheet).
   // NAMED (Dec 2 2026, CB8): BEFORE "cb7"; AFTER "cb8" (the clip's sound kept: the camera's AAC copied as it is, a soundless result refused, the sound read from the clip's own boxes).
-  "sw-old-rev": [[SW, "var SHELL_REV = \"cb8\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
+  // NAMED (Dec 3 2026, CF1): BEFORE "cb8"; AFTER "cf1" (Tip BizCash, the profile grid's tags, the edit sheet's category and Need parts, the Offer category row, the copyright row, Ask an agent).
+  "sw-old-rev": [[SW, "var SHELL_REV = \"cf1\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
     "var SHELL_REV = \"hq1\";"]],
   "sw-no-bar": [[SW, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n", "  \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"]],
   // NAMED (Nov 20 2026, FX1): BEFORE the anchor had no comma after "inbox.html" (P2-2 added one; a MUTATION ANCHOR ERROR since)
@@ -303,7 +304,7 @@ async function page(pathname, opts) {
     // NAMED (Nov 30 2026, CB4, the owner's board CB4Hub): BEFORE eight items (post, video, product, service, agent, campaign, garage, card).
     // AFTER the board's ten in its order: + offer (the composer on Offer) and need (the composer on Need); agent moves last. Video is unchanged.
     J(opts) === J(["post:/compose.html", "video:/compose.html?video=1", "offer:/compose.html?intent=offer", "need:/compose.html?intent=need", "product:/marketplace.html?create=product",
-      "service:/marketplace.html?create=service", "garage:/garage-sale.html?create=item", "campaign:/campaigns.html?create=campaign", "card:/digital-cards.html", "agent:/run.html"]), J(opts));
+      "service:/marketplace.html?create=service", "garage:/garage-sale.html?create=item", "campaign:/campaigns.html?create=campaign", "card:/digital-cards.html", "agent:/dashboard.html#aiTaskSection"]), J(opts));   // NAMED (Dec 3 2026, CF1): BEFORE "agent:/run.html" (a run's viewer, which needs a run id); AFTER HQ's AI Agent Tasks
   const soon = Array.from(sheet.querySelectorAll(".is-soon"));
   // NAMED (Nov 30 2026, CB6): BEFORE one Coming soon item (Video). AFTER none; Video says "Video" and "Up to 60 seconds" (the board's line), no Coming soon.
   const vid = sheet.querySelector('[data-create="video"]');
@@ -367,7 +368,8 @@ async function page(pathname, opts) {
   // NAMED (Nov 29 2026, CB3B): BEFORE "cb2"; AFTER "cb3" (the order page's shipping, delivery, pickup and service steps, the refund sheet, the dispute form and answer, Moderation's Disputes tab).
   // NAMED (Nov 30 2026, CB4): BEFORE "cb3"; AFTER "cb4" (the Create sheet to the board, the composer's Offer making its listing in one step, the posted sheet).
   // NAMED (Dec 2 2026, CB8): BEFORE "cb7"; AFTER "cb8" (the clip's sound kept: the camera's AAC copied as it is, a soundless result refused, the sound read from the clip's own boxes).
-  check("W1. SHELL_REV \"cb8\" in the cache's name", /var SHELL_REV = "cb8";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
+  // NAMED (Dec 3 2026, CF1): BEFORE "cb8"; AFTER "cf1" (Tip BizCash, the profile grid's tags, the edit sheet's category and Need parts, the Offer category row, the copyright row, Ask an agent).
+  check("W1. SHELL_REV \"cf1\" in the cache's name", /var SHELL_REV = "cf1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
   check("W2. the bar, the profile header and Settings, Local are in the shell", has(sw, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"));
   // NAMED (Nov 20 2026, P2-2): BEFORE the line ended the list; AFTER a comma follows it, and P2-2's two pages come next.
   check("W3. Home and the Inbox are offline pages", has(sw, "  \"home.html\", \"inbox.html\",   // NAMED (Nov 19 2026, P2-1)"));
