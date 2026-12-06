@@ -178,6 +178,19 @@ A **gate** that says "exactly `true`" is off for `True`, `1`, `yes` or anything 
 | `BFC_TRANSFER_DAILY_CAP` | `2000` | BFC one account may send and donate in 24 hours. |
 | `BFC_TRANSFER_HOLD_DAYS` | `7` | Days a new account must wait before it may send BFC. |
 
+### BizForce Live (Cloudflare R2)
+
+Live is off until `LIVE_ENABLED` is exactly `true` and all four `R2_` variables are set (lib/live.js `enabled`). While it is off every `/api/live` route answers 404 and Home's Live button opens the Coming soon sheet. Migration 216 must be applied first; without it the routes answer 503 "Live is not ready yet." and raise one ops alert.
+
+| Variable | Default | Effect |
+|---|---|---|
+| `LIVE_ENABLED` | off | Exactly `true`, with the four R2 variables below, switches Live on. |
+| `R2_ACCOUNT_ID` | none | The Cloudflare account id; the bucket's address is `https://<id>.r2.cloudflarestorage.com`. |
+| `R2_ACCESS_KEY_ID` | none | The access key of an R2 token limited to the Live bucket (Object Read and Write). |
+| `R2_SECRET_ACCESS_KEY` | none | That token's secret. The server signs short upload and viewing links with it; it never leaves the server. |
+| `R2_LIVE_BUCKET` | none | The bucket's name. Pieces are stored under `live/<stream id>/` and deleted when the stream ends. |
+| `CLOUDFLARE_ANALYTICS_TOKEN` | none | Optional. A token with Account Analytics Read: once a UTC day the counter is raised to what Cloudflare measured for the bucket (never lowered). Without it the counter counts only what the server signed. |
+
 ## Background jobs
 
 Every job is started by `server.js` only when it is the program (`node server.js`), never when a check loads it. Every cron job and interval is registered with `lib/gracefulShutdown.js` and stopped on SIGTERM. A job that writes shared state claims a `job_runs` row first, so two processes (during a deploy) cannot both run it.

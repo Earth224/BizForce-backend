@@ -2049,13 +2049,16 @@ async function p23Run(cdp, origin) {
     if (w === 390) await fx1Shot("live-feed-" + FX1_TAG + ".png");
     await fx1Feed(w, P23_POST.photo, false);
     // NAMED (Nov 25 2026, H1): BEFORE Market opened the Coming soon sheet; AFTER Market is a tab (PHONE_H1) and For You still opens it
-    await click("#tabForYou"); await sleep(400);
-    const fsoon = await ev("(function(){var s=document.getElementById('bfp-soon');if(!s||s.hidden)return null;var r=s.getBoundingClientRect();return {key:s.getAttribute('data-soon'),b:Math.round(r.bottom),l:Math.round(r.left),r:Math.round(r.right),focus:document.activeElement&&document.activeElement.id};})()");
-    check("FX1 feed at " + w + ": For You opens the Coming soon sheet, a bottom sheet across the screen, Close focused", !!fsoon && fsoon.key === "foryou" && fsoon.b <= h + 1 && fsoon.l <= 1 && fsoon.r >= w - 1 && fsoon.focus === "bfpSoonClose", J(fsoon));
-    await pageChecks("FX1 feed Coming soon at " + w + ": ", { sheet: true });
-    await click("#bfpSoonClose"); await sleep(300);
-    const fshut = await ev("(function(){var s=document.getElementById('bfp-soon');if(!s)return {hidden:null};return {hidden:s.hidden,focus:document.activeElement&&document.activeElement.id};})()");
-    check("FX1 feed at " + w + ": Close shuts it and focus returns to For You", fshut.hidden === true && fshut.focus === "tabForYou", J(fshut));
+    // NAMED (Dec 5 2026, FL1): BEFORE For You opened the Coming soon sheet (a bottom sheet, Close focused, Close shut it and
+    // focus went back to For You); AFTER For You is a tab: it shows its own panel (GET /api/feed/foryou) and no sheet, and
+    // Following brings the Following feed back for the steps below.
+    await click("#tabForYou"); await sleep(800);
+    const fsoon = await ev("(function(){var s=document.getElementById('bfp-soon'),p=document.getElementById('homeForYou'),f=document.getElementById('feed'),t=document.getElementById('tabForYou');return {sheet:!!s&&!s.hidden,panel:!!p&&!p.hidden,feedShown:!!f&&f.getClientRects().length>0&&getComputedStyle(f).visibility!=='hidden',sel:t&&t.getAttribute('aria-selected'),tab:document.body.getAttribute('data-home-tab')};})()");
+    check("FX1 feed at " + w + ": For You is a tab: its panel shows, no Coming soon sheet, For You selected", fsoon.sheet === false && fsoon.panel === true && fsoon.feedShown === false && fsoon.sel === "true" && fsoon.tab === "foryou", J(fsoon));
+    await pageChecks("FX1 feed For You at " + w + ": ");
+    await click("#tabFollowing"); await sleep(500);
+    const fshut = await ev("(function(){var p=document.getElementById('homeForYou'),f=document.getElementById('feed'),t=document.getElementById('tabFollowing');return {panel:!!p&&!p.hidden,feedShown:!!f&&f.getClientRects().length>0&&getComputedStyle(f).visibility!=='hidden',sel:t&&t.getAttribute('aria-selected')};})()");
+    check("FX1 feed at " + w + ": Following brings the Following feed back and hides For You's panel", fshut.panel === false && fshut.feedShown === true && fshut.sel === "true", J(fshut));
 
     // 2. Like, through lib/posts.js
     await scrollTo(P23_POST.text);
@@ -5161,10 +5164,12 @@ async function h1Run(cdp, origin) {
       await tap("#tabMarket"); await waitFor("document.querySelectorAll('#homeMarketList .bfm-card').length>0", 60); await settle();
       none(at, "Home, Market", await ev(MIST));
       if (phone) {
-        await tap("#tabForYou"); await waitFor("(function(){var s=document.getElementById('bfp-soon');return !!s&&!s.hidden;})()", 40); await settle();
-        none(at, "Home, For You (its Coming soon sheet)", await ev(MIST));
+        // NAMED (Dec 5 2026, FL1): BEFORE For You opened its Coming soon sheet and Close shut it; AFTER For You is a tab
+        // (its panel, GET /api/feed/foryou), and Market is chosen again so the Search step starts where it did.
+        await tap("#tabForYou"); await waitFor("(function(){var p=document.getElementById('homeForYou');return !!p&&!p.hidden&&document.body.getAttribute('data-home-tab')==='foryou';})()", 40); await settle();
+        none(at, "Home, For You (its tab)", await ev(MIST));
         await shotAt("foryou");
-        await tap("#bfpSoonClose"); await settle();
+        await tap("#tabMarket"); await waitFor("document.getElementById('homeForYou').hidden", 40); await settle();
       }
       await tap("#feedSearch"); await waitFor("!document.getElementById('homeSearch').hidden", 40); await settle();
       none(at, "Home, the Search screen", await ev(MIST));

@@ -158,7 +158,7 @@ const MUTATIONS = {
   // #8: framing allowed again
   "xfo-dropped": [["FE:_headers", "  X-Frame-Options: DENY\n", ""]],
   // #8: the camera allowed for any origin
-  "permissions-camera-open": [["FE:_headers", "camera=(), ", "camera=*, "]],
+  "permissions-camera-open": [["FE:_headers", "camera=(self), ", "camera=*, "]],   // NAMED (Dec 4 2026, FL1): BEFORE "camera=(), "
   // #8: a server error written as HTML
   "server-error-as-html": [["FE:" + DASH, "statusEl.textContent = err.message || \"Task failed.\";", "statusEl.innerHTML = err.message || \"Task failed.\";"]],
   // #8: an SMS body put into HTML unescaped
@@ -234,7 +234,9 @@ const MUTATIONS = {
   // NAMED (Nov 21 2026, P3-1B): BEFORE the anchor was "Allow: /"; AFTER "Allow: /\n", since "Allow: /p/" follows it
   "robots-disallow-all": [["FE:robots.txt", "Allow: /\n", "Disallow: /\n"]],
   // NAMED (Nov 21 2026, P3-1B): robots.txt stops allowing /p/, and stops naming the posts sitemap (the named exception)
-  "robots-no-post-pages": [["FE:robots.txt", "Allow: /p/\nSitemap: https://bizforceai.net/sitemap.xml\nSitemap: https://bizforceai.net/sitemap-posts.xml\n", "Sitemap: https://bizforceai.net/sitemap.xml\n"]],
+  // NAMED (Dec 4 2026, FL1): BEFORE one anchor across "Allow: /p/" and the sitemaps, which stopped matching at 63e9b7a (robots.txt gained
+  // "Allow: /listing/" between them; pre-existing, found by FL1's MUTATE=all). AFTER the same two removals, each anchored on its own line.
+  "robots-no-post-pages": [["FE:robots.txt", "Allow: /p/\n", ""], ["FE:robots.txt", "Sitemap: https://bizforceai.net/sitemap-posts.xml\n", ""]],
   // #13: an env var missing from the README
   "env-var-missing-from-readme": [["README", /SHUTDOWN_TIMEOUT_MS/g, "SHUTDOWN_TIMEOUT"]],
   // #13: a cron schedule missing from the README
@@ -653,8 +655,9 @@ function fakeDb(tables, fail) {
     check("8. an ENFORCED Content-Security-Policy of exactly frame-ancestors 'none'", headers["content-security-policy"] === "frame-ancestors 'none'", headers["content-security-policy"]);
     const pp = {};
     String(headers["permissions-policy"] || "").split(/,\s*/).forEach(x => { const m = /^([a-z-]+)=(.*)$/.exec(x.trim()); if (m) pp[m[1]] = m[2]; });
-    check("8. Permissions-Policy: camera, microphone, payment, usb, serial and hid off; geolocation for this site only",
-      ["camera", "microphone", "payment", "usb", "serial", "hid"].every(f => pp[f] === "()") && pp.geolocation === "(self)" &&
+    // NAMED (Dec 4 2026, FL1): the camera and microphone for this site only (BizForce Live). BEFORE all six off.
+    check("8. Permissions-Policy: payment, usb, serial and hid off; camera, microphone and geolocation for this site only",
+      ["payment", "usb", "serial", "hid"].every(f => pp[f] === "()") && pp.camera === "(self)" && pp.microphone === "(self)" && pp.geolocation === "(self)" &&
       Object.keys(pp).every(f => pp[f] === "()" || pp[f] === "(self)"), JSON.stringify(pp));
 
     const csp = {};

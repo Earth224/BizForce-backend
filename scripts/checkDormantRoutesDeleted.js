@@ -512,7 +512,18 @@ const ADDED = [
   ["post", "/api/posts/video/upload-url"],                   // login-only: a clip's and its picture's upload addresses, checked first (595 -> 596)
   ["post", "/api/posts/video/link"],                         // login-only: a YouTube or TikTok link's card before posting, nothing stored (596 -> 597)
   // NAMED (Dec 3 2026, CF1, migration 215): BEFORE 597 routes; AFTER 598: Tip BizCash on a post (lib/postTips.js; checkPostTips)
-  ["post", "/api/posts/:id/tip"]                             // login-only, per-sender limit: a tip, every rule in lib/postTips.js and bfc_tip_post (597 -> 598)
+  ["post", "/api/posts/:id/tip"],                            // login-only, per-sender limit: a tip, every rule in lib/postTips.js and bfc_tip_post (597 -> 598)
+  // NAMED (Dec 4 2026, FL1, migration 216): BEFORE 598 routes; AFTER 608: For You (lib/forYou.js; checkForYou) and BizForce Live (lib/live.js; checkLive)
+  ["get", "/api/feed/foryou"],                               // login-only: For You, Design A or B (598 -> 599)
+  ["get", "/api/live"],                                      // login-only: who is live now; 404 while the switch is off (599 -> 600)
+  ["post", "/api/live/start"],                               // login-only: start a stream, its first upload links (600 -> 601)
+  ["post", "/api/live/:id/begin"],                           // the host: the first piece is up (601 -> 602)
+  ["post", "/api/live/:id/heartbeat"],                       // the host: still live, more upload links (602 -> 603)
+  ["post", "/api/live/:id/end"],                             // the host: end the stream, its pieces deleted (603 -> 604)
+  ["get", "/api/live/:id"],                                  // login-only: a stream's state (604 -> 605)
+  ["get", "/api/live/:id/links"],                            // login-only: viewing links, 60 at a time (605 -> 606)
+  ["get", "/api/admin/live"],                                // admin: the Moderation Live tab (606 -> 607)
+  ["post", "/api/admin/live/:id/end"]                        // admin: End stream (607 -> 608)
 ];
 /* Routes removed since, each on purpose, by a later change. */
 const REMOVED = new Set([

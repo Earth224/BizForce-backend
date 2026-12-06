@@ -9309,6 +9309,34 @@ const searchLimiter = rateLimit({
   message: { error: "Sixty searches a minute at most. Wait a moment and try again.", reason: "rate_limited" }
 });
 app.get("/api/feed/local", requireAuth, postRoute(function (req) { return require("./lib/homeTabs").localFeed(homeDeps(), req.user.id, req.query.cursor); }));
+/* NAMED (Dec 4 2026, FL1): For You (lib/forYou.js; every rule is there): public posts from everyone but the viewer and the people they
+   follow, newest first (Design A), or scored when there is enough activity (Design B). No migration. */
+app.get("/api/feed/foryou", requireAuth, postRoute(function (req) { return require("./lib/forYou").forYouFeed(homeDeps(), req.user.id, req.query.cursor); }));
+
+/* NAMED (Dec 4 2026, FL1, migration 216): BizForce Live (lib/live.js; every rule is there). OFF until LIVE_ENABLED is exactly "true"
+   and R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_LIVE_BUCKET are set: until then every route answers 404
+   "Live is not switched on" and R2 is never called. Video goes from the host's phone to R2 and from R2 to viewers by links this
+   server signs; BizForce keeps no video. */
+function liveDeps() {
+  return Object.assign(postDeps(), {
+    banned: async function (userId) {
+      const u = await supabase.from("users").select("banned_at, role").eq("id", userId).maybeSingle();
+      if (u.error) throw u.error;
+      return !u.data || !!u.data.banned_at || u.data.role === "deleted";
+    },
+    fetch: function (url, options) { return fetch(url, options); },
+    later: function (p) { Promise.resolve(p).catch(function (err) { console.error("[live] piece delete error:", err.message || err); }); }
+  });
+}
+app.get("/api/live", requireAuth, postRoute(function (req) { return require("./lib/live").liveNow(liveDeps(), req.user.id); }));
+app.post("/api/live/start", requireAuth, postRoute(function (req) { return require("./lib/live").start(liveDeps(), req.user.id, req.body); }));
+app.post("/api/live/:id/begin", requireAuth, postRoute(function (req) { return require("./lib/live").begin(liveDeps(), req.user.id, req.params.id, req.body); }));
+app.post("/api/live/:id/heartbeat", requireAuth, postRoute(function (req) { return require("./lib/live").heartbeat(liveDeps(), req.user.id, req.params.id, req.body); }));
+app.post("/api/live/:id/end", requireAuth, postRoute(function (req) { return require("./lib/live").end(liveDeps(), req.user.id, req.params.id, req.body); }));
+app.get("/api/live/:id", requireAuth, postRoute(function (req) { return require("./lib/live").status(liveDeps(), req.user.id, req.params.id); }));
+app.get("/api/live/:id/links", requireAuth, postRoute(function (req) { return require("./lib/live").viewLinks(liveDeps(), req.user.id, req.params.id, req.query.from); }));
+app.get("/api/admin/live", requireAuth, requireAdmin, postRoute(function () { return require("./lib/live").adminOverview(liveDeps()); }));
+app.post("/api/admin/live/:id/end", requireAuth, requireAdmin, postRoute(function (req) { return require("./lib/live").adminEnd(liveDeps(), req.params.id); }));
 app.get("/api/home/tabs", requireAuth, postRoute(function (req) { return require("./lib/homeTabs").tabsState(homeDeps(), req.user.id); }));
 app.put("/api/home/prefs", requireAuth, homePrefsLimiter, postRoute(function (req) { return require("./lib/homeTabs").savePrefs(homeDeps(), req.user.id, req.body); }));
 app.get("/api/home/market", requireAuth, postRoute(function (req) {
@@ -60704,6 +60732,29 @@ shutdownControl.setServer(app.listen(PORT, function () {
     console.log("[startup] Refund debts scheduled — :50 every hour UTC; what a seller has now goes to the refund they owe, and their paused listings return when it is paid.");
   } else {
     console.log("[startup] Refund debts disabled (ENABLE_REFUND_DEBTS is exactly \"false\")");
+  }
+
+  /* NAMED (Dec 4 2026, FL1): BizForce Live's jobs (lib/live.js), only while Live is switched on. Every 45 seconds lostTick: a stream
+     with no heartbeat for 45 seconds ends and its pieces are deleted, deletes that failed are tried again, and over the monthly stop
+     running streams end. Once a UTC day reconcile: the counter is brought up to what Cloudflare measured; it skips cleanly
+     without CLOUDFLARE_ANALYTICS_TOKEN. */
+  if (require("./lib/live").enabled(process.env)) {
+    let liveReconciledDay = null;
+    shutdownControl.trackInterval("liveLostTick", setInterval(function () {
+      const L = require("./lib/live");
+      L.lostTick(liveDeps()).then(function (n) {
+        if (n && (n.lost || n.limit || n.retried || n.swept)) console.log("[live] lost-stream job: " + JSON.stringify(n));
+      }).catch(function (err) { console.error("[live] Lost-stream run error:", err.message || err); });
+      const day = nowIso().slice(0, 10);
+      if (liveReconciledDay !== day) {
+        liveReconciledDay = day;
+        L.reconcile(liveDeps()).then(function (n) { console.log("[live] reconcile: " + JSON.stringify(n)); })
+          .catch(function (err) { console.error("[live] Reconcile error:", err.message || err); });
+      }
+    }, require("./lib/live").LOST_SECONDS * 1000));
+    console.log("[startup] Live jobs scheduled — lost streams every 45 seconds, the counter reconcile once a UTC day.");
+  } else {
+    console.log("[startup] Live is off (LIVE_ENABLED not exactly \"true\" or an R2 key missing); no Live jobs.");
   }
 
   /* Store connections (lib/storeSync.js): every connected Shopify and

@@ -154,7 +154,8 @@ const MUTATIONS = {
   "dot-always-drawn": [[HOMEPAGE, "<button type=\"button\" class=\"feed-tab\" role=\"tab\" id=\"tabMarket\"", "<button type=\"button\" class=\"feed-tab has-dot\" role=\"tab\" id=\"tabMarket\""]],
   "verified-race": [[SELLER, "  if (data.verified) whenVerified(function () {", "  if (window.bfVerified && data.verified) (function (fn) { fn(); })(function () {"]],
   "osm-missing": [[SETTINGS, " Data from OpenStreetMap contributors.</p>", "</p>"]],
-  "feed-path-ignored": [[FEED, "(opts.local === true ? call(\"GET\", \"/api/feed/local\" + page) : ", "(false ? call(\"GET\", \"/api/feed/local\" + page) : "]],
+  // NAMED (Dec 4 2026, FL1): BEFORE the anchor began "(opts.local"; AFTER For You's path comes first, so the anchor begins ": opts.local"
+  "feed-path-ignored": [[FEED, ": opts.local === true ? call(\"GET\", \"/api/feed/local\" + page) : ", ": false ? call(\"GET\", \"/api/feed/local\" + page) : "]],
   "local-line-missing": [[FEED, "    if (p.local && typeof p.local === \"object\") {", "    if (false) {"]],
   // K (NAMED (Nov 25 2026, H1B)): each of 208's rules loses its IS NOT NULL guard, a bound, or its name
   "k-geo-half": [[M208, "(found AND lat IS NOT NULL AND lng IS NOT NULL AND lat BETWEEN", "(found AND lat BETWEEN"]],
@@ -520,7 +521,7 @@ const setOf = list => J(ids(list).slice().sort());
   check("J7. the storefront's Verified badge waits for whichever loads last (whenVerified), once", has(sl, "function whenVerified(fn) {") && has(sl, "  if (data.verified) whenVerified(function () {") &&
     has(sl, "if (!nameEl.querySelector(\"[data-bf-verified]\"))"));
   check("J8. the attribution where a member picks their place", has(FILES[SETTINGS], " Data from OpenStreetMap contributors.</p>") && has(tb, "Data from OpenStreetMap contributors"));
-  check("J9. bf-feed.js: Local's path and its line", has(FILES[FEED], "(opts.local === true ? call(\"GET\", \"/api/feed/local\" + page) : call(\"GET\", \"/api/feed/following\" + page))") && has(FILES[TABS], "window.BFFeed.mount(host, { full: true, local: true,") && has(FILES[FEED], "    if (p.local && typeof p.local === \"object\") {"));
+  check("J9. bf-feed.js: Local's path and its line", /* NAMED (Dec 4 2026, FL1): BEFORE (opts.local === true ? ...). AFTER For You's path first */ has(FILES[FEED], "(opts.foryou === true ? call(\"GET\", \"/api/feed/foryou\" + page) : opts.local === true ? call(\"GET\", \"/api/feed/local\" + page) : call(\"GET\", \"/api/feed/following\" + page))") && has(FILES[TABS], "window.BFFeed.mount(host, { full: true, local: true,") && has(FILES[FEED], "    if (p.local && typeof p.local === \"object\") {"));
 
   /* ── K ── NAMED (Nov 25 2026, H1B) */
   console.log("\n══ K. the point rules (migrations 207 and 208), with SQL's NULL logic ══");

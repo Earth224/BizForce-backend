@@ -343,7 +343,11 @@ const EXPECTED_ADMIN = [
   // the list and one dispute (read-only; photos as 10-minute signed links), and the decision (refund the buyer in full through
   // bfc_refund_order in owner mode, side with the seller, or ask both for more once; logged, both sides told), every one
   // requireAuth and requireAdmin (checkOrderFlow H3)
-  "get /api/admin/disputes", "get /api/admin/disputes/:id", "post /api/admin/disputes/:id/decide"
+  "get /api/admin/disputes", "get /api/admin/disputes/:id", "post /api/admin/disputes/:id/decide",
+  // NAMED (Dec 4 2026, FL1, migration 216; admin 20 -> 22): BEFORE no Live. AFTER moderation.html's Live tab (LVMod): who is live,
+  // recent streams with their reports and this month's counter (read-only), and End stream (ends it as 'owner', its pieces
+  // deleted), both requireAuth and requireAdmin, and 404 while LIVE_ENABLED is off (checkLive F)
+  "get /api/admin/live", "post /api/admin/live/:id/end"
 ];
 
 /* Login-only routes that write something a stranger is served. */

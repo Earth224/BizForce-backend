@@ -405,7 +405,7 @@ async function main() {
   check("A19. Terms \"Free accounts and membership\": the eight free lines and the eight member lines (lib/membership.js), photos and short video, Needs, " +
     "buying by card later, comments on free accounts' posts only, replying but not starting a conversation, and members' Google optimisation with the sitemap",
     MEMB.FREE_INCLUDES.length === 8 && MEMB.MEMBER_ADDS.length === 9 /* NAMED (Nov 24 2026, LR-2B): + Lead Radar, BEFORE 8 */ && MEMB.FREE_INCLUDES.concat(MEMB.MEMBER_ADDS).every((l) => freeT.indexOf(textOf(l)) !== -1) &&
-    ["a share post needs at least one photo (text-only posts are for members)", "a Need, asking for help, may be text with an optional photo", "short video posts arrive later",
+    ["a share post needs at least one photo (text-only posts are for members)", "a Need, asking for help, may be text with an optional photo", "video posts follow the same rule" /* NAMED (Dec 4 2026, FL1): BEFORE "short video posts arrive later" */,
       "You can comment only on posts by other free accounts", "you can reply in a conversation a member started with you but cannot start one", "Buying by card arrives later",
       "Members can choose to show each public post in Google (on by default)", "listed in our posts sitemap", "a free account's posts, and every other post, are never indexed"]
       .every((x) => freeT.indexOf(textOf(x)) !== -1), freeT.slice(0, 300));

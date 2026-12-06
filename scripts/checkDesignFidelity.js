@@ -126,8 +126,9 @@ const MUTATIONS = {
   // NAMED (Nov 29 2026, CB3B): BEFORE "cb2"; AFTER "cb3" (the order page's shipping, delivery, pickup and service steps, the refund sheet, the dispute form and answer, Moderation's Disputes tab).
   // NAMED (Nov 30 2026, CB4): BEFORE "cb3"; AFTER "cb4" (the Create sheet to the board, the composer's Offer making its listing in one step, the posted sheet).
   // NAMED (Dec 2 2026, CB8): BEFORE "cb7"; AFTER "cb8" (the clip's sound kept: the camera's AAC copied as it is, a soundless result refused, the sound read from the clip's own boxes).
+  // NAMED (Dec 4 2026, FL1): BEFORE "cf1"; AFTER "fl1" (For You on Home, BizForce Live, the Moderation Live tab).
   // NAMED (Dec 3 2026, CF1): BEFORE "cb8"; AFTER "cf1" (Tip BizCash, the profile grid's tags, the edit sheet's category and Need parts, the Offer category row, the copyright row, Ask an agent).
-  "shell-rev": [[SW, "var SHELL_REV = \"cf1\";", "var SHELL_REV = \"p33\";"]],   // NAMED (Nov 22 2026, FX3): BEFORE the anchor "p31b" (mutant "fx2"), which no longer matched; AFTER "fx3" (mutant "p31c")
+  "shell-rev": [[SW, "var SHELL_REV = \"fl1\";", "var SHELL_REV = \"p33\";"]],   // NAMED (Nov 22 2026, FX3): BEFORE the anchor "p31b" (mutant "fx2"), which no longer matched; AFTER "fx3" (mutant "p31c")
     // NAMED (Nov 21 2026, P3-1B): the mutant is now "fx2", was "p32"; NAMED (Nov 21 2026, FX2): BEFORE "p32" (mutant "p23")
   // NAMED (Nov 21 2026, FX2)
   "tip-never-shown": [[FEED, "    \".bfp-feed.is-full .bfp-tip.is-member{visibility:visible}\",\n", ""]],
@@ -490,8 +491,9 @@ console.log("\n══ E. the shell's version ══");
 // NAMED (Nov 29 2026, CB3B): BEFORE "cb2"; AFTER "cb3" (the order page's shipping, delivery, pickup and service steps, the refund sheet, the dispute form and answer, Moderation's Disputes tab).
 // NAMED (Nov 30 2026, CB4): BEFORE "cb3"; AFTER "cb4" (the Create sheet to the board, the composer's Offer making its listing in one step, the posted sheet).
 // NAMED (Dec 2 2026, CB8): BEFORE "cb7"; AFTER "cb8" (the clip's sound kept: the camera's AAC copied as it is, a soundless result refused, the sound read from the clip's own boxes).
+// NAMED (Dec 4 2026, FL1): BEFORE "cf1"; AFTER "fl1" (For You on Home, BizForce Live, the Moderation Live tab).
 // NAMED (Dec 3 2026, CF1): BEFORE "cb8"; AFTER "cf1" (Tip BizCash, the profile grid's tags, the edit sheet's category and Need parts, the Offer category row, the copyright row, Ask an agent).
-check("E1. sw.js SHELL_REV is \"cf1\"", /\nvar SHELL_REV = "cf1";[ \t]*(?:\/\/[^\n]*)?\n/.test(FILES[SW] || ""));
+check("E1. sw.js SHELL_REV is \"fl1\"", /\nvar SHELL_REV = "fl1";[ \t]*(?:\/\/[^\n]*)?\n/.test(FILES[SW] || ""));
 
 /* ── F (FX2) ── */
 (async () => {
@@ -956,9 +958,10 @@ check("E1. sw.js SHELL_REV is \"cf1\"", /\nvar SHELL_REV = "cf1";[ \t]*(?:\/\/[^
   const ht = FILES[HTABS] || "", htPhone = block(ht, '"@media " + BREAKPOINT + "{"');
   const FN = '" + F + "';   // the site's font stack, as bf-home-tabs.js writes it
   const hr = sel => rule(ht, sel), hp = sel => rule(htPhone, sel);
-  check("K1. the four boards' tabs " + HM.TABS.join(", ") + "; Local and Market built (no Coming soon), For You still Coming soon",
+  // NAMED (Dec 4 2026, FL1): BEFORE For You still Coming soon (data-soon="foryou"). AFTER For You built: aria-controls="homeForYou", no data-soon
+  check("K1. the four boards' tabs " + HM.TABS.join(", ") + "; Local, Market and For You built (no Coming soon)",
     J(HM.TABS) === J(F.TOP.TABS) && /id="tabLocal" aria-selected="false" aria-controls="homeLocal"/.test(home) && /id="tabMarket" aria-selected="false" aria-controls="homeMarket"/.test(home) &&
-    /class="feed-tab is-soon" role="tab" id="tabForYou"[^>]*data-soon="foryou"/.test(home) && home.indexOf('<script src="/scripts/bf-home-tabs.js"></script>') !== -1);
+    /<button type="button" class="feed-tab is-soon" role="tab" id="tabForYou" aria-selected="false" aria-controls="homeForYou">/.test(home) && home.indexOf('<script src="/scripts/bf-home-tabs.js"></script>') !== -1);
   // NAMED (Nov 25 2026, H1, PHONE_H1): BEFORE the chip itself was the 34 px face (the site's phone rule raised it to 44). AFTER a 44 px
   // target (.bfh-chip) holding the board's 34 px face (.bfh-chipf), as LR-4's .lr-btnf.
   check("K2. the chips: a " + CH.H + " px face in a " + CH.HIT + " px target, radius " + CH.RADIUS + ", 0 " + CH.PAD_X + " px, " + CH.BORDER + " on " + CH.BG + ", " + CH.TEXT + " " + CH.WEIGHT + " " + CH.FONT + " px, " + CH.GAP + " px apart; on: accent on " + CH.ON_BG,

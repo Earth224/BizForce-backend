@@ -536,11 +536,20 @@ const LIVE = userId => row(userId, "past_due", { current_period_start: "2026-09-
     const testCallsOutside = (f) => (f === "server.js" ? files[f].replace(PLATFORM_SPEND_FN, "").split(RECEIVER_TEST_FN).join("") :   // NAMED (Nov 28 2026, CB1): + RECEIVER_TEST_FN
       f === "lib/renewalEmails.js" && renewalShape ? files[f].replace(TERMS_CHANGE_FN, TERMS_CHANGE_FN.replace(TERMS_CHANGE_TEST_LINE, "")) : files[f]);
     const requirers = Object.keys(files).filter(f => /require\("\.\/(lib\/)?testAccounts"\)/.test(files[f]));
-    const testOnly = Object.keys(files).filter(f => f !== "lib/testAccounts.js" && /isTestAccount\s*\(/.test(testCallsOutside(f)));
+    // NAMED (Dec 4 2026, FL1): lib/forYou.js asks isTestAccount exactly twice, both inside testIdsAmong, and nothing else from lib/testAccounts.js
+    const FORYOU_SHAPE = (src) => {
+      if (!/^const \{ isTestAccount \} = require\("\.\/testAccounts"\);$/m.test(src) || (src.match(/require\("\.\/testAccounts"\)/g) || []).length !== 1) return false;
+      const i = src.indexOf("async function testIdsAmong("), j = src.indexOf("\n}\n", i);
+      const fn = i === -1 || j === -1 ? "" : src.slice(i, j);
+      return (src.match(/isTestAccount\s*\(/g) || []).length === 2 && (fn.match(/isTestAccount\s*\(/g) || []).length === 2;
+    };
+    const testOnly = Object.keys(files).filter(f => f !== "lib/testAccounts.js" && !(f === "lib/forYou.js" && FORYOU_SHAPE(files[f])) && /isTestAccount\s*\(/.test(testCallsOutside(f)));
     check("D. every file that requires lib/testAccounts.js counts through isUncountedAccount, except server.js's platform spend and lib/renewalEmails.js's terms-change email (" + requirers.join(", ") + ")",
       requirers.length > 0 && requirers.every(f => /\{ isUncountedAccount \} = require\("\.\/(lib\/)?testAccounts"\)/.test(files[f]) ||
         (f === "server.js" && /^const \{ isTestAccount \} = require\("\.\/lib\/testAccounts"\);$/m.test(files[f]) && PLATFORM_SPEND_FN.length > 0) ||
-        (f === "lib/renewalEmails.js" && renewalShape)), requirers.join(", "));
+        (f === "lib/renewalEmails.js" && renewalShape) ||
+        // NAMED (Dec 4 2026, FL1): For You leaves test accounts' posts and likes out, never the owner's, so it asks the test-only question
+        (f === "lib/forYou.js" && FORYOU_SHAPE(files[f]))), requirers.join(", "));
     check("D. no file outside lib/testAccounts.js asks the test-only question, but for the platform spend's own function, the BizCash receiver's (CB1, once) and the terms-change email's one line",
       testOnly.length === 0 && /isTestAccount\(\{ id: id \}\)/.test(PLATFORM_SPEND_FN) && SERVER.split(RECEIVER_TEST_FN).length === 2 && renewalShape, testOnly.join(", "));
   }

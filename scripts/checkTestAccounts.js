@@ -322,7 +322,9 @@ const LIVE_ROWS = [
     // accounts and the owner out of its subscriptions list (isUncountedAccount); it decides only the badge and is no gate.
     // NAMED (Nov 22 2026, FX3): BEFORE four requirers. AFTER lib/memberWelcome.js too: the member welcome refuses every account
     // isUncountedAccount names (test accounts and the owner) before any write, so a test account never receives BizCash; it is no gate.
-    check("4. only lib/memberWelcome.js, lib/renewalEmails.js, lib/selfReview.js, lib/verified.js and server.js require lib/testAccounts.js", JSON.stringify(requirers) === JSON.stringify(["lib/memberWelcome.js", "lib/renewalEmails.js", "lib/selfReview.js", "lib/verified.js", "server.js"]), requirers.join(", "));
+    // NAMED (Dec 4 2026, FL1): BEFORE five requirers. AFTER lib/forYou.js too: For You leaves test accounts' posts and likes out of the
+    // feed and its scores (isTestAccount, never the owner); it decides only what a feed shows and is no gate.
+    check("4. only lib/forYou.js, lib/memberWelcome.js, lib/renewalEmails.js, lib/selfReview.js, lib/verified.js and server.js require lib/testAccounts.js", JSON.stringify(requirers) === JSON.stringify(["lib/forYou.js", "lib/memberWelcome.js", "lib/renewalEmails.js", "lib/selfReview.js", "lib/verified.js", "server.js"]), requirers.join(", "));
     const askers = Object.keys(FNS_ASKING_TEST(SERVER));
     // NAMED (Nov 28 2026, CB1, the owner's decision: test accounts never receive BizCash): BEFORE only platformSpendTestAccounts. AFTER
     // bfcReceiverIsTest too: the receiver of a transfer, support, donation, purchase or certification credit is refused when it is a

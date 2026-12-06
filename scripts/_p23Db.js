@@ -31,12 +31,15 @@ const KEYS = {
   post_media: ["post_id", "idx"],
   // NAMED (Nov 25 2026, H1): migration 207's tables
   home_prefs: ["user_id"],
+  // NAMED (Dec 4 2026, FL1): migration 216's keyed tables
+  live_watch: ["stream_id", "viewer_id"],
+  live_usage: ["month"],
   geo_cache: ["place_key"],
   listing_likes: ["listing_id", "user_id"],
   listing_saves: ["listing_id", "user_id"]
 };
 const COUNTERS = { post_likes: "like_count", post_saves: "save_count", post_share_days: "share_count", post_comments: "comment_count" };
-const NO_ID = new Set(["follows", "post_likes", "post_saves", "post_share_days", "post_media", "job_runs", "home_prefs", "geo_cache", "listing_likes", "listing_saves"]);
+const NO_ID = new Set(["follows", "post_likes", "post_saves", "post_share_days", "post_media", "job_runs", "home_prefs", "geo_cache", "listing_likes", "listing_saves", "live_watch", "live_usage"]);   // NAMED (Dec 4 2026, FL1): + live_watch, live_usage
 
 function unquote(v) { v = String(v); return v.length > 1 && v.charAt(0) === '"' && v.charAt(v.length - 1) === '"' ? v.slice(1, -1) : v; }
 function cmp(a, b) {
