@@ -126,9 +126,9 @@ const MUTATIONS = {
   // NAMED (Nov 29 2026, CB3B): BEFORE "cb2"; AFTER "cb3" (the order page's shipping, delivery, pickup and service steps, the refund sheet, the dispute form and answer, Moderation's Disputes tab).
   // NAMED (Nov 30 2026, CB4): BEFORE "cb3"; AFTER "cb4" (the Create sheet to the board, the composer's Offer making its listing in one step, the posted sheet).
   // NAMED (Dec 2 2026, CB8): BEFORE "cb7"; AFTER "cb8" (the clip's sound kept: the camera's AAC copied as it is, a soundless result refused, the sound read from the clip's own boxes).
-  // NAMED (Dec 4 2026, FL1): BEFORE "cf1"; AFTER "fl1" (For You on Home, BizForce Live, the Moderation Live tab).
+  // NAMED (Dec 6 2026, MG-A): BEFORE "fl1"; AFTER "mga" (live comments, Tip BFC and Share on the Live viewer screen, the Live font back to the app's own). (FL1: BEFORE "cf1")
   // NAMED (Dec 3 2026, CF1): BEFORE "cb8"; AFTER "cf1" (Tip BizCash, the profile grid's tags, the edit sheet's category and Need parts, the Offer category row, the copyright row, Ask an agent).
-  "shell-rev": [[SW, "var SHELL_REV = \"fl1\";", "var SHELL_REV = \"p33\";"]],   // NAMED (Nov 22 2026, FX3): BEFORE the anchor "p31b" (mutant "fx2"), which no longer matched; AFTER "fx3" (mutant "p31c")
+  "shell-rev": [[SW, "var SHELL_REV = \"mga\";", "var SHELL_REV = \"p33\";"]],   // NAMED (Nov 22 2026, FX3): BEFORE the anchor "p31b" (mutant "fx2"), which no longer matched; AFTER "fx3" (mutant "p31c")
     // NAMED (Nov 21 2026, P3-1B): the mutant is now "fx2", was "p32"; NAMED (Nov 21 2026, FX2): BEFORE "p32" (mutant "p23")
   // NAMED (Nov 21 2026, FX2)
   "tip-never-shown": [[FEED, "    \".bfp-feed.is-full .bfp-tip.is-member{visibility:visible}\",\n", ""]],
@@ -491,9 +491,9 @@ console.log("\n══ E. the shell's version ══");
 // NAMED (Nov 29 2026, CB3B): BEFORE "cb2"; AFTER "cb3" (the order page's shipping, delivery, pickup and service steps, the refund sheet, the dispute form and answer, Moderation's Disputes tab).
 // NAMED (Nov 30 2026, CB4): BEFORE "cb3"; AFTER "cb4" (the Create sheet to the board, the composer's Offer making its listing in one step, the posted sheet).
 // NAMED (Dec 2 2026, CB8): BEFORE "cb7"; AFTER "cb8" (the clip's sound kept: the camera's AAC copied as it is, a soundless result refused, the sound read from the clip's own boxes).
-// NAMED (Dec 4 2026, FL1): BEFORE "cf1"; AFTER "fl1" (For You on Home, BizForce Live, the Moderation Live tab).
+// NAMED (Dec 6 2026, MG-A): BEFORE "fl1"; AFTER "mga" (live comments, Tip BFC and Share on the Live viewer screen, the Live font back to the app's own). (FL1: BEFORE "cf1")
 // NAMED (Dec 3 2026, CF1): BEFORE "cb8"; AFTER "cf1" (Tip BizCash, the profile grid's tags, the edit sheet's category and Need parts, the Offer category row, the copyright row, Ask an agent).
-check("E1. sw.js SHELL_REV is \"fl1\"", /\nvar SHELL_REV = "fl1";[ \t]*(?:\/\/[^\n]*)?\n/.test(FILES[SW] || ""));
+check("E1. sw.js SHELL_REV is \"mga\"", /\nvar SHELL_REV = "mga";[ \t]*(?:\/\/[^\n]*)?\n/.test(FILES[SW] || ""));
 
 /* ── F (FX2) ── */
 (async () => {
