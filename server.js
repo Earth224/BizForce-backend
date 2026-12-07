@@ -9318,7 +9318,7 @@ app.get("/api/feed/foryou", requireAuth, postRoute(function (req) { return requi
    "Live is not switched on" and R2 is never called. Video goes from the host's phone to R2 and from R2 to viewers by links this
    server signs; BizForce keeps no video. */
 function liveDeps() {
-  return Object.assign(postDeps(), {
+  const d = Object.assign(postDeps(), {
     banned: async function (userId) {
       const u = await supabase.from("users").select("banned_at, role").eq("id", userId).maybeSingle();
       if (u.error) throw u.error;
@@ -9327,7 +9327,26 @@ function liveDeps() {
     fetch: function (url, options) { return fetch(url, options); },
     later: function (p) { Promise.resolve(p).catch(function (err) { console.error("[live] piece delete error:", err.message || err); }); }
   });
+  // NAMED (Dec 6 2026, MG-A): Live's comments and tips (lib/liveRoom.js): the end of a live deletes its comments, the 45-second job sweeps
+  // and writes the comment bytes. BEFORE liveDeps returned the object above unchanged.
+  d.room = require("./lib/liveRoom").hooks(d, liveHub);
+  return d;
 }
+/* NAMED (Dec 6 2026, MG-A, migration 217): Live's comments, the gold tip lines and the event stream (lib/liveRoom.js; every rule is there),
+   behind Live's own switch. The rooms live in this process's memory: Railway's replicas for this service MUST stay at 1. */
+const liveHub = require("./lib/liveRoom").newHub();
+app.get("/api/live/:id/events", requireAuth, async function (req, res, next) {
+  try {
+    const r = await require("./lib/liveRoom").openEvents(liveDeps(), liveHub, req.user.id, req.params.id, req.get("Last-Event-ID") || req.query.last_event_id, req, res);
+    if (r) return res.status(r.status).json(r.body);
+  } catch (error) { if (res.headersSent) { try { res.end(); } catch (e) { /* gone */ } return; } next(error); }
+});
+app.get("/api/live/:id/comments", requireAuth, postRoute(function (req) { return require("./lib/liveRoom").poll(liveDeps(), liveHub, req.user.id, req.params.id, req.query.after); }));
+app.post("/api/live/:id/comments", requireAuth, postRoute(function (req) { return require("./lib/liveRoom").postComment(liveDeps(), liveHub, req.user.id, req.params.id, req.body); }));
+app.delete("/api/live/:id/comments/:cid", requireAuth, postRoute(function (req) { return require("./lib/liveRoom").deleteComment(liveDeps(), liveHub, req.user.id, req.params.id, req.params.cid); }));
+app.post("/api/live/:id/comments/:cid/report", requireAuth, reportLimiter, postRoute(function (req) { return require("./lib/liveRoom").report(liveDeps(), liveHub, req.user.id, req.params.id, req.params.cid, req.body); }));
+app.post("/api/live/:id/mute", requireAuth, postRoute(function (req) { return require("./lib/liveRoom").mute(liveDeps(), liveHub, req.user.id, req.params.id, req.body); }));
+app.post("/api/live/:id/tip", requireAuth, postTipLimiter, postRoute(function (req) { return require("./lib/liveRoom").tip(liveDeps(), liveHub, req.user.id, req.params.id, req.body); }));
 app.get("/api/live", requireAuth, postRoute(function (req) { return require("./lib/live").liveNow(liveDeps(), req.user.id); }));
 app.post("/api/live/start", requireAuth, postRoute(function (req) { return require("./lib/live").start(liveDeps(), req.user.id, req.body); }));
 app.post("/api/live/:id/begin", requireAuth, postRoute(function (req) { return require("./lib/live").begin(liveDeps(), req.user.id, req.params.id, req.body); }));

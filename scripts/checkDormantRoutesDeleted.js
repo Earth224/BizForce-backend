@@ -523,7 +523,15 @@ const ADDED = [
   ["get", "/api/live/:id"],                                  // login-only: a stream's state (604 -> 605)
   ["get", "/api/live/:id/links"],                            // login-only: viewing links, 60 at a time (605 -> 606)
   ["get", "/api/admin/live"],                                // admin: the Moderation Live tab (606 -> 607)
-  ["post", "/api/admin/live/:id/end"]                        // admin: End stream (607 -> 608)
+  ["post", "/api/admin/live/:id/end"],                       // admin: End stream (607 -> 608)
+  // NAMED (Dec 6 2026, MG-A, migration 217): BEFORE 608 routes; AFTER 615: Live comments and tips (lib/liveRoom.js; checkLiveComments)
+  ["get", "/api/live/:id/events"],                           // login-only: the comments' event stream (608 -> 609)
+  ["get", "/api/live/:id/comments"],                         // login-only: the same events by polling, past 500 streams (609 -> 610)
+  ["post", "/api/live/:id/comments"],                        // login-only: a comment, every rule in lib/liveRoom.js (610 -> 611)
+  ["delete", "/api/live/:id/comments/:cid"],                 // the host: delete a comment (611 -> 612)
+  ["post", "/api/live/:id/comments/:cid/report"],            // login-only, the report limit: report a comment, its words copied (612 -> 613)
+  ["post", "/api/live/:id/mute"],                            // the host: mute a person on this live (613 -> 614)
+  ["post", "/api/live/:id/tip"]                              // login-only, the tip limit: Tip BizCash on a live, through bfc_tip_live (614 -> 615)
 ];
 /* Routes removed since, each on purpose, by a later change. */
 const REMOVED = new Set([

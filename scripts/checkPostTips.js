@@ -254,7 +254,7 @@ function world(opts) {
   const sel = c.slice(c.indexOf("\n") + 1).replace(/--.*$/gm, "").trim();   // after the part's title line
   check("M13. 215c: read-only, one result: SELECTs joined by UNION ALL and nothing else", /^SELECT/.test(sel) && count(sel, "UNION ALL") === 13 && !/\b(INSERT|UPDATE|DELETE|ALTER|CREATE|DROP|GRANT|REVOKE)\b/.test(sel.replace(/'[^']*'/g, "''")) && count(sel, " AS item") === 1);
   const migs = fs.readdirSync(path.join(H.REPO, "supabase/migrations")).filter(f => /^\d+_.*\.sql$/.test(f)).map(f => parseInt(f, 10));
-  check("M14. 216 is the highest migration (FL1)", Math.max.apply(null, migs) === 216 /* NAMED (Dec 4 2026, FL1): BEFORE 215 */, Math.max.apply(null, migs));
+  check("M14. 217 is the highest migration (MG-A)", Math.max.apply(null, migs) === 217 /* NAMED (Dec 6 2026, MG-A): BEFORE 216; NAMED (Dec 4 2026, FL1): BEFORE 215 */, Math.max.apply(null, migs));
 
   T.finish();
 })().catch(e => { console.log("    FAIL  the check ran to its end  [" + (e && e.stack || e).toString().slice(0, 400) + "]"); process.exit(1); });
