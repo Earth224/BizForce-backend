@@ -76,6 +76,13 @@ function check(label, ok, detail) {
   console.log((ok ? "PASS " : "FAIL ") + label + (ok ? "" : "  [" + String(detail).slice(0, 1500) + "]"));
 }
 
+/* NAMED (Dec 7 2026, MG-BB): the busy job's mutations (run with MUTATE=<name> busy; each must make the busy job fail).
+   busy-second-30: the second pass back to 30 fps. busy-keeps-30: the second pass still says 24 but keeps 30 frames a second
+   (only the output file's timestamps can tell). */
+const BUSY_MUTATIONS = {
+  "busy-second-30": ["/scripts/bf-video-shrink.js", "  var SECOND_FPS = 24;", "  var SECOND_FPS = 30;"],
+  "busy-keeps-30": ["/scripts/bf-video-shrink.js", "var fps = L.fps || FPS_CAP, keep = keeper(fps);", "var fps = L.fps || FPS_CAP, keep = keeper(30);"]
+};
 /* ── the frontend, served from disk (sw.js answered with one that unregisters itself) ── */
 function serve() {
   const root = path.resolve(FE);
@@ -86,6 +93,9 @@ function serve() {
     const f = path.join(root, p);
     if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end("not found"); return; }
     res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream", "Cache-Control": "no-store" });
+    // NAMED (Dec 7 2026, MG-BB): MUTATE=<name> serves a changed copy (in memory, never on disk) of one frontend file, for the busy job's mutations
+    const mu = BUSY_MUTATIONS[process.env.MUTATE || ""];
+    if (mu && p === mu[0]) { const s = fs.readFileSync(f, "utf8"); if (s.split(mu[1]).length !== 2) { console.error("MUTATE anchor not found once: " + mu[1]); process.exit(3); } res.end(s.split(mu[1]).join(mu[2])); return; }
     fs.createReadStream(f).pipe(res);
   });
   return new Promise(ok => srv.listen(0, "127.0.0.1", () => ok(srv)));
@@ -381,7 +391,8 @@ const CR_INIT = `(() => {
     const sh = S.shrink; S.shrink = function (file, info, L, onp, opts) {
       const run = { t0: performance.now(), L: { bitrate: L.bitrate, short_edge: L.short_edge, fps: L.fps || 30 }, log: [] }; window.__R.runs.push(run);
       const o = Object.assign({}, opts, { log: function (s, r) { run.log.push(s + ": " + r); if (opts && opts.log) opts.log(s, r); } });
-      return sh.call(this, file, info, L, onp, o).then(r => { run.ms = Math.round(performance.now() - run.t0); run.out = { bytes: r.blob.size, type: r.type, w: r.width, h: r.height, ms: r.duration_ms, path: r.path, frames: r.frames, fps: r.fps }; return r; },
+      // NAMED (Dec 7 2026, MG-BB): each pass's output file is kept (run.blob), so the busy job reads its frame timestamps. BEFORE only its numbers were kept.
+      return sh.call(this, file, info, L, onp, o).then(r => { run.ms = Math.round(performance.now() - run.t0); run.out = { bytes: r.blob.size, type: r.type, w: r.width, h: r.height, ms: r.duration_ms, path: r.path, frames: r.frames, fps: r.fps }; run.blob = r.blob; return r; },
         e => { run.ms = Math.round(performance.now() - run.t0); run.error = String(e && e.message || e); throw e; });
     };
   } });
@@ -494,6 +505,34 @@ const MAKE_BUSY = `window.__mkBusy = function (seconds, shapes) {
     setTimeout(function () { rec.stop(); }, seconds * 1000);
   });
 };`;
+/* NAMED (Dec 7 2026, MG-BB): an MP4's video track timestamps (moov > trak with a "vide" handler > mdhd timescale and stts), and the
+   frame rate they give. Nothing of the page's own code is used to read them. */
+function fileFps(buf) {
+  if (!buf || buf.length < 16) return null;
+  const u32 = o => buf.readUInt32BE(o);
+  const kids = (s, e) => { const out = []; let o = s; while (o + 8 <= e) { let sz = u32(o), h = 8; const ty = buf.toString("latin1", o + 4, o + 8);
+    if (sz === 1) { sz = Number(buf.readBigUInt64BE(o + 8)); h = 16; } else if (sz === 0) sz = e - o; if (sz < h || o + sz > e) break; out.push({ ty, s: o + h, e: o + sz }); o += sz; } return out; };
+  const one = (l, ty) => l.find(b => b.ty === ty);
+  const moov = one(kids(0, buf.length), "moov"); if (!moov) return null;
+  for (const trak of kids(moov.s, moov.e).filter(b => b.ty === "trak")) {
+    const mdia = one(kids(trak.s, trak.e), "mdia"); if (!mdia) continue;
+    const mk = kids(mdia.s, mdia.e), hdlr = one(mk, "hdlr"), mdhd = one(mk, "mdhd"), minf = one(mk, "minf");
+    if (!hdlr || buf.toString("latin1", hdlr.s + 8, hdlr.s + 12) !== "vide" || !mdhd || !minf) continue;
+    const scale = buf[mdhd.s] === 1 ? u32(mdhd.s + 20) : u32(mdhd.s + 12);
+    const stbl = one(kids(minf.s, minf.e), "stbl"), stts = stbl && one(kids(stbl.s, stbl.e), "stts"); if (!stts) return null;
+    const deltas = []; for (let i = 0, n = u32(stts.s + 4); i < n; i++) { const c = u32(stts.s + 8 + i * 8), d = u32(stts.s + 12 + i * 8); for (let k = 0; k < c; k++) deltas.push(d); }
+    const t = [0]; for (let i = 0; i + 1 < deltas.length; i++) t.push(t[i] + deltas[i]);
+    const n = t.length, span = (t[n - 1] - t[0]) / scale, secs = Math.floor(span);
+    const per = new Array(secs).fill(0); t.forEach(x => { const k = Math.floor(x / scale); if (k < secs) per[k]++; });
+    const sorted = per.slice().sort((a, b) => a - b), q = p => sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] : 0;
+    // the rate: the frames whose timestamps fall in each whole second of the file, averaged over the middle half of those seconds (a
+    // second the machine stalled in, or one with a frame more, does not move it; a pass asked for 30 reads 30)
+    const mid = sorted.slice(Math.floor(sorted.length / 4), Math.ceil(sorted.length * 3 / 4));
+    const iqm = mid.length ? mid.reduce((a, b) => a + b, 0) / mid.length : 0;
+    return { frames: n, seconds: +span.toFixed(3), mean_fps: +((n - 1) / span).toFixed(3), per_second: { min: sorted[0], median: q(0.5), p90: q(0.9), max: sorted[sorted.length - 1] }, fps: +iqm.toFixed(3) };
+  }
+  return null;
+}
 async function jobBusy() {
   const srv = await serve(), port = srv.address().port, b = await launch("chromium");
   results.browser = "chromium " + b.version();
@@ -525,12 +564,18 @@ async function jobBusy() {
   console.log(JSON.stringify(results.busy, null, 1));
   check("busy 60 s 1080p clip (" + (made.bytes / MB).toFixed(1) + " MB): the first pass comes out over 15 MB, so a second pass runs (\"Preparing your video, almost there\")",
     !!p1 && !!p1.out && p1.out.bytes > LIMITS.max_bytes && !!p2 && seen.some(x => /^Preparing your video, almost there N%$/.test(x)), JSON.stringify([results.busy.passes, seen]));
-  // the recorded source delivers a little under 30 frames a second (the first pass shows how many), so the second pass is held to
-  // at most 24 a second and to 4 frames kept of every 5 the first pass kept (24 / 30), dropped evenly
-  const rate2 = p2 && p2.out ? p2.out.frames / (p2.out.ms / 1000) : 0, kept = p1 && p1.out && p2 && p2.out ? p2.out.frames / p1.out.frames : 0;
-  check("...the second pass is asked for 24 fps: " + (p2 && p2.out ? p2.out.frames : "?") + " frames against the first pass's " + (p1 && p1.out ? p1.out.frames : "?") +
-    " (" + kept.toFixed(3) + ", 24 / 30 = 0.800), " + rate2.toFixed(2) + " a second",
-    !!p2 && p2.L.fps === 24 && !!p2.out && p2.out.fps === 24 && rate2 <= 24.05 && Math.abs(kept - 0.8) <= 0.01, JSON.stringify([p1 && p1.out, p2]));
+  /* NAMED (Dec 7 2026, MG-BB): the frame rate is read from each pass's own output file (its video track's timestamps), not from
+     comparing the two passes' frame counts, which move with machine load (0.790 to 0.828 across CB8, FL1 and MG-B, untouched code too).
+     BEFORE: kept = p2.out.frames / p1.out.frames, and the check asked Math.abs(kept - 0.8) <= 0.01 and frames / seconds <= 24.05. */
+  const put2 = sent.find(x => x.p === "/clip");
+  const file1 = await page.evaluate(async () => { const b = window.__R.runs[0] && window.__R.runs[0].blob; if (!b) return null; const a = new Uint8Array(await b.arrayBuffer()); let s = ""; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); });
+  const fps1 = fileFps(file1 ? Buffer.from(file1, "base64") : null), fps2 = fileFps(put2 && put2.body);
+  results.busy.fps = { first: fps1, second: fps2 };
+  console.log("frame rates from the files: " + JSON.stringify(results.busy.fps));
+  check("...the second pass is asked for 24 fps, and its output file's timestamps give " + (fps2 ? fps2.fps : "?") + " fps (23.5 to 24.5; never over 25 in any second: " + (fps2 ? fps2.per_second.max : "?") +
+    "); the first pass's give " + (fps1 ? fps1.fps : "?") + " (29.5 to 30.5)",
+    !!p2 && p2.L.fps === 24 && !!p2.out && p2.out.fps === 24 && !!fps2 && fps2.fps >= 23.5 && fps2.fps <= 24.5 && fps2.per_second.max <= 25 && !!fps1 && fps1.fps >= 29.5 && fps1.fps <= 30.5,
+    JSON.stringify([fps1, fps2, p1 && p1.out, p2 && p2.out]));
   check("...the second pass lands at or under 15 MB and at most 720p, then ready with Post free (" + (p2 && p2.out ? (p2.out.bytes / MB).toFixed(2) + " MB, " + p2.out.w + "x" + p2.out.h : "?") + ")",
     !!p2 && !!p2.out && p2.out.bytes <= LIMITS.max_bytes && Math.min(p2.out.w, p2.out.h) <= 720 && /Change video/.test(st.box) && st.post === false, JSON.stringify([p2, st]));
   const put = sent.find(x => x.p === "/clip");

@@ -531,7 +531,9 @@ const ADDED = [
   ["delete", "/api/live/:id/comments/:cid"],                 // the host: delete a comment (611 -> 612)
   ["post", "/api/live/:id/comments/:cid/report"],            // login-only, the report limit: report a comment, its words copied (612 -> 613)
   ["post", "/api/live/:id/mute"],                            // the host: mute a person on this live (613 -> 614)
-  ["post", "/api/live/:id/tip"]                              // login-only, the tip limit: Tip BizCash on a live, through bfc_tip_live (614 -> 615)
+  ["post", "/api/live/:id/tip"],                             // login-only, the tip limit: Tip BizCash on a live, through bfc_tip_live (614 -> 615)
+  // NAMED (Dec 6 2026, MG-B): BEFORE 615 routes; AFTER 616: the pinned product (lib/liveRoom.js product; checkLiveProduct)
+  ["post", "/api/live/:id/product"]                          // the host: pin one of their own active listings, or unpin (615 -> 616)
 ];
 /* Routes removed since, each on purpose, by a later change. */
 const REMOVED = new Set([

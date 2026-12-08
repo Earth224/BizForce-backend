@@ -9347,6 +9347,8 @@ app.delete("/api/live/:id/comments/:cid", requireAuth, postRoute(function (req) 
 app.post("/api/live/:id/comments/:cid/report", requireAuth, reportLimiter, postRoute(function (req) { return require("./lib/liveRoom").report(liveDeps(), liveHub, req.user.id, req.params.id, req.params.cid, req.body); }));
 app.post("/api/live/:id/mute", requireAuth, postRoute(function (req) { return require("./lib/liveRoom").mute(liveDeps(), liveHub, req.user.id, req.params.id, req.body); }));
 app.post("/api/live/:id/tip", requireAuth, postTipLimiter, postRoute(function (req) { return require("./lib/liveRoom").tip(liveDeps(), liveHub, req.user.id, req.params.id, req.body); }));
+// NAMED (Dec 6 2026, MG-B): the host pins one of their own active Market listings over the live, or unpins (listing_id null)
+app.post("/api/live/:id/product", requireAuth, postRoute(function (req) { return require("./lib/liveRoom").product(liveDeps(), liveHub, req.user.id, req.params.id, req.body); }));
 app.get("/api/live", requireAuth, postRoute(function (req) { return require("./lib/live").liveNow(liveDeps(), req.user.id); }));
 app.post("/api/live/start", requireAuth, postRoute(function (req) { return require("./lib/live").start(liveDeps(), req.user.id, req.body); }));
 app.post("/api/live/:id/begin", requireAuth, postRoute(function (req) { return require("./lib/live").begin(liveDeps(), req.user.id, req.params.id, req.body); }));

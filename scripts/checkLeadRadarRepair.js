@@ -430,7 +430,8 @@ function sendWorld(lead, opts) {
     // NAMED (Dec 2 2026, CB8): BEFORE "cb7"; AFTER "cb8" (the clip's sound kept: the camera's AAC copied as it is, a soundless result refused, the sound read from the clip's own boxes).
     // NAMED (Dec 6 2026, MG-A): BEFORE "fl1"; AFTER "mga" (live comments, Tip BFC and Share on the Live viewer screen, the Live font back to the app's own). (FL1: BEFORE "cf1")
     // NAMED (Dec 3 2026, CF1): BEFORE SHELL_REV "cb8"; AFTER "cf1"
-    check("G8. sw.js SHELL_REV is \"mga\"", /var SHELL_REV = "mga";/.test(FILES["sw.js"]));
+    // NAMED (Dec 7 2026, MG-BB): BEFORE "mga"; AFTER "mgb" (MG-B: Live photos and camera layouts, the pinned product with Buy over the live, the slow connection note, the portrait stream never stretched).
+    check("G8. sw.js SHELL_REV is \"mgb\"", /var SHELL_REV = "mgb";/.test(FILES["sw.js"]));
     check("G9. the Privacy Policy no longer says Mastodon receives outreach replies", !/Bluesky and Mastodon: replies sent through outreach/.test(FILES["privacy.html"]));
     const smsPage = FILES[SMS] || "";
     check("G10. sms.html sends where and when consent was given, or no consent", /consent_source: source, consent_at: day \+ "T00:00:00\.000Z"/.test(smsPage) && /id="sms-add-source"/.test(smsPage) && /id="sms-bulk-source"/.test(smsPage));

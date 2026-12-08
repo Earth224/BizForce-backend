@@ -130,7 +130,9 @@ const MUTATIONS = {
   "sweep-host-ended": [[LIVE, ".in(\"ended_by\", [\"owner\", \"limit\", \"lost\"])", ".in(\"ended_by\", [\"owner\", \"limit\", \"lost\", \"host\"])"]],
   "mod-msg-wiped": [[MOD, "loadLive(msg.textContent); }", "loadLive(); }"]],
   "mod-msg-not-shown": [[MOD, "    if (done) { var dm = document.getElementById(\"lvMsg\"); dm.className = \"msg ok\"; dm.textContent = done; }\n", ""]],
-  "old-phone-can-host": [[BFLIVE, "    if (typeof VideoEncoder === \"undefined\" || typeof AudioEncoder === \"undefined\"", "    if (typeof VideoEncoder === \"undefined\""]]
+  "old-phone-can-host": [[BFLIVE, "    if (typeof VideoEncoder === \"undefined\" || typeof AudioEncoder === \"undefined\"", "    if (typeof VideoEncoder === \"undefined\""]],
+  // NAMED (Dec 7 2026, MG-BB): the stream and the saved video are portrait (L15, L16b)
+  "stream-landscape": [[BFLIVE, "width: 720, height: 1280, bitrate: 1200000", "width: 1280, height: 720, bitrate: 1200000"]]
 };
 const T = H.setup(__filename, MUTATIONS, [SERVER, LIVE, SAFETY, M216, BFLIVE, HOMEPAGE, MOD, SHRINK, HEADERS, SAFEJS]);
 const { check, finish, J, has } = T;
@@ -717,8 +719,10 @@ async function frontend() {
       moof.type === "moof" && mdat.type === "mdat" && count === 30 && firstFlags === 0x02000000 && secondFlags === 0x01010000 && base === 270000 && mdat.at + mdat.size === p3.length, J({ count, firstFlags, base }));
     const init = puts[0].bytes;
     const trex = boxes(init, find(init, ["moov", "mvex"]).at + 8, find(init, ["moov", "mvex"]).at + find(init, ["moov", "mvex"]).size).filter(b => b.type === "trex").length;
-    check("L15. the init piece: ftyp and moov with an avc1 track (1280x720) and an mp4a track, and mvex (fragmented)", boxes(init).map(b => b.type).join() === "ftyp,moov" && trex === 2 &&
-      !!find(init, ["moov", "trak", "mdia", "minf", "stbl", "stsd", "avc1"]), boxes(init).map(b => b.type).join());
+    // NAMED (Dec 7 2026, MG-BB): the avc1 size is read (720 x 1280, portrait). BEFORE the label said 1280x720 and the size was not read.
+    const avcSize = bs => { const a = find(bs, ["moov", "trak", "mdia", "minf", "stbl", "stsd", "avc1"]); if (!a) return null; const d = new DataView(bs.buffer, bs.byteOffset); return [d.getUint16(a.at + 32), d.getUint16(a.at + 34)]; };
+    check("L15. the init piece: ftyp and moov with a portrait avc1 track (720x1280) and an mp4a track, and mvex (fragmented)", boxes(init).map(b => b.type).join() === "ftyp,moov" && trex === 2 &&
+      J(avcSize(init)) === J([720, 1280]), J([boxes(init).map(b => b.type).join(), avcSize(init)]));
     // the replay
     const r2 = await host.end();
     const file = host.replay();
@@ -731,6 +735,7 @@ async function frontend() {
     check("L16. Save to my phone: one MP4 (ftyp, mdat, moov) of the 25 pieces' 750 video samples; each sample's offset points at its bytes (frame 31 found where stco says); 25 key frames",
       r2 && r2.ok && file.type === "video/mp4" && /^BizForce-live-\d{4}-\d{2}-\d{2}\.mp4$/.test(file.name) && J(top) === J(["ftyp", "mdat", "moov"]) && n === 750 &&
       bytes[off0] === 0 && bytes[off31] === 31 && bytes[off31 + 2] === 7 && size31 === 5 && dv2.getUint32(stss.at + 12) === 25, J({ top, n, at31: bytes[off31] }));
+    check("L16b. (MG-BB) the saved video is portrait: its avc1 track is 720x1280", J(avcSize(bytes)) === J([720, 1280]), J(avcSize(bytes)));
     check("L17. the replay's samples were written to OPFS as they were made (the raw file holds them all), and nothing else holds them",
       OPFS["bf-live-" + u(77) + ".raw"].length === host.keep.at && host.keep.at > 750 * 5 && host.mem === undefined, host.keep.at);
     let shared = null, downloaded = null;
