@@ -15,7 +15,8 @@
         ended and unknown lives, the Live switch; the event reaches every
         viewer at once; hello and the poll carry it for late joiners
      B. the route in server.js; no model call in the product path
-     C. the host's toolbar (Photo, Layout, Product and nothing else), the
+     C. the host's tools (Photo, Layout, Product and nothing else; LT, Dec 7
+        2026: in the Tools button's pop-up, no toolbar), the
         photo picker, one photo at a time, Your photos, the selection
         (outline, four dots, the hint, Remove) and pinch and drag
      D. the composite: each layout's rectangles at 390 and 430, the draw
@@ -27,7 +28,7 @@
         landscape camera; photos keep their own shape (contain), pinched
         too; only the composite is ever sent
      E. Pin a product: the host's active listings, Pin, pinned and Unpin,
-        none; the host's card
+        none; the host's card (LT: each Pin or Unpin closes the sheet)
      F. the viewer's card from hello and the event stream; Buy opens the
         Market's Checkout over the live and the live stays; a refusal shows
         the server's words; a free account gets the members sheet
@@ -59,7 +60,8 @@ const MUTATIONS = {
   // B
   "prod-route-no-auth": [[SERVER, "app.post(\"/api/live/:id/product\", requireAuth, postRoute(", "app.post(\"/api/live/:id/product\", postRoute("]],
   // C
-  "fe-guests": [[BFLIVE, "ICON.bag + TEXT.product + '</button></div>' +", "ICON.bag + TEXT.product + '</button><button type=\"button\" class=\"bflv-tool\">Guests</button></div>' +"]],
+  // NAMED (Dec 7 2026, LT): Guests added to the Tools pop-up. BEFORE: [[BFLIVE, "ICON.bag + TEXT.product + '</button></div>' +", (the toolbar with a Guests button)]]
+  "fe-guests": [[BFLIVE, "toolItem(\"product\", ICON.bag, TEXT.product) +", "toolItem(\"product\", ICON.bag, TEXT.product) + toolItem(\"guests\", ICON.bag, \"Guests\") +"]],
   "fe-picker-never": [[BFLIVE, "    if (!h.lay.photos.length) { photoPick(); return; }\n", "    if (!h.lay.photos.length) return;\n"]],
   "fe-hint-words": [[BFLIVE, "pinchHint: \"Pinch to resize, drag to move\",", "pinchHint: \"Pinch to make it any size. Drag it anywhere.\","]],
   "fe-no-remove": [[BFLIVE, "      else if (k === \"phremove\") { if (S.host) S.host.removePhoto(); phPlace(); }\n", ""]],
@@ -82,7 +84,8 @@ const MUTATIONS = {
   "fe-cover-contain": [[BFLIVE, "var s = Math.max(r[2] / sw, r[3] / sh), cw = r[2] / s", "var s = Math.min(r[2] / sw, r[3] / sh), cw = r[2] / s"]],
   "fe-photo-stretch": [[BFLIVE, "function fitIn(b, nw, nh) { var k = Math.min(b[2] / nw, b[3] / nh), w = nw * k, h = nh * k;", "function fitIn(b, nw, nh) { var w = b[2], h = b[3];"]],
   "fe-pinch-stretch": [[BFLIVE, "p.w = w; p.h = p.h * k;", "p.w = w;"]],
-  "fe-photo-under-corner": [[BFLIVE, "    var p = L.photo; if (p) g.drawImage(p.img, p.x, p.y, p.w, p.h);\n    if (L.cam === \"left\" || L.cam === \"right\") { g.save(); rounded(g, r, Math.min(r[2], r[3]) * 0.1); g.clip(); cover(g, v, vw, vh, r); g.restore(); }", "    if (L.cam === \"left\" || L.cam === \"right\") { g.save(); rounded(g, r, Math.min(r[2], r[3]) * 0.1); g.clip(); cover(g, v, vw, vh, r); g.restore(); }\n    var p = L.photo; if (p) g.drawImage(p.img, p.x, p.y, p.w, p.h);"]],
+  // NAMED (Dec 7 2026, LT): the Corner camera is drawn through camDraw (the host's zoom). BEFORE: the anchor and its swap read cover(g, v, vw, vh, r)
+  "fe-photo-under-corner": [[BFLIVE, "    var p = L.photo; if (p) g.drawImage(p.img, p.x, p.y, p.w, p.h);\n    if (L.cam === \"left\" || L.cam === \"right\") { g.save(); rounded(g, r, Math.min(r[2], r[3]) * 0.1); g.clip(); camDraw(g, v, vw, vh, r, L.zoom[L.cam]); g.restore(); }", "    if (L.cam === \"left\" || L.cam === \"right\") { g.save(); rounded(g, r, Math.min(r[2], r[3]) * 0.1); g.clip(); camDraw(g, v, vw, vh, r, L.zoom[L.cam]); g.restore(); }\n    var p = L.photo; if (p) g.drawImage(p.img, p.x, p.y, p.w, p.h);"]],
   // NAMED (Dec 7 2026, MG-BB): only the composite is sent; the mutation sends the camera's own frame when there is no composite (as MG-B did).
   // BEFORE: [[BFLIVE, "try { f = new VideoFrame(drawn ? this.cv : this.video, { timestamp", "try { f = new VideoFrame(this.video, { timestamp"]]
   "fe-camera-frame": [[BFLIVE, "    if (!drawn) return;\n", ""], [BFLIVE, "try { f = new VideoFrame(this.cv, { timestamp", "try { f = new VideoFrame(drawn ? this.cv : this.video, { timestamp"]],
@@ -105,7 +108,8 @@ const MUTATIONS = {
   "fe-no-key-after": [[BFLIVE, "this.bps = SLOW_BPS; this.forceKey = true;", "this.bps = SLOW_BPS;"]],
   "fe-slow-words": [[BFLIVE, "slowConn: \"Slow connection\",", "slowConn: \"Your connection is slow\","]],
   // H
-  "fe-font": [[BFLIVE, "justify-content:center;gap:4px;padding:0;font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer}", "justify-content:center;gap:4px;padding:0;font-family:Inter;font-size:11.5px;font-weight:600;cursor:pointer}"]]
+  // NAMED (Dec 7 2026, LT): the Tools button's style (the toolbar button's style is gone). BEFORE: [[BFLIVE, "justify-content:center;gap:4px;padding:0;font-family:inherit;font-size:11.5px;font-weight:600;cursor:pointer}", (font-family:Inter)]]
+  "fe-font": [[BFLIVE, "color:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;font-family:inherit}", "color:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;font-family:Inter}"]]
 };
 const T = H.setup(__filename, MUTATIONS, [SERVER, ROOM, LIVE, BFLIVE, CHECKOUT]);
 const { check, finish, J, has } = T;
@@ -334,8 +338,9 @@ async function frontend() {
   {
     const { w, errors } = dom(base({ status: 200, text: "" }));
     const { root, h, S } = hostScreen(w);
-    const tools = Array.prototype.map.call(root.querySelectorAll(".bflv-tools button"), b => b.textContent.trim());
-    check("C1. the host's toolbar at the bottom: Photo, Layout and Product, and nothing else (no Guests, Join, Grid or Corner stack)",
+    // NAMED (Dec 7 2026, LT): the tools are in the Tools button's pop-up (checkLiveTools.js checks the button itself). BEFORE: ".bflv-tools button" (the toolbar)
+    const tools = Array.prototype.map.call(root.querySelectorAll("#bflvTpop [data-lv]"), b => b.textContent.trim());
+    check("C1. the host's tools: Photo, Layout and Product, and nothing else (no Guests, Join, Grid or Corner stack)",
       J(tools) === J(["Photo", "Layout", "Product"]) && !/Guests|Join|Grid|stack/.test(root.textContent), J(tools));
     let asked = 0; root.querySelector("#bflvPick").click = () => { asked++; };
     root.querySelector('[data-lv="photo"]').click(); await settle(2);
@@ -426,18 +431,22 @@ async function frontend() {
     await pickPhoto(w, root);
     const one = draws().filter(o => o[1] === "photo");
     check("D9. one photo at a time in the video: two added, one drawn", one.length === 1 && h.lay.photos.length === 2, J(one));
+    // NAMED (Dec 7 2026, LT): Your camera is a sheet (LTLayout) and a chip closes it; layPick opens it and taps one. BEFORE: the #bflvLay panel
+    // (its label "Your camera"), the Layout button lit (aria-pressed), and the chips' aria-pressed moved in the panel, which stayed open
+    const sheetOf = () => w.BFLive.state().sheet && w.BFLive.state().sheet[1];
+    const layPick = async k => { root.querySelector('[data-lv="layout"]').click(); await settle(1); const s0 = sheetOf(); s0.querySelector('[data-lvlay="' + k + '"]').click(); await settle(1); return s0; };
     root.querySelector('[data-lv="layout"]').click(); await settle(2);
-    const lay = root.querySelector("#bflvLay"), chips = Array.prototype.map.call(lay.querySelectorAll("[data-lvlay]"), c => [c.textContent, c.getAttribute("aria-pressed")]);
-    check("D10. Layout opens \"Your camera\": Full, Corner left, Corner right, Split, Full chosen; the Layout button lit",
-      !lay.hidden && lay.querySelector(".bflv-lbl").textContent === "Your camera" && J(chips) === J([["Full", "true"], ["Corner left", "false"], ["Corner right", "false"], ["Split", "false"]]) &&
-      root.querySelector('[data-lv="layout"]').getAttribute("aria-pressed") === "true", J(chips));
+    const lay = sheetOf(), chips = Array.prototype.map.call(lay.querySelectorAll("[data-lvlay]"), c => [c.textContent, c.getAttribute("aria-pressed")]);
+    check("D10. Layout opens the Your camera sheet: Full, Corner left, Corner right, Split, Full chosen, and \"Tap one and this closes.\"",
+      lay.querySelector("h2").textContent === "Your camera" && J(chips) === J([["Full", "true"], ["Corner left", "false"], ["Corner right", "false"], ["Split", "false"]]) &&
+      lay.querySelector(".bflv-muted").textContent === "Tap one and this closes.", J(chips));
     lay.querySelector('[data-lvlay="left"]').click(); await settle(1);
     const m = F.viewOf(390, 844), cl = F.camRect("left", m.V, FW, FH).map(v => Math.round(v * 100) / 100), left = draws();
     const names = left.map(o => o[0] === "set" ? o[1] + "=" + o[2] : o[0] + (o[1] === "camera" || o[1] === "photo" ? ":" + o[1] : ""));
     check("D11. Corner left (switching is instant, on the next frame): a dark background, the photo as the main picture, then the camera clipped to its rounded box on top",
       h.lay.cam === "left" && J(names.slice(0, 3)) === J(["fillStyle=#0B0F1E", "fillRect", "drawImage:photo"]) && names.indexOf("clip") > 2 && names[names.length - 2] === "drawImage:camera" &&
       J(left[left.length - 2].slice(-4)) === J(cl) && J(chips.map(c => c[0])) === J(["Full", "Corner left", "Corner right", "Split"]) &&
-      lay.querySelector('[data-lvlay="left"]').getAttribute("aria-pressed") === "true" && lay.querySelector('[data-lvlay="full"]').getAttribute("aria-pressed") === "false", J(names));
+      /* NAMED (Dec 7 2026, LT): the chip closed the sheet. BEFORE: the left chip pressed and Full not, in the panel left open */ !sheetOf(), J(names));
     const pl = h.lay.photo;
     check("D12. in a Corner the photo moves to the main place (84% of the screen's width, under the camera box)", Math.abs(pl.x + pl.w / 2 - (m.V.x + m.V.w / 2)) < 1 && pl.y >= m.V.y + m.V.h * 0.2, J([pl.x, pl.y, pl.w, pl.h]));
     root.querySelector('[data-lv="phremove"]').click();
@@ -445,7 +454,7 @@ async function frontend() {
     check("D13. Corner with no photo: the camera box over a dark background", J(leftNo.slice(0, 2)) === J(["fillStyle", "fillRect"]) && leftNo.indexOf("drawImage:camera") > 0 && leftNo.filter(x => x === "drawImage").length === 0, J(leftNo));
     root.querySelector('[data-lv="photo"]').click(); await settle(1);
     w.BFLive.state().sheet[1].querySelector('[data-lvph="0"]').click(); await settle(1);
-    lay.querySelector('[data-lvlay="split"]').click(); await settle(1);
+    await layPick("split");   // NAMED (Dec 7 2026, LT): BEFORE lay.querySelector('[data-lvlay="split"]').click(); await settle(1);
     const sp = draws(), cs = F.camRect("split", m.V, FW, FH).map(v => Math.round(v * 100) / 100), cam = sp.find(o => o[1] === "camera"), ph = sp.find(o => o[1] === "photo");
     check("D14. Split: the camera fills the left half of the screen, the photo sits in the right half over the dark background",
       h.lay.cam === "split" && sp[1][0] === "fillRect" && J(cam.slice(-4)) === J(cs) && ph && ph[2] >= m.V.x + m.V.w / 2 && ph[2] + ph[4] <= m.V.x + m.V.w + 0.5, J(sp));
@@ -541,18 +550,22 @@ async function frontend() {
     sh().querySelector('[data-lvpin="' + L1 + '"]').click(); await settle(6);
     const post = w.calls.filter(c => c[0] === "POST" && /\/product$/.test(c[1]));
     const card = root.querySelector("#bflvProd");
+    // NAMED (Dec 7 2026, LT): Pin closes the sheet (LTDone); Product opens it again to read the rows. BEFORE: the rows were read in the same sheet, still open (here, in E4 and in E5)
+    const closedPin = !S.sheet; root.querySelector('[data-lv="product"]').click(); await settle(6);
     check("E2. Pin posts { listing_id } to POST /api/live/:id/product; the row says \"120 BFC · pinned\" with Unpin (red); the Product button lit",
-      post.length === 1 && post[0][1] === "https://api.test/api/live/" + S1 + "/product" && post[0][2].listing_id === L1 &&
+      closedPin && post.length === 1 && post[0][1] === "https://api.test/api/live/" + S1 + "/product" && post[0][2].listing_id === L1 &&
       J(rows()[0]) === J(["Quantum Jumping For The Chosen Ones", "120 BFC · pinned", "Unpin", "bflv-pin is-red", true]) && J(rows()[1].slice(2)) === J(["Pin", "bflv-pin", false]) &&
       root.querySelector('[data-lv="product"]').getAttribute("aria-pressed") === "true", J([post, rows()]));
     check("E3. LV5HostPinned: the host sees the card (picture, title, price, Buy shown, not a button for the host), above the toolbar, a page element outside the stage",
       !card.hidden && card.classList.contains("is-host") && card.querySelector("img").getAttribute("src") === PHOTO && card.querySelector(".bflv-pt b").textContent === PROD.title &&
       card.querySelector(".bflv-pt span").textContent === "120 BFC" && card.querySelector(".bflv-buy").tagName === "SPAN" && !card.querySelector("button") && !root.querySelector("#bflvStage").contains(card), card.innerHTML.slice(0, 300));
     sh().querySelector('[data-lvpin="' + L2 + '"]').click(); await settle(6);
-    check("E4. one at a time: pinning another replaces it on the card and in the rows", card.querySelector(".bflv-pt b").textContent === PROD2.title && J(rows().map(r => r[2])) === J(["Pin", "Unpin"]), J(rows()));
+    const closedPin2 = !S.sheet; root.querySelector('[data-lv="product"]').click(); await settle(6);   // NAMED (Dec 7 2026, LT): closed, then opened again
+    check("E4. one at a time: pinning another replaces it on the card and in the rows", closedPin2 && card.querySelector(".bflv-pt b").textContent === PROD2.title && J(rows().map(r => r[2])) === J(["Pin", "Unpin"]), J(rows()));
     sh().querySelector('.bflv-pin.is-red').click(); await settle(6);
+    const closedUnpin = !S.sheet; root.querySelector('[data-lv="product"]').click(); await settle(6);   // NAMED (Dec 7 2026, LT): closed, then opened again
     const last = w.calls.filter(c => c[0] === "POST" && /\/product$/.test(c[1])).pop();
-    check("E5. Unpin posts listing_id null; the card goes; the Product button is no longer lit", last[2].listing_id === null && card.hidden && root.querySelector('[data-lv="product"]').getAttribute("aria-pressed") === "false" && J(rows().map(r => r[2])) === J(["Pin", "Pin"]), J(last));
+    check("E5. Unpin posts listing_id null; the card goes; the Product button is no longer lit", closedUnpin && last[2].listing_id === null && card.hidden && root.querySelector('[data-lv="product"]').getAttribute("aria-pressed") === "false" && J(rows().map(r => r[2])) === J(["Pin", "Pin"]), J(last));
     w.BFLive.state().sheet.forEach(x => x.parentNode && x.parentNode.removeChild(x)); w.BFLive.state().sheet = null;
     mine = [LISTINGS[1], LISTINGS[2], LISTINGS[4]];
     root.querySelector('[data-lv="product"]').click(); await settle(6);
