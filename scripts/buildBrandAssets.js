@@ -133,9 +133,13 @@ const CHROME = CANDIDATES.find(function (p) { try { return fs.statSync(p).isFile
 if (!CHROME) { console.error("No Chrome found (set CHROME_PATH)."); process.exit(1); }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function launch() {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "bf-brand-"));
+  // NAMED (Dec 10 2026, BZC): this profile is deleted when the check finishes, also after a failure, an error or Ctrl+C
+  // (scripts/_tempClean.js); this check's own leftovers older than 3 hours (a hard kill) go first.
+  const TC = require("./_tempClean"); TC.sweepStale("bf-brand-");
+  const profile = TC.track(fs.mkdtempSync(path.join(os.tmpdir(), "bf-brand-")));   // tracked at once (a spawn that throws leaves nothing)
   const proc = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + profile, "--no-first-run", "--no-default-browser-check",
     "--disable-gpu", "--disable-extensions", "--hide-scrollbars", "about:blank"], { stdio: "ignore" });
+  TC.track(profile, proc);   // NAMED (Dec 10 2026, BZC): and its Chrome, closed before the profile is deleted
   const portFile = path.join(profile, "DevToolsActivePort");
   for (let i = 0; i < 150 && !fs.existsSync(portFile); i++) await sleep(100);
   let port = "";
@@ -194,6 +198,7 @@ function write(out, text) { fs.writeFileSync(out, text); console.log("wrote     
     try { chrome.ws.close(); } catch (e) { /* closed */ }
     try { chrome.proc.kill(); } catch (e) { /* gone */ }
     await sleep(400);
-    try { fs.rmSync(chrome.profile, { recursive: true, force: true }); } catch (e) { /* Chrome may hold a file */ }
+    require("./_tempClean").remove(chrome.profile, chrome.proc);   // NAMED (Dec 10 2026, BZC): Chrome closed, then the profile deleted with short retries (scripts/_tempClean.js; a warning line if it still cannot go).
+    // BEFORE: try { fs.rmSync(chrome.profile, { recursive: true, force: true }); } catch (e) { /* Chrome may hold a file */ } (one try, silent: a held file left the profile behind)
   }
 })().catch(function (e) { console.error(e && e.stack || e); process.exit(1); });

@@ -222,7 +222,9 @@ const cron = require(CRON_DIR);
 // node-cron's own reading of an expression: six space-separated fields of comma lists.
 const convertExpression = require(path.join(CRON_DIR, "src", "convert-expression"));
 const { DateTime } = require(path.join(REPO, "node_modules", "luxon"));
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "bf-cronjobs-"));
+// NAMED (Dec 10 2026, BZC): the scratch folder is deleted when the check finishes, also after an error or Ctrl+C (scripts/_tempClean.js)
+const TC = require("./_tempClean"); TC.sweepStale("bf-cronjobs-");
+const TMP = TC.track(fs.mkdtempSync(path.join(os.tmpdir(), "bf-cronjobs-")));
 
 /* ── reading the schedules from the source ─────────────────────────────── */
 // The text of the argument list of a call starting at `open` (the "(" index).
@@ -670,7 +672,7 @@ const reminderRead = (attempts) => (attempts || []).some(a => /calendar_events/.
     const net = [...new Set((off.attempts || []).concat(on.attempts || []))];
     console.log("    note  outbound attempts blocked while server.js loaded as a check: " + (net.join(", ") || "none"));
   } finally {
-    fs.rmSync(TMP, { recursive: true, force: true });
+    TC.remove(TMP);   // NAMED (Dec 10 2026, BZC): with short retries. BEFORE fs.rmSync(TMP, { recursive: true, force: true }); (a held file threw)
   }
 
   console.log("");

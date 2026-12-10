@@ -131,7 +131,8 @@ const MUTATIONS = {
   // NAMED (Dec 7 2026, MG-BB): BEFORE "mga"; AFTER "mgb" (MG-B: Live photos and camera layouts, the pinned product with Buy over the live, the slow connection note, the portrait stream never stretched).
   // NAMED (Dec 7 2026, LT): BEFORE "mgb"; AFTER "lt" (LT: the host's Tools button for Photo, Layout and Product, and the host's camera zoom in Split and Corner).
   // NAMED (Dec 9 2026, LC): BEFORE "lt"; AFTER "lc" (LC: Home's Live button with the word LIVE, the host's LIVE pill, the host's chat).
-  "shell-rev": [[SW, "var SHELL_REV = \"lc\";", "var SHELL_REV = \"p33\";"]],   // NAMED (Nov 22 2026, FX3): BEFORE the anchor "p31b" (mutant "fx2"), which no longer matched; AFTER "fx3" (mutant "p31c")
+  // NAMED (Dec 10 2026, BZC): BEFORE "lc"; AFTER "bzc" (BZC: the BizCash coin is the owner's approved image, images/bizcash/, precached).
+  "shell-rev": [[SW, "var SHELL_REV = \"bzc\";", "var SHELL_REV = \"p33\";"]],   // NAMED (Nov 22 2026, FX3): BEFORE the anchor "p31b" (mutant "fx2"), which no longer matched; AFTER "fx3" (mutant "p31c")
     // NAMED (Nov 21 2026, P3-1B): the mutant is now "fx2", was "p32"; NAMED (Nov 21 2026, FX2): BEFORE "p32" (mutant "p23")
   // NAMED (Nov 21 2026, FX2)
   "tip-never-shown": [[FEED, "    \".bfp-feed.is-full .bfp-tip.is-member{visibility:visible}\",\n", ""]],
@@ -250,7 +251,8 @@ const MUTATIONS = {
   "lr3-won-pill": [[LRP, ".lr-s-won { background: #f5c46b;", ".lr-s-won { background: #6ee7b7;"]],
   "lr3-card-icon": [[LRP, ".lr-ico-card_lead { background: #14302a;", ".lr-ico-card_lead { background: #0f2a3a;"]],
   "lr3-heart": [[LRP, "M12 21s-7-4.5-7-10", "M12 20s-7-4.5-7-10"]],
-  "lr3-no-tip-icon": [[LRP, "      tip: '", "      coin: '"]],
+  // NAMED (Dec 10 2026, BZC): BEFORE [[LRP, "      tip: '", "      coin: '"]] (the drawn tip coin, now the coin image in icon())
+  "lr3-no-tip-icon": [[LRP, "if (kind === \"tip\") return", "if (kind === \"tipx\") return"]],
   "lr3-kind-weight": [[LRP, ".lr-ik { flex: none; font: 600 13px", ".lr-ik { flex: none; font: 700 13px"]],
   "lr3-tab-gone": [[LRP, '<span class="lr-tbf">Inbound</span>', '<span class="lr-tbf">Inbox</span>']],
   "lr2-link-on": [[LRP, "S.sheetLead = l; S.sheetLink = false;", "S.sheetLead = l; S.sheetLink = true;"]],
@@ -499,7 +501,8 @@ console.log("\n══ E. the shell's version ══");
 // NAMED (Dec 7 2026, MG-BB): BEFORE "mga"; AFTER "mgb" (MG-B: Live photos and camera layouts, the pinned product with Buy over the live, the slow connection note, the portrait stream never stretched).
 // NAMED (Dec 7 2026, LT): BEFORE "mgb"; AFTER "lt" (LT: the host's Tools button for Photo, Layout and Product, and the host's camera zoom in Split and Corner).
 // NAMED (Dec 9 2026, LC): BEFORE "lt"; AFTER "lc" (LC: Home's Live button with the word LIVE, the host's LIVE pill, the host's chat).
-check("E1. sw.js SHELL_REV is \"lc\"", /\nvar SHELL_REV = "lc";[ \t]*(?:\/\/[^\n]*)?\n/.test(FILES[SW] || ""));
+// NAMED (Dec 10 2026, BZC): BEFORE "lc"; AFTER "bzc" (BZC: the BizCash coin is the owner's approved image, images/bizcash/, precached).
+check("E1. sw.js SHELL_REV is \"bzc\"", /\nvar SHELL_REV = "bzc";[ \t]*(?:\/\/[^\n]*)?\n/.test(FILES[SW] || ""));
 
 /* ── F (FX2) ── */
 (async () => {
@@ -887,12 +890,14 @@ check("E1. sw.js SHELL_REV is \"lc\"", /\nvar SHELL_REV = "lc";[ \t]*(?:\/\/[^\n
     holds(r(".lr-is"), { "font-size": px(IT.SUM_FONT), "line-height": String(IT.SUM_LINE), color: IT.SUM_COLOR }) &&
     IB.PILLS.NEW.BG === C.ACCENT && holds(r(".lr-s-new"), { background: ACC, color: IB.PILLS.NEW.COLOR }) && holds(r(".lr-s-won"), { background: IB.PILLS.WON.BG, color: IB.PILLS.WON.COLOR }) &&
     has("lr-badge lr-s-' + esc(it.status) + '"), J([r(".lr-item"), r(".lr-ico"), r(".lr-is")]));
+  const TIP_COIN = "if (kind === \"tip\") return '<span class=\"lr-ico lr-ico-tip\" aria-hidden=\"true\"><img class=\"bf-coin\" src=\"/images/bizcash/coin-20.png\"";   // NAMED (Dec 10 2026, BZC)
   const icoRule = k => { const hit = lr.match(new RegExp("\\n    ([^{\\n]*\\.lr-ico-" + k + "\\b[^{\\n]*) \\{([^}]*)\\}")); return hit ? rule("\n" + hit[1] + " {" + hit[2] + "}", hit[1] + " ") : null; };
   check("I20. ...each drawn kind's icon: " + Object.keys(IB.ICONS).join(", ") + " (its colours and its drawing); " + IB.NOT_DRAWN.join(" and ") + " (not drawn) have one too",
     Object.keys(IB.ICONS).every(k => { const I = IB.ICONS[k], d = icoRule(k) || {};
       const line = lr.split("\n").find(l => l.indexOf("      " + k + ": '") === 0) || "";
       return d.background === I.BG && (d.color === I.COLOR || (I.COLOR === C.ACCENT && d.color === ACC)) && line.indexOf('d="' + I.PATH + '"') !== -1; }) &&
-    IB.NOT_DRAWN.every(k => !!icoRule(k) && has("      " + k + ": '")), J(Object.keys(IB.ICONS).map(k => [k, icoRule(k)])));
+    // NAMED (Dec 10 2026, BZC): tip's icon is the approved BizCash coin image, given by icon() (BEFORE a "      tip: '" drawing in ICON)
+    IB.NOT_DRAWN.every(k => !!icoRule(k) && (has("      " + k + ": '") || (k === "tip" && has(TIP_COIN)))), J(Object.keys(IB.ICONS).map(k => [k, icoRule(k)])));
   const lbls = [...lr.matchAll(/<p class="lr-lbl">([^<]+)<\/p>/g)].map(m => m[1].toUpperCase());
   check("I12. LeadsFingerprint: " + px(FP.PAD_X) + " sides, " + FP.GAP + " px apart; the intro (" + FP.INTRO_FONT + "/" + FP.INTRO_LINE + " " + FP.INTRO_COLOR + "); the labels " + FP.LABELS.join(", ") + " (" + LB.WEIGHT + " " + LB.FONT + " px, spaced " + LB.SPACING + ", " + LB.COLOR + "); " + FP.REACH.join(", ") + "; \"" + FP.ADD + "\"; Where to look's rows (" + FP.LOOK.PAD + ", " + FP.LOOK.TITLE_WEIGHT + " " + FP.LOOK.TITLE_FONT + " px over " + FP.LOOK.SUB_FONT + " px) and Threads' \"" + FP.LOOK.THREADS_WAITING + "\"",
     holds(r(".lr-fp"), { gap: px(FP.GAP), padding: "0 " + px(FP.PAD_X) }) && holds(r(".lr-intro"), { "font-size": px(FP.INTRO_FONT), "line-height": String(FP.INTRO_LINE), color: FP.INTRO_COLOR }) &&

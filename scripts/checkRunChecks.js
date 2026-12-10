@@ -78,7 +78,9 @@ if (MUTATE) {
 }
 
 /* ── the fixtures ───────────────────────────────────────────────────────── */
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "bf-runchecks-"));
+// NAMED (Dec 10 2026, BZC): the scratch folder is deleted when the check finishes, also after an error or Ctrl+C (scripts/_tempClean.js)
+const TC = require("./_tempClean"); TC.sweepStale("bf-runchecks-");
+const TMP = TC.track(fs.mkdtempSync(path.join(os.tmpdir(), "bf-runchecks-")));
 const RUNNER_COPY = path.join(TMP, "runChecks.js");
 fs.writeFileSync(RUNNER_COPY, SOURCES[RUNNER]);
 const DOTENV = require.resolve("dotenv", { paths: [REPO] });
@@ -229,7 +231,7 @@ function liftTaskRoute() {
         got.code === 404 && JSON.stringify(got.body) === "{\"error\":\"Task not found\"}" && reads.length === before, JSON.stringify(got) + " reads+" + (reads.length - before));
     }
   } finally {
-    fs.rmSync(TMP, { recursive: true, force: true });
+    TC.remove(TMP);   // NAMED (Dec 10 2026, BZC): with short retries. BEFORE fs.rmSync(TMP, { recursive: true, force: true }); (a held file threw)
   }
 
   console.log("");

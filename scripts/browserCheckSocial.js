@@ -200,9 +200,13 @@ function serve() {
 /* ── Chrome and one page over the DevTools Protocol ── */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function launch() {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "bf-social-clean-"));
+  // NAMED (Dec 10 2026, BZC): this profile is deleted when the check finishes, also after a failure, an error or Ctrl+C
+  // (scripts/_tempClean.js); this check's own leftovers older than 3 hours (a hard kill) go first.
+  const TC = require("./_tempClean"); TC.sweepStale("bf-social-clean-");
+  const profile = TC.track(fs.mkdtempSync(path.join(os.tmpdir(), "bf-social-clean-")));   // tracked at once (a spawn that throws leaves nothing)
   const proc = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + profile, "--no-first-run", "--no-default-browser-check",
     "--disable-gpu", "--disable-extensions", "--mute-audio", "--hide-scrollbars", "about:blank"], { stdio: "ignore" });
+  TC.track(profile, proc);   // NAMED (Dec 10 2026, BZC): and its Chrome, closed before the profile is deleted
   const portFile = path.join(profile, "DevToolsActivePort");
   for (let i = 0; i < 150 && !fs.existsSync(portFile); i++) await sleep(100);
   if (!fs.existsSync(portFile)) throw new Error("Chrome did not open its debugging port");
@@ -663,7 +667,8 @@ function contrast(fg, bg) {
     try { chrome.proc.kill(); } catch (e) { /* gone */ }
     server.close();
     await sleep(500);
-    try { fs.rmSync(chrome.profile, { recursive: true, force: true }); } catch (e) { /* Chrome may still hold a file */ }
+    require("./_tempClean").remove(chrome.profile, chrome.proc);   // NAMED (Dec 10 2026, BZC): Chrome closed, then the profile deleted with short retries (scripts/_tempClean.js; a warning line if it still cannot go).
+    // BEFORE: try { fs.rmSync(chrome.profile, { recursive: true, force: true }); } catch (e) { /* Chrome may still hold a file */ } (one try, silent: a held file left the profile behind)
   }
   const shotDirs = [...SHOT_DIRS];
   console.log("\nScreenshots: " + (shotDirs.length ? shotDirs.join(", ") : "none written"));

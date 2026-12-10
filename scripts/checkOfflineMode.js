@@ -321,8 +321,9 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
       PAGES.length >= 20 && PAGES.every(p => NEVER.indexOf(p) === -1 && !/^api\//.test(p) && /\.html$/.test(p)) && STATIC.every(f => !/^\/api/.test(f)),
       PAGES.filter(p => NEVER.indexOf(p) !== -1).join(","));
     // NAMED (Nov 21 2026, FX2): BEFORE stylesheets, scripts, icons and the manifest. AFTER also an image in brand/ (the HQ orbit's Sun, a WebP).
-    check("I4. every static file it lists is a stylesheet, script, icon, brand image or the manifest, and exists in the frontend",
-      STATIC.every(f => /^\/(css\/[\w.-]+\.css|scripts\/[\w.-]+\.js|icons\/[\w.-]+\.(png|svg)|brand\/[\w.-]+\.webp|manifest\.json)$/.test(f) && fs.existsSync(path.join(FRONTEND, f))),
+    // NAMED (Dec 10 2026, BZC): AFTER also the BizCash coin's images (images/bizcash/coin-<px>.png), precached as the drawn coin was inside the scripts.
+    check("I4. every static file it lists is a stylesheet, script, icon, brand image, BizCash coin image or the manifest, and exists in the frontend",
+      STATIC.every(f => /^\/(css\/[\w.-]+\.css|scripts\/[\w.-]+\.js|icons\/[\w.-]+\.(png|svg)|brand\/[\w.-]+\.webp|images\/bizcash\/coin-\d+\.png|manifest\.json)$/.test(f) && fs.existsSync(path.join(FRONTEND, f))),
       STATIC.filter(f => !fs.existsSync(path.join(FRONTEND, f))).join(","));
     const pageSrc = p => lf(fs.readFileSync(path.join(FRONTEND, p), "utf8"));
     /* NAMED (Nov 11 2026, polish): every same-origin script any page loads is in STATIC_FILES, or exempt for a stated
@@ -397,7 +398,8 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
     // NAMED (Dec 7 2026, MG-BB): BEFORE "mga"; AFTER "mgb" (MG-B: Live photos and camera layouts, the pinned product with Buy over the live, the slow connection note, the portrait stream never stretched).
     // NAMED (Dec 7 2026, LT): BEFORE "mgb"; AFTER "lt" (LT: the host's Tools button for Photo, Layout and Product, and the host's camera zoom in Split and Corner).
     // NAMED (Dec 9 2026, LC): BEFORE "lt"; AFTER "lc" (LC: Home's Live button with the word LIVE, the host's LIVE pill, the host's chat).
-    check("I7. the cache is named by the build and the shell's version: bf-shell-<commit>-lc", names.length === 1 && names[0] === "bf-shell-abc1234-lc", names.join(","));
+    // NAMED (Dec 10 2026, BZC): BEFORE "lc"; AFTER "bzc" (BZC: the BizCash coin is the owner's approved image, images/bizcash/, precached).
+    check("I7. the cache is named by the build and the shell's version: bf-shell-<commit>-bzc", names.length === 1 && names[0] === "bf-shell-abc1234-bzc", names.join(","));
     // NAMED (Nov 20 2026, P2-2): BEFORE at most 600 characters between BUILD and SHELL_REV; AFTER 800, for P2-2's one-line note.
     // NAMED (Nov 20 2026, P2-3): BEFORE 800; AFTER 1000, for P2-3 one-line note (861 today).
     // NAMED (Nov 20 2026, P3-1): BEFORE at most 1000 characters between BUILD and SHELL_REV; AFTER 1400, for P3-1's one-line note.
@@ -419,7 +421,8 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
       // NAMED (Dec 7 2026, MG-BB): BEFORE "mga"; AFTER "mgb" (MG-B: Live photos and camera layouts, the pinned product with Buy over the live, the slow connection note, the portrait stream never stretched).
       // NAMED (Dec 7 2026, LT): BEFORE "mgb"; AFTER "lt" (LT: the host's Tools button for Photo, Layout and Product, and the host's camera zoom in Split and Corner).
       // NAMED (Dec 9 2026, LC): BEFORE "lt"; AFTER "lc" (LC: Home's Live button with the word LIVE, the host's LIVE pill, the host's chat).
-      /var BUILD = "__BF_BUILD__";\n[\s\S]{0,3200}?var SHELL_REV = "lc";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW]));
+      // NAMED (Dec 10 2026, BZC): BEFORE "lc"; AFTER "bzc" (BZC: the BizCash coin is the owner's approved image, images/bizcash/, precached).
+      /var BUILD = "__BF_BUILD__";\n[\s\S]{0,3200}?var SHELL_REV = "bzc";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW]));
     const installed = sw.puts.map(p => p.key);
     const allowed = PAGES.map(p => "/" + p).concat(STATIC);
     check("I9. install caches the listed pages and files, and nothing else", installed.length === allowed.length && installed.every(k => allowed.indexOf(k) !== -1),
@@ -440,7 +443,8 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
     // NAMED (Dec 7 2026, MG-BB): BEFORE "mga"; AFTER "mgb" (MG-B: Live photos and camera layouts, the pinned product with Buy over the live, the slow connection note, the portrait stream never stretched).
     // NAMED (Dec 7 2026, LT): BEFORE "mgb"; AFTER "lt" (LT: the host's Tools button for Photo, Layout and Product, and the host's camera zoom in Split and Corner).
     // NAMED (Dec 9 2026, LC): BEFORE "lt"; AFTER "lc" (LC: Home's Live button with the word LIVE, the host's LIVE pill, the host's chat).
-    check("I10. a new deploy deletes the older bf-shell cache on activate and keeps its own", sw.deleted.join(",") === "bf-shell-old0000" && sw.caches.has("bf-shell-abc1234-lc") /* NAMED (Nov 23 2026, LR-1): BEFORE -p33 */ && sw.caches.has("someone-else"),
+    // NAMED (Dec 10 2026, BZC): BEFORE "lc"; AFTER "bzc" (BZC: the BizCash coin is the owner's approved image, images/bizcash/, precached).
+    check("I10. a new deploy deletes the older bf-shell cache on activate and keeps its own", sw.deleted.join(",") === "bf-shell-old0000" && sw.caches.has("bf-shell-abc1234-bzc") /* NAMED (Nov 23 2026, LR-1): BEFORE -p33 */ && sw.caches.has("someone-else"),
       sw.deleted.join(","));
 
     // requests it must never handle

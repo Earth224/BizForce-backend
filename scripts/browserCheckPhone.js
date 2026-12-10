@@ -678,9 +678,13 @@ function serve() {
 /* ── Chrome over the DevTools Protocol ── */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function launch() {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "bf-phone-"));
+  // NAMED (Dec 10 2026, BZC): this profile is deleted when the check finishes, also after a failure, an error or Ctrl+C
+  // (scripts/_tempClean.js); this check's own leftovers older than 3 hours (a hard kill) go first.
+  const TC = require("./_tempClean"); TC.sweepStale("bf-phone-");
+  const profile = TC.track(fs.mkdtempSync(path.join(os.tmpdir(), "bf-phone-")));   // tracked at once (a spawn that throws leaves nothing)
   const proc = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + profile, "--no-first-run", "--no-default-browser-check",
     "--disable-gpu", "--disable-extensions", "--mute-audio", "--hide-scrollbars", "about:blank"], { stdio: "ignore" });
+  TC.track(profile, proc);   // NAMED (Dec 10 2026, BZC): and its Chrome, closed before the profile is deleted
   const portFile = path.join(profile, "DevToolsActivePort");
   for (let i = 0; i < 150 && !fs.existsSync(portFile); i++) await sleep(100);
   if (!fs.existsSync(portFile)) throw new Error("Chrome did not open its debugging port");
@@ -1124,6 +1128,7 @@ const ORBIT = String.raw`(function(){
   } finally {
     try { cdp && cdp.close(); } catch (e) { /* gone */ }
     try { chrome.proc.kill(); } catch (e) { /* gone */ }
+    require("./_tempClean").remove(chrome.profile, chrome.proc);   // NAMED (Dec 10 2026, BZC): Chrome closed, then the profile deleted with short retries (scripts/_tempClean.js; a warning line if it still cannot go). BEFORE the profile was never deleted
     server.close();
   }
   const ex = exceptions.filter((v, i, a) => a.indexOf(v) === i);
@@ -1837,6 +1842,7 @@ function fx1Api(method, p) {
 }
 /* NAMED (Nov 20 2026, FX1): the approved design's boxes, measured in the page (scripts/designSpec.js). Every box is the
    element's getBoundingClientRect; a style is getComputedStyle. */
+// NAMED (Dec 10 2026, BZC): a rail item's icon is its svg, or (Tip BFC) the BizCash coin image, img.bf-coin; BEFORE the svg only
 const FX1_FEED_MEASURE = String.raw`(function(id){
   var R=function(e){if(!e)return null;var r=e.getBoundingClientRect();return {l:+r.left.toFixed(1),t:+r.top.toFixed(1),r:+r.right.toFixed(1),b:+r.bottom.toFixed(1),w:+r.width.toFixed(1),h:+r.height.toFixed(1)};};
   var S=function(e,p,pe){return e?getComputedStyle(e,pe||null)[p]:null;};
@@ -1853,7 +1859,7 @@ const FX1_FEED_MEASURE = String.raw`(function(id){
     tabs:tabs.map(function(t){return {text:t.textContent.trim(),box:R(t),font:S(t,'fontSize'),weight:S(t,'fontWeight'),color:S(t,'color'),sel:t.getAttribute('aria-selected')};}),
     under:{h:S(act,'height','::after'),bg:S(act,'backgroundColor','::after'),bottom:S(act,'bottom','::after'),content:S(act,'content','::after')},
     dot:{w:S(mk,'width','::before'),h:S(mk,'height','::before'),top:S(mk,'top','::before'),bg:S(mk,'backgroundColor','::before'),content:S(mk,'content','::before')},
-    rail:R(rail),items:items.map(function(c){var ic=c.querySelector('svg:not(.ic-desk)')||c.querySelector('svg');var lab=c.querySelector('.bfp-word')&&getComputedStyle(c.querySelector('.bfp-word')).display!=='none'?c.querySelector('.bfp-word'):c.querySelector('span:not(.bfp-word)');
+    rail:R(rail),items:items.map(function(c){var ic=c.querySelector('svg:not(.ic-desk)')||c.querySelector('svg')||c.querySelector('img.bf-coin');var lab=c.querySelector('.bfp-word')&&getComputedStyle(c.querySelector('.bfp-word')).display!=='none'?c.querySelector('.bfp-word'):c.querySelector('span:not(.bfp-word)');
       return {kind:c.classList.contains('bfp-rail-av')?'avatar':c.getAttribute('data-act'),box:R(c),icon:R(ic),label:lab?lab.textContent:'',labelFont:S(lab,'fontSize'),color:S(c,'color'),vis:S(c,'visibility')};}),
     av:R(av&&av.querySelector('.bfp-rail-pic')),avBg:S(av&&av.querySelector('.bfp-rail-pic'),'backgroundImage'),badge:R(badge),badgeDot:R(dot),dotBg:S(dot,'backgroundColor'),
     meta:R(meta),metaGap:S(meta,'rowGap'),name:R(name),nameFont:S(name,'fontSize'),nameWeight:S(name,'fontWeight'),text:R(text),textFont:S(text,'fontSize'),textLine:S(text,'lineHeight'),

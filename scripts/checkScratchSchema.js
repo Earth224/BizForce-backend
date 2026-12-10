@@ -178,7 +178,9 @@ function analyze(list) { return B.analyzeMigrations(list.map(([name, sql]) => ({
   check("S4. it writes " + B.DEFAULT_OUT, written.length === 1 && written[0].p === path.join(os.homedir(), "Downloads", "bizforce-schema-all.sql"), written.map(w => w.p).join(", "));
   check("S4. what it writes is the build", written.length === 1 && written[0].t === B.buildSchema(files, { commit: "abc1234" }).text);
   check("S4. it exits 0 and says how many migrations", code === 0 && log.lines.some(l => l.indexOf(expected.length + " migrations, last " + expected[expected.length - 1]) !== -1), code + " " + log.lines[0]);
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "scratchschema-"));
+  // NAMED (Dec 10 2026, BZC): the scratch folder is deleted when the check finishes, also after an error or Ctrl+C (scripts/_tempClean.js)
+  const TC = require("./_tempClean"); TC.sweepStale("scratchschema-");
+  const tmp = TC.track(fs.mkdtempSync(path.join(os.tmpdir(), "scratchschema-")));
   try {
     fs.writeFileSync(path.join(tmp, "9_a.sql"), "create table a (id int);\n");
     fs.writeFileSync(path.join(tmp, "10_b.sql"), "create table a (id int);\n");
@@ -187,7 +189,7 @@ function analyze(list) { return B.analyzeMigrations(list.map(([name, sql]) => ({
     const bad = B.main(["--out", path.join(tmp, "out.sql")], { dir: tmp, log: quiet, commit: null, writeFile: (p, t) => out.push({ p, t }) });
     check("S4. 9_ comes before 10_ (by number, not as text), and only .sql files count", out.length === 1 && out[0].t.indexOf("[1/2] 9_a.sql") !== -1 && out[0].t.indexOf("[2/2] 10_b.sql") !== -1, out.length && out[0].t.slice(0, 600));
     check("S4. a BLOCKING finding exits 1, and the file is still written", bad === 1 && out.length === 1, bad);
-  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  } finally { TC.remove(tmp); }   // NAMED (Dec 10 2026, BZC): BEFORE fs.rmSync(tmp, { recursive: true, force: true });
   check("S4. the builder connects to nothing", !/require\(["'](https?|net|dns|@supabase\/supabase-js|pg)["']\)|fetch\(/.test(src));
 
   console.log("\n══ S5. the restore steps ══");
