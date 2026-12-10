@@ -1400,7 +1400,18 @@ async function elements() {
       FX3B_GONE.forEach(b => { const i = out.indexOf(b); if (i === -1 || out.indexOf(b, i + 1) !== -1) drift.push(f + ": FX3B block not found once " + JSON.stringify(b.slice(0, 40))); else out = out.slice(0, i) + out.slice(i + b.length); });
       return out;
     };
-    const now = themeLines(cutPreview(require("./_unthemed").unthemed(FILES[f]))).split("\n"), was = themeLines(cutPreview(cutFx3b(done))).split("\n").filter(Boolean);
+    /* NAMED (Dec 10 2026, BZC2): the BFC Wallet tile's icon is the owner's approved BizCash coin: on dashboard.html its drawing (a card
+       shape, inside the tile's icon line, which carries --bf-icon-stroke) is swapped, once, for the coin span in the page as built; the
+       line's tokens and every other theme line of the page stay pinned. */
+    const BZC2_FROM = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"1\" y=\"4\" width=\"22\" height=\"16\" rx=\"2\" ry=\"2\"/><line x1=\"1\" y1=\"10\" x2=\"23\" y2=\"10\"/></svg></div>\n  <h3>BFC Wallet</h3>";
+    const BZC2_TO = "<span class=\"bf-coin bf-coin-hq\" aria-hidden=\"true\"></span></div>\n  <h3>BFC Wallet</h3>";
+    const swapBzc2 = t => {
+      if (f !== "dashboard.html") return t;
+      const i = t.replace(/\r\n/g, "\n").indexOf(BZC2_FROM);
+      if (i === -1 || t.replace(/\r\n/g, "\n").indexOf(BZC2_FROM, i + 1) !== -1) { drift.push(f + ": BZC2 drawing not found once"); return t; }
+      return t.replace(/\r\n/g, "\n").replace(BZC2_FROM, () => BZC2_TO);
+    };
+    const now = themeLines(cutPreview(require("./_unthemed").unthemed(FILES[f]))).split("\n"), was = themeLines(cutPreview(cutFx3b(swapBzc2(done)))).split("\n").filter(Boolean);
     let j = 0; const added = [];
     now.forEach(l => { if (j < was.length && l === was[j]) j++; else if (l) added.push(l); });
     if (j < was.length) drift.push(f + ": lost or changed " + JSON.stringify(was[j].slice(0, 140)));

@@ -398,8 +398,8 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
     // NAMED (Dec 7 2026, MG-BB): BEFORE "mga"; AFTER "mgb" (MG-B: Live photos and camera layouts, the pinned product with Buy over the live, the slow connection note, the portrait stream never stretched).
     // NAMED (Dec 7 2026, LT): BEFORE "mgb"; AFTER "lt" (LT: the host's Tools button for Photo, Layout and Product, and the host's camera zoom in Split and Corner).
     // NAMED (Dec 9 2026, LC): BEFORE "lt"; AFTER "lc" (LC: Home's Live button with the word LIVE, the host's LIVE pill, the host's chat).
-    // NAMED (Dec 10 2026, BZC): BEFORE "lc"; AFTER "bzc" (BZC: the BizCash coin is the owner's approved image, images/bizcash/, precached).
-    check("I7. the cache is named by the build and the shell's version: bf-shell-<commit>-bzc", names.length === 1 && names[0] === "bf-shell-abc1234-bzc", names.join(","));
+    // NAMED (Dec 10 2026, BZC2): BEFORE "bzc"; AFTER "bzc2" (BZC2: the approved coin also on the profile's Wallet button, the dashboard's BFC Wallet card and big in the wallet's balance card). BZC: BEFORE "lc", the coin image in the feed, Live and Lead Radar.
+    check("I7. the cache is named by the build and the shell's version: bf-shell-<commit>-bzc2", names.length === 1 && names[0] === "bf-shell-abc1234-bzc2", names.join(","));
     // NAMED (Nov 20 2026, P2-2): BEFORE at most 600 characters between BUILD and SHELL_REV; AFTER 800, for P2-2's one-line note.
     // NAMED (Nov 20 2026, P2-3): BEFORE 800; AFTER 1000, for P2-3 one-line note (861 today).
     // NAMED (Nov 20 2026, P3-1): BEFORE at most 1000 characters between BUILD and SHELL_REV; AFTER 1400, for P3-1's one-line note.
@@ -421,8 +421,8 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
       // NAMED (Dec 7 2026, MG-BB): BEFORE "mga"; AFTER "mgb" (MG-B: Live photos and camera layouts, the pinned product with Buy over the live, the slow connection note, the portrait stream never stretched).
       // NAMED (Dec 7 2026, LT): BEFORE "mgb"; AFTER "lt" (LT: the host's Tools button for Photo, Layout and Product, and the host's camera zoom in Split and Corner).
       // NAMED (Dec 9 2026, LC): BEFORE "lt"; AFTER "lc" (LC: Home's Live button with the word LIVE, the host's LIVE pill, the host's chat).
-      // NAMED (Dec 10 2026, BZC): BEFORE "lc"; AFTER "bzc" (BZC: the BizCash coin is the owner's approved image, images/bizcash/, precached).
-      /var BUILD = "__BF_BUILD__";\n[\s\S]{0,3200}?var SHELL_REV = "bzc";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW]));
+      // NAMED (Dec 10 2026, BZC2): BEFORE "bzc"; AFTER "bzc2" (BZC2: the approved coin also on the profile's Wallet button, the dashboard's BFC Wallet card and big in the wallet's balance card). BZC: BEFORE "lc", the coin image in the feed, Live and Lead Radar.
+      /var BUILD = "__BF_BUILD__";\n[\s\S]{0,3200}?var SHELL_REV = "bzc2";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW]));
     const installed = sw.puts.map(p => p.key);
     const allowed = PAGES.map(p => "/" + p).concat(STATIC);
     check("I9. install caches the listed pages and files, and nothing else", installed.length === allowed.length && installed.every(k => allowed.indexOf(k) !== -1),
@@ -443,8 +443,8 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
     // NAMED (Dec 7 2026, MG-BB): BEFORE "mga"; AFTER "mgb" (MG-B: Live photos and camera layouts, the pinned product with Buy over the live, the slow connection note, the portrait stream never stretched).
     // NAMED (Dec 7 2026, LT): BEFORE "mgb"; AFTER "lt" (LT: the host's Tools button for Photo, Layout and Product, and the host's camera zoom in Split and Corner).
     // NAMED (Dec 9 2026, LC): BEFORE "lt"; AFTER "lc" (LC: Home's Live button with the word LIVE, the host's LIVE pill, the host's chat).
-    // NAMED (Dec 10 2026, BZC): BEFORE "lc"; AFTER "bzc" (BZC: the BizCash coin is the owner's approved image, images/bizcash/, precached).
-    check("I10. a new deploy deletes the older bf-shell cache on activate and keeps its own", sw.deleted.join(",") === "bf-shell-old0000" && sw.caches.has("bf-shell-abc1234-bzc") /* NAMED (Nov 23 2026, LR-1): BEFORE -p33 */ && sw.caches.has("someone-else"),
+    // NAMED (Dec 10 2026, BZC2): BEFORE "bzc"; AFTER "bzc2" (BZC2: the approved coin also on the profile's Wallet button, the dashboard's BFC Wallet card and big in the wallet's balance card). BZC: BEFORE "lc", the coin image in the feed, Live and Lead Radar.
+    check("I10. a new deploy deletes the older bf-shell cache on activate and keeps its own", sw.deleted.join(",") === "bf-shell-old0000" && sw.caches.has("bf-shell-abc1234-bzc2") /* NAMED (Nov 23 2026, LR-1): BEFORE -p33 */ && sw.caches.has("someone-else"),
       sw.deleted.join(","));
 
     // requests it must never handle

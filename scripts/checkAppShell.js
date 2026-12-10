@@ -94,6 +94,10 @@ const FX4O4_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShe
 // NAMED (Nov 28 2026, CB1): the Market tip that quoted "My Purchases" (a label only the dead purchase banner held; CB1 removed
 // the banner) now names the page unquoted (scripts/termaximus-guide.js, 1 hunk, [file, now, was]); undone before FX4O4's (it is
 // the newest), found exactly once, it returns the Guide to frontend 46cb764 exactly.
+// NAMED (Dec 10 2026, BZC2): the BFC Wallet card's icon is the approved BizCash coin (dashboard.html, 6 hunks: the card's note and
+// its coin span, the coin's own style element bzc2Coin, and its size rules beside the drawing's in hq1Phone and PH1), [file, now, was]; undone first of all
+// (they are the newest), each found exactly once, they return dashboard.html to frontend 41e5041 exactly.
+const BZC2_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.bzc2.json"), "utf8"));
 const CB1_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.cb1.json"), "utf8"));
 // NAMED (Nov 27 2026, FX4O): the Oracle's top section on a phone (oracle.html, 1 hunk) and My Chart's order on a phone
 // (mychart.html, 1 hunk), [file, now, was]; undone before FX4B4's (they are the newest), each found exactly once, they
@@ -188,8 +192,8 @@ const MUTATIONS = {
   // NAMED (Dec 7 2026, MG-BB): BEFORE "mga"; AFTER "mgb" (MG-B: Live photos and camera layouts, the pinned product with Buy over the live, the slow connection note, the portrait stream never stretched).
   // NAMED (Dec 7 2026, LT): BEFORE "mgb"; AFTER "lt" (LT: the host's Tools button for Photo, Layout and Product, and the host's camera zoom in Split and Corner).
   // NAMED (Dec 9 2026, LC): BEFORE "lt"; AFTER "lc" (LC: Home's Live button with the word LIVE, the host's LIVE pill, the host's chat).
-  // NAMED (Dec 10 2026, BZC): BEFORE "lc"; AFTER "bzc" (BZC: the BizCash coin is the owner's approved image, images/bizcash/, precached).
-  "sw-old-rev": [[SW, "var SHELL_REV = \"bzc\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
+  // NAMED (Dec 10 2026, BZC2): BEFORE "bzc"; AFTER "bzc2" (BZC2: the approved coin also on the profile's Wallet button, the dashboard's BFC Wallet card and big in the wallet's balance card). BZC: BEFORE "lc", the coin image in the feed, Live and Lead Radar.
+  "sw-old-rev": [[SW, "var SHELL_REV = \"bzc2\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
     "var SHELL_REV = \"hq1\";"]],
   "sw-no-bar": [[SW, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n", "  \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"]],
   // NAMED (Nov 20 2026, FX1): BEFORE the anchor had no comma after "inbox.html" (P2-2 added one; a MUTATION ANCHOR ERROR since)
@@ -378,8 +382,8 @@ async function page(pathname, opts) {
   // NAMED (Dec 7 2026, MG-BB): BEFORE "mga"; AFTER "mgb" (MG-B: Live photos and camera layouts, the pinned product with Buy over the live, the slow connection note, the portrait stream never stretched).
   // NAMED (Dec 7 2026, LT): BEFORE "mgb"; AFTER "lt" (LT: the host's Tools button for Photo, Layout and Product, and the host's camera zoom in Split and Corner).
   // NAMED (Dec 9 2026, LC): BEFORE "lt"; AFTER "lc" (LC: Home's Live button with the word LIVE, the host's LIVE pill, the host's chat).
-  // NAMED (Dec 10 2026, BZC): BEFORE "lc"; AFTER "bzc" (BZC: the BizCash coin is the owner's approved image, images/bizcash/, precached).
-  check("W1. SHELL_REV \"bzc\" in the cache's name", /var SHELL_REV = "bzc";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
+  // NAMED (Dec 10 2026, BZC2): BEFORE "bzc"; AFTER "bzc2" (BZC2: the approved coin also on the profile's Wallet button, the dashboard's BFC Wallet card and big in the wallet's balance card). BZC: BEFORE "lc", the coin image in the feed, Live and Lead Radar.
+  check("W1. SHELL_REV \"bzc2\" in the cache's name", /var SHELL_REV = "bzc2";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
   check("W2. the bar, the profile header and Settings, Local are in the shell", has(sw, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"));
   // NAMED (Nov 20 2026, P2-2): BEFORE the line ended the list; AFTER a comma follows it, and P2-2's two pages come next.
   check("W3. Home and the Inbox are offline pages", has(sw, "  \"home.html\", \"inbox.html\",   // NAMED (Nov 19 2026, P2-1)"));
@@ -394,6 +398,8 @@ async function page(pathname, opts) {
     let now = FILES[f];
     if (f === "dashboard.html") P22_DASH_LINES.forEach(function (l) { now = now.split(l + "\n").length === 2 ? now.replace(l + "\n", "") : now + "\u0000missing"; });
     // NAMED (Nov 26 2026, FX4B): FX4B's hunks undone first of all, the same way
+    // NAMED (Dec 10 2026, BZC2): BZC2's hunks undone before all the others, the same way
+    BZC2_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " bzc2 hunk missing"; });
     // NAMED (Nov 28 2026, CB1): CB1's hunk undone before FX4O4's, the same way
     CB1_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " cb1 hunk missing"; });
     // NAMED (Nov 27 2026, FX4O4): FX4O4's hunks undone before FX4O's, the same way

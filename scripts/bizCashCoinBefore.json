@@ -1,6 +1,14 @@
 {
- "note": "BZC (Dec 10 2026): the drawn coin's boxes at ef4e01e (checkBizCashCoin.js, COIN_RECORD=1)",
- "sha": "ef4e01e",
+ "note": "BZC (Dec 10 2026): the drawn coins' boxes before the coin image (checkBizCashCoin.js, COIN_RECORD=1): feed, Live and Lead Radar at ef4e01e; NAMED (Dec 10 2026, BZC2): the profile's Wallet button, the BFC Wallet card (hqgrid, hqrow) and the wallet at 41e5041",
+ "sha": {
+  "feed": "ef4e01e",
+  "live": "ef4e01e",
+  "leadradar": "ef4e01e",
+  "profile": "41e5041",
+  "hqgrid": "41e5041",
+  "hqrow": "41e5041",
+  "wallet": "41e5041"
+ },
  "boxes": {
   "feed@360": {
    "wrap": [
@@ -171,6 +179,495 @@
     20
    ],
    "tag": "svg"
+  },
+  "profile@360": {
+   "wrap": [
+    300,
+    253,
+    44,
+    44
+   ],
+   "coin": [
+    312,
+    265,
+    20,
+    20
+   ],
+   "tag": "svg",
+   "svgIn": true,
+   "extra": {
+    "#pfsShare": [
+     158,
+     253,
+     134,
+     44
+    ],
+    "#pfsEdit": [
+     16,
+     253,
+     134,
+     44
+    ],
+    ".pfs-actions": [
+     16,
+     253,
+     328,
+     44
+    ]
+   },
+   "props": {
+    "bg": "rgb(42, 36, 16)",
+    "radius": "12px",
+    "href": "wallet.html",
+    "label": "Wallet",
+    "tag": "A"
+   },
+   "loaded": []
+  },
+  "profile@390": {
+   "wrap": [
+    330,
+    253,
+    44,
+    44
+   ],
+   "coin": [
+    342,
+    265,
+    20,
+    20
+   ],
+   "tag": "svg",
+   "svgIn": true,
+   "extra": {
+    "#pfsShare": [
+     173,
+     253,
+     149,
+     44
+    ],
+    "#pfsEdit": [
+     16,
+     253,
+     149,
+     44
+    ],
+    ".pfs-actions": [
+     16,
+     253,
+     358,
+     44
+    ]
+   },
+   "props": {
+    "bg": "rgb(42, 36, 16)",
+    "radius": "12px",
+    "href": "wallet.html",
+    "label": "Wallet",
+    "tag": "A"
+   },
+   "loaded": []
+  },
+  "profile@430": {
+   "wrap": [
+    370,
+    253,
+    44,
+    44
+   ],
+   "coin": [
+    382,
+    265,
+    20,
+    20
+   ],
+   "tag": "svg",
+   "svgIn": true,
+   "extra": {
+    "#pfsShare": [
+     193,
+     253,
+     169,
+     44
+    ],
+    "#pfsEdit": [
+     16,
+     253,
+     169,
+     44
+    ],
+    ".pfs-actions": [
+     16,
+     253,
+     398,
+     44
+    ]
+   },
+   "props": {
+    "bg": "rgb(42, 36, 16)",
+    "radius": "12px",
+    "href": "wallet.html",
+    "label": "Wallet",
+    "tag": "A"
+   },
+   "loaded": []
+  },
+  "profile@1440": {
+   "wrap": [
+    1181,
+    471,
+    44,
+    44
+   ],
+   "coin": [
+    1193,
+    483,
+    20,
+    20
+   ],
+   "tag": "svg",
+   "svgIn": true,
+   "extra": {
+    "#pfsShare": [
+     1059.91,
+     471,
+     113.09,
+     44
+    ],
+    "#pfsEdit": [
+     950.06,
+     471,
+     101.84,
+     44
+    ],
+    ".pfs-actions": [
+     950.06,
+     471,
+     274.94,
+     44
+    ]
+   },
+   "props": {
+    "bg": "rgba(42, 36, 16, 0.95)",
+    "radius": "12px",
+    "href": "wallet.html",
+    "label": "Wallet",
+    "tag": "A"
+   },
+   "loaded": []
+  },
+  "hqgrid@360": {
+   "wrap": [
+    49,
+    2294.7,
+    44,
+    44
+   ],
+   "coin": [
+    60,
+    2305.7,
+    22,
+    22
+   ],
+   "tag": "svg",
+   "svgIn": true,
+   "extra": {},
+   "props": null,
+   "loaded": []
+  },
+  "hqgrid@390": {
+   "wrap": [
+    49,
+    2301.66,
+    44,
+    44
+   ],
+   "coin": [
+    60,
+    2312.66,
+    22,
+    22
+   ],
+   "tag": "svg",
+   "svgIn": true,
+   "extra": {},
+   "props": null,
+   "loaded": []
+  },
+  "hqgrid@430": {
+   "wrap": [
+    49,
+    2329.66,
+    44,
+    44
+   ],
+   "coin": [
+    60,
+    2340.66,
+    22,
+    22
+   ],
+   "tag": "svg",
+   "svgIn": true,
+   "extra": {},
+   "props": null,
+   "loaded": []
+  },
+  "hqgrid@1440": {
+   "wrap": [
+    169,
+    1541.95,
+    60,
+    60
+   ],
+   "coin": [
+    185,
+    1557.95,
+    28,
+    28
+   ],
+   "tag": "svg",
+   "svgIn": true,
+   "extra": {},
+   "props": null,
+   "loaded": []
+  },
+  "hqrow@360": {
+   "wrap": [
+    52,
+    1656.86,
+    40,
+    40
+   ],
+   "coin": [
+    62,
+    1666.86,
+    20,
+    20
+   ],
+   "tag": "svg",
+   "svgIn": true,
+   "extra": {},
+   "props": null,
+   "loaded": []
+  },
+  "hqrow@390": {
+   "wrap": [
+    52,
+    1668.95,
+    40,
+    40
+   ],
+   "coin": [
+    62,
+    1678.95,
+    20,
+    20
+   ],
+   "tag": "svg",
+   "svgIn": true,
+   "extra": {},
+   "props": null,
+   "loaded": []
+  },
+  "hqrow@430": {
+   "wrap": [
+    52,
+    1616.38,
+    40,
+    40
+   ],
+   "coin": [
+    62,
+    1626.38,
+    20,
+    20
+   ],
+   "tag": "svg",
+   "svgIn": true,
+   "extra": {},
+   "props": null,
+   "loaded": []
+  },
+  "wallet@360": {
+   "wrap": [
+    24,
+    443.09,
+    312,
+    214
+   ],
+   "coin": null,
+   "tag": null,
+   "svgIn": false,
+   "extra": {
+    ".hero-title": [
+     24,
+     173,
+     312,
+     44
+    ],
+    ".balance-label": [
+     57,
+     492.09,
+     246,
+     15
+    ],
+    ".balance-amount": [
+     57,
+     521.09,
+     246,
+     56
+    ],
+    ".balance-currency": [
+     57,
+     587.09,
+     246,
+     21
+    ],
+    ".balance-card + *": [
+     24,
+     685.09,
+     312,
+     200.81
+    ]
+   },
+   "props": null,
+   "loaded": []
+  },
+  "wallet@390": {
+   "wrap": [
+    24,
+    443.09,
+    342,
+    214
+   ],
+   "coin": null,
+   "tag": null,
+   "svgIn": false,
+   "extra": {
+    ".hero-title": [
+     24,
+     173,
+     342,
+     44
+    ],
+    ".balance-label": [
+     57,
+     492.09,
+     276,
+     15
+    ],
+    ".balance-amount": [
+     57,
+     521.09,
+     276,
+     56
+    ],
+    ".balance-currency": [
+     57,
+     587.09,
+     276,
+     21
+    ],
+    ".balance-card + *": [
+     24,
+     685.09,
+     342,
+     200.81
+    ]
+   },
+   "props": null,
+   "loaded": []
+  },
+  "wallet@430": {
+   "wrap": [
+    24,
+    423.27,
+    382,
+    214
+   ],
+   "coin": null,
+   "tag": null,
+   "svgIn": false,
+   "extra": {
+    ".hero-title": [
+     24,
+     173,
+     382,
+     44
+    ],
+    ".balance-label": [
+     57,
+     472.27,
+     316,
+     15
+    ],
+    ".balance-amount": [
+     57,
+     501.27,
+     316,
+     56
+    ],
+    ".balance-currency": [
+     57,
+     567.27,
+     316,
+     21
+    ],
+    ".balance-card + *": [
+     24,
+     665.27,
+     382,
+     200.81
+    ]
+   },
+   "props": null,
+   "loaded": []
+  },
+  "wallet@1440": {
+   "wrap": [
+    264,
+    370.25,
+    912,
+    254
+   ],
+   "coin": null,
+   "tag": null,
+   "svgIn": false,
+   "extra": {
+    ".hero-title": [
+     264,
+     170,
+     912,
+     65
+    ],
+    ".balance-label": [
+     297,
+     419.25,
+     846,
+     15
+    ],
+    ".balance-amount": [
+     297,
+     448.25,
+     846,
+     96
+    ],
+    ".balance-currency": [
+     297,
+     554.25,
+     846,
+     21
+    ],
+    ".balance-card + *": [
+     264,
+     652.25,
+     912,
+     93.41
+    ]
+   },
+   "props": null,
+   "loaded": []
   }
  }
 }

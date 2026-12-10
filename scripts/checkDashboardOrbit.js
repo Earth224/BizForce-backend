@@ -302,6 +302,11 @@ OLD.forEach(t => { if (t.slug === "lead-radar" && t.text.split(LR1_TILE_FROM).le
 const LR2_TILE_FROM = "<p>Buying-intent posts from Bluesky, scored and ranked. Runs on a single social account and is enabled only for the account that owns it.</p>";
 const LR2_TILE_TO = "<p>People asking for what you offer, found inside BizForce, on Bluesky and on YouTube from your Fingerprint. You approve every reply before it posts.</p>";
 OLD.forEach(t => { if (t.slug === "lead-radar" && t.lr1Swapped && t.text.split(LR2_TILE_FROM).length === 2) { t.text = t.text.replace(LR2_TILE_FROM, LR2_TILE_TO); t.lr2Swapped = true; } });
+/* NAMED (Dec 10 2026, BZC2): the BFC Wallet tile's icon is the owner's approved BizCash coin: its drawing (a card shape) is swapped, once,
+   for the coin span in BASELINE's copy of the tile; its link, title, words, tile and button are still compared byte for byte, and so is every other tile. */
+const BZC2_TILE_FROM = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"1\" y=\"4\" width=\"22\" height=\"16\" rx=\"2\" ry=\"2\"/><line x1=\"1\" y1=\"10\" x2=\"23\" y2=\"10\"/></svg>";
+const BZC2_TILE_TO = "<span class=\"bf-coin bf-coin-hq\" aria-hidden=\"true\"></span>";
+OLD.forEach(t => { if (t.slug === "bfc-wallet" && t.text.split(BZC2_TILE_FROM).length === 2) { t.text = t.text.replace(BZC2_TILE_FROM, BZC2_TILE_TO); t.bzc2Swapped = true; } });
 const BASE_DIR = BASE.slice(BASE.indexOf("<div id=\"agentDirectoryLanding\""), BASE.indexOf("<!-- Recent Activity was removed here."));
 
 /* ── fixtures ── */
@@ -380,6 +385,8 @@ const gridSlugs = d => Array.prototype.map.call(d.querySelectorAll("#orbitGrid >
   check("LR-1: the Lead Radar tile differs from BASELINE only by its Mastodon words (swapped once)", OLD.filter(t => t.lr1Swapped).length === 1 && FILES[DASH].indexOf("and Mastodon when switched on") === -1);
   check("LR-2: ... and by its one sentence, now the members' (swapped once); nothing says it is the owner's only", OLD.filter(t => t.lr2Swapped).length === 1 &&
     FILES[DASH].indexOf("enabled only for the account that owns it") === -1);
+  // NAMED (Dec 10 2026, BZC2)
+  check("BZC2: the BFC Wallet tile differs from BASELINE only by its icon, the approved coin in place of the drawn card (swapped once)", OLD.filter(t => t.bzc2Swapped).length === 1 && FILES[DASH].indexOf(BZC2_TILE_FROM) === -1);
   // NAMED (Nov 10 2026, visual match): rebuilt for one grid cell, so its parts and links are checked, not its bytes.
   const tplDir = (/<div id="agentDirectoryLanding"[\s\S]*?\n<\/div>\n/.exec(tpl) || [""])[0];
   const baseBtn = id => (new RegExp("<button type=\"button\" id=\"" + id + "\"[^\\n]*<\\/button>").exec(BASE_DIR) || ["?"])[0];

@@ -1,0 +1,32 @@
+[
+ [
+  "dashboard.html",
+  "<!-- NAMED (Dec 10 2026, BZC2): the BFC Wallet card's icon is the owner's approved BizCash coin (span.bf-coin-hq, an image-set background\n     sized where it is shown: bzc2Coin, hq1Phone and PH1); its tile is as before. BEFORE a drawn card shape, <svg ...><rect x=\"1\" y=\"4\" width=\"22\"\n     height=\"16\" rx=\"2\" ry=\"2\"/><line x1=\"1\" y1=\"10\" x2=\"23\" y2=\"10\"/></svg>. -->\n<div class=\"bf-feature-card card bf-card\" data-card=\"bfc-wallet\" onclick=\"window.location.href='wallet.html'\" style=\"cursor:pointer\">\n",
+  "<div class=\"bf-feature-card card bf-card\" data-card=\"bfc-wallet\" onclick=\"window.location.href='wallet.html'\" style=\"cursor:pointer\">\n"
+ ],
+ [
+  "dashboard.html",
+  "  <div class=\"bf-neon-icon bf-hq-icon bf-card-icon\" style=\"--bf-icon-stroke:var(--bf-accent-a, #22d3ee);border-color:rgba(var(--bf-accent-a-rgb, 34,211,238),.45);box-shadow:0 0 24px rgba(var(--bf-accent-a-rgb, 34,211,238),.15);\" aria-hidden=\"true\"><span class=\"bf-coin bf-coin-hq\" aria-hidden=\"true\"></span></div>\n  <h3>BFC Wallet</h3>\n",
+  "  <div class=\"bf-neon-icon bf-hq-icon bf-card-icon\" style=\"--bf-icon-stroke:var(--bf-accent-a, #22d3ee);border-color:rgba(var(--bf-accent-a-rgb, 34,211,238),.45);box-shadow:0 0 24px rgba(var(--bf-accent-a-rgb, 34,211,238),.15);\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"1\" y=\"4\" width=\"22\" height=\"16\" rx=\"2\" ry=\"2\"/><line x1=\"1\" y1=\"10\" x2=\"23\" y2=\"10\"/></svg></div>\n  <h3>BFC Wallet</h3>\n"
+ ],
+ [
+  "dashboard.html",
+  "    .hq-icon > .bf-neon-icon .bf-coin-hq{width:20px;height:20px;background-image:-webkit-image-set(url(\"/images/bizcash/coin-20.png\") 1x, url(\"/images/bizcash/coin-40.png\") 2x, url(\"/images/bizcash/coin-60.png\") 3x);background-image:image-set(url(\"/images/bizcash/coin-20.png\") 1x, url(\"/images/bizcash/coin-40.png\") 2x, url(\"/images/bizcash/coin-60.png\") 3x)}   /* NAMED (Dec 10 2026, BZC2) */\n    .hq-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}\n",
+  "    .hq-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}\n"
+ ],
+ [
+  "dashboard.html",
+  "<!-- NAMED (Dec 10 2026, BZC2): the BFC Wallet coin (span.bf-coin-hq) in the box of the drawing it replaces: 28 px (the desktop, as\n     .bf-hq-icon.bf-card-icon svg); on a phone 22 px in an orbit box or main box (PH1) and 20 px in an HQ view row (hq1Phone), beside the\n     drawing's rules there. Its 1x, 2x and 3x files of exactly that size; shown as the image is: no shine, glow, shadow, filter, opacity,\n     blend or animation. Its own style element, so HQ1's block keeps only its own rules outside its phone @media. -->\n<style id=\"bzc2Coin\">\n  .bf-hq-icon .bf-coin-hq{display:block;flex:none;width:28px;height:28px;background-image:-webkit-image-set(url(\"/images/bizcash/coin-28.png\") 1x, url(\"/images/bizcash/coin-56.png\") 2x, url(\"/images/bizcash/coin-84.png\") 3x);background-image:image-set(url(\"/images/bizcash/coin-28.png\") 1x, url(\"/images/bizcash/coin-56.png\") 2x, url(\"/images/bizcash/coin-84.png\") 3x);background-repeat:no-repeat;background-position:center;background-size:contain}\n</style>\n<script src=\"/scripts/bf-agent-marks.js\"></script>\n",
+  "<script src=\"/scripts/bf-agent-marks.js\"></script>\n"
+ ],
+ [
+  "dashboard.html",
+  "    .orbit-main-head .bf-hq-icon .bf-coin-hq{width:22px;height:22px;background-image:-webkit-image-set(url(\"/images/bizcash/coin-22.png\") 1x, url(\"/images/bizcash/coin-44.png\") 2x, url(\"/images/bizcash/coin-66.png\") 3x);background-image:image-set(url(\"/images/bizcash/coin-22.png\") 1x, url(\"/images/bizcash/coin-44.png\") 2x, url(\"/images/bizcash/coin-66.png\") 3x)}   /* NAMED (Dec 10 2026, BZC2) */\n    .orbit-main-head h3{margin:0;font-size:.95rem}\n",
+  "    .orbit-main-head h3{margin:0;font-size:.95rem}\n"
+ ],
+ [
+  "dashboard.html",
+  "    .orbit-grid .bf-feature-card > .bf-hq-icon .bf-coin-hq{width:22px;height:22px;background-image:-webkit-image-set(url(\"/images/bizcash/coin-22.png\") 1x, url(\"/images/bizcash/coin-44.png\") 2x, url(\"/images/bizcash/coin-66.png\") 3x);background-image:image-set(url(\"/images/bizcash/coin-22.png\") 1x, url(\"/images/bizcash/coin-44.png\") 2x, url(\"/images/bizcash/coin-66.png\") 3x)}   /* NAMED (Dec 10 2026, BZC2) */\n    .orbit-grid .bf-feature-card > h3{grid-column:2;margin:0}\n",
+  "    .orbit-grid .bf-feature-card > h3{grid-column:2;margin:0}\n"
+ ]
+]

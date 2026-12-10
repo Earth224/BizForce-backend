@@ -5,26 +5,40 @@
    glow, shadow, filter, opacity, blend, overlay or animation on or over it),
    sharp at 1x, 2x and 3x, never stretched, in the drawn coin's own box; and
    the checks that make temporary Chrome profiles or folders delete them.
+   NAMED (Dec 10 2026, BZC2): AND every other BFC icon: the profile's gold
+   Wallet button (32 px coin, board profile-coin.png), the dashboard's BFC
+   Wallet card (its tile in the HQ orbit boxes and the HQ view rows: an
+   image-set background, 28 / 22 / 20 px) and the wallet's balance card (the
+   coin big between Available Balance and the amount, board wallet-A.png).
 
    The coins: Home's phone feed (Tip BFC on the rail, 30 px; scripts/bf-feed.js),
-   the Live viewer's Tip (22 px; scripts/bf-live.js) and Lead Radar's "tip"
-   activity (20 px; agents/lead-radar.html); the files in images/bizcash/.
+   the Live viewer's Tip (22 px; scripts/bf-live.js), Lead Radar's "tip"
+   activity (20 px; agents/lead-radar.html), the profile's Wallet button (32 px;
+   scripts/bf-profile-shell.js), the BFC Wallet card (dashboard.html) and the
+   wallet (90 / 100 / 112 / 128 px; wallet.html); the files in images/bizcash/.
 
-     S. static: no drawn $ coin left in any page, script or stylesheet; every
-        coin an <img> with srcset 1x, 2x, 3x (coin-D, coin-2D, coin-3D),
-        square, alt="" and aria-hidden; the shipped files exactly the used ones
+     S. static: no drawn coin left (the old $ paths, any drawing in a BFC place);
+        every coin an <img> (or <picture> source) with srcset 1x, 2x, 3x, or an
+        image-set background, of exactly D, 2D and 3D px; the shipped files
+        exactly the used ones; the shell's SHELL_REV and precache
      B. a real browser (Playwright's own headless Chromium: PW_CHROMIUM_EXE,
         else its default, else the system Chrome; always its own temporary
         profile), the real pages served from the frontend with the API
         answered from fixtures (never the network, never the database): at 360,
-        390, 430 and 1440 each coin's box and its button's box equal the drawn
-        coin's (scripts/bizCashCoinBefore.json, recorded from ef4e01e with
-        COIN_RECORD=1); at DPR 1, 2 and 3 the file chosen is at least the CSS
-        size times the DPR; not stretched, object-fit contain; no effect on the
-        coin or any element it sits in; nothing over it
+        390, 430 and 1440 each coin's box and its button's (tile's) box equal
+        the drawn coin's (scripts/bizCashCoinBefore.json: feed, Live and Lead
+        Radar from ef4e01e, the BZC2 places from 41e5041; COIN_RECORD=1); at DPR
+        1, 2 and 3 the file drawn is CSS size x DPR exactly; not stretched; no
+        effect on the coin or any element it sits in; nothing over it
      H. no halo: at 3x, the page with the coin and without it, compared on the
         transparent pixels 2 to 5 device px outside the coin's own edge: none
         lighter than the page by more than 8 levels
+     W. the wallet: the coin between Available Balance and the amount, centred,
+        100 px at 390 (at least 90), scaling with the card, sharp at DPR 1, 2
+        and 3, above the card's top glow; the page above unchanged, the rest
+        moved down only by the card's growth
+     P. the profile's Wallet button: its box, background, link, label and
+        neighbours unchanged, the coin 32 px centred in it; a tap opens the wallet
      T. the temporary folders: the checks that make them track and delete them
         (scripts/_tempClean.js); its handlers run in child processes (a normal
         end, an uncaught error, SIGINT, SIGTERM, the stale sweep); no check's
@@ -36,8 +50,14 @@ const fs = require("fs"), os = require("os"), path = require("path"), zlib = req
 const H = require("./_p21Harness");
 
 const FEED = "scripts/bf-feed.js", LIVE = "scripts/bf-live.js", LRP = "agents/lead-radar.html", SW = "sw.js", HOME = "home.html";
+const PROF = "scripts/bf-profile-shell.js", DASH = "dashboard.html", WAL = "wallet.html";   // NAMED (Dec 10 2026, BZC2)
 const TCLEAN = "@scripts/_tempClean.js", PHONE = "@scripts/browserCheckPhone.js", CRON = "@scripts/checkCronJobs.js";
-const OLD_COIN = ["M12 7v10M9 9.5c", "M14.5 9.2c"];   // the drawn $ coin's two paths (Live; the feed and Lead Radar)
+// the drawn coins: Live's and the feed's and Lead Radar's $ paths (BZC); NAMED (Dec 10 2026, BZC2): + the profile Wallet button's $ path
+const OLD_COIN = ["M12 7v10M9 9.5c", "M14.5 9.2c", "M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3"];
+const OLD_PROFILE = "svg('<circle cx=\"12\" cy=\"12\" r=\"8\"/><path d=\"M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4M12 7.5v9\"/>', 20)";
+const PROF_COIN = "<img class=\"bf-coin\" src=\"/images/bizcash/coin-32.png\" srcset=\"/images/bizcash/coin-32.png 1x, /images/bizcash/coin-64.png 2x, /images/bizcash/coin-96.png 3x\" width=\"32\" height=\"32\" alt=\"\" aria-hidden=\"true\" decoding=\"async\" draggable=\"false\">";
+const WAL_COIN_DIV = WAL_DIV();
+function WAL_DIV() { return "    <div class=\"balance-coin\" aria-hidden=\"true\"><picture>"; }
 const MUTATIONS = {
   // S
   "old-coin-back": [[LIVE, "hidden>' + coinImg(22) + '</button>'", "hidden>' + '<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v10M9 9.5c0-1.2 1.3-2 3-2s3 .8 3 2-1.3 1.8-3 2.2-3 1-3 2.3 1.3 2 3 2 3-.8 3-2\"/></svg>' + '</button>'"]],
@@ -52,17 +72,31 @@ const MUTATIONS = {
   "faded": [[LIVE, "height:22px;object-fit:contain}\"", "height:22px;object-fit:contain;opacity:.92}\""]],
   "shine-overlay": [[LIVE, "    \".bflv-round.is-tip{color:#F2DC9A}\",", "    \".bflv-round.is-tip{color:#F2DC9A;position:relative}\", \".bflv-round.is-tip::after{content:\\\"\\\";position:absolute;inset:0;border-radius:21px;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%)}\","]],
   "halo": [[FEED, "height:30px;object-fit:contain}", "height:30px;object-fit:contain;border-radius:50%;background:radial-gradient(circle,#fff 0 66%,transparent 72%)}"]],
+  // NAMED (Dec 10 2026, BZC2): the new places
+  "profile-old-icon-back": [[PROF, PROF_COIN, "' + " + OLD_PROFILE + " + '"]],
+  "profile-button-moved": [[PROF, "    \".pfs-actions .pfs-btn.is-wallet{flex:0 0 44px;width:44px;padding:0;background:#2a2410;color:#f5c46b}\",", "    \".pfs-actions .pfs-btn.is-wallet{flex:0 0 48px;width:48px;padding:0;background:#2a2410;color:#f5c46b}\","]],
+  "hq-card-old-icon-back": [[DASH, "<span class=\"bf-coin bf-coin-hq\" aria-hidden=\"true\"></span></div>\n  <h3>BFC Wallet</h3>", "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"1\" y=\"4\" width=\"22\" height=\"16\" rx=\"2\" ry=\"2\"/><line x1=\"1\" y1=\"10\" x2=\"23\" y2=\"10\"/></svg></div>\n  <h3>BFC Wallet</h3>"]],
+  "hq-row-blurry": [[DASH, ".hq-icon > .bf-neon-icon .bf-coin-hq{width:20px;height:20px;background-image:-webkit-image-set(url(\"/images/bizcash/coin-20.png\") 1x, url(\"/images/bizcash/coin-40.png\") 2x, url(\"/images/bizcash/coin-60.png\") 3x);background-image:image-set(url(\"/images/bizcash/coin-20.png\") 1x, url(\"/images/bizcash/coin-40.png\") 2x, url(\"/images/bizcash/coin-60.png\") 3x)}",
+    ".hq-icon > .bf-neon-icon .bf-coin-hq{width:20px;height:20px;background-image:-webkit-image-set(url(\"/images/bizcash/coin-20.png\") 1x, url(\"/images/bizcash/coin-40.png\") 2x, url(\"/images/bizcash/coin-40.png\") 3x);background-image:image-set(url(\"/images/bizcash/coin-20.png\") 1x, url(\"/images/bizcash/coin-40.png\") 2x, url(\"/images/bizcash/coin-40.png\") 3x)}"]],
+  "wallet-coin-missing": [[WAL, WAL_COIN_DIV, "    <div class=\"balance-coin-gone\" hidden aria-hidden=\"true\"><picture>"]],
+  "wallet-coin-under-amount": [[WAL, "    <div class=\"balance-amount\" id=\"balanceAmount\">—</div>\n", ""], [WAL, "    <div class=\"balance-label\">Available Balance</div>\n", "    <div class=\"balance-label\">Available Balance</div>\n    <div class=\"balance-amount\" id=\"balanceAmount\">—</div>\n"]],
+  "wallet-coin-stretched": [[WAL, "    @media(min-width:375px){.balance-coin{width:100px;height:100px}}\n", "    @media(min-width:375px){.balance-coin{width:100px;height:84px}}\n"], [WAL, "    .balance-coin .bf-coin{object-fit:contain}\n", "    .balance-coin .bf-coin{object-fit:fill}\n"]],
+  "wallet-coin-blurry": [[WAL, "/images/bizcash/coin-200.png 2x, /images/bizcash/coin-300.png 3x\">", "/images/bizcash/coin-200.png 2x, /images/bizcash/coin-200.png 3x\">"]],
+  "wallet-coin-shine": [[WAL, "    .balance-coin .bf-coin{object-fit:contain}\n", "    .balance-coin .bf-coin{object-fit:contain}\n    .balance-coin::after{content:\"\";position:absolute;inset:0;border-radius:50%;background:linear-gradient(115deg,transparent 30%,rgba(255,246,213,.55) 45%,transparent 62%)}\n"]],
+  "wallet-coin-under-glow": [[WAL, "    .balance-coin{position:relative;z-index:1;display:block;", "    .balance-coin{display:block;"]],
   // T
   "temp-no-exit-handler": [[TCLEAN, "  process.on(\"exit\", removeAll);\n", ""]],
   "temp-phone-kept": [[PHONE, "    require(\"./_tempClean\").remove(chrome.profile, chrome.proc);", "    void 0;"]],
   "temp-cron-untracked": [[CRON, "const TMP = TC.track(fs.mkdtempSync(path.join(os.tmpdir(), \"bf-cronjobs-\")));", "const TMP = fs.mkdtempSync(path.join(os.tmpdir(), \"bf-cronjobs-\"));"]]
 };
-const T = H.setup(__filename, MUTATIONS, [FEED, LIVE, LRP, SW, HOME, TCLEAN, PHONE, CRON]);
+const T = H.setup(__filename, MUTATIONS, [FEED, LIVE, LRP, SW, HOME, PROF, DASH, WAL, TCLEAN, PHONE, CRON]);
 const { check, finish } = T;
 const J = JSON.stringify;
 const FE = H.FRONTEND, BE = H.REPO;
-const BEFORE_FILE = path.join(__dirname, "bizCashCoinBefore.json"), BEFORE_SHA = "ef4e01e";
-const RECORD = process.env.COIN_RECORD === "1";
+const BEFORE_FILE = path.join(__dirname, "bizCashCoinBefore.json");
+// COIN_RECORD=1 records the drawn coins' boxes from COIN_RECORD_SHA (default ef4e01e) for COIN_RECORD_PAGES (default every page), merged into the file
+const RECORD = process.env.COIN_RECORD === "1", RECORD_SHA = process.env.COIN_RECORD_SHA || "ef4e01e";
+const RECORD_PAGES = (process.env.COIN_RECORD_PAGES || "").split(",").filter(Boolean);
 const WIDTHS = [[360, 780], [390, 844], [430, 932], [1440, 900]];
 
 /* ── a PNG decoder (8-bit RGB or RGBA, not interlaced: the coin files and Chrome's screenshots) ── */
@@ -83,10 +117,10 @@ function png(buf) {
   return { w, h, data: out };
 }
 
-/* ── the frontend as the browser gets it: the check's files (mutations applied) or the disk; COIN_RECORD=1: the commit before BZC ── */
+/* ── the frontend as the browser gets it: the check's files (mutations applied) or the disk; COIN_RECORD=1: the commit RECORD_SHA ── */
 const gitCache = {};
 function serveText(rel) {
-  if (RECORD) { if (!(rel in gitCache)) { try { gitCache[rel] = execFileSync("git", ["-C", FE, "show", BEFORE_SHA + ":" + rel], { maxBuffer: 64 << 20 }); } catch (e) { gitCache[rel] = null; } } return gitCache[rel]; }
+  if (RECORD) { if (!(rel in gitCache)) { try { gitCache[rel] = execFileSync("git", ["-C", FE, "show", RECORD_SHA + ":" + rel], { maxBuffer: 64 << 20 }); } catch (e) { gitCache[rel] = null; } } return gitCache[rel]; }
   if (T.FILES[rel] != null) return Buffer.from(T.FILES[rel], "utf8");
   try { return fs.readFileSync(path.join(FE, rel)); } catch (e) { return null; }
 }
@@ -94,8 +128,10 @@ function serveText(rel) {
 function natPx(url) { try { return png(serveText(String(url).replace(/^\/+/, ""))).w; } catch (e) { return 0; } }
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".ico": "image/x-icon" };
 
-/* ── the API's answers (fixtures): a paid member, Lee's post that can be tipped, a live that can be tipped, a tip on Lead Radar ── */
-const NOW = Date.parse("2026-12-10T15:00:00Z"), ME = { id: "00000000-0000-4000-8000-00000000c0a1", name: "Maya Clay", handle: "maya", email: "maya@example.test" };
+/* ── the API's answers (fixtures): a paid member, Lee's post that can be tipped, a live that can be tipped, a tip on Lead Radar;
+   NAMED (Dec 10 2026, BZC2): + the member's profile, stats and wallet (the token carries the member's id, as the profile shell reads it) ── */
+const NOW = Date.parse("2026-12-10T15:00:00Z"), ME = { id: "00000000-0000-4000-8000-00000000c0a1", name: "Maya Clay", handle: "maya", username: "maya", email: "maya@example.test" };
+const TOKEN = "x." + Buffer.from(J({ id: ME.id })).toString("base64").replace(/=+$/, "") + ".y";
 const LEE = { id: "00000000-0000-4000-8000-00000000c0a2", name: "Lee Ceramics", handle: "lee" };
 function apiAnswer(u, counts) {
   const p = u.pathname, json = b => ({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
@@ -113,16 +149,33 @@ function apiAnswer(u, counts) {
   if (p === "/api/leads") return json({ leads: [], stats: null, sources_on: null, weaker_hidden: 0 });
   if (p === "/api/inbound") return json({ items: [{ id: "00000000-0000-4000-8000-00000000c0c1", kind: "tip", kind_label: "Tip", status: "new", status_label: "New", who: LEE.name,
     created_at: new Date(NOW - 7200e3).toISOString(), summary: "Tipped you 25 BFC on your post", open: { href: "/home.html" } }], counts: { new: 1, talking: 0, won: 0, lost: 0 } });
+  if (p === "/api/wallet") return json({ balance: 1000, transactions: [] });
+  if (p === "/api/bfp/profile/me") return json({ profile: { id: ME.id, username: "maya", display_name: "Maya Clay", bio: "" }, member: true, verified: null });
+  if (p === "/api/bfp/profile/me/stats") return json({ bizcash: 1000, sales: 1 });
+  if (/^\/api\/follows\/[^/]+\/counts$/.test(p)) return json({ followers: 0, following: 0 });
+  if (/^\/api\/posts\/(by|saved)/.test(p)) return json({ posts: [] });
+  if (p === "/api/marketplace/my-listings") return json({ listings: [] });
   return json({});
 }
 
-/* the pages: each coin's container (its box must not move either) and the coin in it: the image now, the drawn coin before */
+/* the pages: each coin's container (its box must not move either) and the coin in it: the image (or the image-set span) now, the drawing before.
+   phones: only at 360, 390 and 430 (the HQ view rows are not drawn on a desktop). extra: boxes recorded and compared by W and P. */
+const DASH_GO = v => "(function(){window.BFHqViews.choose('view','" + v + "');window.BFOrbit.open('sell');return true;})()";
 const PAGES = [
   { key: "feed", url: "https://bizforceai.net/home.html", wrap: "#feed .bfp-tip.is-member", ready: "!!document.querySelector('#feed .bfp-tip.is-member')" },
-  { key: "live", url: "https://bizforceai.net/home.html", wrap: ".bflv-round.is-tip", ready: "!!document.querySelector('.bflv-round.is-tip') && !document.querySelector('.bflv-round.is-tip').hidden", go: "window.BFLive && window.BFLive.watch('s1')" },
-  { key: "leadradar", url: "https://bizforceai.net/agents/lead-radar.html#inbound", wrap: ".lr-ico-tip", ready: "!!document.querySelector('.lr-ico-tip')" }
-];
-const SEED = "try{localStorage.setItem('bf_token','coin-check-token');localStorage.setItem('bf_user'," + J(J(ME)) + ");}catch(e){}" +
+  { key: "live", url: "https://bizforceai.net/home.html", wrap: ".bflv-round.is-tip", ready: "!!document.querySelector('.bflv-round.is-tip') && !document.querySelector('.bflv-round.is-tip').hidden", go: "window.BFLive && window.BFLive.watch('s1')", need: "!!window.BFLive" },
+  { key: "leadradar", url: "https://bizforceai.net/agents/lead-radar.html#inbound", wrap: ".lr-ico-tip", ready: "!!document.querySelector('.lr-ico-tip')" },
+  // NAMED (Dec 10 2026, BZC2)
+  { key: "profile", url: "https://bizforceai.net/profile.html", wrap: ".pfs-btn.is-wallet", ready: "!!document.querySelector('.pfs-btn.is-wallet')",
+    extra: ["#pfsShare", "#pfsEdit", ".pfs-actions"], props: ".pfs-btn.is-wallet", coinGrows: 32 },
+  { key: "hqgrid", url: "https://bizforceai.net/dashboard.html", wrap: ".orbit-box[data-card=\"bfc-wallet\"] .bf-neon-icon", need: "!!window.BFOrbit && !!window.BFHqViews", go: DASH_GO("large"),
+    ready: "!!document.querySelector('.orbit-box[data-card=\"bfc-wallet\"] .bf-neon-icon') && document.querySelector('.orbit-box[data-card=\"bfc-wallet\"] .bf-neon-icon').offsetWidth > 0" },
+  { key: "hqrow", url: "https://bizforceai.net/dashboard.html", wrap: ".hq-item[data-card=\"bfc-wallet\"] .bf-neon-icon", need: "!!window.BFOrbit && !!window.BFHqViews", go: DASH_GO("compact"), phones: true,
+    ready: "!!document.querySelector('.hq-item[data-card=\"bfc-wallet\"] .bf-neon-icon') && document.querySelector('.hq-item[data-card=\"bfc-wallet\"] .bf-neon-icon').offsetWidth > 0" },
+  { key: "wallet", url: "https://bizforceai.net/wallet.html", wrap: ".balance-card", ready: "!!document.getElementById('balanceAmount') && /\\d/.test(document.getElementById('balanceAmount').textContent)",
+    extra: [".hero-title", ".balance-label", ".balance-amount", ".balance-currency", ".balance-card + *"], coinSel: ".balance-coin .bf-coin", moves: true }
+].filter(P => !RECORD || !RECORD_PAGES.length || RECORD_PAGES.indexOf(P.key) !== -1);
+const SEED = "try{localStorage.setItem('bf_token'," + J(TOKEN) + ");localStorage.setItem('bf_user'," + J(J(ME)) + ");}catch(e){}" +
   "(function(){var s=20261210;Math.random=function(){s=(s*1664525+1013904223)>>>0;return s/4294967296;};})();";
 
 async function browserLaunch() {
@@ -156,46 +209,64 @@ async function openPage(browser, P, w, h, dpr) {
   const page = await ctx.newPage();
   page.on("pageerror", e => errors.push(String(e.message || e).slice(0, 200)));
   await page.goto(P.url, { waitUntil: "load", timeout: 30000 });
-  if (P.go) { await page.waitForFunction("!!window.BFLive", null, { timeout: 15000 }); await page.evaluate(P.go); }
+  if (P.need) await page.waitForFunction(P.need, null, { timeout: 20000 });
+  if (P.go) { await page.evaluate(P.go); await page.waitForTimeout(600); }
   await page.waitForFunction(P.ready, null, { timeout: 20000 });
   await page.waitForFunction("[].every.call(document.querySelectorAll('img.bf-coin'),function(i){return i.complete;})", null, { timeout: 15000 }).catch(() => {});
-  await page.waitForTimeout(400);
+  await page.waitForTimeout(500);
   return { ctx, page, errors };
 }
 
-/* everything about a page's coin, read in the page */
-const READ = `(function(sel){
+/* everything about a page's coin, read in the page: an <img class="bf-coin">, or (BZC2) a span.bf-coin-hq drawn by an image-set background */
+const READ = `(function(sel,coinSel,extra,props){
   var wrap=document.querySelector(sel); if(!wrap) return {wrap:null};
-  var el=wrap.querySelector('img.bf-coin')||wrap.querySelector('svg'), box=function(e){var r=e.getBoundingClientRect();return r.width||r.height?[r.x,r.y,r.width,r.height].map(function(v){return Math.round(v*100)/100;}):null;};
-  var out={wrap:box(wrap),coin:el?box(el):null,tag:el?el.tagName.toLowerCase():null};
-  if(!el||el.tagName!=='IMG') return out;
-  var cs=getComputedStyle(el);
-  out.img={src:el.getAttribute('src'),srcset:el.getAttribute('srcset'),current:el.currentSrc.replace(location.origin,''),nw:el.naturalWidth,nh:el.naturalHeight,
+  var el=coinSel?document.querySelector(coinSel):(wrap.querySelector('img.bf-coin, .bf-coin-hq')||wrap.querySelector('svg')),bx=function(e){if(!e)return null;var r=e.getBoundingClientRect();return r.width||r.height?[r.x,r.y,r.width,r.height].map(function(v){return Math.round(v*100)/100;}):null;};
+  var out={wrap:bx(wrap),coin:el?bx(el):null,tag:el?el.tagName.toLowerCase()+(el.classList&&el.classList.contains('bf-coin-hq')?'.bg':''):null,svgIn:!!wrap.querySelector('svg'),extra:{},props:null};
+  (extra||[]).forEach(function(s){out.extra[s]=bx(document.querySelector(s));});
+  if(props){var pe=document.querySelector(props),pc=getComputedStyle(pe);out.props={bg:pc.backgroundColor,radius:pc.borderRadius,href:pe.getAttribute('href'),label:pe.getAttribute('aria-label'),tag:pe.tagName};}
+  out.loaded=performance.getEntriesByType('resource').map(function(e){return e.name.replace(/^https?:\\/\\/[^/]+/,'');}).filter(function(n){return /^\\/images\\/bizcash\\//.test(n);});
+  if(!el||(el.tagName!=='IMG'&&!el.classList.contains('bf-coin-hq'))) return out;
+  var cs=getComputedStyle(el),isBg=el.tagName!=='IMG';
+  out.img=isBg?{bg:true,set:cs.backgroundImage,size:cs.backgroundSize,repeat:cs.backgroundRepeat,pos:cs.backgroundPosition,aria:el.getAttribute('aria-hidden'),complete:true}
+    :{src:el.getAttribute('src'),srcset:el.getAttribute('srcset'),current:el.currentSrc.replace(location.origin,''),nw:el.naturalWidth,nh:el.naturalHeight,
     w:+el.getAttribute('width'),h:+el.getAttribute('height'),alt:el.getAttribute('alt'),aria:el.getAttribute('aria-hidden'),fit:cs.objectFit,complete:el.complete};
-  out.fx={filter:cs.filter,opacity:cs.opacity,blend:cs.mixBlendMode,anim:cs.animationName,shadow:cs.boxShadow,bgImage:cs.backgroundImage,bgColor:cs.backgroundColor,
-    outline:cs.outlineStyle==='none'||cs.outlineWidth==='0px'?'none':cs.outlineStyle+' '+cs.outlineWidth,transform:cs.transform,clip:cs.clipPath,mask:cs.webkitMaskImage||cs.maskImage||'none',
-    isolation:cs.isolation};
+  out.fx={filter:cs.filter,opacity:cs.opacity,blend:cs.mixBlendMode,anim:cs.animationName,shadow:cs.boxShadow,bgImage:isBg?'(the coin)':cs.backgroundImage,bgColor:cs.backgroundColor,
+    outline:cs.outlineStyle==='none'||cs.outlineWidth==='0px'?'none':cs.outlineStyle+' '+cs.outlineWidth,transform:cs.transform,clip:cs.clipPath,mask:cs.webkitMaskImage||cs.maskImage||'none'};
   var anc=[],e=el.parentElement;
   while(e&&e!==document.documentElement){var c=getComputedStyle(e);
-    if(c.opacity!=='1'||c.filter!=='none'||c.mixBlendMode!=='normal'||(c.backdropFilter&&c.backdropFilter!=='none'))anc.push([e.tagName+(e.id?'#'+e.id:'')+'.'+String(e.className).split(' ').join('.'),c.opacity,c.filter,c.mixBlendMode,c.backdropFilter]);
+    if(c.opacity!=='1'||c.filter!=='none'||c.mixBlendMode!=='normal')anc.push([e.tagName+(e.id?'#'+e.id:'')+'.'+String(e.className).split(' ').join('.'),c.opacity,c.filter,c.mixBlendMode,c.backdropFilter]);
     e=e.parentElement;}
   out.ancestors=anc;
-  var pseudo=[];[el.parentElement,wrap].forEach(function(p){if(!p)return;['::before','::after'].forEach(function(ps){var c=getComputedStyle(p,ps).content;if(c&&c!=='none'&&c!=='normal')pseudo.push([p.className,ps,c]);});});
+  // a ::before or ::after on the coin or on any element between it and its container (the container included); the wallet card's own
+  // top glow (.balance-card::before) is allowed only while the coin sits above it (W1)
+  var pseudo=[],p=el;
+  while(p){['::before','::after'].forEach(function(ps){var c=getComputedStyle(p,ps).content;if(c&&c!=='none'&&c!=='normal'&&!(p.classList.contains('balance-card')&&ps==='::before'))pseudo.push([String(p.className),ps,c]);});
+    if(p===wrap)break;p=p.parentElement;}
   out.pseudo=pseudo;
   var r=el.getBoundingClientRect(),pts=[[.5,.5],[.3,.3],[.7,.3],[.3,.7],[.7,.7]],over=[];
-  pts.forEach(function(q){var x=r.x+r.width*q[0],y=r.y+r.height*q[1],h=document.elementFromPoint(x,y);if(h!==el)over.push([q,h?h.tagName+'.'+String(h.className):null]);});
-  out.over=over; out.dpr=devicePixelRatio; out.bg=getComputedStyle(document.body).backgroundColor;
+  pts.forEach(function(q){var x=r.x+r.width*q[0],y=r.y+r.height*q[1],h=document.elementFromPoint(x,y);if(h!==el&&!(h&&h.tagName==='PICTURE'&&h.contains(el)))over.push([q,h?h.tagName+'.'+String(h.className):null]);});
+  out.over=over; out.dpr=devicePixelRatio;
+  var bc=el.closest('.balance-coin');if(bc){var bs=getComputedStyle(bc);out.stack={position:bs.position,z:bs.zIndex};}
   return out;})`;
+const readArgs = P => "(" + J(P.wrap) + "," + J(P.coinSel || null) + "," + J(P.extra || []) + "," + J(P.props || null) + ")";
+
+/* the file drawn for a coin: an <img>'s currentSrc; an image-set background's, the file of the set the page loaded for that density */
+function drawn(m, D, dpr) {
+  if (!m.img) return "";
+  if (!m.img.bg) return m.img.current;
+  const want = "/images/bizcash/coin-" + Math.round(D * dpr) + ".png";
+  return m.loaded.indexOf(want) !== -1 ? want : (m.loaded.join(" ") || "nothing loaded");
+}
 
 /* the halo: the page with the coin and without it, at 3x, on the transparent ring 2 to 5 device px outside the coin's edge */
-async function halo(page, sel, coinBox, file) {
+async function halo(page, coinSelector, coinBox, file) {
   const src = png(fs.readFileSync(file)), S = 3;
   const x0 = Math.floor(coinBox[0]) - 3, y0 = Math.floor(coinBox[1]) - 3, cw = Math.ceil(coinBox[2]) + 7, ch = Math.ceil(coinBox[3]) + 7;
   const clip = { x: x0, y: y0, width: cw, height: ch };
   const a = png(await page.screenshot({ clip, animations: "disabled" }));
-  await page.evaluate(s => { document.querySelector(s).querySelector("img.bf-coin").style.visibility = "hidden"; }, sel);
+  await page.evaluate(s => { document.querySelector(s).style.visibility = "hidden"; }, coinSelector);
   const b = png(await page.screenshot({ clip, animations: "disabled" }));
-  await page.evaluate(s => { document.querySelector(s).querySelector("img.bf-coin").style.visibility = ""; }, sel);
+  await page.evaluate(s => { document.querySelector(s).style.visibility = ""; }, coinSelector);
   // the coin's own alpha at device pixels (the file is 3 x the CSS size, drawn 1 : 1 at 3x), padded so the ring may leave the square
   const ox = (coinBox[0] - x0) * S, oy = (coinBox[1] - y0) * S, scale = src.w / (coinBox[2] * S);
   const alphaAt = (X, Y) => { const sx = Math.floor((X - ox) * scale), sy = Math.floor((Y - oy) * scale); return sx < 0 || sy < 0 || sx >= src.w || sy >= src.h ? 0 : src.data[(sy * src.w + sx) * 4 + 3]; };
@@ -213,6 +284,7 @@ async function halo(page, sel, coinBox, file) {
   }
   return { ring, lighter, maxLift: Math.round(maxLift * 10) / 10, worst, size: [W, Hh] };
 }
+const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
 
 (async function main() {
   /* ── S ── */
@@ -222,38 +294,62 @@ async function halo(page, sel, coinBox, file) {
   const feFiles = walk(FE, []);
   const textOf = rel => T.FILES[rel] != null ? T.FILES[rel] : fs.readFileSync(path.join(FE, rel), "utf8");
   const oldHits = feFiles.filter(rel => { const t = textOf(rel); return OLD_COIN.some(s => t.indexOf(s) !== -1); });
-  check("S1. no drawn $ coin left in any page, script or stylesheet of the frontend (" + feFiles.length + " files)", oldHits.length === 0, J(oldHits));
-  // every coin's markup: coinImg(D) in the feed and Live (its srcset built by f(d), f(2 * d), f(3 * d)), the literal one on Lead Radar
+  check("S1. no drawn $ coin left in any page, script or stylesheet of the frontend (" + feFiles.length + " files; the feed's, Live's, Lead Radar's and the profile Wallet button's $ paths)", oldHits.length === 0, J(oldHits));
+  // NAMED (Dec 10 2026, BZC2): every BFC place holds the coin and no drawing
+  const placeOk = {
+    "profile Wallet button": (/'<a class="pfs-btn is-wallet" href="wallet\.html" aria-label="Wallet">([^']*)<\/a>'/.exec(T.FILES[PROF]) || [])[1] === PROF_COIN,
+    "BFC Wallet card": /data-card="bfc-wallet"[^>]*>\n  <div class="bf-neon-icon[^"]*"[^>]*><span class="bf-coin bf-coin-hq" aria-hidden="true"><\/span><\/div>\n  <h3>BFC Wallet<\/h3>/.test(T.FILES[DASH]),
+    "wallet balance card": /<div class="balance-label">Available Balance<\/div>\n(?:    <!--[^\n]*-->\n)?    <div class="balance-coin" aria-hidden="true"><picture>(?:<source [^>]+>){3}<img class="bf-coin" [^>]+><\/picture><\/div>\n    <div class="balance-amount" id="balanceAmount">/.test(T.FILES[WAL])
+  };
+  check("S1b. each BFC place holds the coin and no drawing: " + Object.keys(placeOk).join(", "), Object.values(placeOk).every(Boolean), J(placeOk));
+  // every coin's markup: coinImg(D) in the feed and Live (its srcset built by f(d), f(2 * d), f(3 * d)), the literal <img>s (Lead Radar, the profile,
+  // the wallet), the wallet's <picture> sources, the dashboard's image-set rules
   const coinFn = t => { const i = t.indexOf("function coinImg(d) {"); return i === -1 ? "" : t.slice(i, t.indexOf("\n  }", i) + 4); };
   const vm = require("vm"), markups = [];
   for (const f of [FEED, LIVE]) {
     const fn = coinFn(T.FILES[f]); let make = null; try { make = vm.runInNewContext("(" + fn.replace(/^function coinImg/, "function") + ")"); } catch (e) { /* none */ }
     const sizes = [...T.FILES[f].matchAll(/coinImg\((\d+)\)/g)].map(m => +m[1]);
-    for (const d of sizes) markups.push({ file: f, d, html: make ? make(d) : "" });
+    for (const d of sizes) markups.push({ file: f, d, kind: "img", html: make ? make(d) : "" });
   }
-  for (const m of T.FILES[LRP].matchAll(/<img class="bf-coin"[^>]*>/g)) markups.push({ file: LRP, d: +(/width="(\d+)"/.exec(m[0]) || [])[1], html: m[0] });
-  const markupOk = m => { const a = k => (new RegExp(" " + k + "=\"([^\"]*)\"").exec(m.html) || [])[1], d = m.d, f = n => "/images/bizcash/coin-" + n + ".png";
-    return /^<img class="bf-coin" /.test(m.html) && a("src") === f(d) && a("srcset") === f(d) + " 1x, " + f(2 * d) + " 2x, " + f(3 * d) + " 3x" && +a("width") === d && +a("height") === d && a("alt") === "" && a("aria-hidden") === "true"; };
-  check("S2. every coin is an <img class=\"bf-coin\"> with srcset 1x, 2x and 3x (coin-D, coin-2D, coin-3D), width = height = D, alt=\"\" and aria-hidden (the button keeps its label): " + markups.map(m => m.file.split("/").pop() + " " + m.d).join(", "),
-    markups.length >= 4 && markups.every(markupOk) && new Set(markups.map(m => m.file)).size === 3, J(markups.filter(m => !markupOk(m)).map(m => [m.file, m.d, m.html.slice(0, 220)])));
+  for (const f of [LRP, PROF, WAL]) for (const m of T.FILES[f].matchAll(/<img class="bf-coin"[^>]*>/g)) markups.push({ file: f, d: +(/width="(\d+)"/.exec(m[0]) || [])[1], kind: "img", html: m[0] });
+  for (const m of T.FILES[WAL].matchAll(/<source media="\(min-width: (\d+)px\)" srcset="([^"]*)">/g)) {
+    const d = +(/coin-(\d+)\.png 1x/.exec(m[2]) || [])[1];
+    const rule = new RegExp("@media\\(min-width:" + m[1] + "px\\)\\{\\.balance-coin\\{width:(\\d+)px;height:(\\d+)px\\}\\}").exec(T.FILES[WAL]);
+    markups.push({ file: WAL, d, kind: "source", srcset: m[2], css: rule ? [+rule[1], +rule[2]] : null, html: m[0] });
+  }
+  for (const m of T.FILES[DASH].matchAll(/\.bf-coin-hq\{[^}]*?width:(\d+)px;height:(\d+)px;background-image:-webkit-image-set\(([^)]*\)[^)]*\)[^)]*\)[^)]*)\);background-image:image-set\(([^)]*\)[^)]*\)[^)]*\)[^)]*)\)/g))
+    markups.push({ file: DASH, d: +m[1], kind: "image-set", css: [+m[1], +m[2]], sets: [m[3], m[4]], html: m[0].slice(0, 160) });
+  const f = n => "/images/bizcash/coin-" + n + ".png";
+  const markupOk = m => {
+    const d = m.d, want = f(d) + " 1x, " + f(2 * d) + " 2x, " + f(3 * d) + " 3x";
+    if (m.kind === "source") return m.srcset === want && !!m.css && m.css[0] === d && m.css[1] === d;
+    if (m.kind === "image-set") { const iset = "url(\"" + f(d) + "\") 1x, url(\"" + f(2 * d) + "\") 2x, url(\"" + f(3 * d) + "\") 3x"; return m.css[0] === d && m.css[1] === d && m.sets.every(s => s === iset); }
+    const a = k => (new RegExp(" " + k + "=\"([^\"]*)\"").exec(m.html) || [])[1];
+    return /^<img class="bf-coin" /.test(m.html) && a("src") === f(d) && a("srcset") === want && +a("width") === d && +a("height") === d && a("alt") === "" && a("aria-hidden") === "true";
+  };
+  const want = { [FEED]: 2, [LIVE]: 2, [LRP]: 1, [PROF]: 1, [WAL]: 4, [DASH]: 4 };
+  const per = Object.fromEntries(Object.keys(want).map(k => [k, markups.filter(m => m.file === k).length]));
+  check("S2. every coin is an <img class=\"bf-coin\"> (or a <picture> source, or an image-set background) of exactly D, 2D and 3D px (coin-D 1x, coin-2D 2x, coin-3D 3x), square, decorative: " +
+    markups.map(m => m.file.split("/").pop() + " " + m.d + (m.kind === "img" ? "" : " (" + m.kind + ")")).join(", "),
+    markups.every(markupOk) && Object.keys(want).every(k => per[k] === want[k]), J({ per, bad: markups.filter(m => !markupOk(m)).map(m => [m.file, m.d, m.kind, m.html.slice(0, 220)]) }));
   const used = new Set(markups.flatMap(m => [m.d, 2 * m.d, 3 * m.d]).map(n => "coin-" + n + ".png"));
   const shipped = fs.readdirSync(path.join(FE, "images", "bizcash")).sort();
-  const dims = shipped.map(f => { try { const p = png(fs.readFileSync(path.join(FE, "images", "bizcash", f))); const n = +(/^coin-(\d+)\.png$/.exec(f) || [])[1];
-    return [f, p.w, p.h, p.w === n && p.h === n && p.data[3] === 0 && p.data[p.data.length - 1] === 0]; } catch (e) { return [f, 0, 0, false]; } });
-  check("S3. images/bizcash/ ships exactly the files the coins use (" + [...used].sort().join(", ") + "), each N x N as its name says, transparent around the coin",
-    J([...used].sort()) === J(shipped) && dims.every(d => d[3]), J({ used: [...used].sort(), shipped, dims }));
+  const dims = shipped.map(fl => { try { const p = png(fs.readFileSync(path.join(FE, "images", "bizcash", fl))); const n = +(/^coin-(\d+)\.png$/.exec(fl) || [])[1];
+    return [fl, p.w, p.h, p.w === n && p.h === n && p.data[3] === 0 && p.data[p.data.length - 1] === 0]; } catch (e) { return [fl, 0, 0, false]; } });
+  check("S3. images/bizcash/ ships exactly the files the coins use (" + used.size + "), each N x N as its name says, transparent around the coin",
+    J([...used].sort()) === J(shipped) && dims.every(d => d[3]), J({ used: [...used].sort(), shipped, bad: dims.filter(d => !d[3]) }));
   const swList = (T.FILES[SW].match(/"\/images\/bizcash\/coin-\d+\.png"/g) || []).map(s => s.slice(17, -1)).sort();
-  check("S4. sw.js SHELL_REV \"bzc\" and the shell precaches every coin file (the drawn coin was inside its precached scripts)",
-    /\nvar SHELL_REV = "bzc";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
+  // NAMED (Dec 10 2026, BZC2): BEFORE "bzc"; AFTER "bzc2"
+  check("S4. sw.js SHELL_REV \"bzc2\" and the shell precaches every coin file", /\nvar SHELL_REV = "bzc2";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
 
   /* ── T ── */
   console.log("\n══ T. the temporary folders ══");
   const MAKERS = [["browserCheckAgents.js", "bf-agent-tabs-"], ["browserCheckCardMaker.js", "bf-card-maker-"], ["browserCheckDashboard.js", "bf-cc-tabs-"], ["browserCheckPhone.js", "bf-phone-"],
     ["browserCheckSignIn.js", "bf-signin-"], ["browserCheckSocial.js", "bf-social-clean-"], ["buildBrandAssets.js", "bf-brand-"], ["checkCronJobs.js", "bf-cronjobs-"], ["checkRunChecks.js", "bf-runchecks-"], ["checkScratchSchema.js", "scratchschema-"]];
-  const beText = f => T.FILES["@scripts/" + f] != null ? T.FILES["@scripts/" + f] : fs.readFileSync(path.join(__dirname, f), "utf8");
-  const allMk = fs.readdirSync(__dirname).filter(f => /\.js$/.test(f) && f !== "checkBizCashCoin.js" && /mkdtempSync\(/.test(beText(f)));
-  const wired = MAKERS.map(([f, p]) => { const t = beText(f);
-    return [f, new RegExp("TC\\.track\\(fs\\.mkdtempSync\\(path\\.join\\(os\\.tmpdir\\(\\), \"" + p + "\"\\)\\)\\)").test(t), /TC\.sweepStale\("/.test(t),
+  const beText = fl => T.FILES["@scripts/" + fl] != null ? T.FILES["@scripts/" + fl] : fs.readFileSync(path.join(__dirname, fl), "utf8");
+  const allMk = fs.readdirSync(__dirname).filter(fl => /\.js$/.test(fl) && fl !== "checkBizCashCoin.js" && /mkdtempSync\(/.test(beText(fl)));
+  const wired = MAKERS.map(([fl, p]) => { const t = beText(fl);
+    return [fl, new RegExp("TC\\.track\\(fs\\.mkdtempSync\\(path\\.join\\(os\\.tmpdir\\(\\), \"" + p + "\"\\)\\)\\)").test(t), /TC\.sweepStale\("/.test(t),
       /^\s*(?:\} finally \{ )?(?:require\("\.\/_tempClean"\)|TC)\.remove\((?:chrome\.profile, chrome\.proc|TMP|tmp)\);/m.test(t), (t.match(/TC\.track\(profile, proc\)/g) || []).length === (/spawn\(CHROME/.test(t) ? 1 : 0)]; });
   check("T1. every script that makes a temporary folder (" + allMk.length + " found by mkdtempSync) tracks it the moment it is made, sweeps its own old leftovers, and deletes it in its finally (Chrome closed first)",
     J(allMk.sort()) === J(MAKERS.map(m => m[0]).sort()) && wired.every(w => w[1] && w[2] && w[3] && w[4]), J({ allMk, bad: wired.filter(w => !(w[1] && w[2] && w[3] && w[4])) }));
@@ -269,7 +365,7 @@ async function halo(page, sel, coinBox, file) {
   check("T2. the folder goes after a normal end, process.exit(1), an uncaught error, Ctrl+C (SIGINT, exit 130) and SIGTERM (exit 143)",
     runs.every(r => r[2] === false) && runs[3][1] === 130 && runs[4][1] === 143, J(runs));
   // the stale sweep: a hard-killed run's Chrome profile (no Chrome holds it, 5 minutes old) and scratch folder (4 hours old) go; a fresh one stays
-  const mk = (n, f, ageMs) => { const d = path.join(os.tmpdir(), "bf-coinsweep-" + process.pid + "-" + n); /* its own prefix: mutation runs in parallel never sweep each other's */ fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, f), "x"); const t = new Date(Date.now() - ageMs); fs.utimesSync(d, t, t); return d; };
+  const mk = (n, fl, ageMs) => { const d = path.join(os.tmpdir(), "bf-coinsweep-" + process.pid + "-" + n); /* its own prefix: mutation runs in parallel never sweep each other's */ fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, fl), "x"); const t = new Date(Date.now() - ageMs); fs.utimesSync(d, t, t); return d; };
   const sw1 = mk("prof", "Local State", 5 * 60e3), sw2 = mk("scr", "data.txt", 4 * 3600e3), sw3 = mk("fresh", "data.txt", 60e3);
   const sweptBy = spawnSync(process.execPath, ["-e", "process.stdout.write(String(require(" + J(path.join(lab, "_tempClean.js")) + ").sweepStale('bf-coinsweep-" + process.pid + "-')))"], { encoding: "utf8", timeout: 30000 });
   const sweep = [fs.existsSync(sw1), fs.existsSync(sw2), fs.existsSync(sw3), sweptBy.stdout];
@@ -285,52 +381,115 @@ async function halo(page, sel, coinBox, file) {
   const L = await browserLaunch();
   if (!L.browser) { check("B0. a headless Chromium starts (PW_CHROMIUM_EXE, Playwright's default, or the system Chrome)", false, L.err); tc.remove(lab); finish(); return; }
   console.log("    browser: " + L.exe + " (" + L.browser.version() + ")");
-  const before = RECORD ? {} : (() => { try { return JSON.parse(fs.readFileSync(BEFORE_FILE, "utf8")); } catch (e) { return null; } })();
+  const before = RECORD ? null : (() => { try { return JSON.parse(fs.readFileSync(BEFORE_FILE, "utf8")); } catch (e) { return null; } })();
   const now = {}, sharp = [], halos = [], errs = [];
+  const widthsOf = P => WIDTHS.filter(([w]) => !P.phones || w < 760);
   try {
-    for (const P of PAGES) for (const [w, h] of WIDTHS) {
+    for (const P of PAGES) for (const [w, h] of widthsOf(P)) {
       const dpr = RECORD ? 1 : 3;
       let o; try { o = await openPage(L.browser, P, w, h, dpr); } catch (e) { now[P.key + "@" + w] = { err: String(e.message || e).split("\n")[0] }; continue; }
-      const m = await o.page.evaluate(READ + "(" + J(P.wrap) + ")");
+      const m = await o.page.evaluate(READ + readArgs(P));
       now[P.key + "@" + w] = m; errs.push(...o.errors.map(x => P.key + "@" + w + ": " + x));
+      if (!RECORD && m.img && m.coin && (m.coin[1] < 0 || m.coin[1] + m.coin[3] > h)) {
+        // below the fold (the dashboard's HQ boxes): B6 and H1 read it scrolled into view; B2's boxes stay the unscrolled ones
+        await o.page.evaluate(s => document.querySelector(s).scrollIntoView({ block: "center" }), P.wrap); await o.page.waitForTimeout(300);
+        const mv = await o.page.evaluate(READ + readArgs(P)); m.over = mv.over; m.view = mv.coin;
+      }
       if (!RECORD && m.img && m.coin) {
-        sharp.push([P.key, w, 3, m.img.current, natPx(m.img.current), m.coin[2]]);
-        halos.push([P.key, w, await halo(o.page, P.wrap, m.coin, path.join(FE, "images", "bizcash", "coin-" + Math.round(m.coin[2] * 3) + ".png")).catch(e => ({ err: String(e.message || e).slice(0, 160) }))]);
+        const D = m.coin[2], file = drawn(m, D, 3);
+        sharp.push([P.key, w, 3, file, natPx(file), D]);
+        halos.push([P.key, w, await halo(o.page, coinSelOf(P), m.view || m.coin, path.join(FE, "images", "bizcash", "coin-" + Math.round(D * 3) + ".png")).catch(e => ({ err: String(e.message || e).slice(0, 160) }))]);
+      }
+      if (!RECORD && P.key === "profile" && w === 390) {
+        // P1's tap: the button still opens the wallet
+        await Promise.all([o.page.waitForURL(/\/wallet\.html$/, { timeout: 15000 }).catch(() => {}), o.page.click(P.wrap)]);
+        m.tapped = o.page.url().replace(/^https?:\/\/[^/]+/, "");
       }
       await o.ctx.close();
     }
     if (RECORD) {
-      fs.writeFileSync(BEFORE_FILE, JSON.stringify({ note: "BZC (Dec 10 2026): the drawn coin's boxes at " + BEFORE_SHA + " (checkBizCashCoin.js, COIN_RECORD=1)", sha: BEFORE_SHA, boxes: now }, null, 1) + "\n");
-      console.log("    recorded " + Object.keys(now).length + " boxes to " + BEFORE_FILE + ": " + J(now).slice(0, 600));
+      let file = { boxes: {}, sha: {} }; try { file = JSON.parse(fs.readFileSync(BEFORE_FILE, "utf8")); } catch (e) { /* new */ }
+      file.sha = file.sha && typeof file.sha === "object" ? file.sha : { feed: "ef4e01e", live: "ef4e01e", leadradar: "ef4e01e" };
+      for (const k of Object.keys(now)) { file.boxes[k] = now[k]; file.sha[k.split("@")[0]] = RECORD_SHA; }
+      file.note = "BZC (Dec 10 2026): the drawn coins' boxes before the coin image (checkBizCashCoin.js, COIN_RECORD=1): feed, Live and Lead Radar at ef4e01e; " +
+        "NAMED (Dec 10 2026, BZC2): the profile's Wallet button, the BFC Wallet card (hqgrid, hqrow) and the wallet at 41e5041";
+      fs.writeFileSync(BEFORE_FILE, JSON.stringify(file, null, 1) + "\n");
+      console.log("    recorded " + Object.keys(now).length + " boxes from " + RECORD_SHA + " to " + BEFORE_FILE + ": " + J(now).slice(0, 900));
     } else {
-      // DPR 1 and 2 at 390: the file the browser picks for each
+      // DPR 1 and 2 at 390: the file the browser draws for each
       for (const P of PAGES) for (const dpr of [1, 2]) {
-        try { const o = await openPage(L.browser, P, 390, 844, dpr); const m = await o.page.evaluate(READ + "(" + J(P.wrap) + ")"); if (m.img) sharp.push([P.key, 390, dpr, m.img.current, natPx(m.img.current), m.coin[2]]); await o.ctx.close(); }
+        try { const o = await openPage(L.browser, P, 390, 844, dpr); const m = await o.page.evaluate(READ + readArgs(P)); if (m.img) { const file = drawn(m, m.coin[2], dpr); sharp.push([P.key, 390, dpr, file, natPx(file), m.coin[2]]); } await o.ctx.close(); }
         catch (e) { sharp.push([P.key, 390, dpr, "error " + String(e.message || e).split("\n")[0], 0, 0]); }
       }
       const shown = Object.entries(now).filter(([, m]) => m && m.img && m.coin);
-      const phone = k => !/@1440$/.test(k);
-      check("B1. the coin shows as the image on each page on a phone (the feed's Tip BFC, Live's Tip, Lead Radar's tip) at 360, 390 and 430",
-        PAGES.every(P => WIDTHS.filter(x => x[0] < 760).every(([w]) => { const m = now[P.key + "@" + w]; return m && m.tag === "img" && m.img && m.img.complete && m.img.nw > 0; })), J(Object.fromEntries(Object.entries(now).map(([k, m]) => [k, m && (m.err || m.tag)]))));
-      const boxDiff = !before ? ["no " + BEFORE_FILE] : Object.keys(before.boxes).filter(k => { const a = before.boxes[k] || {}, b = now[k] || {}; return J(a.wrap) !== J(b.wrap) || J(a.coin) !== J(b.coin); })
+      const phoneW = WIDTHS.filter(x => x[0] < 760);
+      check("B1. the coin shows (the image, or the image-set background) on each page on a phone at 360, 390 and 430: " + PAGES.map(P => P.key).join(", "),
+        PAGES.every(P => phoneW.every(([w]) => { const m = now[P.key + "@" + w]; return m && (m.tag === "img" || m.tag === "span.bg") && m.img && m.img.complete && !m.svgIn; })), J(Object.fromEntries(Object.entries(now).map(([k, m]) => [k, m && (m.err || m.tag + (m.svgIn ? " +svg" : ""))]))));
+      // a page that grows on purpose (the wallet) is compared by W1; every other page's coin and container boxes exactly as drawn before
+      const fixedKeys = before ? Object.keys(before.boxes).filter(k => { const P = PAGES.find(x => x.key === k.split("@")[0]); return P && !P.moves; }) : [];
+      const boxDiff = !before ? ["no " + BEFORE_FILE] : fixedKeys.filter(k => { const a = before.boxes[k] || {}, b = now[k] || {}; const P = PAGES.find(x => x.key === k.split("@")[0]); return J(a.wrap) !== J(b.wrap) || (!P.coinGrows && J(a.coin) !== J(b.coin)); })
         .map(k => [k, (before.boxes[k] || {}).wrap, (now[k] || {}).wrap, (before.boxes[k] || {}).coin, (now[k] || {}).coin]);
-      check("B2. no box moves: each coin's box and its button's (or tile's) box are exactly the drawn coin's at " + BEFORE_SHA + ", at 360, 390, 430 and 1440", boxDiff.length === 0, J(boxDiff));
-      const blurry = sharp.filter(s => !(s[4] >= Math.round(s[5] * s[2]) - 0.01) || !new RegExp("coin-" + Math.round(s[5] * s[2]) + "\\.png$").test(s[3]));
-      check("B3. sharp: at DPR 1, 2 and 3 the browser takes the file of exactly CSS size x DPR (natural size never under it): " + sharp.map(s => s[0] + "@" + s[1] + "x" + s[2] + " " + String(s[3]).split("/").pop() + " " + s[4] + "px").join(", "),
+      check("B2. no box moves: each coin's box and its button's (or tile's) box are exactly the drawn coin's (" + fixedKeys.length + " page-widths: feed, Live, Lead Radar at ef4e01e; the BFC Wallet card at 41e5041; the profile's button box at 41e5041, its coin 32 px by the board, P1) at 360, 390, 430 and 1440",
+        fixedKeys.length >= 20 && boxDiff.length === 0, J(boxDiff));
+      const profPlace = ["360", "390", "430", "1440"].map(w => [w, (before && before.boxes["profile@" + w] || {}).wrap, (now["profile@" + w] || {}).wrap]);
+      const blurry = sharp.filter(s => !(s[4] === Math.round(s[5] * s[2])) || !new RegExp("coin-" + Math.round(s[5] * s[2]) + "\\.png$").test(s[3]));
+      check("B3. sharp: at DPR 1, 2 and 3 the browser draws exactly the file of CSS size x DPR: " + sharp.map(s => s[0] + "@" + s[1] + "x" + s[2] + " " + String(s[3]).split("/").pop()).join(", "),
         PAGES.every(P => [1, 2, 3].every(d => sharp.some(x => x[0] === P.key && x[2] === d))) && blurry.length === 0, J(blurry));
-      const stretched = shown.filter(([, m]) => m.img.fit !== "contain" || Math.abs(m.coin[2] / m.coin[3] - m.img.nw / m.img.nh) > 0.001 || m.img.w !== m.img.h);
-      check("B4. never stretched: rendered width : height equals the image's (1 : 1), object-fit contain", shown.length >= 9 && stretched.length === 0, J(stretched.map(([k, m]) => [k, m.coin, m.img.fit])));
-      const FX_OK = { filter: "none", opacity: "1", blend: "normal", anim: "none", shadow: "none", bgImage: "none", bgColor: "rgba(0, 0, 0, 0)", outline: "none", transform: "none", clip: "none", mask: "none" };
-      const fx = shown.map(([k, m]) => [k, Object.keys(FX_OK).filter(p => m.fx[p] !== FX_OK[p]).map(p => p + "=" + m.fx[p]), m.ancestors, m.pseudo]).filter(x => x[1].length || x[2].length || x[3].length);
-      check("B5. nothing on the coin: no filter or shadow, opacity 1, no blend, animation, background, outline, transform, clip or mask; no element it sits in fades, filters or blends it; no ::before or ::after on its button",
-        shown.length >= 9 && fx.length === 0, J(fx));
+      const stretched = shown.filter(([, m]) => (m.img.bg ? (m.img.size !== "contain" || m.img.repeat !== "no-repeat") : (m.img.fit !== "contain" || m.img.w !== m.img.h || Math.abs(m.coin[2] / m.coin[3] - m.img.nw / m.img.nh) > 0.001)) || Math.abs(m.coin[2] - m.coin[3]) > 0.01);
+      check("B4. never stretched: each coin square, as its square file (object-fit contain; a background: contain, no-repeat)", shown.length >= 20 && stretched.length === 0, J(stretched.map(([k, m]) => [k, m.coin, m.img.fit || m.img.size])));
+      const FX_OK = { filter: "none", opacity: "1", blend: "normal", anim: "none", shadow: "none", bgColor: "rgba(0, 0, 0, 0)", outline: "none", transform: "none", clip: "none", mask: "none" };
+      const fx = shown.map(([k, m]) => [k, Object.keys(FX_OK).filter(p => m.fx[p] !== FX_OK[p]).map(p => p + "=" + m.fx[p]).concat(m.img.bg ? [] : (m.fx.bgImage !== "none" ? ["bgImage=" + m.fx.bgImage] : [])), m.ancestors, m.pseudo]).filter(x => x[1].length || x[2].length || x[3].length);
+      check("B5. nothing on the coin: no filter or shadow, opacity 1, no blend, animation, background colour, outline, transform, clip or mask; no element it sits in fades, filters or blends it (a card's backdrop-filter blurs only what is behind the card, not the coin, so it is not counted); no ::before or ::after on it or between it and its container",
+        shown.length >= 20 && fx.length === 0, J(fx));
       const over = shown.filter(([, m]) => m.over.length);
-      check("B6. nothing over the coin: at its centre and four inner points the topmost element is the coin itself", shown.length >= 9 && over.length === 0, J(over.map(([k, m]) => [k, m.over])));
+      check("B6. nothing over the coin: at its centre and four inner points the topmost element is the coin itself", shown.length >= 20 && over.length === 0, J(over.map(([k, m]) => [k, m.over])));
       check("B7. no page error on any coin page", errs.length === 0, J(errs.slice(0, 6)));
       console.log("\n══ H. no light halo around the coin ══");
       const bad = halos.filter(([, , r]) => !r || r.err || r.ring < 20 || r.lighter > 0);
       check("H1. at 3x, no pixel just outside the coin's edge (its transparent ring, 2 to 5 device px out) is lighter than the page by more than 8 levels: " +
-        halos.map(([k, w, r]) => k + "@" + w + " max " + (r && r.maxLift)).join(", "), halos.length >= 9 && bad.length === 0, J(bad));
+        halos.map(([k, w, r]) => k + "@" + w + " " + (r && r.maxLift)).join(", "), halos.length >= 20 && bad.length === 0, J(bad));
+
+      /* ── W: the wallet (NAMED (Dec 10 2026, BZC2)) ── */
+      console.log("\n══ W. the wallet's coin ══");
+      const WANT = { 360: 90, 390: 100, 430: 112, 1440: 128 }, wrows = [];
+      for (const [w] of WIDTHS) {
+        const m = now["wallet@" + w] || {}, b = (before && before.boxes["wallet@" + w]) || {}, x = m.extra || {}, bx = b.extra || {}, c = m.coin;
+        const lab = x[".balance-label"], amt = x[".balance-amount"], card = m.wrap;
+        const r = { w, coin: c, want: WANT[w] };
+        r.between = !!(c && lab && amt) && c[1] >= lab[1] + lab[3] && c[1] + c[3] <= amt[1];
+        r.centred = !!(c && card) && Math.abs((c[0] + c[2] / 2) - (card[0] + card[2] / 2)) <= 0.5;
+        r.size = !!c && c[2] === WANT[w] && c[3] === WANT[w];
+        r.gaps = !!(c && lab && amt) && [+(c[1] - lab[1] - lab[3]).toFixed(2), +(amt[1] - c[1] - c[3]).toFixed(2)];
+        r.gapsOk = Array.isArray(r.gaps) && r.gaps[0] === 10 && r.gaps[1] === 12;
+        r.stack = m.stack; r.stackOk = !!m.stack && m.stack.position === "relative" && +m.stack.z >= 1;
+        // above the card unchanged; the card's top, side and width unchanged; the label unchanged; the amount, the currency line and the next
+        // section moved down by exactly the card's growth
+        const grow = card && b.wrap ? +(card[3] - b.wrap[3]).toFixed(2) : null;
+        r.grow = grow;
+        r.aboveOk = J(x[".hero-title"]) === J(bx[".hero-title"]) && J(lab) === J(bx[".balance-label"]) && !!card && !!b.wrap && J(card.slice(0, 3)) === J(b.wrap.slice(0, 3));
+        const down = s => x[s] && bx[s] ? [+(x[s][1] - bx[s][1]).toFixed(2), J([x[s][0], x[s][2], x[s][3]]) === J([bx[s][0], bx[s][2], bx[s][3]])] : null;
+        r.down = [".balance-amount", ".balance-currency", ".balance-card + *"].map(down);
+        // the card grows by the coin (D) plus its margins (-4 px over, 12 px under): D + 8
+        r.belowOk = grow !== null && grow === WANT[w] + 8 && r.down.every(d => d && d[0] === grow && d[1]);
+        wrows.push(r);
+      }
+      const wsharp = sharp.filter(s => s[0] === "wallet" && s[1] === 390);
+      check("W1. the wallet: the coin between Available Balance and the amount, centred in the card, " + wrows.map(r => r.w + ": " + (r.coin ? r.coin[2] : "none") + " px").join(", ") +
+        " (100 at 390, never under 90), 10 px under the label and 12 px over the amount, above the card's top glow",
+        wrows.every(r => r.between && r.centred && r.size && r.gapsOk && r.stackOk), J(wrows.filter(r => !(r.between && r.centred && r.size && r.gapsOk && r.stackOk))));
+      check("W1. ... sharp at DPR 1, 2 and 3 at 390 (coin-100, coin-200, coin-300): " + wsharp.map(s => "x" + s[2] + " " + String(s[3]).split("/").pop()).join(", "),
+        [1, 2, 3].every(d => wsharp.some(s => s[2] === d && s[3] === f(100 * d) && s[4] === 100 * d)), J(wsharp));
+      check("W1. ... the title, the text above and the label unchanged; the card grows by the coin and its gaps (" + wrows.map(r => r.w + ": +" + r.grow).join(", ") + "); the amount, BFC - BizForce Credits and the section below move down by exactly that",
+        wrows.every(r => r.aboveOk && r.belowOk), J(wrows.filter(r => !(r.aboveOk && r.belowOk)).map(r => ({ w: r.w, grow: r.grow, aboveOk: r.aboveOk, down: r.down }))));
+
+      /* ── P: the profile's Wallet button (NAMED (Dec 10 2026, BZC2)) ── */
+      console.log("\n══ P. the profile's Wallet button ══");
+      const prows = WIDTHS.map(([w]) => { const m = now["profile@" + w] || {}, b = (before && before.boxes["profile@" + w]) || {}, c = m.coin, bt = m.wrap;
+        return { w, same: J(bt) === J(b.wrap), neighbours: ["#pfsShare", "#pfsEdit", ".pfs-actions"].every(s => J((m.extra || {})[s]) === J((b.extra || {})[s])),
+          props: J(m.props) === J(b.props), propsNow: m.props, coin: c, centred: !!(c && bt) && Math.abs(c[0] + c[2] / 2 - bt[0] - bt[2] / 2) <= 0.5 && Math.abs(c[1] + c[3] / 2 - bt[1] - bt[3] / 2) <= 0.5 && c[2] === 32 && c[3] === 32 }; });
+      const tapped = (now["profile@390"] || {}).tapped;
+      check("P1. the profile's Wallet button: its box, its neighbours (Share profile, Edit profile, the row), its background, radius, link (wallet.html) and label (Wallet) exactly as at 41e5041, at 360, 390, 430 and 1440; the coin 32 px centred in it; a tap opens the wallet (" + tapped + ")",
+        prows.every(r => r.same && r.neighbours && r.props && r.centred) && tapped === "/wallet.html", J({ bad: prows.filter(r => !(r.same && r.neighbours && r.props && r.centred)), tapped }));
     }
   } finally {
     await L.browser.close().catch(() => {});
