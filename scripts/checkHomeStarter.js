@@ -100,7 +100,8 @@ const id = n => "aaaaaaaa-0000-4000-8000-" + String(n).padStart(12, "0");
   check("P7. a desktop has the 600 px column and a right column; a phone one column",
   // NAMED (Nov 20 2026, P2-3): BEFORE the phone rule sat within 200 characters of the media query; AFTER 1200: the feed's full-screen rules come first.
   // NAMED (Nov 20 2026, FX1): BEFORE within 1200 characters; AFTER 3000: the approved design's top row rules come first too.
-    has(pg, ".home-grid{display:grid;grid-template-columns:minmax(0,600px) minmax(0,300px);") && /@media \(max-width: 760px\)\{[\s\S]{0,3000}\.home-grid\{grid-template-columns:minmax\(0,1fr\)/.test(pg));
+  // NAMED (Dec 9 2026, LC): BEFORE within 3000 characters; AFTER 3600: the Live button's three rules and their note (board LHOptB) come first too.
+    has(pg, ".home-grid{display:grid;grid-template-columns:minmax(0,600px) minmax(0,300px);") && /@media \(max-width: 760px\)\{[\s\S]{0,3600}\.home-grid\{grid-template-columns:minmax\(0,1fr\)/.test(pg));
   check("P8. no sample people, listings or numbers in the page", !/Jane|John|Lorem|sample|example\.com/i.test(pg.replace(/\/\*[\s\S]*?\*\//g, "")));
   check("P9. the page carries the theme, the session guard, the phone stylesheet last in the head, the bfc notice and the legal footer, and no Guide",
     has(pg, "<script src=\"/scripts/bf-session.js\"></script>") && pg.indexOf("/css/bf-phone.css") > pg.indexOf("</style>") && pg.indexOf("/css/bf-phone.css") < pg.indexOf("</head>") &&

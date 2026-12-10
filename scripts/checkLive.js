@@ -112,7 +112,8 @@ const MUTATIONS = {
   "mod-tab-first": [[MOD, "      <button type=\"button\" class=\"tab-btn\" role=\"tab\" data-tab=\"waiting\" aria-selected=\"true\">Waiting</button>\n", "      <button type=\"button\" class=\"tab-btn\" role=\"tab\" data-tab=\"live\" aria-selected=\"false\">Live</button>\n      <button type=\"button\" class=\"tab-btn\" role=\"tab\" data-tab=\"waiting\" aria-selected=\"true\">Waiting</button>\n"]],
   // L
   "off-no-sheet": [[BFLIVE, "      if (r.status === 404 || (!r.ok && r.status !== 503)) { if (window.BFFeed && window.BFFeed.soon) window.BFFeed.soon(\"live\", btn); return \"soon\"; }", "      if (r.status === 404 || (!r.ok && r.status !== 503)) { return \"soon\"; }"]],
-  "tag-colour": [[BFLIVE, "background:#E11D48;color:#fff;padding:3px 7px;border-radius:6px;white-space:nowrap}", "background:#EF4444;color:#fff;padding:3px 7px;border-radius:6px;white-space:nowrap}"]],
+  // NAMED (Dec 9 2026, LC): the badge's rule ends with font-family:inherit now (the app's own font). BEFORE the anchor ended "white-space:nowrap}"
+  "tag-colour": [[BFLIVE, "background:#E11D48;color:#fff;padding:3px 7px;border-radius:6px;white-space:nowrap;font-family:inherit}", "background:#EF4444;color:#fff;padding:3px 7px;border-radius:6px;white-space:nowrap;font-family:inherit}"]],
   "empty-words": [[BFLIVE, "    empty: \"No one is live right now.\",", "    empty: \"Nobody is live.\","]],
   "no-key-first": [[BFLIVE, "      if (vs.length && vs[0].key) this.emit(this.cut, vs, as, nextKey.ts);", "      if (vs.length) this.emit(this.cut, vs, as, nextKey.ts);"]],
   "piece-2s": [[BFLIVE, "  var PIECE_MS = 1000;", "  var PIECE_MS = 2000;"]],

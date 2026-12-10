@@ -126,7 +126,9 @@ const MUTATIONS = {
   // K
   "fe-like": [[BFLIVE, "'<button type=\"button\" class=\"bflv-round\" data-lv=\"share\" aria-label=\"' + TEXT.share + '\">'", "'<button type=\"button\" class=\"bflv-round\" aria-label=\"Like\">Like</button><button type=\"button\" class=\"bflv-round\" data-lv=\"share\" aria-label=\"' + TEXT.share + '\">'"]],
   "fe-tip-always": [[BFLIVE, "    if (tip) tip.hidden = !(C.ready && C.flags && C.flags.can_tip === true) || C.typing;", "    if (tip) tip.hidden = C.typing;"]],
-  "fe-box-before-217": [[BFLIVE, "    if (box) box.hidden = !(C.ready && !C.host);", "    if (box) box.hidden = !!C.host;"]],
+  // NAMED (Dec 9 2026, LC STEP 7): the anchor follows cmBar's one line (the box's hidden set once, for the host and a viewer alike).
+  // BEFORE: [[BFLIVE, "    if (box) box.hidden = !(C.ready && !C.host);", "    if (box) box.hidden = !!C.host;"]]
+  "fe-box-before-217": [[BFLIVE, "    if (box) box.hidden = !C.ready;\n", "    if (box) box.hidden = !!C.host;\n"]],
   "fe-slow-words": [[BFLIVE, "    slow: \"Slow down a little\", adult:", "    slow: \"Slow down\", adult:"]],
   "fe-cannot-words": [[BFLIVE, "cannot: \"You can't comment on this live\",", "cannot: \"You can't comment.\","]],
   "fe-text-cleared": [[BFLIVE, "      var why = r.body.reason;", "      box.value = \"\"; var why = r.body.reason;"]],
@@ -704,7 +706,9 @@ async function frontend() {
     const S = w.BFLive.state(); S.cm.host = true; S.cm.me = HOST;
     w.document.querySelector('#bflvCmts [data-lvc="' + u(7001) + '"]').click(); await settle(4);
     const items = Array.prototype.map.call(w.document.querySelectorAll(".bflv-sheet [data-lvm]"), b => [b.textContent, b.classList.contains("is-red")]);
-    check("K13. the host taps a comment (MAHostMenu): Delete comment (red), Mute this person, Report (red)", J(items) === J([["Delete comment", true], ["Mute this person", false], ["Report", true]]), J(items));
+    // NAMED (Dec 9 2026, LC): the host's menu on a viewer's comment has Reply first (LCMenu; scripts/checkLiveChat.js checks Reply itself); the rest unchanged.
+    // BEFORE: J(items) === J([["Delete comment", true], ["Mute this person", false], ["Report", true]])
+    check("K13. the host taps a comment (MAHostMenu, LCMenu): Reply, then Delete comment (red), Mute this person, Report (red)", J(items) === J([["Reply", false], ["Delete comment", true], ["Mute this person", false], ["Report", true]]), J(items));
     w.document.querySelector('.bflv-sheet [data-lvm="mute"]').click(); await settle(6);
     const mu = w.calls.find(c => /\/mute$/.test(c[1]));
     w.document.querySelector('#bflvCmts [data-lvc="' + u(7001) + '"]').click(); await settle(4);

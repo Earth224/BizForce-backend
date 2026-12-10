@@ -37,7 +37,8 @@ const MUTATIONS = {
   "lt-close-stays": [[BFLIVE, "toolsOpen(!!p && p.hidden);", "toolsOpen(true);"]],
   "lt-dim-stays": [[BFLIVE, "else if (k === \"toolsclose\") toolsClose();", "else if (k === \"toolsclose\") {}"]],
   "lt-guests": [[BFLIVE, "toolItem(\"product\", ICON.bag, TEXT.product) +", "toolItem(\"product\", ICON.bag, TEXT.product) + toolItem(\"guests\", ICON.bag, \"Guests\") +"]],
-  "lt-comments-under": [[BFLIVE, "width:min(230px,calc(100% - 90px))", "width:min(330px,calc(100% - 30px))"]],
+  // NAMED (Dec 9 2026, LC): the anchor follows the comments' new width (LCHost). BEFORE: "width:min(230px,calc(100% - 90px))"
+  "lt-comments-under": [[BFLIVE, "width:min(250px,calc(100% - 90px))", "width:min(330px,calc(100% - 30px))"]],
   "lt-card-under": [[BFLIVE, "\".bflv-prod.is-host{left:16px;right:16px;width:auto;height:80px;bottom:calc(108px", "\".bflv-prod.is-host{left:16px;right:16px;width:auto;height:80px;bottom:calc(40px"]],
   "lt-swipe-none": [[BFLIVE, "    sheetSwipe(s);", "    0;"]],
   // Z
@@ -241,8 +242,10 @@ const PROD = { id: L1, title: "Quantum Jumping For The Chosen Ones", price_bfc: 
     const cm = rule(".bflv-cmts.is-host"), wm = /width:min\((\d+)px,calc\(100% - (\d+)px\)\)/.exec(cm), tb = rule(".bflv-tbtn"), tr = rule(".bflv-tround");
     const tRight = px(tb, "right"), tBottom = px(tb, "bottom"), tW = px(tr, "width"), cmLeft = px(rule(".bflv-cmts"), "left");
     const cols = [360, 390, 430].map(W => { const right = cmLeft + Math.min(Number(wm[1]), W - Number(wm[2])), toolsLeft = W - tRight - tW; return [W, right, toolsLeft, right <= toolsLeft - 8]; });
-    check("T10. the host's comments sit down where the toolbar was (bottom 30 px, as LTClosed) and their column stays clear of the Tools button at 360, 390 and 430",
-      px(cm, "bottom") === 30 && px(cm, "bottom") === tBottom && cols.every(c => c[3]), J([cm, cols]));
+    // NAMED (Dec 9 2026, LC): the host's comments sit above the "Say something..." box now (LCHost: bottom 90, 250 wide); the column still clear of Tools.
+    // BEFORE: "T10. the host's comments sit down where the toolbar was (bottom 30 px, as LTClosed) ...", px(cm, "bottom") === 30 && px(cm, "bottom") === tBottom
+    check("T10. the host's comments sit above the Say something box (bottom 90 px, as LCHost; the box's top is 77 px up) and their column stays clear of the Tools button at 360, 390 and 430",
+      px(cm, "bottom") === 90 && tBottom === 30 && cols.every(c => c[3]), J([cm, cols]));
     const card2 = rule(".bflv-prod.is-host"), cBottom = px(card2, "bottom"), cH = px(card2, "height"), cmProd = px(rule("#bflv.has-prod .bflv-cmts.is-host"), "bottom");
     const toolsTop = tBottom + tW + 3 + 15;   // the button, the 3 px gap and the 11.5 px label's line
     check("T11. the host's pinned card sits above the Tools button (never under it) and the comments above the card (never under them)",
