@@ -322,8 +322,9 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
       PAGES.filter(p => NEVER.indexOf(p) !== -1).join(","));
     // NAMED (Nov 21 2026, FX2): BEFORE stylesheets, scripts, icons and the manifest. AFTER also an image in brand/ (the HQ orbit's Sun, a WebP).
     // NAMED (Dec 10 2026, BZC): AFTER also the BizCash coin's images (images/bizcash/coin-<px>.png), precached as the drawn coin was inside the scripts.
-    check("I4. every static file it lists is a stylesheet, script, icon, brand image, BizCash coin image or the manifest, and exists in the frontend",
-      STATIC.every(f => /^\/(css\/[\w.-]+\.css|scripts\/[\w.-]+\.js|icons\/[\w.-]+\.(png|svg)|brand\/[\w.-]+\.webp|images\/bizcash\/coin-\d+\.png|manifest\.json)$/.test(f) && fs.existsSync(path.join(FRONTEND, f))),
+    // NAMED (Dec 10 2026, CT): AFTER also the three approved BFC sounds (audio/bfc/bfc-<name>.mp3, the Live tip effect's and the received-BFC sparkle, checkCoinTipFx S2, S5).
+    check("I4. every static file it lists is a stylesheet, script, icon, brand image, BizCash coin image, BFC sound or the manifest, and exists in the frontend",
+      STATIC.every(f => /^\/(css\/[\w.-]+\.css|scripts\/[\w.-]+\.js|icons\/[\w.-]+\.(png|svg)|brand\/[\w.-]+\.webp|images\/bizcash\/coin-\d+\.png|audio\/bfc\/bfc-(sparkle|warp|bloom)\.mp3|manifest\.json)$/.test(f) && fs.existsSync(path.join(FRONTEND, f))),
       STATIC.filter(f => !fs.existsSync(path.join(FRONTEND, f))).join(","));
     const pageSrc = p => lf(fs.readFileSync(path.join(FRONTEND, p), "utf8"));
     /* NAMED (Nov 11 2026, polish): every same-origin script any page loads is in STATIC_FILES, or exempt for a stated
@@ -398,8 +399,9 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
     // NAMED (Dec 7 2026, MG-BB): BEFORE "mga"; AFTER "mgb" (MG-B: Live photos and camera layouts, the pinned product with Buy over the live, the slow connection note, the portrait stream never stretched).
     // NAMED (Dec 7 2026, LT): BEFORE "mgb"; AFTER "lt" (LT: the host's Tools button for Photo, Layout and Product, and the host's camera zoom in Split and Corner).
     // NAMED (Dec 9 2026, LC): BEFORE "lt"; AFTER "lc" (LC: Home's Live button with the word LIVE, the host's LIVE pill, the host's chat).
+    // NAMED (Dec 10 2026, CT): BEFORE "bzc2"; AFTER "ct" (CT: the coin tip effect on Live with its sounds, the BFC-received sparkle, Tip BFC with its count on your own posts).
     // NAMED (Dec 10 2026, BZC2): BEFORE "bzc"; AFTER "bzc2" (BZC2: the approved coin also on the profile's Wallet button, the dashboard's BFC Wallet card and big in the wallet's balance card). BZC: BEFORE "lc", the coin image in the feed, Live and Lead Radar.
-    check("I7. the cache is named by the build and the shell's version: bf-shell-<commit>-bzc2", names.length === 1 && names[0] === "bf-shell-abc1234-bzc2", names.join(","));
+    check("I7. the cache is named by the build and the shell's version: bf-shell-<commit>-ct", names.length === 1 && names[0] === "bf-shell-abc1234-ct", names.join(","));
     // NAMED (Nov 20 2026, P2-2): BEFORE at most 600 characters between BUILD and SHELL_REV; AFTER 800, for P2-2's one-line note.
     // NAMED (Nov 20 2026, P2-3): BEFORE 800; AFTER 1000, for P2-3 one-line note (861 today).
     // NAMED (Nov 20 2026, P3-1): BEFORE at most 1000 characters between BUILD and SHELL_REV; AFTER 1400, for P3-1's one-line note.
@@ -421,8 +423,9 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
       // NAMED (Dec 7 2026, MG-BB): BEFORE "mga"; AFTER "mgb" (MG-B: Live photos and camera layouts, the pinned product with Buy over the live, the slow connection note, the portrait stream never stretched).
       // NAMED (Dec 7 2026, LT): BEFORE "mgb"; AFTER "lt" (LT: the host's Tools button for Photo, Layout and Product, and the host's camera zoom in Split and Corner).
       // NAMED (Dec 9 2026, LC): BEFORE "lt"; AFTER "lc" (LC: Home's Live button with the word LIVE, the host's LIVE pill, the host's chat).
+      // NAMED (Dec 10 2026, CT): BEFORE "bzc2"; AFTER "ct" (CT: the coin tip effect on Live with its sounds, the BFC-received sparkle, Tip BFC with its count on your own posts).
       // NAMED (Dec 10 2026, BZC2): BEFORE "bzc"; AFTER "bzc2" (BZC2: the approved coin also on the profile's Wallet button, the dashboard's BFC Wallet card and big in the wallet's balance card). BZC: BEFORE "lc", the coin image in the feed, Live and Lead Radar.
-      /var BUILD = "__BF_BUILD__";\n[\s\S]{0,3200}?var SHELL_REV = "bzc2";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW]));
+      /var BUILD = "__BF_BUILD__";\n[\s\S]{0,3200}?var SHELL_REV = "ct";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW]));
     const installed = sw.puts.map(p => p.key);
     const allowed = PAGES.map(p => "/" + p).concat(STATIC);
     check("I9. install caches the listed pages and files, and nothing else", installed.length === allowed.length && installed.every(k => allowed.indexOf(k) !== -1),
@@ -443,8 +446,9 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
     // NAMED (Dec 7 2026, MG-BB): BEFORE "mga"; AFTER "mgb" (MG-B: Live photos and camera layouts, the pinned product with Buy over the live, the slow connection note, the portrait stream never stretched).
     // NAMED (Dec 7 2026, LT): BEFORE "mgb"; AFTER "lt" (LT: the host's Tools button for Photo, Layout and Product, and the host's camera zoom in Split and Corner).
     // NAMED (Dec 9 2026, LC): BEFORE "lt"; AFTER "lc" (LC: Home's Live button with the word LIVE, the host's LIVE pill, the host's chat).
+    // NAMED (Dec 10 2026, CT): BEFORE "bzc2"; AFTER "ct" (CT: the coin tip effect on Live with its sounds, the BFC-received sparkle, Tip BFC with its count on your own posts).
     // NAMED (Dec 10 2026, BZC2): BEFORE "bzc"; AFTER "bzc2" (BZC2: the approved coin also on the profile's Wallet button, the dashboard's BFC Wallet card and big in the wallet's balance card). BZC: BEFORE "lc", the coin image in the feed, Live and Lead Radar.
-    check("I10. a new deploy deletes the older bf-shell cache on activate and keeps its own", sw.deleted.join(",") === "bf-shell-old0000" && sw.caches.has("bf-shell-abc1234-bzc2") /* NAMED (Nov 23 2026, LR-1): BEFORE -p33 */ && sw.caches.has("someone-else"),
+    check("I10. a new deploy deletes the older bf-shell cache on activate and keeps its own", sw.deleted.join(",") === "bf-shell-old0000" && sw.caches.has("bf-shell-abc1234-ct") /* NAMED (Nov 23 2026, LR-1): BEFORE -p33 */ && sw.caches.has("someone-else"),
       sw.deleted.join(","));
 
     // requests it must never handle
@@ -735,7 +739,12 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
     /* NAMED (Nov 19 2026, HQ1): scripts/bf-hq-views.js stores through readLocal(k) / writeLocal(k, v) (each in try/catch), so
        its call's key is the parameter k: DYNAMIC names it, and the scan reads that file's keys from its one declaration,
        var VIEW_KEY = "bf_hq_view", ORBIT_KEY = "bf_hq_orbit" (HQ_KEYS below). BEFORE: no helper there. */
-    const DYNAMIC = { "scripts/bf-session.js": ["key"],"bizdoc.html": ["storageKey"], "scripts/termaximus-guide.js": ["insightCacheKey("], "scripts/bf-hq-views.js": ["k"] };
+    /* NAMED (Dec 10 2026, CT): scripts/bf-coin-sound.js reads and writes its mark through readMark(k) / writeMark(k, v), k from its one
+       declaration markKey(): "bf_bfc_heard:" + the member's id (BFC_HEARD below). KEPT at sign-out, for a stated reason: it names the newest
+       received-BFC notice that member already heard, per member (one person's mark never silences another's), so signing back in never
+       replays an old sparkle. BEFORE: no such file. */
+    const DYNAMIC = { "scripts/bf-session.js": ["key"],"bizdoc.html": ["storageKey"], "scripts/termaximus-guide.js": ["insightCacheKey("], "scripts/bf-hq-views.js": ["k"], "scripts/bf-coin-sound.js": ["k"] };
+    const BFC_HEARD = /function markKey\(\) \{ var id = me\(\); return id \? "bf_bfc_heard:" \+ id : null; \}/;
     const HQ_KEYS = /var VIEW_KEY = "(bf_[a-z_]+)", ORBIT_KEY = "(bf_[a-z_]+)";/;
     const found = {}, unknown = [];
     (function walk(dir) {
@@ -752,6 +761,7 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
           if (key) found[key] = (found[key] || []).concat(rel);
           else if (!(DYNAMIC[rel] || []).some(a => arg.indexOf(a) === 0)) unknown.push(rel + ": " + arg);
         }
+        if (rel === "scripts/bf-coin-sound.js" && !BFC_HEARD.test(text)) unknown.push(rel + ": no markKey() declaration of bf_bfc_heard:<id>");   // NAMED (Dec 10 2026, CT)
         if (rel === "scripts/bf-hq-views.js") { const h = HQ_KEYS.exec(text); if (h) [h[1], h[2]].forEach(k => { found[k] = (found[k] || []).concat(rel); }); else unknown.push(rel + ": no VIEW_KEY / ORBIT_KEY declaration"); }
         // The shared tab component's key, named where a page creates its tabs (see the NAMED note above KEPT).
         if (/window\.BFTabs\.create\(/.test(text)) {

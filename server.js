@@ -8943,6 +8943,10 @@ app.get("/api/inbox/counts", requireAuth, async function (req, res, next) {
     if (approvals.error) throw approvals.error;
     const n = notices.count || 0, m = messages.count || 0;
     const counts = { notifications: n, messages: m, approvals: approvals.count || 0, badge: n + m };
+    /* NAMED (Dec 10 2026, CT): bfc_in, the newest of this member's own notices that BFC came in (a post tip, a live tip, a support
+       transfer, a donation, a sale: lib/inboxBfc.js), read or not, for scripts/bf-coin-sound.js's sparkle: { id, at, age_s } or null.
+       Only the caller's own notices; never one for BFC they sent. A failed read gives null, and the counts still answer. BEFORE: none. */
+    counts.bfc_in = await require("./lib/inboxBfc").newestIn(supabase, req.user.id, Date.now());
     /* NAMED (Nov 20 2026, P2-2): the owner alone also gets the moderation queue's waiting count (waiting, or hidden by the
        reports and not yet decided), for her dashboard and Inbox. It is not in the badge. Nobody else's answer has the key. */
     if (req.user.role === "admin") {

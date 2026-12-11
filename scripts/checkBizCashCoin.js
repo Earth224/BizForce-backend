@@ -311,6 +311,12 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
     const sizes = [...T.FILES[f].matchAll(/coinImg\((\d+)\)/g)].map(m => +m[1]);
     for (const d of sizes) markups.push({ file: f, d, kind: "img", html: make ? make(d) : "" });
   }
+  /* NAMED (Dec 10 2026, CT): the coin tip effect on Live (bf-live.js fxCoin(D): its coin 150 and burst coins 34) is the approved coin too, D, 2D
+     and 3D px; it carries the approved effect (the motion, sparks, rings and ghosts of coin-tip-effect.html), so it is its own kind ("fx"):
+     decorative inside a layer that is aria-hidden as a whole, no class bf-coin (the static coin rules are not it). BEFORE: none. */
+  { const t = T.FILES[LIVE], i = t.indexOf("function fxCoin(n) {"), fn = i === -1 ? "" : t.slice(i, t.indexOf("\n  }", i) + 4); let make = null;
+    try { make = vm.runInNewContext("(" + fn.replace(/^function fxCoin/, "function") + ")"); } catch (e) { /* none */ }
+    for (const m of t.matchAll(/fxCoin\((\d+)\)/g)) markups.push({ file: LIVE, d: +m[1], kind: "fx", html: make ? make(+m[1]) : "" }); }
   for (const f of [LRP, PROF, WAL]) for (const m of T.FILES[f].matchAll(/<img class="bf-coin"[^>]*>/g)) markups.push({ file: f, d: +(/width="(\d+)"/.exec(m[0]) || [])[1], kind: "img", html: m[0] });
   for (const m of T.FILES[WAL].matchAll(/<source media="\(min-width: (\d+)px\)" srcset="([^"]*)">/g)) {
     const d = +(/coin-(\d+)\.png 1x/.exec(m[2]) || [])[1];
@@ -322,12 +328,16 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
   const f = n => "/images/bizcash/coin-" + n + ".png";
   const markupOk = m => {
     const d = m.d, want = f(d) + " 1x, " + f(2 * d) + " 2x, " + f(3 * d) + " 3x";
+    if (m.kind === "fx") { const b = k => (new RegExp(" " + k + "=\"([^\"]*)\"").exec(m.html) || [])[1];   // NAMED (Dec 10 2026, CT)
+      return /^<img src=/.test(m.html) && b("src") === f(d) && b("srcset") === want && +b("width") === d && +b("height") === d && b("alt") === "" &&
+        /layer\.className = "bflv-fx"; layer\.setAttribute\("aria-hidden", "true"\)/.test(T.FILES[LIVE]); }
     if (m.kind === "source") return m.srcset === want && !!m.css && m.css[0] === d && m.css[1] === d;
     if (m.kind === "image-set") { const iset = "url(\"" + f(d) + "\") 1x, url(\"" + f(2 * d) + "\") 2x, url(\"" + f(3 * d) + "\") 3x"; return m.css[0] === d && m.css[1] === d && m.sets.every(s => s === iset); }
     const a = k => (new RegExp(" " + k + "=\"([^\"]*)\"").exec(m.html) || [])[1];
     return /^<img class="bf-coin" /.test(m.html) && a("src") === f(d) && a("srcset") === want && +a("width") === d && +a("height") === d && a("alt") === "" && a("aria-hidden") === "true";
   };
-  const want = { [FEED]: 2, [LIVE]: 2, [LRP]: 1, [PROF]: 1, [WAL]: 4, [DASH]: 4 };
+  // NAMED (Dec 10 2026, CT): BEFORE [FEED]: 2, [LIVE]: 2. AFTER the feed 4 (+ the own post's Tip BFC 30 and its note's 20), Live 8 (+ the coin tip effect: 150 five times, 34 once)
+  const want = { [FEED]: 4, [LIVE]: 8, [LRP]: 1, [PROF]: 1, [WAL]: 4, [DASH]: 4 };
   const per = Object.fromEntries(Object.keys(want).map(k => [k, markups.filter(m => m.file === k).length]));
   check("S2. every coin is an <img class=\"bf-coin\"> (or a <picture> source, or an image-set background) of exactly D, 2D and 3D px (coin-D 1x, coin-2D 2x, coin-3D 3x), square, decorative: " +
     markups.map(m => m.file.split("/").pop() + " " + m.d + (m.kind === "img" ? "" : " (" + m.kind + ")")).join(", "),
@@ -339,8 +349,9 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
   check("S3. images/bizcash/ ships exactly the files the coins use (" + used.size + "), each N x N as its name says, transparent around the coin",
     J([...used].sort()) === J(shipped) && dims.every(d => d[3]), J({ used: [...used].sort(), shipped, bad: dims.filter(d => !d[3]) }));
   const swList = (T.FILES[SW].match(/"\/images\/bizcash\/coin-\d+\.png"/g) || []).map(s => s.slice(17, -1)).sort();
+  // NAMED (Dec 10 2026, CT): BEFORE "bzc2"; AFTER "ct" (CT: the coin tip effect on Live with its sounds, the BFC-received sparkle, Tip BFC with its count on your own posts).
   // NAMED (Dec 10 2026, BZC2): BEFORE "bzc"; AFTER "bzc2"
-  check("S4. sw.js SHELL_REV \"bzc2\" and the shell precaches every coin file", /\nvar SHELL_REV = "bzc2";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
+  check("S4. sw.js SHELL_REV \"ct\" and the shell precaches every coin file", /\nvar SHELL_REV = "ct";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
 
   /* ── T ── */
   console.log("\n══ T. the temporary folders ══");

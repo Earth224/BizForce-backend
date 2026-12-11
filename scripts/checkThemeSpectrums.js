@@ -427,6 +427,11 @@ function allowedAt(f, t, i) {
      a logo is not themed. Only the two colour tables of scripts/bf-marks.js.
      NAMED (Nov 19 2026, LOGO2): bf-marks.js draws only the Layered Stack now; its one colour table is TONES (DOTS is gone). */
   if (f === "scripts/bf-marks.js" && /^\s*var TONES = \{/.test(lineAt(t, i))) return "the brand mark's own colours (a logo is not themed)";
+  /* NAMED (Dec 10 2026, CT): the coin tip effect on Live keeps the approved effect's own colours (coin-tip-effect.html: its gold and
+     cyan sparks, rings and glows, copied exactly; checkCoinTipFx A6), whatever the member's theme: an approved animation is not themed.
+     Only scripts/bf-live.js, only inside the effect's block (var FX_GOLD to the end of fxBuild). BEFORE: no such exception. */
+  if (f === "scripts/bf-live.js") { const a0 = t.indexOf("  var FX_GOLD = "), b0 = t.indexOf("\n    return A;\n  }", a0);
+    if (a0 !== -1 && b0 !== -1 && i >= a0 && i < b0) return "the coin tip effect's approved colours"; }
   return null;
 }
 const leftover = [], allowedCount = {};

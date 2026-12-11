@@ -1363,7 +1363,9 @@ async function boomboxChecks(c) {
     // NAMED (Nov 19 2026, P2-1): BEFORE only the player was added; AFTER the bottom bar first (scripts/bf-tabbar.js, checkAppShell J1), then the player.
     // NAMED (Nov 21 2026, P3-1): BEFORE the bottom bar then the player. AFTER the bottom bar, then bf-access.js (the members panel and the
     // email banner, checkFreeAccount G), then the player.
-    setIn.added.join() === "/scripts/bf-tabbar.js,/scripts/bf-access.js,/scripts/bf-music.js" && setOut.added.length === 0 && setIn.replaced.length === 0 && setOut.replaced.length === 0 && appIn.added.length === 0,
+    // NAMED (Dec 10 2026, CT): BEFORE the bottom bar, bf-access.js, then the player. AFTER the bottom bar, bf-access.js, bf-coin-sound.js (the BFC
+    // sounds: the received-BFC sparkle and the Live tip effect's, checkCoinTipFx S4, B3 to B7), then the player.
+    setIn.added.join() === "/scripts/bf-tabbar.js,/scripts/bf-access.js,/scripts/bf-coin-sound.js,/scripts/bf-music.js" && setOut.added.length === 0 && setIn.replaced.length === 0 && setOut.replaced.length === 0 && appIn.added.length === 0,
     JSON.stringify([setIn, setOut, appIn]));
 
   /* G2. the dashboard: beside the logo, and every capability of the old panel in the expanded view */
