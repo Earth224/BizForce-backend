@@ -4957,7 +4957,9 @@ async function h1Run(cdp, origin) {
       cd.line.txt === "Hair & Beauty · North Park · 0.7 mi" && cd.title.txt === "Fade and beard trim" && cd.title.fs === HM.INFO.TITLE_FONT + "px" && /^Rosa Diaz/.test(cd.sub.txt) &&
       cd.price.txt === "35 BFC" && cd.price.col === rgb(HM.INFO.PRICE) && cd.price.fs === HM.INFO.PRICE_FONT + "px" && cd.buy.txt === "Buy" && cd.buy.h === HM.INFO.BUY_H && cd.buy.r <= w, J([cd.line, cd.title, cd.price, cd.buy]));
     check(at + "the rail: the seller's " + HM.RAIL.AVATAR + " px picture with a follow, then " + HM.RAIL.MARKET.join(", ") + " (each 44 px or more); no Tip; " + HM.RAIL.RIGHT + " px from the right",
-      J(cd.acts.map(a => a[1])) === J(HM.RAIL.MARKET) && cd.acts.every(a => a[2] >= 44 && a[3] >= 44) && cd.pic.w === HM.RAIL.AVATAR && !!cd.badge && w - cd.rail.r === HM.RAIL.RIGHT &&
+      // NAMED (Dec 11 2026, SCM-2): the buttons in HM.RAIL.MARKET's order by data-mact; Like and Save show counts (0 here; Like's word too while
+      // nobody has liked, shown only on a phone), Ask and Share their words. BEFORE J(cd.acts.map(a => a[1])) === J(HM.RAIL.MARKET), the words alone
+      J(cd.acts.map(a => a[0])) === J(HM.RAIL.MARKET.map(x => x.toLowerCase())) && J(cd.acts.map(a => a[1])) === J(["0Like", "Ask", "0", "Share"]) && cd.acts.every(a => a[2] >= 44 && a[3] >= 44) && cd.pic.w === HM.RAIL.AVATAR && !!cd.badge && w - cd.rail.r === HM.RAIL.RIGHT &&
       (await ev("!/Tip/.test(document.getElementById('homeMarketList').textContent)")), J([cd.acts, cd.pic, cd.rail]));
     const cats = await ev("[].map.call(document.querySelectorAll('#homeMarketChips .bfh-chip'),function(c){return [c.textContent.trim(),c.getAttribute('aria-pressed')];})");
     check(at + "the category chips: All (on), then the categories", cats.length > 5 && cats[0][0] === "All" && cats[0][1] === "true" && cats.some(c => c[0] === "Hair & Beauty"), J(cats.slice(0, 6)));
@@ -4972,9 +4974,9 @@ async function h1Run(cdp, origin) {
     await tap(card1 + '[data-mact="like"]'); await waitFor("document.querySelector(" + J(card1 + '[data-mact="like"]') + ").getAttribute('aria-pressed')==='true'", 30);
     await tap(card1 + '[data-mact="save"]'); await waitFor("document.querySelector(" + J(card1 + '[data-mact="save"]') + ").getAttribute('aria-pressed')==='true'", 30);
     const sv = await ev("(document.querySelector(" + J(card1 + '[data-mact="save"]') + ")||{}).textContent");
-    check(at + "Like and Save: one POST each, stored (listing_likes, listing_saves), pressed, Save reads Saved",
+    check(at + "Like and Save: one POST each, stored (listing_likes, listing_saves), pressed, Save reads 1 (the server's count; NAMED Dec 11 2026, SCM-2: BEFORE Save read Saved)",
       calls(/^POST \/api\/listings\/[^/]+\/like$/).length === 1 && calls(/^POST \/api\/listings\/[^/]+\/save$/).length === 1 && H1S.db.t.listing_likes.some(x => x.user_id === ROSE.id && x.listing_id === h1l(1)) &&
-      H1S.db.t.listing_saves.some(x => x.user_id === ROSE.id && x.listing_id === h1l(1)) && String(sv).trim() === "Saved", J([calls(/listings/), sv]));
+      H1S.db.t.listing_saves.some(x => x.user_id === ROSE.id && x.listing_id === h1l(1)) && String(sv).trim() === "1" /* NAMED (Dec 11 2026, SCM-2): BEFORE "Saved" */, J([calls(/listings/), sv]));
     await tap(card1 + '[data-mact="save"]'); await waitFor("document.querySelector(" + J(card1 + '[data-mact="save"]') + ").getAttribute('aria-pressed')==='false'", 30);
     check(at + "Save again: a DELETE, the row gone", calls(/^DELETE \/api\/listings\/[^/]+\/save$/).length === 1 && !H1S.db.t.listing_saves.some(x => x.user_id === ROSE.id && x.listing_id === h1l(1)));
     await ev("(function(){window.__shared=null;navigator.share=function(o){window.__shared=o;return Promise.resolve();};return true;})()");

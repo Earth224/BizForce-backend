@@ -22,6 +22,10 @@
      E. Market: members' active listings only, nearest within reach then newest,
         the category, the pages; the Market dot
      F. Like and Save on listings: the same rules as posts, 200 likes an hour
+        NAMED (Dec 11 2026, SCM-2, migration 218): AND F8-F11, the counts: every
+        card carries the listing's like_count and save_count, read with the
+        listings in the same query (never one query per listing, Search too);
+        Like and Save answer the fresh counts after the write
      G. follow suggestions: never the viewer, followed, blocked, muted, banned
         or adult; nearest, then shared categories, then Verified; at most 8
      H. Search: people (handle, name, business, city of opted-in members,
@@ -38,6 +42,7 @@ const { memDb } = require("./_p23Db");
 const CATEGORY_ROWS = require("./_categories").rows();
 
 const SERVER = "@server.js", POSTS = "@lib/posts.js", GEO = "@lib/geo.js", HOME = "@lib/homeTabs.js", SEARCH = "@lib/search.js";
+const M218 = "@supabase/migrations/218_scm_listing_counts.sql";   // NAMED (Dec 11 2026, SCM-2)
 // NAMED (Nov 25 2026, H1B): the two migrations whose point rules section K evaluates
 const M207 = "@supabase/migrations/207_h1_home_tabs.sql", M208 = "@supabase/migrations/208_h1b_point_checks.sql";
 const TABS = "scripts/bf-home-tabs.js", HOMEPAGE = "home.html", SELLER = "seller.html", SETTINGS = "settings.html", FEED = "scripts/bf-feed.js";
@@ -107,6 +112,20 @@ const MUTATIONS = {
   "likes-unlimited": [[HOME, "      if (c.count > LISTING_LIKES_PER_HOUR - 1) return fail(429", "      if (false) return fail(429"]],
   "likes-off-by-one": [[HOME, "c.count > LISTING_LIKES_PER_HOUR - 1", "c.count > LISTING_LIKES_PER_HOUR"]],
   "unlike-anyones": [[HOME, "    var del = await deps.sb.from(table).delete().eq(\"listing_id\", l.id).eq(\"user_id\", ctx.viewer);", "    var del = await deps.sb.from(table).delete().eq(\"listing_id\", l.id);"]],
+  // NAMED (Dec 11 2026, SCM-2, migration 218): the listing counts
+  "listing-count-not-read": [[HOME, "media, created_at, status, like_count, save_count\";", "media, created_at, status\";"]],
+  "listing-count-wrong": [[HOME, "like_count: Number(l.like_count) || 0, save_count: Number(l.save_count) || 0,", "like_count: Number(l.save_count) || 0, save_count: Number(l.like_count) || 0,"]],
+  "listing-count-not-batched": [[HOME, "async function listingCards(deps, ctx, rows, extra) {\n  if (!rows.length) return [];\n", "async function listingCards(deps, ctx, rows, extra) {\n  if (!rows.length) return [];\n  for (var q = 0; q < rows.length; q++) { var one = await deps.sb.from(\"marketplace_listings\").select(\"like_count, save_count\").eq(\"id\", rows[q].id).maybeSingle(); rows[q] = Object.assign({}, rows[q], one.data || {}); }\n"]],
+  "react-no-count": [[HOME, "return { status: 200, body: Object.assign(table === \"listing_likes\" ? { liked: !!on } : { saved: !!on }, counts) };", "return { status: 200, body: table === \"listing_likes\" ? { liked: !!on } : { saved: !!on } };"]],
+  "react-count-stale": [[HOME, "  var cr = await deps.sb.from(\"marketplace_listings\").select(\"like_count, save_count\").eq(\"id\", l.id).maybeSingle();\n", "  var cr = { data: l };\n"]],
+  "m218-definer": [[M218, "LANGUAGE plpgsql SET search_path = public AS $$", "LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$"]],
+  "m218-anon-exec": [[M218, "REVOKE ALL ON FUNCTION public.listings_count_bump() FROM anon, authenticated;\n", ""]],
+  "m218-any-column": [[M218, "  IF col NOT IN ('like_count', 'save_count') THEN\n    RAISE EXCEPTION 'listings_count_bump: unknown column %', col;\n  END IF;\n", ""]],
+  "m218-below-zero": [[M218, "SET %I = GREATEST(0, %I + $1) WHERE id = $2', col, col)", "SET %I = %I + $1 WHERE id = $2', col, col)"]],
+  "m218-ge": [[M218, "CHECK (save_count > -1);", "CHECK (save_count >= 0);"]],
+  "m218-no-unsave": [[M218, "CREATE TRIGGER listing_saves_count AFTER INSERT OR DELETE ON public.listing_saves", "CREATE TRIGGER listing_saves_count AFTER INSERT ON public.listing_saves"]],
+  "m218-no-backfill": [[M218, "UPDATE public.marketplace_listings l SET like_count = c.n\n", "SELECT 1;\nUPDATE public.marketplace_listings l SET like_count = c.n\n  WHERE false;\n"]],
+  "search-count-missing": [[SEARCH, "media, created_at, status, like_count, save_count\")", "media, created_at, status\")"]],
   "save-to-likes": [[HOME, "function saveListing(deps, viewerId, id, on) { return listingReact(deps, viewerId, id, \"listing_saves\", on); }", "function saveListing(deps, viewerId, id, on) { return listingReact(deps, viewerId, id, \"listing_likes\", on); }"]],
   "cards-liked-anyones": [[HOME, "deps.sb.from(\"listing_likes\").select(\"listing_id\").eq(\"user_id\", ctx.viewer).in(\"listing_id\", ids)", "deps.sb.from(\"listing_likes\").select(\"listing_id\").in(\"listing_id\", ids)"]],
   // G
@@ -451,6 +470,43 @@ const setOf = list => J(ids(list).slice().sort());
   const ok199 = await HT.likeListing(w.deps, V, lid(1), true);
   const no200 = await HT.likeListing(w.deps, V, lid(2), true);
   check("F7. 200 likes an hour at most (older ones do not count)", ok199.status === 200 && no200.status === 429 && no200.body.reason === "rate_limited" && HT.LISTING_LIKES_PER_HOUR === 200, J([ok199.status, no200]));
+  // NAMED (Dec 11 2026, SCM-2, migration 218): the counts (the memDb moves them as 218's triggers do)
+  w = world();
+  Object.assign(w.db.t.marketplace_listings.find(x => x.id === lid(2)), { like_count: 1283, save_count: 411 });
+  Object.assign(w.db.t.marketplace_listings.find(x => x.id === lid(1)), { like_count: 0, save_count: 7 });
+  const n0 = w.db.log.length;
+  cards = (await HT.marketFeed(w.deps, V, {})).body.listings;
+  const fq = w.db.log.slice(n0).filter(q => q.table === "marketplace_listings");
+  const lc2 = cards.find(x => x.id === lid(2)) || {}, lc1 = cards.find(x => x.id === lid(1)) || {};
+  check("F8. every card carries the listing's like_count and save_count (every member's): 1,283 and 411; 0 and 7; a listing nobody touched 0 and 0",
+    lc2.like_count === 1283 && lc2.save_count === 411 && lc1.like_count === 0 && lc1.save_count === 7 && cards.length > 2 &&
+    cards.filter(x => x.id !== lid(1) && x.id !== lid(2)).every(x => x.like_count === 0 && x.save_count === 0), J([lc2.like_count, lc2.save_count, lc1.like_count, lc1.save_count]));
+  check("F9. the counts come with the listings in the query the page already makes: no query for one listing, every listings read names like_count and save_count",
+    fq.length > 0 && fq.every(q => q.op === "select" && !q.filters.some(x => x[0] === "eq" && x[1] === "id") && /like_count/.test(q.cols || "") && /save_count/.test(q.cols || "")),
+    J(fq.map(q => [q.cols, q.filters])));
+  const k1 = await HT.likeListing(w.deps, V, lid(2), true), k2 = await HT.likeListing(w.deps, V, lid(2), true), k3 = await HT.saveListing(w.deps, V, lid(2), true);
+  const k4 = await HT.likeListing(w.deps, V, lid(2), false), k5 = await HT.saveListing(w.deps, V, lid(2), false);
+  check("F10. Like and Save answer the listing's fresh counts: liking 1,284 (twice is still 1,284), saving 412, unliking 1,283, unsaving 411",
+    k1.status === 200 && k1.body.liked === true && k1.body.like_count === 1284 && k1.body.save_count === 411 && k2.body.like_count === 1284 &&
+    k3.body.saved === true && k3.body.save_count === 412 && k3.body.like_count === 1284 && k4.body.liked === false && k4.body.like_count === 1283 &&
+    k5.body.saved === false && k5.body.save_count === 411, J([k1.body, k2.body, k3.body, k4.body, k5.body]));
+  // NAMED (Dec 11 2026, SCM-2): migration 218 itself (applied on Dec 11 2026; the owner's 218e answered every line as below)
+  const sq = FILES[M218] || "", sqc = sq.split("\n").filter(x => !/^\s*--/.test(x)).join("\n");
+  check("F12. 218: like_count and save_count int NOT NULL DEFAULT 0 on marketplace_listings, each with a CHECK (> -1, dropped IF EXISTS first); paste-safe (no >= or <=)",
+    ["like_count", "save_count"].every(c => sqc.indexOf("ALTER TABLE public.marketplace_listings ADD COLUMN IF NOT EXISTS " + c + " int NOT NULL DEFAULT 0;") !== -1 &&
+      sqc.indexOf("  DROP CONSTRAINT IF EXISTS marketplace_listings_" + c + "_check,\n  ADD CONSTRAINT marketplace_listings_" + c + "_check CHECK (" + c + " > -1);") !== -1) && !/>=|<=/.test(sqc));
+  check("F13. 218: the trigger function is not SECURITY DEFINER, names only like_count or save_count, never goes below 0, and only service_role may run it; both triggers on insert and delete; the backfill counts the rows",
+    !/SECURITY DEFINER/.test(sqc) /* upper case: 218e's own label says "security definer (should be false)" */ && sqc.indexOf("LANGUAGE plpgsql SET search_path = public AS $$") !== -1 && sqc.indexOf("IF col NOT IN ('like_count', 'save_count') THEN\n    RAISE EXCEPTION") !== -1 &&
+    sqc.indexOf("SET %I = GREATEST(0, %I + $1) WHERE id = $2', col, col)") !== -1 && sqc.indexOf("REVOKE ALL ON FUNCTION public.listings_count_bump() FROM PUBLIC;") !== -1 &&
+    sqc.indexOf("REVOKE ALL ON FUNCTION public.listings_count_bump() FROM anon, authenticated;") !== -1 && sqc.indexOf("GRANT EXECUTE ON FUNCTION public.listings_count_bump() TO service_role;") !== -1 &&
+    (sqc.match(/GRANT /g) || []).length === 1 &&
+    sqc.indexOf("CREATE TRIGGER listing_likes_count AFTER INSERT OR DELETE ON public.listing_likes\n  FOR EACH ROW EXECUTE FUNCTION public.listings_count_bump('like_count');") !== -1 &&
+    sqc.indexOf("CREATE TRIGGER listing_saves_count AFTER INSERT OR DELETE ON public.listing_saves\n  FOR EACH ROW EXECUTE FUNCTION public.listings_count_bump('save_count');") !== -1 &&
+    ["like_count", "listing_likes", "save_count", "listing_saves"].every(x => sqc.indexOf(x) !== -1) &&
+    /UPDATE public\.marketplace_listings l SET like_count = c\.n\n  FROM \(SELECT listing_id, count\(\*\)::int AS n FROM public\.listing_likes GROUP BY listing_id\) c\n  WHERE c\.listing_id = l\.id AND l\.like_count <> c\.n;/.test(sqc) &&
+    /UPDATE public\.marketplace_listings l SET save_count = c\.n\n  FROM \(SELECT listing_id, count\(\*\)::int AS n FROM public\.listing_saves GROUP BY listing_id\) c\n  WHERE c\.listing_id = l\.id AND l\.save_count <> c\.n;/.test(sqc));
+  check("F11. Search's listings read like_count and save_count with the listings (the same cards)",
+    /from\("marketplace_listings"\)\.select\("[^"]*\blike_count, save_count"\)/.test(FILES[SEARCH] || ""));
 
   /* ── G ── */
   console.log("\n══ G. follow suggestions ══");

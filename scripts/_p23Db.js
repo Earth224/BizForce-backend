@@ -38,7 +38,10 @@ const KEYS = {
   listing_likes: ["listing_id", "user_id"],
   listing_saves: ["listing_id", "user_id"]
 };
-const COUNTERS = { post_likes: "like_count", post_saves: "save_count", post_share_days: "share_count", post_comments: "comment_count" };
+// NAMED (Dec 11 2026, SCM-2, migration 218): as 218's triggers do, listing_likes and listing_saves move the listing's like_count and
+// save_count (PARENT names the row each counter lives on). BEFORE only the post counters.
+const COUNTERS = { post_likes: "like_count", post_saves: "save_count", post_share_days: "share_count", post_comments: "comment_count", listing_likes: "like_count", listing_saves: "save_count" };
+const PARENT = { listing_likes: ["marketplace_listings", "listing_id"], listing_saves: ["marketplace_listings", "listing_id"] };
 const NO_ID = new Set(["follows", "post_likes", "post_saves", "post_share_days", "post_media", "job_runs", "home_prefs", "geo_cache", "listing_likes", "listing_saves", "live_watch", "live_usage"]);   // NAMED (Dec 4 2026, FL1): + live_watch, live_usage
 
 function unquote(v) { v = String(v); return v.length > 1 && v.charAt(0) === '"' && v.charAt(v.length - 1) === '"' ? v.slice(1, -1) : v; }
@@ -104,8 +107,9 @@ function memDb(seed, opts) {
 
   function bump(table, row, d) {
     const col = COUNTERS[table];
-    if (!col || !t.posts) return;
-    const p = t.posts.find(x => x.id === row.post_id);
+    const par = PARENT[table] || ["posts", "post_id"];
+    if (!col || !t[par[0]]) return;
+    const p = t[par[0]].find(x => x.id === row[par[1]]);
     if (p) p[col] = Math.max(0, (Number(p[col]) || 0) + d);
   }
   function keyOf(table, row) { return KEYS[table] ? KEYS[table].map(k => String(row[k])).join("|") : null; }
@@ -158,6 +162,7 @@ function memDb(seed, opts) {
           if (!NO_ID.has(table) && !r.id) r.id = crypto.randomUUID();
           if (!r.created_at && table !== "post_media") r.created_at = stamp();
           if (table === "posts") ["like_count", "comment_count", "save_count", "share_count"].forEach(c => { if (r[c] === undefined) r[c] = 0; });
+          if (table === "marketplace_listings") ["like_count", "save_count"].forEach(c => { if (r[c] === undefined) r[c] = 0; });   // NAMED (Dec 11 2026, SCM-2): 218's defaults
           const k = keyOf(table, r);
           const clash = k !== null ? t[table].find(x => keyOf(table, x) === k) : (r.id ? t[table].find(x => x.id === r.id) : null);
           if (clash) {

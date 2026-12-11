@@ -69,7 +69,8 @@ const MUTATIONS = {
   "h1-chip-no-face": [[HTABS, "'<button type=\"button\" class=\"bfh-chip\" data-bfh=\"change\" id=\"homeLocalChange\"><span class=\"bfh-chipf\">Change</span></button>'", "'<button type=\"button\" class=\"bfh-chip\" data-bfh=\"change\" id=\"homeLocalChange\">Change</button>'"]],
   "h1-tab-grey-on-phone": [[HOME,"    @media (min-width: 761px){.feed-tab[aria-selected=false]{border-bottom-color:transparent;color:#a9b3cc;cursor:pointer}}", "    .feed-tab[aria-selected=false]{border-bottom-color:transparent;color:#a9b3cc;cursor:pointer}"]],
   "h1-chips-low": [[HTABS, "top:calc(59px + env(safe-area-inset-top, 0px));z-index:42;padding:0}", "top:calc(64px + env(safe-area-inset-top, 0px));z-index:42;padding:0}"]],
-  "h1-rail-gap": [[HTABS, "width:60px;flex-direction:column;align-items:center;gap:18px;padding:0}", "width:60px;flex-direction:column;align-items:center;gap:12px;padding:0}"]],
+  // NAMED (Dec 11 2026, SCM-2): the Market rail is 15 px apart now. BEFORE the anchor said gap:18px
+  "h1-rail-gap": [[HTABS, "width:60px;flex-direction:column;align-items:center;gap:15px;padding:0}", "width:60px;flex-direction:column;align-items:center;gap:12px;padding:0}"]],
   "h1-meta-right": [[HTABS, ".bfm-list.is-full .bfm-meta{position:absolute;left:14px;right:80px;bottom:16px;", ".bfm-list.is-full .bfm-meta{position:absolute;left:14px;right:60px;bottom:16px;"]],
   "h1-title-size": [[HTABS, ".bfm-title{margin:0;font:700 21px/1.2 ", ".bfm-title{margin:0;font:700 19px/1.2 "]],
   "h1-price-white": [[HTABS, "font:700 22px/1.2 \" + F + \";color:#f5c46b}", "font:700 22px/1.2 \" + F + \";color:#ffffff}"]],
@@ -135,7 +136,8 @@ const MUTATIONS = {
   // NAMED (Dec 10 2026, CT): BEFORE "bzc2"; AFTER "ct" (CT: the coin tip effect on Live with its sounds, the BFC-received sparkle, Tip BFC with its count on your own posts).
   // NAMED (Dec 10 2026, BZC2): BEFORE "bzc"; AFTER "bzc2" (BZC2: the approved coin also on the profile's Wallet button, the dashboard's BFC Wallet card and big in the wallet's balance card). BZC: BEFORE "lc", the coin image in the feed, Live and Lead Radar.
   // NAMED (Dec 10 2026, PB): the anchor follows SHELL_REV to "pb". BEFORE "bzc2", stale since CT moved it to "ct" (the mutation could not apply).
-  "shell-rev": [[SW, "var SHELL_REV = \"pb\";", "var SHELL_REV = \"p33\";"]],   // NAMED (Nov 22 2026, FX3): BEFORE the anchor "p31b" (mutant "fx2"), which no longer matched; AFTER "fx3" (mutant "p31c")
+  // NAMED (Dec 11 2026, SCM-2): BEFORE "pb"; AFTER "scm" (save counts on posts and Market listings, the Market listing rail as PB's buttons)
+  "shell-rev": [[SW, "var SHELL_REV = \"scm\";", "var SHELL_REV = \"p33\";"]],   // NAMED (Nov 22 2026, FX3): BEFORE the anchor "p31b" (mutant "fx2"), which no longer matched; AFTER "fx3" (mutant "p31c")
     // NAMED (Nov 21 2026, P3-1B): the mutant is now "fx2", was "p32"; NAMED (Nov 21 2026, FX2): BEFORE "p32" (mutant "p23")
   // NAMED (Nov 21 2026, FX2)
   "tip-never-shown": [[FEED, "    \".bfp-feed.is-full .bfp-tip.is-member{visibility:visible}\",\n", ""]],
@@ -510,7 +512,8 @@ console.log("\n══ E. the shell's version ══");
 // NAMED (Dec 10 2026, CT): BEFORE "bzc2"; AFTER "ct" (CT: the coin tip effect on Live with its sounds, the BFC-received sparkle, Tip BFC with its count on your own posts).
 // NAMED (Dec 10 2026, BZC2): BEFORE "bzc"; AFTER "bzc2" (BZC2: the approved coin also on the profile's Wallet button, the dashboard's BFC Wallet card and big in the wallet's balance card). BZC: BEFORE "lc", the coin image in the feed, Live and Lead Radar.
 // NAMED (Dec 10 2026, PB): BEFORE "ct"; AFTER "pb" (PB: the fuller post buttons: maroon Like with the Sunburst, cosmic Save, white Share with its swoosh, the 40 px coin).
-check("E1. sw.js SHELL_REV is \"ct\"", /\nvar SHELL_REV = "pb";[ \t]*(?:\/\/[^\n]*)?\n/.test(FILES[SW] || ""));
+// NAMED (Dec 11 2026, SCM-2): BEFORE "pb"; AFTER "scm" (save counts on posts and Market listings, the Market listing rail as PB's buttons)
+check("E1. sw.js SHELL_REV is \"ct\"", /\nvar SHELL_REV = "scm";[ \t]*(?:\/\/[^\n]*)?\n/.test(FILES[SW] || ""));
 
 /* ── F (FX2) ── */
 (async () => {
@@ -996,7 +999,10 @@ check("E1. sw.js SHELL_REV is \"ct\"", /\nvar SHELL_REV = "pb";[ \t]*(?:\/\/[^\n
     holds(hp(".bfm-list.is-full .bfm-rail"), { position: "absolute", right: px(RL.RIGHT), bottom: px(RL.ABOVE_BAR), width: px(RL.WIDTH), gap: px(RL.GAP) }) &&
     holds(hp(".bfm-list.is-full .bfm-list") || hp(".bfm-list.is-full"), { bottom: "calc(56px + env(safe-area-inset-bottom, 0px))" }) &&
     holds(hp(".bfm-list.is-full .bfm-pic"), { width: px(RL.AVATAR), height: px(RL.AVATAR) }) && holds(hp(".bfm-list.is-full .bfm-badge span"), { width: px(RL.PLUS), height: px(RL.PLUS) }) &&
-    RL.MARKET.every(w => ht.indexOf("<span>" + w + "</span>") !== -1 || ht.indexOf("(l.saved ? \"Saved\" : \"" + w + "\")") !== -1) && !/data-mact="tip"|>Tip</.test(ht), J([hp(".bfm-list.is-full .bfm-rail"), hp(".bfm-list.is-full")]));
+    // NAMED (Dec 11 2026, SCM-2): Like shows its count (its word only while nobody has liked), Ask and Share their words, Save its count (never
+    // Save or Saved). BEFORE RL.MARKET.every(w => ht.indexOf("<span>" + w + "</span>") !== -1 || ht.indexOf("(l.saved ? \"Saved\" : \"" + w + "\")") !== -1)
+    ht.indexOf("<span data-mcount=\"like\">") !== -1 && ht.indexOf("<span class=\"bfm-word\" aria-hidden=\"true\">Like</span>") !== -1 && ht.indexOf("<span>Ask</span>") !== -1 &&
+    ht.indexOf("<span data-mcount=\"save\">") !== -1 && ht.indexOf("<span>Share</span>") !== -1 && ht.indexOf("(l.saved ? \"Saved\"") === -1 && !/data-mact="tip"|>Tip</.test(ht), J([hp(".bfm-list.is-full .bfm-rail"), hp(".bfm-list.is-full")]));
   check("K5. Market's block: " + IN.LEFT + " px in, " + IN.RIGHT + " px from the right, " + IN.ABOVE_BAR + " px above the bar, " + IN.GAP + " px apart; the line " + IN.LINE_FONT + " px " + IN.LINE_COLOR + "; the title " + IN.TITLE_WEIGHT + " " + IN.TITLE_FONT + "/" + IN.TITLE_LINE + "; the seller line " + IN.SUB_FONT + " px",
     holds(hp(".bfm-list.is-full .bfm-meta"), { position: "absolute", left: px(IN.LEFT), right: px(IN.RIGHT), bottom: px(IN.ABOVE_BAR) }) && holds(hr(".bfm-meta"), { gap: px(IN.GAP) }) &&
     holds(hr(".bfm-line"), { font: "400 " + IN.LINE_FONT + "px/1.3 " + FN, color: IN.LINE_COLOR }) && holds(hr(".bfm-title"), { font: IN.TITLE_WEIGHT + " " + IN.TITLE_FONT + "px/" + IN.TITLE_LINE + " " + FN }) &&

@@ -360,7 +360,8 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
   // NAMED (Dec 10 2026, CT): BEFORE "bzc2"; AFTER "ct" (CT: the coin tip effect on Live with its sounds, the BFC-received sparkle, Tip BFC with its count on your own posts).
   // NAMED (Dec 10 2026, BZC2): BEFORE "bzc"; AFTER "bzc2"
   // NAMED (Dec 10 2026, PB): BEFORE "ct"; AFTER "pb" (PB: the fuller post buttons: maroon Like with the Sunburst, cosmic Save, white Share with its swoosh, the 40 px coin).
-  check("S4. sw.js SHELL_REV \"pb\" and the shell precaches every coin file", /\nvar SHELL_REV = "pb";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
+  // NAMED (Dec 11 2026, SCM-2): BEFORE "pb"; AFTER "scm" (save counts on posts and Market listings, the Market listing rail as PB's buttons)
+  check("S4. sw.js SHELL_REV \"scm\" and the shell precaches every coin file", /\nvar SHELL_REV = "scm";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
 
   /* ── T ── */
   console.log("\n══ T. the temporary folders ══");

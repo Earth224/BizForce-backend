@@ -313,14 +313,19 @@ const NAMED = "member_support (run " + MIG150 + ")";
   const want214 = ["video_path", "video_poster_path", "video_bytes", "video_duration_s", "video_width", "video_height", "video_files_deleted_at",
     "video_provider", "video_provider_id", "video_title", "video_channel", "video_thumb_url"];
   const sql214 = read("supabase/migrations/214_video_posts.sql");
-  check("C1. SCHEMA_COLUMNS holds posts' twelve video columns, tagged 214_video_posts.sql, and the migration adds each one",
-    S.SCHEMA_COLUMNS.length === 1 && S.SCHEMA_COLUMNS[0][0] === "posts" && S.SCHEMA_COLUMNS[0][2] === "214_video_posts.sql" && J(S.SCHEMA_COLUMNS[0][1]) === J(want214) &&
-    want214.every(function (c) { return new RegExp("ADD COLUMN IF NOT EXISTS " + c + " ").test(sql214); }), J(S.SCHEMA_COLUMNS));
+  // NAMED (Dec 11 2026, SCM-2, migration 218): a second entry, marketplace_listings' like_count and save_count tagged 218_scm_listing_counts.sql,
+  // each added by that migration. BEFORE exactly one entry (posts' video columns).
+  const sql218 = read("supabase/migrations/218_scm_listing_counts.sql");
+  check("C1. SCHEMA_COLUMNS holds posts' twelve video columns, tagged 214_video_posts.sql, and the listings' like_count and save_count, tagged 218_scm_listing_counts.sql; each migration adds each one",
+    S.SCHEMA_COLUMNS.length === 2 && S.SCHEMA_COLUMNS[0][0] === "posts" && S.SCHEMA_COLUMNS[0][2] === "214_video_posts.sql" && J(S.SCHEMA_COLUMNS[0][1]) === J(want214) &&
+    want214.every(function (c) { return new RegExp("ADD COLUMN IF NOT EXISTS " + c + " ").test(sql214); }) &&
+    S.SCHEMA_COLUMNS[1][0] === "marketplace_listings" && S.SCHEMA_COLUMNS[1][2] === "218_scm_listing_counts.sql" && J(S.SCHEMA_COLUMNS[1][1]) === J(["like_count", "save_count"]) &&
+    ["like_count", "save_count"].every(function (c) { return new RegExp("ADD COLUMN IF NOT EXISTS " + c + " ").test(sql218); }), J(S.SCHEMA_COLUMNS));
   const cdb = makeDb({ "posts#cols": "42703" });
   const cpass = await hush(S.runSchemaCheckPass)(cdb, CLOCK);
   check("C2. a 42703 answer is missing, named \"posts columns from 214_video_posts\" with supabase/migrations/214_video_posts.sql; no table is missing",
     J(cpass.missing) === J([{ table: "posts columns from 214_video_posts", migration: "supabase/migrations/214_video_posts.sql", columns: true }]) &&
-    cpass.unreadable.length === 0 && cpass.checked === S.SCHEMA_TABLES.length && cpass.columns_checked === 1, J(cpass));
+    cpass.unreadable.length === 0 && cpass.checked === S.SCHEMA_TABLES.length && cpass.columns_checked === S.SCHEMA_COLUMNS.length /* NAMED (Dec 11 2026, SCM-2): every entry (2 with 218). BEFORE === 1 */, J(cpass));
   check("C3. the status line names the columns and the migration to run",
     /^Schema: MISSING posts columns from 214_video_posts \(run supabase\/migrations\/214_video_posts\.sql\)/.test(S.schemaStatusLine(cpass)), S.schemaStatusLine(cpass));
   const ddb = makeDb({ "posts#cols": "denied" });
@@ -329,7 +334,7 @@ const NAMED = "member_support (run " + MIG150 + ")";
     dpass.missing.length === 0 && dpass.unreadable.length === 1 && dpass.unreadable[0].table === "posts columns from 214_video_posts", J(dpass));
   const okdb = makeDb({});
   const okpass = await hush(S.runSchemaCheckPass)(okdb, CLOCK);
-  check("C5. present columns are neither missing nor unreadable", okpass.missing.length === 0 && okpass.unreadable.length === 0 && okpass.columns_checked === 1, J(okpass));
+  check("C5. present columns are neither missing nor unreadable", okpass.missing.length === 0 && okpass.unreadable.length === 0 && okpass.columns_checked === S.SCHEMA_COLUMNS.length /* NAMED (Dec 11 2026, SCM-2): BEFORE === 1 */, J(okpass));
   const CS = freshSchema(), co = makeOps(cdb);
   const cn1 = await hush(CS.noteSchemaResult)(co.ops, await hush(CS.runSchemaCheckPass)(cdb, CLOCK));
   const cn2 = await hush(CS.noteSchemaResult)(co.ops, await hush(CS.runSchemaCheckPass)(cdb, CLOCK));

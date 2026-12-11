@@ -124,9 +124,13 @@ function analyze(list) { return B.analyzeMigrations(list.map(([name, sql]) => ({
      NAMED (Nov 21 2026, FX2): five → six. 200 fills marketplace_listings.category_slug for every existing listing from an explicit
      mapping (UPDATE ... FROM (VALUES ...)); it reads production rows on purpose; on a scratch database it changes nothing.
      NAMED (Nov 29 2026, CB2B): six → seven. 211e-1 sets local_pickup on every existing garage sale listing (UPDATE ... WHERE
-     category or category_slug is garage_sale), as the owner applied it (0 rows on Nov 29 2026); on a scratch database it changes nothing. */
-  check("S2. seven PRODUCTION DATA statements: 040's username backfill, 145's transfer backfill, 153's description clear, 195's email_canonical fill, 198's storage count, 200's category_slug fill and 211's garage sale pickup",
-    prod.length === 7 && prod[5].file === "200_categories_and_intent.sql" && /^changes existing rows/.test(prod[5].text) &&
+     category or category_slug is garage_sale), as the owner applied it (0 rows on Nov 29 2026); on a scratch database it changes nothing.
+     NAMED (Dec 11 2026, SCM-2): seven → nine. 218d sets every existing listing's like_count and save_count from its listing_likes and
+     listing_saves rows (two UPDATE ... FROM (SELECT ... GROUP BY listing_id) ... WHERE the count differs), as the owner applied it on Dec 11
+     2026 (218e: like_count differs 0, save_count differs 0, 0 rows in each table); on a scratch database each changes nothing. */
+  check("S2. nine PRODUCTION DATA statements: 040's username backfill, 145's transfer backfill, 153's description clear, 195's email_canonical fill, 198's storage count, 200's category_slug fill, 211's garage sale pickup and 218's like_count and save_count backfills",
+    prod.length === 9 /* NAMED (Dec 11 2026, SCM-2): BEFORE 7 */ && prod[7].file === "218_scm_listing_counts.sql" && /^changes existing rows.*SET like_count = c\.n/.test(prod[7].text) &&
+    prod[8].file === "218_scm_listing_counts.sql" && /^changes existing rows.*SET save_count = c\.n/.test(prod[8].text) && prod[5].file === "200_categories_and_intent.sql" && /^changes existing rows/.test(prod[5].text) &&
     prod[6].file === "211_orders_stock_shipping.sql" && /^changes existing rows/.test(prod[6].text) &&
     prod[3].file === "195_users_email_canonical.sql" && /^changes existing rows/.test(prod[3].text) &&
     prod[4].file === "198_storage_account_backfill.sql" && /^INSERT \.\.\. SELECT copies existing rows/.test(prod[4].text) && prod[0].file === "040_bf_profiles_username.sql" && /^changes existing rows/.test(prod[0].text) &&
@@ -134,7 +138,7 @@ function analyze(list) { return B.analyzeMigrations(list.map(([name, sql]) => ({
     prod[2].file === "153_agent_descriptions_cleared.sql" && /^changes existing rows/.test(prod[2].text),
     prod.map(f => f.file + ":" + f.line + " " + f.text).join(", "));
   check("S2. nothing needed fixing", fixed.length === 0, fixed.map(f => f.file + " " + f.text).join(" | "));
-  check("S2. the header lists the findings", /-- Findings: BLOCKING 0, PRODUCTION DATA 7, NOT IDEMPOTENT \d+, FIXED 0\./.test(text) && /--   PRODUCTION DATA  211_orders_stock_shipping\.sql:\d+/.test(text) &&   // NAMED (Nov 29 2026, CB2B): 6 → 7, 211e-1
+  check("S2. the header lists the findings", /-- Findings: BLOCKING 0, PRODUCTION DATA 9, NOT IDEMPOTENT \d+, FIXED 0\./.test(text) /* NAMED (Dec 11 2026, SCM-2): BEFORE 7 */ && /--   PRODUCTION DATA  218_scm_listing_counts\.sql:\d+/.test(text) && /--   PRODUCTION DATA  211_orders_stock_shipping\.sql:\d+/.test(text) &&   // NAMED (Nov 29 2026, CB2B): 6 → 7, 211e-1
      /--   PRODUCTION DATA  200_categories_and_intent\.sql:\d+/.test(text) &&   /* NAMED (Nov 21 2026, FX2): 5 → 6 */ /--   PRODUCTION DATA  040_bf_profiles_username\.sql:\d+/.test(text) &&
     /--   PRODUCTION DATA  145_bfc_transfers\.sql:\d+/.test(text) && /--   PRODUCTION DATA  153_agent_descriptions_cleared\.sql:\d+/.test(text) &&
     /--   PRODUCTION DATA  195_users_email_canonical\.sql:\d+/.test(text) && /--   PRODUCTION DATA  198_storage_account_backfill\.sql:\d+/.test(text));   // NAMED (Nov 20 2026, P3-1)

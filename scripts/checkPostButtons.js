@@ -53,7 +53,8 @@ const MUTATIONS = {
   "share-coloured": [[FEED, "else if (kind === \"share\") { pbPlay(act, \"share\");", "else if (kind === \"share\") { pbPlay(act, \"share\"); act.setAttribute(\"aria-pressed\", \"true\");"],
     [FEED, "    \".bfpb-ic path{fill:#fff;stroke:none}\",\n", "    \".bfpb-ic path{fill:#fff;stroke:none}\",\n    \".bfp-act[aria-pressed=true][data-act=share] .bfpb-ic path{fill:url(#bfpb-maroon)}\",\n"]],
   "like-lost-after-reload": [[FEED, "!!p.liked, pbIcon(\"like\")", "false, pbIcon(\"like\")"]],
-  "save-lost-after-reload": [[FEED, "aria-pressed=\"' + !!p.saved + '\" aria-label=\"Save\">' + pbIcon(\"save\")", "aria-pressed=\"false\" aria-label=\"Save\">' + pbIcon(\"save\")"]],
+  // NAMED (Dec 11 2026, SCM-2): the Save button's label is now "Save, <count>". BEFORE the anchor ended aria-label=\"Save\">' + pbIcon(\"save\")
+  "save-lost-after-reload": [[FEED, "data-act=\"save\" aria-pressed=\"' + !!p.saved + '\"", "data-act=\"save\" aria-pressed=\"false\""]],
   // the animations
   "sunburst-missing": [[FEED, "if (kind === \"like\") pbLike(btn); else if", "if (kind === \"like\") {} else if"]],
   "sunburst-keyframes": [[FEED, "{ transform: \"scale(1.38) rotate(8deg)\", offset: .45 }", "{ transform: \"scale(1.2) rotate(8deg)\", offset: .45 }"]],
@@ -81,7 +82,8 @@ const { JSDOM, VirtualConsole } = require("jsdom");
 const vm = require("vm");
 const settle = async n => { for (let i = 0; i < (n || 12); i++) await new Promise(r => setImmediate(r)); };
 const decls = rule => { const o = {}; const b = String(rule || "").replace(/^[^{]*\{/, "").replace(/\}\s*$/, ""); b.split(";").forEach(d => { const k = d.indexOf(":"); if (k > 0) o[d.slice(0, k).trim()] = d.slice(k + 1).trim(); }); return o; };
-const ruleIn = (text, selector) => { const at = text.indexOf("\"" + selector + "{"); return at < 0 ? null : text.slice(at + 1, text.indexOf("}", at) + 1); };
+// NAMED (Dec 11 2026, SCM-2): a selector may also be the last of a shared rule (".bfm-act[...] path,.bfp-act[...] path{"). BEFORE only "\"<selector>{"
+const ruleIn = (text, selector) => { let at = text.indexOf("\"" + selector + "{"); if (at < 0) { const c = text.indexOf("," + selector + "{"); if (c > -1) at = text.lastIndexOf("\"", c); } return at < 0 ? null : text.slice(text.indexOf("{", at) - selector.length, text.indexOf("}", at) + 1); };
 const holds = (ours, ref, extra) => Object.keys(ref).every(k => ours[k] === ref[k]) && Object.keys(extra || {}).every(k => ours[k] === extra[k]);
 
 /* ══ S. the files ══ */
@@ -118,7 +120,8 @@ function statics() {
     J(decls(ruleIn(F, ".bfpb-coin"))) === J({ flex: "none", display: "flex", "align-items": "center", "justify-content": "center", width: "42px", height: "42px" }) &&
     J(decls(ruleIn(F, ".bfpb-coin .bf-coin"))) === J({ flex: "none", width: "40px", height: "40px", "object-fit": "contain" }), J(sizes));
   const sw = FILES[SW] || "";
-  check("S7. sw.js SHELL_REV \"pb\" and the rail's coin precached (coin-40, 80, 120)", /\nvar SHELL_REV = "pb";/.test(sw) && ["40", "80", "120"].every(n => has(sw, "\"/images/bizcash/coin-" + n + ".png\"")));
+  // NAMED (Dec 11 2026, SCM-2): BEFORE "pb"; AFTER "scm" (save counts on posts and Market listings, the Market listing rail as PB's buttons)
+  check("S7. sw.js SHELL_REV \"scm\" and the rail's coin precached (coin-40, 80, 120)", /\nvar SHELL_REV = "scm";/.test(sw) && ["40", "80", "120"].every(n => has(sw, "\"/images/bizcash/coin-" + n + ".png\"")));
   check("S8. the words and counts 13 px, 700, with the reference's text shadow (both layouts); the phone rail's items 61 px (42, 3, 16) and 15 px apart",
     has(F, "\".bfp-act{position:relative;font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.7);font-variant-numeric:tabular-nums}\",") &&
     has(F, "gap:3px;width:60px;min-width:60px;min-height:61px;height:61px;padding:0;border-radius:0;color:#fff;font:700 13px/16px") && has(F, "align-items:center;gap:15px}\","));

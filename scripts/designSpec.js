@@ -383,7 +383,8 @@ const HOME = {
   CHIPS: { LEFT: 12, TOP: 64, H: 34, HIT: 44, RADIUS: 17,   // H the drawn face; HIT the tap target around it (css/bf-phone.css I)
     PAD_X: 12, GAP: 8, BORDER: "#2b3a6b", BG: "rgba(14,20,40,.8)", TEXT: "#c9d1e6", FONT: 12.5, WEIGHT: 500,
     ON_BG: "#0f2a3a", PIN: 14, LOCAL: ["Within 25 mi", "Change"] },
-  RAIL: { RIGHT: 10, ABOVE_BAR: 16, GAP: 18, WIDTH: 60, AVATAR: 52, PLUS: 22, MARKET: ["Like", "Ask", "Save", "Share"] },
+  // NAMED (Dec 11 2026, SCM-2, market-mock.png): the Market rail 15 px apart, as the post rail. BEFORE GAP: 18
+  RAIL: { RIGHT: 10, ABOVE_BAR: 16, GAP: 15, WIDTH: 60, AVATAR: 52, PLUS: 22, MARKET: ["Like", "Ask", "Save", "Share"] },
   INFO: { LEFT: 14, RIGHT: 80, ABOVE_BAR: 16, GAP: 8, LINE_FONT: 13, LINE_COLOR: "#c9d1e6", TITLE_FONT: 21, TITLE_WEIGHT: 700, TITLE_LINE: 1.2, SUB_FONT: 14,
     PRICE_FONT: 22, PRICE_WEIGHT: 700, PRICE: "#f5c46b", BUY_H: 44, BUY_PAD_X: 26, BUY_RADIUS: 22, BUY_FONT: 15, BUY_WEIGHT: 700, BUY_TEXT: "#070b18" },
   LOCAL_LINE: { FONT: 13, COLOR: "#c9d1e6", EXAMPLE: "Hair & Beauty \u00b7 North Park \u00b7 0.8 mi" },   // the board: "Hair and Beauty"; the categories table says "Hair & Beauty"
