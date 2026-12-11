@@ -84,15 +84,19 @@ const FEED = {
     RIGHT: 10,              // from the screen's right edge
     WIDTH: 60,
     BOTTOM_ABOVE_BAR: 16,   // NAMED (Nov 21 2026, FX2): BEFORE 126 (210 above the pictured phone's bottom). AFTER 16: 100 above it, level with META
-    GAP: 18,
+    GAP: 15,                // NAMED (Dec 10 2026, PB, the owner's board post-buttons.html: its .rail gap): BEFORE 18
     ORDER: ["avatar", "like", "talk", "tip", "save", "share"],
     AVATAR: 52,
     BADGE: 22,              // the follow "+", centred on the avatar's bottom edge
-    ICON: 30,
-    ICON_LABEL_GAP: 4,
-    LABEL_FONT: 12,
+    // NAMED (Dec 10 2026, PB, post-buttons.html: .ic 42, .it gap 3, the word 13 px 700; the coin 40 px in the 42 px slot): BEFORE ICON 30, ICON_LABEL_GAP 4,
+    // LABEL_FONT 12 (weight 600), ITEM 50
+    ICON: 42,
+    COIN: 40,
+    ICON_LABEL_GAP: 3,
+    LABEL_FONT: 13,
+    LABEL_WEIGHT: 700,
     LABEL_LINE: 16,
-    ITEM: 50                // ICON + ICON_LABEL_GAP + LABEL_LINE
+    ITEM: 61                // ICON + ICON_LABEL_GAP + LABEL_LINE
   },
   META: {
     LEFT: 14,

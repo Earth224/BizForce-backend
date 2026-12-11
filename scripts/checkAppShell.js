@@ -194,7 +194,8 @@ const MUTATIONS = {
   // NAMED (Dec 9 2026, LC): BEFORE "lt"; AFTER "lc" (LC: Home's Live button with the word LIVE, the host's LIVE pill, the host's chat).
   // NAMED (Dec 10 2026, CT): BEFORE "bzc2"; AFTER "ct" (CT: the coin tip effect on Live with its sounds, the BFC-received sparkle, Tip BFC with its count on your own posts).
   // NAMED (Dec 10 2026, BZC2): BEFORE "bzc"; AFTER "bzc2" (BZC2: the approved coin also on the profile's Wallet button, the dashboard's BFC Wallet card and big in the wallet's balance card). BZC: BEFORE "lc", the coin image in the feed, Live and Lead Radar.
-  "sw-old-rev": [[SW, "var SHELL_REV = \"ct\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
+  // NAMED (Dec 10 2026, PB): BEFORE "ct"; AFTER "pb" (PB: the fuller post buttons: maroon Like with the Sunburst, cosmic Save, white Share with its swoosh, the 40 px coin).
+  "sw-old-rev": [[SW, "var SHELL_REV = \"pb\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
     "var SHELL_REV = \"hq1\";"]],
   "sw-no-bar": [[SW, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n", "  \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"]],
   // NAMED (Nov 20 2026, FX1): BEFORE the anchor had no comma after "inbox.html" (P2-2 added one; a MUTATION ANCHOR ERROR since)
@@ -385,7 +386,8 @@ async function page(pathname, opts) {
   // NAMED (Dec 9 2026, LC): BEFORE "lt"; AFTER "lc" (LC: Home's Live button with the word LIVE, the host's LIVE pill, the host's chat).
   // NAMED (Dec 10 2026, CT): BEFORE "bzc2"; AFTER "ct" (CT: the coin tip effect on Live with its sounds, the BFC-received sparkle, Tip BFC with its count on your own posts).
   // NAMED (Dec 10 2026, BZC2): BEFORE "bzc"; AFTER "bzc2" (BZC2: the approved coin also on the profile's Wallet button, the dashboard's BFC Wallet card and big in the wallet's balance card). BZC: BEFORE "lc", the coin image in the feed, Live and Lead Radar.
-  check("W1. SHELL_REV \"ct\" in the cache's name", /var SHELL_REV = "ct";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
+  // NAMED (Dec 10 2026, PB): BEFORE "ct"; AFTER "pb" (PB: the fuller post buttons: maroon Like with the Sunburst, cosmic Save, white Share with its swoosh, the 40 px coin).
+  check("W1. SHELL_REV \"pb\" in the cache's name", /var SHELL_REV = "pb";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
   check("W2. the bar, the profile header and Settings, Local are in the shell", has(sw, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"));
   // NAMED (Nov 20 2026, P2-2): BEFORE the line ended the list; AFTER a comma follows it, and P2-2's two pages come next.
   check("W3. Home and the Inbox are offline pages", has(sw, "  \"home.html\", \"inbox.html\",   // NAMED (Nov 19 2026, P2-1)"));

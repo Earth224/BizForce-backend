@@ -52,7 +52,8 @@ const MUTATIONS = {
   "free-offers": [[POSTS, "    if (v.intent === \"offer\") return membersOnly(deps, MESSAGES.offerMembers, \"members_only\");\n", ""]],
   "offer-without-listing": [[POSTS, "  if (v.intent === \"offer\" && !v.listing_id) return fail(400, MESSAGES.offerListing, { field: \"listing_id\" });\n", ""]],
   "offer-anyones-listing": [[POSTS, "    if (!ls.data || ls.data.seller_id !== userId || ls.data.status !== \"active\") return", "    if (!ls.data || ls.data.status !== \"active\") return"]],
-  "free-need-needs-photo": [[POSTS, "    if (v.intent === \"share\" && v.kind !== \"photo\") return", "    if (v.intent !== \"offer\" && v.kind !== \"photo\") return"]],
+  // NAMED (Dec 10 2026, PB): the anchor follows lib/posts.js, where CB6 added "&& v.kind !== \"video\"" to this line (stale since CB6; not a PB change). BEFORE "    if (v.intent === \"share\" && v.kind !== \"photo\") return"
+  "free-need-needs-photo": [[POSTS, "    if (v.intent === \"share\" && v.kind !== \"photo\" && v.kind !== \"video\") return", "    if (v.intent !== \"offer\" && v.kind !== \"photo\" && v.kind !== \"video\") return"]],
   "need-unscreened": [[POSTS, "  var screened = screenText(deps, { body: v.body });\n  if (!screened.ok) return { status: 400, body: CP.refusalBody(screened) };\n  if (v.audience", "  var screened = v.intent === \"need\" ? { ok: true } : screenText(deps, { body: v.body });\n  if (!screened.ok) return { status: 400, body: CP.refusalBody(screened) };\n  if (v.audience"]],
   "intent-not-saved": [[POSTS, "  row.intent = v.intent;", "  row.intent = \"share\";"]],
   // C

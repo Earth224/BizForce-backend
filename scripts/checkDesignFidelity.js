@@ -95,8 +95,9 @@ const MUTATIONS = {
   "desktop-shows-soon": [[HOME, "    .feed-live,.feed-tab.is-soon{display:none}\n", ""]],
   // NAMED (Nov 21 2026, FX2): BEFORE the rail sat at bottom:126px (the mutant moved it to 100). AFTER 16px; the mutant puts it back at 126.
   "rail-low": [[FEED, ".bfp-feed.is-full .bfp-actions{position:absolute;right:10px;bottom:16px;", ".bfp-feed.is-full .bfp-actions{position:absolute;right:10px;bottom:126px;"]],
-  "rail-gap": [[FEED, "align-items:center;gap:18px}", "align-items:center;gap:6px}"]],
-  "icon-small": [[FEED, ".bfp-feed.is-full .bfp-act svg{flex:none;width:30px;height:30px;", ".bfp-feed.is-full .bfp-act svg{flex:none;width:24px;height:24px;"]],
+  // NAMED (Dec 10 2026, PB): the rail is 15 px apart (post-buttons.html); the 42 px icon is .bfpb-ic. BEFORE "align-items:center;gap:18px}" and ".bfp-feed.is-full .bfp-act svg{flex:none;width:30px;height:30px;" (now only in a NAMED note, so icon-small edited a comment)
+  "rail-gap": [[FEED, "align-items:center;gap:15px}", "align-items:center;gap:6px}"]],
+  "icon-small": [[FEED, "\".bfpb-ic{position:relative;flex:none;display:block;width:42px;height:42px;", "\".bfpb-ic{position:relative;flex:none;display:block;width:24px;height:24px;"]],
   "tip-shown": [[FEED, ".bfp-feed.is-full .bfp-tip{display:flex;visibility:hidden;", ".bfp-feed.is-full .bfp-tip{display:none;visibility:hidden;"]],
   "tip-missing": [[FEED, "'<button type=\"button\" class=\"bfp-act bfp-tip\"", "'<button type=\"button\" class=\"bfp-act bfp-tipx\""]],
   "meta-wide": [[FEED, ".bfp-feed.is-full .bfp-meta{position:absolute;left:14px;right:80px;bottom:16px;", ".bfp-feed.is-full .bfp-meta{position:absolute;left:14px;right:84px;bottom:16px;"]],
@@ -133,7 +134,8 @@ const MUTATIONS = {
   // NAMED (Dec 9 2026, LC): BEFORE "lt"; AFTER "lc" (LC: Home's Live button with the word LIVE, the host's LIVE pill, the host's chat).
   // NAMED (Dec 10 2026, CT): BEFORE "bzc2"; AFTER "ct" (CT: the coin tip effect on Live with its sounds, the BFC-received sparkle, Tip BFC with its count on your own posts).
   // NAMED (Dec 10 2026, BZC2): BEFORE "bzc"; AFTER "bzc2" (BZC2: the approved coin also on the profile's Wallet button, the dashboard's BFC Wallet card and big in the wallet's balance card). BZC: BEFORE "lc", the coin image in the feed, Live and Lead Radar.
-  "shell-rev": [[SW, "var SHELL_REV = \"bzc2\";", "var SHELL_REV = \"p33\";"]],   // NAMED (Nov 22 2026, FX3): BEFORE the anchor "p31b" (mutant "fx2"), which no longer matched; AFTER "fx3" (mutant "p31c")
+  // NAMED (Dec 10 2026, PB): the anchor follows SHELL_REV to "pb". BEFORE "bzc2", stale since CT moved it to "ct" (the mutation could not apply).
+  "shell-rev": [[SW, "var SHELL_REV = \"pb\";", "var SHELL_REV = \"p33\";"]],   // NAMED (Nov 22 2026, FX3): BEFORE the anchor "p31b" (mutant "fx2"), which no longer matched; AFTER "fx3" (mutant "p31c")
     // NAMED (Nov 21 2026, P3-1B): the mutant is now "fx2", was "p32"; NAMED (Nov 21 2026, FX2): BEFORE "p32" (mutant "p23")
   // NAMED (Nov 21 2026, FX2)
   "tip-never-shown": [[FEED, "    \".bfp-feed.is-full .bfp-tip.is-member{visibility:visible}\",\n", ""]],
@@ -376,10 +378,12 @@ const R = F.RAIL, M = F.META, S = F.STRIP;
 ruleCheck("B1. the rail " + R.RIGHT + " px from the right, " + R.WIDTH + " px wide, its bottom " + R.BOTTOM_ABOVE_BAR + " px above the bar, items " + R.GAP + " px apart", feedPhone, ".bfp-feed.is-full .bfp-actions",
   { right: px(R.RIGHT), width: px(R.WIDTH), bottom: px(R.BOTTOM_ABOVE_BAR), gap: px(R.GAP), "flex-direction": "column" });
 ruleCheck("B2. each action " + R.ITEM + " px tall, an icon over a " + R.LABEL_FONT + " px label, " + R.ICON_LABEL_GAP + " px between", feedPhone, ".bfp-feed.is-full .bfp-act",
-  { height: px(R.ITEM), "min-height": px(R.ITEM), width: px(R.WIDTH), gap: px(R.ICON_LABEL_GAP), color: "#fff", font: "600 " + px(R.LABEL_FONT) + "/" + px(R.LABEL_LINE) + ' system-ui,-apple-system,"Segoe UI",Arial,sans-serif' });
+  { height: px(R.ITEM), "min-height": px(R.ITEM), width: px(R.WIDTH), gap: px(R.ICON_LABEL_GAP), color: "#fff", font: R.LABEL_WEIGHT + " " + px(R.LABEL_FONT) + "/" + px(R.LABEL_LINE) + ' system-ui,-apple-system,"Segoe UI",Arial,sans-serif' });
 check("B3. the item is the icon, the gap and the label's line", R.ITEM === R.ICON + R.ICON_LABEL_GAP + R.LABEL_LINE, J(R));
-ruleCheck("B4. the icons " + R.ICON + " px", feedPhone, ".bfp-feed.is-full .bfp-act svg", { width: px(R.ICON), height: px(R.ICON) });
-ruleCheck("B5. the icons filled white (Tip aside)", feedPhone, ".bfp-feed.is-full .bfp-act:not(.bfp-tip) svg", { fill: "currentColor", stroke: "none" });
+// NAMED (Dec 10 2026, PB): the icons are the 42 px .bfpb-ic (both layouts), filled white, the reference's tight shadow; B2's weight from the spec (700).
+// BEFORE B4 read ".bfp-feed.is-full .bfp-act svg" (30 px) and B5 ".bfp-feed.is-full .bfp-act:not(.bfp-tip) svg" {fill:currentColor, stroke:none}; B2 "600 ".
+ruleCheck("B4. the icons " + R.ICON + " px", feed, ".bfpb-ic", { width: px(R.ICON), height: px(R.ICON), filter: "drop-shadow(0 1px 1.2px rgba(0,0,0,.55))" });
+ruleCheck("B5. the icons filled white (Tip aside)", feed, ".bfpb-ic path", { fill: "#fff", stroke: "none" });
 ruleCheck("B6. the avatar " + R.AVATAR + " px, a cyan-to-violet circle", feedPhone, ".bfp-feed.is-full .bfp-rail-pic",
   { width: px(R.AVATAR), height: px(R.AVATAR), "border-radius": "50%", background: "linear-gradient(135deg," + ACC + "," + VIO + ")" });
 const badge = rule(feedPhone, ".bfp-feed.is-full .bfp-badge"), dot = rule(feedPhone, ".bfp-feed.is-full .bfp-badge-dot");
@@ -410,7 +414,8 @@ ruleCheck("B18. Buy: a cyan pill " + S.BUY_HEIGHT + " px tall, radius " + S.BUY_
 ruleCheck("B19. a photo fills the screen", feedPhone, ".bfp-feed.is-full .bfp-photo img", { "object-fit": "cover" });
 ruleCheck("B20. no handle, three dots, Follow button or time on the screen (Share opens the options)", feedPhone,
   ".bfp-feed.is-full .bfp-head .bfp-av-link,.bfp-feed.is-full .bfp-handle,.bfp-feed.is-full .bfp-head .bfp-follow,.bfp-feed.is-full .bfp-menu,.bfp-feed.is-full .bfp-time", { display: "none" });
-check("B21. on a phone's full-screen feed Share opens the options, Share link first", feed.indexOf('else if (kind === "share") { if (phone() && post.closest(".bfp-feed.is-full")) options(post, act); else share(post); }') !== -1 &&
+// NAMED (Dec 10 2026, PB): Share plays its swoosh first (pbPlay), then opens the options as before. BEFORE '...{ if (phone() && ...' without pbPlay(act, "share");
+check("B21. on a phone's full-screen feed Share opens the options, Share link first", feed.indexOf('else if (kind === "share") { pbPlay(act, "share"); if (phone() && post.closest(".bfp-feed.is-full")) options(post, act); else share(post); }') !== -1 &&
   feed.indexOf('var extra = [{ label: "Share link", run: function () { share(el); } }];') !== -1);
 const outside = feed.slice(0, feed.indexOf('"@media " + BREAKPOINT + "{"'));
 check("B22. a desktop card shows none of the rail's own parts (outside the phone block), and every full-screen rule is inside it",
@@ -504,7 +509,8 @@ console.log("\n══ E. the shell's version ══");
 // NAMED (Dec 9 2026, LC): BEFORE "lt"; AFTER "lc" (LC: Home's Live button with the word LIVE, the host's LIVE pill, the host's chat).
 // NAMED (Dec 10 2026, CT): BEFORE "bzc2"; AFTER "ct" (CT: the coin tip effect on Live with its sounds, the BFC-received sparkle, Tip BFC with its count on your own posts).
 // NAMED (Dec 10 2026, BZC2): BEFORE "bzc"; AFTER "bzc2" (BZC2: the approved coin also on the profile's Wallet button, the dashboard's BFC Wallet card and big in the wallet's balance card). BZC: BEFORE "lc", the coin image in the feed, Live and Lead Radar.
-check("E1. sw.js SHELL_REV is \"ct\"", /\nvar SHELL_REV = "ct";[ \t]*(?:\/\/[^\n]*)?\n/.test(FILES[SW] || ""));
+// NAMED (Dec 10 2026, PB): BEFORE "ct"; AFTER "pb" (PB: the fuller post buttons: maroon Like with the Sunburst, cosmic Save, white Share with its swoosh, the 40 px coin).
+check("E1. sw.js SHELL_REV is \"ct\"", /\nvar SHELL_REV = "pb";[ \t]*(?:\/\/[^\n]*)?\n/.test(FILES[SW] || ""));
 
 /* ── F (FX2) ── */
 (async () => {

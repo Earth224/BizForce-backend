@@ -1,0 +1,339 @@
+"use strict";
+/* ════════════════════════════════════════════════════════════════════════
+   checkPostButtons.js — PB (Dec 10 2026): the approved post buttons, exactly
+   as the owner's board (Downloads\design\pb\project: post-buttons.html, the
+   reference; its signature in scripts/checkPostButtons.ref.json, taken from
+   that file itself: its paths, its defs, its CSS and every element.animate
+   call of its animLike, animSave and animShare, recorded in jsdom).
+
+   NAMED (Dec 10 2026, PB). BEFORE: none (a new check).
+
+     S. the files: the reference's four filled shapes (and the bubble's three
+        dots), the maroon gradient and the cosmic pattern, the 42 px icon box
+        with the reference's tight shadow, the pressed rules with their 0.7
+        dark edges, the sparks, ring and "+1", the 40 px coin (coin-40, 80,
+        120: Lanczos from coin-master.png), SHELL_REV "pb" and the coin
+        precached
+     A. the page in jsdom (scripts/bf-feed.js, element.animate recorded):
+        every button draws the reference's shape; liking plays the Sunburst
+        (the reference's keyframes and timings, call for call); unliking
+        plays nothing; Save's dip and spring and Share's swoosh as the
+        reference's; reduced motion: the colour only; a refused request:
+        nothing; the liked and saved state from the server on every render
+        (after a reload); your own post's tip count under the coin
+     B. the page in a real browser (headless Chromium, Playwright's own; the
+        check's files served, so mutations reach it): the icons 42 px, the
+        coin 40 px with no effect, every tap area at least 44 px, the words
+        13 px 700 with the shadow; liked maroon and saved cosmic with their
+        dark edges, Share always white; the rail on the right in its order,
+        never over the caption, the avatar, the top row or the bottom bar, at
+        360 (640 tall), 390 and 430; the desktop card's row at 1440; the
+        own-post count under the coin; no movement with reduced motion
+
+   MUTATE=<name> applies one mutation in memory; MUTATE=all runs each.
+   Never the real database, never R2, never the network.
+   ════════════════════════════════════════════════════════════════════════ */
+const fs = require("fs");
+const path = require("path");
+const H = require("./_p21Harness");
+
+const FEED = "scripts/bf-feed.js", SW = "sw.js";
+const MUTATIONS = {
+  // the shapes and sizes
+  "old-small-icon": [[FEED, "act(\"like\", p.like_count, \"Like\", \"Like, \" + n(p.like_count), !!p.liked, pbIcon(\"like\"))", "act(\"like\", p.like_count, \"Like\", \"Like, \" + n(p.like_count), !!p.liked, svg(ICON.like, 22))"]],
+  "button-under-42": [[FEED, "\".bfpb-ic{position:relative;flex:none;display:block;width:42px;height:42px;", "\".bfpb-ic{position:relative;flex:none;display:block;width:36px;height:36px;"]],
+  "button-over-42": [[FEED, "\".bfpb-ic{position:relative;flex:none;display:block;width:42px;height:42px;", "\".bfpb-ic{position:relative;flex:none;display:block;width:48px;height:48px;"]],
+  "tap-under-44": [[FEED, "\".bfp-act{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;", "\".bfp-act{display:inline-flex;align-items:center;gap:6px;min-height:30px;min-width:30px;"]],
+  // the pressed colours
+  "like-not-maroon": [[FEED, "[data-act=like] .bfpb-ic path{fill:url(#bfpb-maroon);", "[data-act=like] .bfpb-ic path{fill:#fb7185;"]],
+  "like-no-edge": [[FEED, "fill:url(#bfpb-maroon);stroke:#1E0207;stroke-width:.7px;", "fill:url(#bfpb-maroon);stroke:none;"]],
+  "save-not-cosmic": [[FEED, "[data-act=save] .bfpb-ic path{fill:url(#bfpb-cosmic);", "[data-act=save] .bfpb-ic path{fill:#f5c46b;"]],
+  "save-no-edge": [[FEED, "fill:url(#bfpb-cosmic);stroke:#05040A;stroke-width:.7px;", "fill:url(#bfpb-cosmic);stroke:none;"]],
+  "cosmic-no-stars": [[FEED, "<circle cx=\"8.2\" cy=\"6.1\" r=\".38\" fill=\"#fff\" opacity=\".9\"/>", ""]],
+  "share-coloured": [[FEED, "else if (kind === \"share\") { pbPlay(act, \"share\");", "else if (kind === \"share\") { pbPlay(act, \"share\"); act.setAttribute(\"aria-pressed\", \"true\");"],
+    [FEED, "    \".bfpb-ic path{fill:#fff;stroke:none}\",\n", "    \".bfpb-ic path{fill:#fff;stroke:none}\",\n    \".bfp-act[aria-pressed=true][data-act=share] .bfpb-ic path{fill:url(#bfpb-maroon)}\",\n"]],
+  "like-lost-after-reload": [[FEED, "!!p.liked, pbIcon(\"like\")", "false, pbIcon(\"like\")"]],
+  "save-lost-after-reload": [[FEED, "aria-pressed=\"' + !!p.saved + '\" aria-label=\"Save\">' + pbIcon(\"save\")", "aria-pressed=\"false\" aria-label=\"Save\">' + pbIcon(\"save\")"]],
+  // the animations
+  "sunburst-missing": [[FEED, "if (kind === \"like\") pbLike(btn); else if", "if (kind === \"like\") {} else if"]],
+  "sunburst-keyframes": [[FEED, "{ transform: \"scale(1.38) rotate(8deg)\", offset: .45 }", "{ transform: \"scale(1.2) rotate(8deg)\", offset: .45 }"]],
+  "sunburst-timing": [[FEED, "{ transform: \"scale(1)\" }], { duration: 620, easing: \"ease-out\" });", "{ transform: \"scale(1)\" }], { duration: 700, easing: \"ease-out\" });"]],
+  "burst-on-unlike": [[FEED, "      if (on) pbPlay(btn, kind);", "      pbPlay(btn, kind);"]],
+  "save-anim-missing": [[FEED, "else if (kind === \"save\") pbSave(btn); else if", "else if"]],
+  "share-anim-missing": [[FEED, "else if (kind === \"share\") { pbPlay(act, \"share\"); if", "else if (kind === \"share\") { if"]],
+  "reduced-still-moving": [[FEED, "function pbStill() { return !!(window.matchMedia && window.matchMedia(\"(prefers-reduced-motion: reduce)\").matches); }", "function pbStill() { return false; }"]],
+  // the rail
+  "rail-over-caption": [[FEED, "\".bfp-feed.is-full .bfp-meta{position:absolute;left:14px;right:80px;", "\".bfp-feed.is-full .bfp-meta{position:absolute;left:14px;right:20px;"]],
+  "rail-over-bar": [[FEED, "\".bfp-feed.is-full .bfp-actions{position:absolute;right:10px;bottom:16px;", "\".bfp-feed.is-full .bfp-actions{position:absolute;right:10px;bottom:-40px;"]],
+  "rail-over-top": [[FEED, "flex-wrap:nowrap;align-items:center;gap:15px}\",", "flex-wrap:nowrap;align-items:center;gap:40px}\","]],
+  "rail-over-avatar": [[FEED, "\".bfp-feed.is-full .bfp-rail-av{display:block;position:relative;flex:none;width:52px;height:52px}\",", "\".bfp-feed.is-full .bfp-rail-av{display:block;position:relative;flex:none;width:52px;height:52px;margin-bottom:-40px}\","]],
+  // the coin and your own post's count
+  "own-count-gone": [[FEED, "(has ? '<span class=\"bfp-tip-n\">' + esc(tipCount(own.count)) + '</span>' : \"\")", "\"\""]],
+  "own-count-over-coin": [[FEED, "right:-6px;top:61px;", "right:-6px;top:20px;"]],
+  "coin-with-effect": [[FEED, "'<span class=\"bfpb-coin\" aria-hidden=\"true\">'", "'<span class=\"bfpb-coin bfpb-ic\" aria-hidden=\"true\">'"]],
+  "coin-shadow": [[FEED, "\".bfpb-coin .bf-coin{flex:none;width:40px;height:40px;object-fit:contain}\",", "\".bfpb-coin .bf-coin{flex:none;width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 1px 1.2px rgba(0,0,0,.55))}\","]]
+};
+const T = H.setup(__filename, MUTATIONS, [FEED, SW]);
+const { FILES, check, finish, J, has } = T;
+const FE = H.FRONTEND;
+const REF = JSON.parse(fs.readFileSync(path.join(__dirname, "checkPostButtons.ref.json"), "utf8"));
+const { JSDOM, VirtualConsole } = require("jsdom");
+const vm = require("vm");
+const settle = async n => { for (let i = 0; i < (n || 12); i++) await new Promise(r => setImmediate(r)); };
+const decls = rule => { const o = {}; const b = String(rule || "").replace(/^[^{]*\{/, "").replace(/\}\s*$/, ""); b.split(";").forEach(d => { const k = d.indexOf(":"); if (k > 0) o[d.slice(0, k).trim()] = d.slice(k + 1).trim(); }); return o; };
+const ruleIn = (text, selector) => { const at = text.indexOf("\"" + selector + "{"); return at < 0 ? null : text.slice(at + 1, text.indexOf("}", at) + 1); };
+const holds = (ours, ref, extra) => Object.keys(ref).every(k => ours[k] === ref[k]) && Object.keys(extra || {}).every(k => ours[k] === extra[k]);
+
+/* ══ S. the files ══ */
+function pngSize(file) { const b = fs.readFileSync(file); return [b.readUInt32BE(16), b.readUInt32BE(20)]; }
+function statics() {
+  console.log("\n══ S. the files ══");
+  const F = FILES[FEED] || "";
+  const PB = (() => { const m = /var PB_PATH = (\{[\s\S]*?\n  \});/.exec(F); try { return m ? vm.runInNewContext("(" + m[1] + ")") : {}; } catch (e) { return {}; } })();
+  const dots = (/var PB_DOTS = '([^']*)';/.exec(F) || [])[1];
+  check("S1. the four filled shapes are the reference's (its H, C, S and R paths, viewBox 24) and the bubble carries its three dots",
+    ["like", "talk", "save", "share"].every(k => PB[k] === REF.paths[k]) && dots === REF.dots && has(F, "(kind === \"talk\" ? PB_DOTS : \"\")"), J({ ours: PB, dots }));
+  const defsStr = (() => { const m = /var PB_DEFS = ('[\s\S]*?');\n/.exec(F); try { return m ? vm.runInNewContext(m[1]) : ""; } catch (e) { return ""; } })();
+  const dd = new JSDOM("<!doctype html><body>" + defsStr + "</body>").window.document;
+  const norm = s => String(s || "").replace(/bfpb-/g, "").replace(/>\s+</g, "><");   // the board has a line break between two tags in its pattern: whitespace only
+  const got = Object.fromEntries(["maroon", "neb", "neb2", "cosmic"].map(id => [id, norm((dd.getElementById("bfpb-" + id) || {}).outerHTML)]));
+  check("S2. the maroon gradient (#3A0410, #5E0A1D, #76122A, #8E1C33) and the cosmic pattern (the indigo and teal nebula with its tiny stars) are the reference's, defined once in the page",
+    ["maroon", "neb", "neb2", "cosmic"].every(id => got[id] === norm(REF.defs[id])) && has(F, "function pbDefs() {") && has(F, "  function actionsHtml(p) {\n    pbDefs();"), J(Object.keys(got).filter(id => got[id] !== norm(REF.defs[id]))));
+  const ic = decls(ruleIn(F, ".bfpb-ic")), icRef = decls(REF.css.ic);
+  check("S3. each icon in a 42 px box with the reference's tight shadow, its svg filling it", holds(ic, icRef, { flex: "none" }) && holds(decls(ruleIn(F, ".bfpb-ic svg")), decls(REF.css.icSvg)), J({ ic, icRef }));
+  const like = decls(ruleIn(F, ".bfp-act[aria-pressed=true][data-act=like] .bfpb-ic path")), save = decls(ruleIn(F, ".bfp-act[aria-pressed=true][data-act=save] .bfpb-ic path"));
+  check("S4. liked: the maroon gradient with a 0.7 dark edge (#1E0207); saved: the cosmic fill with a 0.7 dark edge (#05040A); the shapes white otherwise (Share always)",
+    J(like) === J({ fill: "url(#bfpb-maroon)", stroke: "#1E0207", "stroke-width": ".7px", "stroke-linejoin": "round", "shape-rendering": "geometricPrecision" }) &&
+    J(save) === J({ fill: "url(#bfpb-cosmic)", stroke: "#05040A", "stroke-width": ".7px", "stroke-linejoin": "round", "shape-rendering": "geometricPrecision" }) &&
+    J(decls(ruleIn(F, ".bfpb-ic path"))) === J({ fill: "#fff", stroke: "none" }) && REF.edges === "{like:['url(#maroon)','#1E0207'],save:['url(#cosmic)','#05040A']}" &&
+    !/\[data-act=share\][^"]*\{[^"}]*fill:/.test(F), J({ like, save }));
+  const sp = decls(ruleIn(F, ".bfpb-spark")), ri = decls(ruleIn(F, ".bfpb-ring")), pl = decls(ruleIn(F, ".bfpb-plus1"));
+  const evalObj = s => { try { return s ? vm.runInNewContext("(" + s + ")") : null; } catch (e) { return null; } };
+  const bc = evalObj((/var PB_BC = (\{[^;]+\});/.exec(F) || [])[1]), bcRef = evalObj(REF.burst);
+  check("S5. the sparks, the ring and \"+1\" are the reference's (its .spark, .ring and .plus1), the burst colours too",
+    holds(sp, decls(REF.css.spark)) && holds(ri, decls(REF.css.ring)) && holds(pl, decls(REF.css.plus1)) && J(bc) === J(bcRef), J({ sp, ri, pl, bc, bcRef }));
+  const sizes = [40, 80, 120].map(n => { const f = path.join(FE, "images", "bizcash", "coin-" + n + ".png"); return [n, fs.existsSync(f) ? pngSize(f) : null]; });
+  check("S6. the coin at 40 px, the approved coin files at 1x, 2x and 3x (coin-40, 80, 120), and nothing on it: no shadow, filter or effect in its slot",
+    sizes.every(([n, s]) => s && s[0] === n && s[1] === n) && has(F, "function pbCoin() { return '<span class=\"bfpb-coin\" aria-hidden=\"true\">' + coinImg(40) + '</span>'; }") &&
+    J(decls(ruleIn(F, ".bfpb-coin"))) === J({ flex: "none", display: "flex", "align-items": "center", "justify-content": "center", width: "42px", height: "42px" }) &&
+    J(decls(ruleIn(F, ".bfpb-coin .bf-coin"))) === J({ flex: "none", width: "40px", height: "40px", "object-fit": "contain" }), J(sizes));
+  const sw = FILES[SW] || "";
+  check("S7. sw.js SHELL_REV \"pb\" and the rail's coin precached (coin-40, 80, 120)", /\nvar SHELL_REV = "pb";/.test(sw) && ["40", "80", "120"].every(n => has(sw, "\"/images/bizcash/coin-" + n + ".png\"")));
+  check("S8. the words and counts 13 px, 700, with the reference's text shadow (both layouts); the phone rail's items 61 px (42, 3, 16) and 15 px apart",
+    has(F, "\".bfp-act{position:relative;font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.7);font-variant-numeric:tabular-nums}\",") &&
+    has(F, "gap:3px;width:60px;min-width:60px;min-height:61px;height:61px;padding:0;border-radius:0;color:#fff;font:700 13px/16px") && has(F, "align-items:center;gap:15px}\","));
+}
+
+/* ══ A. the page in jsdom ══ */
+const AUTH = "22222222-2222-4222-8222-222222222222", ME = "11111111-1111-4111-8111-111111111111";
+const pid = n => "aaaaaaaa-0000-4000-8000-" + String(n).padStart(12, "0");
+function page(opts) {
+  opts = opts || {};
+  const calls = [], posts = [], errors = [];
+  const vc = new VirtualConsole(); vc.on("jsdomError", e => { if (!/Not implemented/.test(e.message)) errors.push(e.message); });
+  const d = new JSDOM("<!doctype html><html><head></head><body><div id=\"f\"></div></body></html>", { url: "https://bizforceai.net/home.html", runScripts: "outside-only", virtualConsole: vc, pretendToBeVisual: true });
+  const w = d.window;
+  w.matchMedia = q => ({ matches: /prefers-reduced-motion/.test(q) ? !!opts.reduced : !!opts.phone, media: q, addEventListener() {}, removeEventListener() {} });
+  w.Element.prototype.animate = function (kf, opt) {
+    const role = this.tagName.toLowerCase() === "path" ? "path" : String(this.getAttribute("class") || "").split(" ")[0].replace(/^bfpb-/, "");
+    calls.push({ role, keyframes: JSON.parse(JSON.stringify(kf)), options: JSON.parse(JSON.stringify(opt)), style: { borderColor: this.style.borderColor || "", background: this.style.background || "" } });
+    return { set onfinish(f) {}, pause() {}, cancel() {}, finish() {} };
+  };
+  w.localStorage.setItem("bf_token", "x.eyJpZCI6IjEifQ.y");
+  w.fetch = (url, init) => { posts.push([init && init.method, String(url)]); return Promise.resolve({ ok: !opts.fail, status: opts.fail ? 500 : 200, json: () => Promise.resolve(opts.fail ? { error: "No." } : {}) }); };
+  w.eval(FILES[FEED]);
+  const f = w.document.getElementById("f"); f.classList.add("bfp-feed", "is-full");
+  w.BFFeed.addStyle(); w.BFFeed.setMember(true);
+  const add = p => { const x = w.BFFeed.postEl(Object.assign({ kind: "text", body: "Hello", audience: "public", status: "published", intent: "share", author: { id: AUTH, name: "Tom" },
+    like_count: 9639, comment_count: 178, save_count: 0, share_count: 263, photos: [], mine: false, can_tip: true, liked: false, saved: false }, p)); f.appendChild(x); return x; };
+  return { w, f, add, calls, posts, errors };
+}
+const btn = (x, k) => x.querySelector(".bfp-act[data-act=" + k + "]");
+const same = (a, b) => J(a) === J(b);
+async function inPage() {
+  console.log("\n══ A. the page in jsdom ══");
+  const P = page({ phone: true });
+  const a = P.add({ id: pid(1) }), own = P.add({ id: pid(2), mine: true, author: { id: ME, name: "Rose" }, can_tip: false, own_tips: { count: 12, total: 340 } });
+  const shape = k => { const b = btn(a, k), p = b && b.querySelector(".bfpb-ic svg path"); return { d: p && p.getAttribute("d"), svgs: b ? b.querySelectorAll("svg").length : 0, circles: b ? [].map.call(b.querySelectorAll(".bfpb-ic circle"), c => c.outerHTML).join("") : "" }; };
+  const refDots = new JSDOM("<!doctype html><body><svg>" + REF.dots + "</svg></body>").window.document.querySelector("svg").innerHTML;
+  const sh = Object.fromEntries(["like", "talk", "save", "share"].map(k => [k, shape(k)]));
+  const coin = a.querySelector(".bfp-tip .bfpb-coin img.bf-coin");
+  check("A1. every button draws the reference's filled shape in its 42 px box (no old icon), the bubble its three dots; Tip BFC the approved coin at 40 px (coin-40 1x, 80 2x, 120 3x)",
+    ["like", "talk", "save", "share"].every(k => sh[k].d === REF.paths[k] && sh[k].svgs === 1) && sh.talk.circles === refDots && sh.like.circles === "" &&
+    !!coin && coin.getAttribute("width") === "40" && coin.getAttribute("srcset") === "/images/bizcash/coin-40.png 1x, /images/bizcash/coin-80.png 2x, /images/bizcash/coin-120.png 3x", J({ sh, coin: coin && coin.outerHTML.slice(0, 200) }));
+  P.calls.length = 0; btn(a, "like").click(); await settle();
+  const likeCalls = P.calls.splice(0);
+  check("A2. liking plays the Sunburst: the reference's animLike, call for call (the squeeze, the pop with a twist, the white flash into maroon, the rays and ring, \"+1\", the settle: " + REF.counts.like + " animations, the same keyframes and timings)",
+    btn(a, "like").getAttribute("aria-pressed") === "true" && same(likeCalls, REF.anims.like), J({ n: likeCalls.length, roles: likeCalls.map(c => c.role).join(","), first: likeCalls.find((c, i) => !same(c, REF.anims.like[i])) }));
+  btn(a, "like").click(); await settle();
+  const unlike = P.calls.splice(0);
+  check("A3. unliking plays nothing (no burst)", btn(a, "like").getAttribute("aria-pressed") === "false" && unlike.length === 0, J(unlike.map(c => c.role)));
+  btn(a, "save").click(); await settle();
+  const saveCalls = P.calls.splice(0);
+  const D = page({ phone: false }), da = D.add({ id: pid(3) });
+  btn(da, "share").click(); await settle();
+  const shareCalls = D.calls.splice(0);
+  check("A4. saving: the reference's dip and spring with its starlight and violet sparks; Share: its forward swoosh with white and silver sparks (call for call); Share never pressed",
+    btn(a, "save").getAttribute("aria-pressed") === "true" && same(saveCalls, REF.anims.save) && same(shareCalls, REF.anims.share) && !btn(da, "share").hasAttribute("aria-pressed"),
+    J({ save: saveCalls.length, share: shareCalls.length, shareAria: btn(da, "share").getAttribute("aria-pressed") }));
+  btn(a, "save").click(); await settle();
+  check("A5. unsaving plays nothing", btn(a, "save").getAttribute("aria-pressed") === "false" && P.calls.splice(0).length === 0);
+  const R = page({ phone: true, reduced: true }), ra = R.add({ id: pid(4) });
+  btn(ra, "like").click(); await settle(); btn(ra, "save").click(); await settle(); btn(ra, "share").click(); await settle();
+  check("A6. prefers-reduced-motion: the colour changes (liked, saved), with no movement or sparks at all", btn(ra, "like").getAttribute("aria-pressed") === "true" && btn(ra, "save").getAttribute("aria-pressed") === "true" && R.calls.length === 0, J(R.calls.map(c => c.role)));
+  const X = page({ phone: true, fail: true }), xa = X.add({ id: pid(5) });
+  btn(xa, "like").click(); await settle();
+  check("A7. a refused like: not liked, nothing plays", btn(xa, "like").getAttribute("aria-pressed") === "false" && X.calls.length === 0);
+  const L = page({ phone: true }), l1 = L.add({ id: pid(6), liked: true, saved: true }), l2 = L.add({ id: pid(7), liked: false, saved: false });
+  check("A8. after a reload (the server's liked and saved): liked and saved are pressed from the first draw, the rest not; nothing plays",
+    btn(l1, "like").getAttribute("aria-pressed") === "true" && btn(l1, "save").getAttribute("aria-pressed") === "true" && btn(l2, "like").getAttribute("aria-pressed") === "false" &&
+    btn(l2, "save").getAttribute("aria-pressed") === "false" && L.calls.length === 0, J([btn(l1, "like").getAttribute("aria-pressed"), btn(l1, "save").getAttribute("aria-pressed")]));
+  const ot = own.querySelector(".bfp-tip");
+  check("A9. your own post: the coin at 40 px, \"Tip BFC\", and the count under it (\"12 tips\")", ot && ot.classList.contains("is-own") && !!ot.querySelector(".bfpb-coin img.bf-coin") && (ot.querySelector(".bfp-tip-n") || {}).textContent === "12 tips", ot && ot.outerHTML.slice(0, 300));
+  check("A10. no page errors", P.errors.concat(D.errors, R.errors, X.errors, L.errors).length === 0, J(P.errors.concat(D.errors, R.errors, X.errors, L.errors)));
+}
+
+/* ══ B. the page in a real browser ══ */
+const NOW = Date.parse("2026-12-10T15:00:00Z"), ME_USER = { id: ME, name: "Rose", username: "rose", email: "rose@example.test" };
+const TOKEN = "x." + Buffer.from(J({ id: ME })).toString("base64").replace(/=+$/, "") + ".y";
+const LEE = { id: AUTH, name: "Lee Ceramics", handle: "lee" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml", ".webp": "image/webp", ".ico": "image/x-icon" };
+function serveText(rel) { if (FILES[rel] != null) return Buffer.from(FILES[rel], "utf8"); try { return fs.readFileSync(path.join(FE, rel)); } catch (e) { return null; } }
+const postOf = (id, o) => Object.assign({ id, author: LEE, body: "A new glaze, fresh from the kiln. Seconds sale on Saturday.", photos: [], like_count: 9639, comment_count: 178, share_count: 263,
+  liked: false, saved: false, can_tip: true, audience: "public", intent: "share", kind: "post", mine: false, following: true, created_at: new Date(NOW - 3600e3).toISOString(), published_at: new Date(NOW - 3600e3).toISOString() }, o || {});
+const B1 = pid(21), B2 = pid(22), B3 = pid(23);
+function apiAnswer(u) {
+  const p = u.pathname, json = b => ({ status: 200, contentType: "application/json", body: JSON.stringify(b) });
+  if (p === "/api/auth/me") return json({ user: ME_USER, access: { active: true, reason: "subscription", tier: "member", email_verified: true }, subscription: { status: "active", plan: "all_access" } });
+  if (p === "/api/feed/following") return json({ posts: [postOf(B1), postOf(B2, { liked: true, saved: true }), postOf(B3, { mine: true, author: { id: ME, name: "Rose" }, can_tip: false, own_tips: { count: 12, total: 340 } })], next_cursor: null });
+  if (p === "/api/inbox/counts") return json({ notifications: 0, messages: 0, approvals: 0, badge: 0, bfc_in: null });
+  return json({});
+}
+async function browserLaunch() {
+  let pw; try { pw = require("playwright"); } catch (e) { return { err: "playwright is not installed: " + e.message }; }
+  const sysChrome = ["C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+    path.join(process.env.LOCALAPPDATA || "", "Google\\Chrome\\Application\\chrome.exe"), "/usr/bin/google-chrome", "/usr/bin/chromium"].find(p => { try { return fs.statSync(p).isFile(); } catch (e) { return false; } });
+  const tries = [process.env.PW_CHROMIUM_EXE, undefined, sysChrome].filter((x, i) => i === 1 || x);
+  let last = "";
+  for (const exe of tries) {
+    try { const b = await pw.chromium.launch({ headless: true, executablePath: exe }); return { browser: b, exe: exe || "playwright default" }; }
+    catch (e) { last = String(e.message || e).split("\n")[0]; }
+  }
+  return { err: "no headless Chromium could start: " + last };
+}
+async function openFeed(browser, w, h, o) {
+  o = o || {};
+  const phone = w < 761;
+  const ctx = await browser.newContext(Object.assign({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: phone, hasTouch: phone, serviceWorkers: "block",
+    userAgent: phone ? "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1" : undefined }, o.reduced ? { reducedMotion: "reduce" } : {}));
+  const errors = [];
+  await ctx.addInitScript("try{localStorage.setItem('bf_token'," + J(TOKEN) + ");localStorage.setItem('bf_user'," + J(J(ME_USER)) + ");}catch(e){}");
+  await ctx.route("**/*", route => {
+    let u; try { u = new URL(route.request().url()); } catch (e) { return route.abort(); }
+    if (u.pathname.startsWith("/api/")) return route.fulfill(apiAnswer(u));
+    if (u.hostname === "bizforceai.net") {
+      const rel = decodeURIComponent(u.pathname).replace(/^\/+/, "") || "index.html", body = serveText(rel);
+      return body == null ? route.fulfill({ status: 404, body: "" }) : route.fulfill({ status: 200, contentType: TYPES[path.extname(rel).toLowerCase()] || "application/octet-stream", body });
+    }
+    return route.abort();
+  });
+  const page = await ctx.newPage();
+  page.on("pageerror", e => errors.push(String(e.message || e).slice(0, 200)));
+  await page.goto("https://bizforceai.net/home.html", { waitUntil: "load", timeout: 30000 });
+  await page.waitForFunction("document.querySelectorAll('.bfp-feed .bfp-post').length>=3", null, { timeout: 20000 });
+  await page.waitForFunction("[].every.call(document.querySelectorAll('.bfp-feed img.bf-coin'),function(i){return i.complete;})", null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  return { ctx, page, errors };
+}
+const FIND = "function(id){return [].find.call(document.querySelectorAll('.bfp-post'),function(p){return (p.getAttribute('data-post')||p.getAttribute('data-id'))===id;});}";
+const MEAS = `(function(id){var el=(${FIND})(id);if(!el)return null;el.scrollIntoView({block:'start'});
+ var R=function(e){if(!e)return null;var r=e.getBoundingClientRect();return [Math.round(r.left*10)/10,Math.round(r.top*10)/10,Math.round(r.width*10)/10,Math.round(r.height*10)/10];};
+ var acts=[].map.call(el.querySelectorAll('.bfp-act'),function(b){var ic=b.querySelector('.bfpb-ic,.bfpb-coin'),img=b.querySelector('img.bf-coin'),p=b.querySelector('.bfpb-ic path'),pc=p&&getComputedStyle(p);
+   var lab=[].find.call(b.querySelectorAll('span'),function(s){return !/bfpb-|bfp-tip-n/.test(s.className)&&getComputedStyle(s).display!=='none'&&s.textContent.trim();}),cs=lab&&getComputedStyle(lab);
+   var anc=[];if(img){var e=img;while(e&&e!==b.parentElement){var c=getComputedStyle(e);if(c.filter!=='none'||c.opacity!=='1'||c.mixBlendMode!=='normal'||c.boxShadow!=='none')anc.push(e.className+' '+c.filter+' '+c.opacity+' '+c.boxShadow);e=e.parentElement;}}
+   return {k:b.getAttribute('data-act'),box:R(b),ic:R(ic),img:R(img),vis:getComputedStyle(b).visibility,disp:getComputedStyle(b).display,lf:cs&&cs.fontSize,lw:cs&&cs.fontWeight,ts:cs&&cs.textShadow,
+     fill:pc&&pc.fill,stroke:pc&&pc.stroke,sw:pc&&pc.strokeWidth,svgs:b.querySelectorAll('svg').length,pressed:b.getAttribute('aria-pressed'),coinFx:anc};});
+ var tn=el.querySelector('.bfp-tip-n'),feed=el.closest('.bfp-feed');
+ var top=[].filter.call(document.querySelectorAll('[class*="feed-"],[id*="feed"]'),function(e){if(e.closest('.bfp-feed'))return false;var r=e.getBoundingClientRect();return r.height>0&&r.top<200&&r.width<innerWidth;}).map(function(e){return e.getBoundingClientRect().bottom;});
+ return {vw:innerWidth,rail:R(el.querySelector('.bfp-actions')),av:R(el.querySelector('.bfp-rail-av')),meta:R(el.querySelector('.bfp-meta')),text:R(el.querySelector('.bfp-text,.bfp-textcard,.bfp-body')),head:R(el.querySelector('.bfp-head')),
+   post:R(el),feed:R(feed),acts:acts,tipN:tn?{box:R(tn),text:tn.textContent}:null,topBottom:top.length?Math.max.apply(null,top):0};})`;
+const inter = (a, b) => !a || !b ? 0 : Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
+const WHITE = "rgb(255, 255, 255)", SHADOW = "rgba(0, 0, 0, 0.7) 0px 1px 3px";
+async function inBrowser() {
+  console.log("\n══ B. the page in a real browser ══");
+  const L = await browserLaunch();
+  if (!L.browser) { check("B0. a headless Chromium starts (PW_CHROMIUM_EXE, Playwright's default, or the system Chrome)", false, L.err); return; }
+  console.log("    browser: " + L.exe + " (" + L.browser.version() + ")");
+  const M = {}, errors = [];
+  try {
+    for (const [w, h] of [[360, 640], [390, 844], [430, 932], [1440, 900]]) {
+      const o = await openFeed(L.browser, w, h); errors.push(...o.errors);
+      for (const id of [B1, B2, B3]) { M[w + ":" + id] = await o.page.evaluate(MEAS + "(" + J(id) + ")"); await o.page.waitForTimeout(150); }
+      if (w === 390) {
+        // tap Share: it stays white; tap Like: the Sunburst's animations in the real page
+        const at = async k => { const c = await o.page.evaluate(([id, k]) => { const el = [].find.call(document.querySelectorAll(".bfp-post"), p => (p.getAttribute("data-post") || p.getAttribute("data-id")) === id); el.scrollIntoView({ block: "start" }); const r = el.querySelector('.bfp-act[data-act="' + k + '"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [B1, k]); await o.page.touchscreen.tap(c[0], c[1]); };
+        await at("share"); await o.page.waitForTimeout(200);
+        M.shareTap = await o.page.evaluate(MEAS + "(" + J(B1) + ")");
+        await o.page.keyboard.press("Escape"); await o.page.waitForTimeout(300);
+        await at("like"); await o.page.waitForFunction("(function(){var el=(" + FIND + ")(" + J(B1) + ");return el.querySelector('.bfp-act[data-act=like]').getAttribute('aria-pressed')==='true';})()", null, { timeout: 5000 }).catch(() => {});
+        M.likeAnims = await o.page.evaluate(() => document.getAnimations().filter(a => a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest(".bfp-act[data-act=like]")).map(a => a.effect.getTiming().duration).sort((x, y) => x - y));
+      }
+      await o.ctx.close();
+    }
+    { const o = await openFeed(L.browser, 390, 844, { reduced: true }); errors.push(...o.errors);
+      const c = await o.page.evaluate(id => { const el = [].find.call(document.querySelectorAll(".bfp-post"), p => (p.getAttribute("data-post") || p.getAttribute("data-id")) === id); el.scrollIntoView({ block: "start" }); const r = el.querySelector('.bfp-act[data-act="like"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, B1);
+      await o.page.touchscreen.tap(c[0], c[1]);
+      await o.page.waitForFunction("(function(){var el=(" + FIND + ")(" + J(B1) + ");return el.querySelector('.bfp-act[data-act=like]').getAttribute('aria-pressed')==='true';})()", null, { timeout: 5000 }).catch(() => {});
+      M.reduced = { anims: await o.page.evaluate("document.getAnimations().length"), m: await o.page.evaluate(MEAS + "(" + J(B1) + ")") };
+      await o.ctx.close(); }
+  } catch (e) { errors.push("run: " + String(e.message || e).split("\n")[0]); }
+  finally { await L.browser.close().catch(() => {}); }
+  const phones = [360, 390, 430], ok = x => !!x && !!x.acts;
+  const K = ["like", "talk", "save", "share"];
+  const all = phones.flatMap(w => [B1, B2, B3].map(id => [w, id, M[w + ":" + id]]));
+  const icon = (a) => a.ic && a.ic[2] === 42 && a.ic[3] === 42 && a.svgs === 1;
+  check("B1. every shape 42 x 42 px (360, 390, 430 and the desktop row at 1440), the only drawing in its button; the coin 40 px in its 42 px slot",
+    all.every(([, , m]) => ok(m) && m.acts.filter(a => K.indexOf(a.k) !== -1).every(icon) && m.acts.filter(a => a.k === "tip").every(a => a.img && a.img[2] === 40 && a.img[3] === 40 && a.ic[2] === 42)) &&
+    ok(M["1440:" + B1]) && M["1440:" + B1].acts.filter(a => a.disp !== "none").every(icon),
+    J(all.map(([w, id, m]) => [w, id.slice(-2), m && m.acts.map(a => [a.k, a.ic && a.ic.slice(2), a.img && a.img.slice(2), a.svgs])]).slice(0, 3)));
+  const tapOk = m => ok(m) && m.acts.filter(a => a.disp !== "none" && a.vis !== "hidden").every(a => a.box[2] >= 44 && a.box[3] >= 44);
+  check("B2. every tap area at least 44 x 44 px (phones and the desktop row)", all.every(([, , m]) => tapOk(m)) && tapOk(M["1440:" + B1]),
+    J([M["390:" + B1] && M["390:" + B1].acts.map(a => [a.k, a.box.slice(2)]), M["1440:" + B1] && M["1440:" + B1].acts.map(a => [a.k, a.box.slice(2)])]));
+  const labOk = m => ok(m) && m.acts.filter(a => a.disp !== "none" && a.vis !== "hidden" && a.lf).every(a => a.lf === "13px" && a.lw === "700" && a.ts === SHADOW);
+  check("B3. the counts and words 13 px, 700, with the reference's text shadow", all.every(([, , m]) => labOk(m)) && labOk(M["1440:" + B1]), J(M["390:" + B1] && M["390:" + B1].acts.map(a => [a.k, a.lf, a.lw, a.ts])));
+  const g = (m, k) => (ok(m) && m.acts.find(a => a.k === k)) || {};
+  const maroon = a => a.fill === "url(\"#bfpb-maroon\")" && a.stroke === "rgb(30, 2, 7)" && a.sw === "0.7px", cosmic = a => a.fill === "url(\"#bfpb-cosmic\")" && a.stroke === "rgb(5, 4, 10)" && a.sw === "0.7px";
+  check("B4. a liked post (the server's liked, as after a reload) is maroon with its dark edge; a saved one cosmic with its dark edge; Talk and Share white (every width)",
+    phones.concat([1440]).every(w => maroon(g(M[w + ":" + B2], "like")) && cosmic(g(M[w + ":" + B2], "save")) && g(M[w + ":" + B2], "share").fill === WHITE && g(M[w + ":" + B2], "talk").fill === WHITE),
+    J(phones.concat([1440]).map(w => [w, g(M[w + ":" + B2], "like").fill, g(M[w + ":" + B2], "like").stroke, g(M[w + ":" + B2], "like").sw, g(M[w + ":" + B2], "save").fill, g(M[w + ":" + B2], "save").stroke])));
+  check("B5. not liked or saved: every shape white", phones.every(w => K.every(k => g(M[w + ":" + B1], k).fill === WHITE)), J(phones.map(w => K.map(k => g(M[w + ":" + B1], k).fill))));
+  check("B6. Share stays white when tapped (never pressed)", ok(M.shareTap) && g(M.shareTap, "share").fill === WHITE && g(M.shareTap, "share").pressed === null, J(g(M.shareTap, "share")));
+  const rail = phones.map(w => { const m = M[w + ":" + B1]; if (!ok(m)) return [w, false, "no rail"];
+    const boxes = [m.av].concat(m.acts.map(a => a.box)), caption = boxes.reduce((s, bx) => s + inter(bx, m.meta), 0);
+    const avatar = m.acts.reduce((s, a) => s + inter(a.box, m.av), 0), apart = m.acts.every((a, i) => i === 0 || a.box[1] >= m.acts[i - 1].box[1] + m.acts[i - 1].box[3] - 0.5);
+    const bar = m.rail[1] + m.rail[3] <= m.feed[1] + m.feed[3] + 0.5, top = m.av[1] >= m.topBottom, right = Math.abs(m.vw - (m.rail[0] + m.rail[2]) - 10) < 0.6;
+    const order = m.acts.map(a => a.k).join(",") === "like,talk,tip,save,share";
+    return [w, caption === 0 && avatar === 0 && apart && bar && top && right && order, { caption, avatar, apart, bar: [m.rail[1] + m.rail[3], m.feed[1] + m.feed[3]], top: [m.av[1], m.topBottom], right, order }]; });
+  check("B7. the rail keeps its place on the right and its order, and never overlaps the caption, the avatar, the top row or the bottom bar (360 x 640, 390, 430)", rail.every(r => r[1]), J(rail));
+  const rel = m => ok(m) ? J(m.acts.map(a => [a.k, a.box[0] - m.post[0], a.box[1] - m.post[1], a.box[2], a.box[3]])) : "none";
+  check("B8. the rail stands still: the same boxes on a plain post, a liked and saved one, and your own", phones.every(w => rel(M[w + ":" + B1]) === rel(M[w + ":" + B2]) && rel(M[w + ":" + B1]) === rel(M[w + ":" + B3])), rel(M["390:" + B1]));
+  const own = phones.map(w => { const m = M[w + ":" + B3]; if (!ok(m) || !m.tipN) return [w, false]; const t = g(m, "tip"), s = g(m, "save");
+    return [w, m.tipN.text === "12 tips" && m.tipN.box[1] >= t.box[1] + t.box[3] - 0.5 && m.tipN.box[1] + m.tipN.box[3] <= s.box[1] + 0.5, [m.tipN.box, t.box, s.box]]; });
+  check("B9. your own post's tip count stays under the coin, in the gap above Save (\"12 tips\")", own.every(o => o[1]), J(own));
+  const fx = all.flatMap(([w, id, m]) => ok(m) ? m.acts.filter(a => a.k === "tip").map(a => [w, id.slice(-2), a.coinFx]) : [[w, id.slice(-2), "none"]]);
+  check("B10. the coin has no effect: no filter, shadow, opacity or blend on it or its slot", fx.every(f => Array.isArray(f[2]) && f[2].length === 0), J(fx.filter(f => !Array.isArray(f[2]) || f[2].length)));
+  const want = REF.anims.like.map(c => c.options.duration).sort((x, y) => x - y);
+  check("B11. in the real page a like plays the Sunburst's " + REF.counts.like + " animations (their durations the reference's)", J(M.likeAnims) === J(want), J({ ours: M.likeAnims, want }));
+  check("B12. reduced motion in the real page: the like turns maroon with no animation", !!M.reduced && M.reduced.anims === 0 && maroon(g(M.reduced.m, "like")), J(M.reduced && { anims: M.reduced.anims, fill: g(M.reduced.m, "like").fill }));
+  const d = M["1440:" + B1], dv = ok(d) ? d.acts.filter(a => a.disp !== "none") : [];
+  check("B13. the desktop card at 1440: Like, Talk, Save, Share in a row (Tip only on a phone), never over the text or the author's line",
+    dv.map(a => a.k).join(",") === "like,talk,save,share" && dv.reduce((s, a) => s + inter(a.box, d.text) + inter(a.box, d.head), 0) === 0, J(dv.map(a => [a.k, a.box])));
+  check("B14. no page errors", errors.length === 0, J(errors));
+}
+
+(async () => {
+  statics();
+  await inPage();
+  await inBrowser();
+  finish();
+})().catch(e => { check("the check ran to the end", false, e && e.stack); finish(); });

@@ -62,16 +62,18 @@ const MUTATIONS = {
   // S
   "old-coin-back": [[LIVE, "hidden>' + coinImg(22) + '</button>'", "hidden>' + '<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v10M9 9.5c0-1.2 1.3-2 3-2s3 .8 3 2-1.3 1.8-3 2.2-3 1-3 2.3 1.3 2 3 2 3-.8 3-2\"/></svg>' + '</button>'"]],
   "srcset-no-3x": [[FEED, "+ \" 2x, \" + f(3 * d) + ' 3x\"", "+ ' 2x\""]],
-  "file-unused": [[FEED, "coinImg(30) + '<span>Tip BFC</span></button>'\n      : ", "coinImg(22) + '<span>Tip BFC</span></button>'\n      : "], [FEED, "' disabled tabindex=\"-1\" aria-hidden=\"true\">' + coinImg(30)", "' disabled tabindex=\"-1\" aria-hidden=\"true\">' + coinImg(22)"]],
+  // NAMED (Dec 10 2026, PB): the rail's coin is pbCoin()'s coinImg(40). BEFORE [[FEED, "coinImg(30) + '<span>Tip BFC</span></button>'\n      : ", ...coinImg(22)], and the disabled one's coinImg(30) -> coinImg(22)
+  "file-unused": [[FEED, "'<span class=\"bfpb-coin\" aria-hidden=\"true\">' + coinImg(40)", "'<span class=\"bfpb-coin\" aria-hidden=\"true\">' + coinImg(22)"]],
   // B
   "blurry-3x": [[LRP, "/images/bizcash/coin-60.png 3x", "/images/bizcash/coin-40.png 3x"]],
-  "stretched-fill": [[FEED, ".bfp-feed.is-full .bfp-tip .bf-coin{flex:none;width:30px;height:30px;object-fit:contain}", ".bfp-feed.is-full .bfp-tip .bf-coin{flex:none;width:30px;height:30px;object-fit:fill}"]],
+  // NAMED (Dec 10 2026, PB): the rail coin is 40 px (post-buttons.html), so stretched-fill, shadow-back and halo anchor on the 40 px phone rule. BEFORE the 30 px rule ("width:30px;height:30px;object-fit:contain}")
+  "stretched-fill": [[FEED, ".bfp-feed.is-full .bfp-tip .bf-coin{flex:none;width:40px;height:40px;object-fit:contain}", ".bfp-feed.is-full .bfp-tip .bf-coin{flex:none;width:40px;height:40px;object-fit:fill}"]],
   "stretched-squashed": [[LIVE, "\".bflv-round .bf-coin{flex:none;width:22px;height:22px;object-fit:contain}\"", "\".bflv-round .bf-coin{flex:none;width:22px;height:18px;object-fit:fill}\""]],
   "box-moved": [[LRP, ".lr-ico .bf-coin { flex: none; width: 20px; height: 20px; object-fit: contain; }", ".lr-ico .bf-coin { flex: none; width: 20px; height: 20px; object-fit: contain; margin-left: 3px; }"]],
-  "shadow-back": [[FEED, "height:30px;object-fit:contain}", "height:30px;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}"]],
+  "shadow-back": [[FEED, ".bfp-feed.is-full .bfp-tip .bf-coin{flex:none;width:40px;height:40px;object-fit:contain}", ".bfp-feed.is-full .bfp-tip .bf-coin{flex:none;width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}"]],
   "faded": [[LIVE, "height:22px;object-fit:contain}\"", "height:22px;object-fit:contain;opacity:.92}\""]],
   "shine-overlay": [[LIVE, "    \".bflv-round.is-tip{color:#F2DC9A}\",", "    \".bflv-round.is-tip{color:#F2DC9A;position:relative}\", \".bflv-round.is-tip::after{content:\\\"\\\";position:absolute;inset:0;border-radius:21px;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%)}\","]],
-  "halo": [[FEED, "height:30px;object-fit:contain}", "height:30px;object-fit:contain;border-radius:50%;background:radial-gradient(circle,#fff 0 66%,transparent 72%)}"]],
+  "halo": [[FEED, ".bfp-feed.is-full .bfp-tip .bf-coin{flex:none;width:40px;height:40px;object-fit:contain}", ".bfp-feed.is-full .bfp-tip .bf-coin{flex:none;width:40px;height:40px;object-fit:contain;border-radius:50%;background:radial-gradient(circle,#fff 0 66%,transparent 72%)}"]],
   // NAMED (Dec 10 2026, BZC2): the new places
   "profile-old-icon-back": [[PROF, PROF_COIN, "' + " + OLD_PROFILE + " + '"]],
   "profile-button-moved": [[PROF, "    \".pfs-actions .pfs-btn.is-wallet{flex:0 0 44px;width:44px;padding:0;background:#2a2410;color:#f5c46b}\",", "    \".pfs-actions .pfs-btn.is-wallet{flex:0 0 48px;width:48px;padding:0;background:#2a2410;color:#f5c46b}\","]],
@@ -337,12 +339,18 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
     return /^<img class="bf-coin" /.test(m.html) && a("src") === f(d) && a("srcset") === want && +a("width") === d && +a("height") === d && a("alt") === "" && a("aria-hidden") === "true";
   };
   // NAMED (Dec 10 2026, CT): BEFORE [FEED]: 2, [LIVE]: 2. AFTER the feed 4 (+ the own post's Tip BFC 30 and its note's 20), Live 8 (+ the coin tip effect: 150 five times, 34 once)
-  const want = { [FEED]: 4, [LIVE]: 8, [LRP]: 1, [PROF]: 1, [WAL]: 4, [DASH]: 4 };
+  // NAMED (Dec 10 2026, PB): BEFORE [FEED]: 4 (the three Tip BFC buttons' coinImg(30) and the own note's 20). AFTER 2: the rail's coin is pbCoin()'s one coinImg(40)
+  // (40 px, the approved coin in a 42 px slot, no effect) and the own note's coinImg(20).
+  const want = { [FEED]: 2, [LIVE]: 8, [LRP]: 1, [PROF]: 1, [WAL]: 4, [DASH]: 4 };
   const per = Object.fromEntries(Object.keys(want).map(k => [k, markups.filter(m => m.file === k).length]));
   check("S2. every coin is an <img class=\"bf-coin\"> (or a <picture> source, or an image-set background) of exactly D, 2D and 3D px (coin-D 1x, coin-2D 2x, coin-3D 3x), square, decorative: " +
     markups.map(m => m.file.split("/").pop() + " " + m.d + (m.kind === "img" ? "" : " (" + m.kind + ")")).join(", "),
     markups.every(markupOk) && Object.keys(want).every(k => per[k] === want[k]), J({ per, bad: markups.filter(m => !markupOk(m)).map(m => [m.file, m.d, m.kind, m.html.slice(0, 220)]) }));
   const used = new Set(markups.flatMap(m => [m.d, 2 * m.d, 3 * m.d]).map(n => "coin-" + n + ".png"));
+  // NAMED (Dec 10 2026, PB): the rail's coin went from 30 to 40 px (coin-40, 80, 120). coin-30 and coin-90 (the old rail coin's 1x and 3x; coin-60 is still Lead
+  // Radar's 3x) are kept, shipped and precached, so a phone still on the "ct" shell never misses its rail coin before it updates; only these two, named.
+  // BEFORE the set was exactly the coins' D, 2D and 3D.
+  ["coin-30.png", "coin-90.png"].forEach(f => used.add(f));
   const shipped = fs.readdirSync(path.join(FE, "images", "bizcash")).sort();
   const dims = shipped.map(fl => { try { const p = png(fs.readFileSync(path.join(FE, "images", "bizcash", fl))); const n = +(/^coin-(\d+)\.png$/.exec(fl) || [])[1];
     return [fl, p.w, p.h, p.w === n && p.h === n && p.data[3] === 0 && p.data[p.data.length - 1] === 0]; } catch (e) { return [fl, 0, 0, false]; } });
@@ -351,7 +359,8 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
   const swList = (T.FILES[SW].match(/"\/images\/bizcash\/coin-\d+\.png"/g) || []).map(s => s.slice(17, -1)).sort();
   // NAMED (Dec 10 2026, CT): BEFORE "bzc2"; AFTER "ct" (CT: the coin tip effect on Live with its sounds, the BFC-received sparkle, Tip BFC with its count on your own posts).
   // NAMED (Dec 10 2026, BZC2): BEFORE "bzc"; AFTER "bzc2"
-  check("S4. sw.js SHELL_REV \"ct\" and the shell precaches every coin file", /\nvar SHELL_REV = "ct";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
+  // NAMED (Dec 10 2026, PB): BEFORE "ct"; AFTER "pb" (PB: the fuller post buttons: maroon Like with the Sunburst, cosmic Save, white Share with its swoosh, the 40 px coin).
+  check("S4. sw.js SHELL_REV \"pb\" and the shell precaches every coin file", /\nvar SHELL_REV = "pb";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
 
   /* ── T ── */
   console.log("\n══ T. the temporary folders ══");
@@ -438,7 +447,12 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
         PAGES.every(P => phoneW.every(([w]) => { const m = now[P.key + "@" + w]; return m && (m.tag === "img" || m.tag === "span.bg") && m.img && m.img.complete && !m.svgIn; })), J(Object.fromEntries(Object.entries(now).map(([k, m]) => [k, m && (m.err || m.tag + (m.svgIn ? " +svg" : ""))]))));
       // a page that grows on purpose (the wallet) is compared by W1; every other page's coin and container boxes exactly as drawn before
       const fixedKeys = before ? Object.keys(before.boxes).filter(k => { const P = PAGES.find(x => x.key === k.split("@")[0]); return P && !P.moves; }) : [];
-      const boxDiff = !before ? ["no " + BEFORE_FILE] : fixedKeys.filter(k => { const a = before.boxes[k] || {}, b = now[k] || {}; const P = PAGES.find(x => x.key === k.split("@")[0]); return J(a.wrap) !== J(b.wrap) || (!P.coinGrows && J(a.coin) !== J(b.coin)); })
+      // NAMED (Dec 10 2026, PB, the owner's board post-buttons.html): the feed's Tip BFC slot changes on purpose on a phone (feed@360, 390, 430): the rail's
+      // items are 61 px (a 42 px icon, 3 px, the 16 px word), 15 px apart, and the rail keeps its bottom, so the slot is 27 px higher (Save and Share under it
+      // +11 each, their two gaps -3 each, the slot itself +11) and 61 px tall; the coin 40 px, 10 px in and 1 px down in it (centred in its 42 px box).
+      // Every other page-width, and the feed at 1440, exactly as before. BEFORE `const a = before.boxes[k] || {}` for every key.
+      const pbFeed = (k, a) => { if (!/^feed@(360|390|430)$/.test(k) || !a || !a.wrap) return a; const w = [a.wrap[0], a.wrap[1] - 27, a.wrap[2], 61]; return Object.assign({}, a, { wrap: w, coin: [w[0] + 10, w[1] + 1, 40, 40] }); };
+      const boxDiff = !before ? ["no " + BEFORE_FILE] : fixedKeys.filter(k => { const a = pbFeed(k, before.boxes[k] || {}), b = now[k] || {}; const P = PAGES.find(x => x.key === k.split("@")[0]); return J(a.wrap) !== J(b.wrap) || (!P.coinGrows && J(a.coin) !== J(b.coin)); })
         .map(k => [k, (before.boxes[k] || {}).wrap, (now[k] || {}).wrap, (before.boxes[k] || {}).coin, (now[k] || {}).coin]);
       check("B2. no box moves: each coin's box and its button's (or tile's) box are exactly the drawn coin's (" + fixedKeys.length + " page-widths: feed, Live, Lead Radar at ef4e01e; the BFC Wallet card at 41e5041; the profile's button box at 41e5041, its coin 32 px by the board, P1) at 360, 390, 430 and 1440",
         fixedKeys.length >= 20 && boxDiff.length === 0, J(boxDiff));

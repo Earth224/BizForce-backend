@@ -1859,7 +1859,7 @@ const FX1_FEED_MEASURE = String.raw`(function(id){
     tabs:tabs.map(function(t){return {text:t.textContent.trim(),box:R(t),font:S(t,'fontSize'),weight:S(t,'fontWeight'),color:S(t,'color'),sel:t.getAttribute('aria-selected')};}),
     under:{h:S(act,'height','::after'),bg:S(act,'backgroundColor','::after'),bottom:S(act,'bottom','::after'),content:S(act,'content','::after')},
     dot:{w:S(mk,'width','::before'),h:S(mk,'height','::before'),top:S(mk,'top','::before'),bg:S(mk,'backgroundColor','::before'),content:S(mk,'content','::before')},
-    rail:R(rail),items:items.map(function(c){var ic=c.querySelector('svg:not(.ic-desk)')||c.querySelector('svg')||c.querySelector('img.bf-coin');var lab=c.querySelector('.bfp-word')&&getComputedStyle(c.querySelector('.bfp-word')).display!=='none'?c.querySelector('.bfp-word'):c.querySelector('span:not(.bfp-word)');
+    rail:R(rail),items:items.map(function(c){var ic=c.querySelector('.bfpb-ic,.bfpb-coin')||c.querySelector('svg:not(.ic-desk)')||c.querySelector('svg')||c.querySelector('img.bf-coin');var lab=c.querySelector('.bfp-word')&&getComputedStyle(c.querySelector('.bfp-word')).display!=='none'?c.querySelector('.bfp-word'):c.querySelector('span:not(.bfp-word):not(.bfpb-ic):not(.bfpb-coin)');
       return {kind:c.classList.contains('bfp-rail-av')?'avatar':c.getAttribute('data-act'),box:R(c),icon:R(ic),label:lab?lab.textContent:'',labelFont:S(lab,'fontSize'),color:S(c,'color'),vis:S(c,'visibility')};}),
     av:R(av&&av.querySelector('.bfp-rail-pic')),avBg:S(av&&av.querySelector('.bfp-rail-pic'),'backgroundImage'),badge:R(badge),badgeDot:R(dot),dotBg:S(dot,'backgroundColor'),
     meta:R(meta),metaGap:S(meta,'rowGap'),name:R(name),nameFont:S(name,'fontSize'),nameWeight:S(name,'fontWeight'),text:R(text),textFont:S(text,'fontSize'),textLine:S(text,'lineHeight'),
@@ -1934,6 +1934,8 @@ async function p23Run(cdp, origin) {
   const scrollTo = id => ev("(function(){var e=document.querySelector('#feed [data-post=\"" + id + "\"]');if(e)e.scrollIntoView({block:'start'});return !!e;})()").then(() => sleep(500));
   const click = sel => ev("(function(){var e=document.querySelector(" + J(sel) + ");if(e)e.click();return !!e;})()");
   const big = s => s.split(" ")[1].split("x").every(n => Number(n) >= 44);
+  // NAMED (Dec 10 2026, PB): the rail probe measures each action's 42 px icon box (.bfpb-ic, or the coin's .bfpb-coin) and its label skips those boxes.
+  // BEFORE ic = the svg (not .ic-desk), else the svg, else img.bf-coin; lab = the first span that is not .bfp-word.
   /* NAMED (Nov 20 2026, FX1): the feed against the approved design (scripts/designSpec.js), within DS.TOLERANCE px */
   const DS = require("./designSpec");
   const near = (a, b) => typeof a === "number" && Math.abs(a - b) <= DS.TOLERANCE;

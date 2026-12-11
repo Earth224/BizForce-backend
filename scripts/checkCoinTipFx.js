@@ -98,7 +98,8 @@ function statics() {
   const sw = FILES[SW] || "";
   const want = ["/images/bizcash/coin-34.png", "/images/bizcash/coin-68.png", "/images/bizcash/coin-102.png", "/images/bizcash/coin-150.png", "/images/bizcash/coin-300.png", "/images/bizcash/coin-450.png",
     "/audio/bfc/bfc-sparkle.mp3", "/audio/bfc/bfc-warp.mp3", "/audio/bfc/bfc-bloom.mp3", "/scripts/bf-coin-sound.js", "/scripts/bf-live.js", "/scripts/bf-feed.js"];
-  check("S5. sw.js SHELL_REV \"ct\" and every new file precached", /\nvar SHELL_REV = "ct";/.test(sw) && want.every(f => has(sw, "\"" + f + "\"")), J(want.filter(f => !has(sw, "\"" + f + "\""))));
+  // NAMED (Dec 10 2026, PB): BEFORE "ct"; AFTER "pb" (PB: the fuller post buttons: maroon Like with the Sunburst, cosmic Save, white Share with its swoosh, the 40 px coin).
+  check("S5. sw.js SHELL_REV \"pb\" and every new file precached", /\nvar SHELL_REV = "pb";/.test(sw) && want.every(f => has(sw, "\"" + f + "\"")), J(want.filter(f => !has(sw, "\"" + f + "\""))));
   check("S6. the effect's layer: page-only, over the whole Live screen (z-index 19, under the Tools dim's 20 and the sheets), and nothing in it takes a tap",
     has(B, "\"#bflv .bflv-fx{position:absolute;inset:0;z-index:19;pointer-events:none;overflow:hidden}\",") && has(B, "\"#bflv .bflv-fx *{pointer-events:none}\",") &&
     has(B, "if (!layer) { layer = document.createElement(\"div\"); layer.className = \"bflv-fx\"; layer.setAttribute(\"aria-hidden\", \"true\"); r.appendChild(layer); }"));
@@ -437,9 +438,11 @@ async function ownPost() {
   await wait(2500); const still = note && !note.hidden; await wait(800);
   check("C9. ...for about 3 seconds", still && note.hidden, J([still, note && note.hidden]));
   const css = FILES[FEED] || "";
-  check("C10. the rail does not move: the count is absolutely placed in the 18 px gap under the 50 px slot; the own slot adds only visibility and a position",
+  // NAMED (Dec 10 2026, PB): the slot is 61 px now (the 42 px icon, 3 px, the 16 px word) and the rail's gap 15 px: the count at top 61px, in that gap.
+  // BEFORE "...in the 18 px gap under the 50 px slot..." with top:50px
+  check("C10. the rail does not move: the count is absolutely placed in the 15 px gap under the 61 px slot; the own slot adds only visibility and a position",
     has(css, "\".bfp-feed.is-full .bfp-tip.is-own{visibility:visible;position:relative}\",") &&
-    has(css, "\".bfp-feed.is-full .bfp-tip .bfp-tip-n{position:absolute;left:-6px;right:-6px;top:50px;font-size:11px;line-height:14px;font-weight:700;color:#f5c46b;text-align:center;white-space:nowrap}\","));
+    has(css, "\".bfp-feed.is-full .bfp-tip .bfp-tip-n{position:absolute;left:-6px;right:-6px;top:61px;font-size:11px;line-height:14px;font-weight:700;color:#f5c46b;text-align:center;white-space:nowrap}\","));
 }
 
 (async () => {
