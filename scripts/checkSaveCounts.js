@@ -70,7 +70,8 @@ const MUTATIONS = {
   "listing-rail-moves": [[HTAB, "      \".bfm-word{display:none}\",\n", "      \".bfm-word{display:none}\",\n      \".bfm-list.is-full .bfm-act[aria-pressed=true]{margin-top:6px}\",\n"]],
   "listing-tap-under-44": [[HTAB, "width:60px;min-width:60px;min-height:61px;height:61px;", "width:40px;min-width:40px;min-height:40px;height:40px;overflow:hidden;"]],
   "listing-words-thin": [[HTAB, "color:#fff;font:700 13px/16px \" + F + \";text-shadow:0 1px 3px rgba(0,0,0,.7)}\",", "color:#fff;font:600 12px/16px \" + F + \";text-shadow:0 1px 3px rgba(0,0,0,.85)}\","]],
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"scm\";", "var SHELL_REV = \"pb\";"]]
+  // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet)
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"tp\";", "var SHELL_REV = \"pb\";"]]
 };
 const T = H.setup(__filename, MUTATIONS, [FEED, HTAB, SW]);
 const { FILES, check, finish, J, has } = T;
@@ -100,7 +101,8 @@ function statics() {
     has(HTc, "else if (k === \"ask\") askSeller(card, l, mact);") && has(HTc, "PB.icon(\"share\") + '<span>Share</span>"));
   check("S5. on a phone both rails stand 15 px apart (the post rail and the Market rail)",
     /\.bfm-list\.is-full \.bfm-rail\{[^}]*flex-direction:column;align-items:center;gap:15px;/.test(HT) && /\.bfp-feed\.is-full \.bfp-actions\{[^}]*gap:15px\}/.test(F));
-  check("S6. sw.js SHELL_REV \"scm\"", /\nvar SHELL_REV = "scm";/.test(FILES[SW] || ""));
+  // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet)
+  check("S6. sw.js SHELL_REV \"tp\"", /\nvar SHELL_REV = "tp";/.test(FILES[SW] || ""));
 }
 
 /* ══ A. a post in jsdom ══ */

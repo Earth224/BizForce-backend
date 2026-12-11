@@ -10,10 +10,12 @@
      C  bf-composer.js: the Offer category is one row you swipe (no wrap) with
         "The same list as the Market. Swipe for more."; the chosen chip is
         scrolled into view when the row comes back (Offer, Share, Need)
-     T  bf-feed.js Tip BizCash: the button works only for a paid member on a
-        can_tip post (else its slot stays, unseen); the sheet's words, chips 10 /
-        25 / 50 / 100 and Other, the balance, Send <n> BFC; the request; the
-        server's refusal words; the sent note and its balance
+     T  bf-feed.js Tip BFC: the button works only for a paid member on a
+        can_tip post (else its slot stays, unseen); NAMED (Dec 11 2026, TP): the
+        Tip <name> sheet (boards TPSend, TPSent): 5 / 10 / 25 / 50 / 100 and
+        Other, "Your balance: N BFC", Send <n> BFC; the request; the server's
+        refusal words; the Sent note and its new balance. BEFORE CF1's Tip
+        BizCash sheet (10 / 25 / 50 / 100, "Say thanks to...", the gradient)
      G  bf-profile-shell.js: OFFER, NEED and FOUND corner tags in the board's
         colours, dark text, 800 10px, 1px spacing, radius 6, top left; Share none
      E  the edit sheet: Category for every post (a swipe row, the chosen chip in
@@ -49,17 +51,18 @@ const MUTATIONS = {
   "tip-for-everyone": [[FEED, "    var can = !!(p && p.can_tip === true);", "    var can = true;"]],
   "tip-free-viewer": [[FEED, "    return MEMBER === true && can\n", "    return can\n"]],
   "tip-soon-again": [[FEED, "if (MEMBER === true && act.getAttribute(\"data-tip\") === \"1\") tipSheet(post, act); }", "if (MEMBER === true) soon(\"tip\", act); }"]],
-  "tip-sub-words": [[FEED, "return \"Say thanks to \" + TIP.stop(name) + \" It goes straight to their BizCash.\";", "return \"Tip \" + TIP.stop(name);"]],
-  // NAMED (Dec 3 2026, CF1 STEP 9): "Marcus R." took a second period ("Say thanks to Marcus R.. It goes"); the stop rule ends it
-  "tip-double-stop": [[FEED, "stop: function (name) { return /[.!?]$/.test(name) ? name : name + \".\"; },", "stop: function (name) { return name + \".\"; },"]],
-  "tip-chips": [[FEED, "chips: [10, 25, 50, 100], start: 25,", "chips: [5, 10, 20, 50], start: 10,"]],
-  "tip-no-balance": [[FEED, "      tipEl.querySelector(\"#bfpTipBal\").textContent = state.balance === null ? TIP.balDown : TIP.bal(state.balance);", ""]],
+  // NAMED (Dec 11 2026, TP): the Tip mutations follow the TP sheet. BEFORE tip-sub-words, tip-double-stop (CF1's "Say thanks to" and its stop rule:
+  // the TP sheet has neither), and the CF1 strings of tip-chips, tip-no-balance, tip-own-words, tip-sent-words, tip-sent-no-balance and tip-gradient
+  "tip-head-name": [[FEED, "'</div><b>' + esc(name) + '</b></div></div>'", "'</div><b>' + esc(\"the author\") + '</b></div></div>'"]],
+  "tip-sent-period": [[FEED, "sent: function (v, name) { return \"Sent \" + n(v) + \" BFC to \" + name; },", "sent: function (v, name) { return \"Sent \" + n(v) + \" BFC to \" + name + \".\"; },"]],
+  "tip-chips": [[FEED, "chips: [5, 10, 25, 50, 100], start: 25,", "chips: [10, 25, 50, 100], start: 25,"]],
+  "tip-no-balance": [[FEED, "      if (!sheet.closed()) root.querySelector(\"#bfcsTipBal\").textContent = state.balance === null ? TIP.balDown : TIP.bal(state.balance);", ""]],
   "tip-send-words": [[FEED, "send: function (v) { return v ? \"Send \" + n(v) + \" BFC\" : \"Send BFC\"; },", "send: function (v) { return \"Send\"; },"]],
   "tip-over-balance-sent": [[FEED, "      if (state.balance !== null && v > state.balance) { errEl.textContent = TIP.balance; return; }", ""]],
-  "tip-own-words": [[FEED, "        if (!r.ok) { errEl.textContent = r.body.error || TIP.failed; return; }", "        if (!r.ok) { errEl.textContent = TIP.failed; return; }"]],
-  "tip-sent-words": [[FEED, "sent: function (v, name) { return \"Sent \" + n(v) + \" BFC to \" + TIP.stop(name); },", "sent: function (v, name) { return \"Tip sent.\"; },"]],
-  "tip-sent-no-balance": [[FEED, " + (typeof balance === \"number\" ? '<div class=\"bfp-tip-bal2\">' + esc(TIP.bal(balance)) + '</div>' : \"\");", ";"]],
-  "tip-gradient": [[FEED, "border:0;background:linear-gradient(90deg,var(--bf-accent-a, #22d3ee),var(--bf-accent-b2, #8b5cf6));color:#070b18;font:800 15px", "border:0;background:var(--bf-accent-a, #22d3ee);color:#070b18;font:800 15px"]],
+  "tip-own-words": [[FEED, "errEl.textContent = (r.body && r.body.error) || TIP.failed; return; }", "errEl.textContent = TIP.failed; return; }"]],
+  "tip-sent-words": [[FEED, "sent: function (v, name) { return \"Sent \" + n(v) + \" BFC to \" + name; },", "sent: function (v, name) { return \"Tip sent.\"; },"]],
+  "tip-sent-no-balance": [[FEED, "(typeof balance === \"number\" ? '<div class=\"bfcs-muted\">' + esc(TIP.newBal(balance)) + '</div>' : \"\")", "\"\""]],
+  "tip-not-glass": [[FEED, "\".bfcs .cbtn{background:rgba(0,0,0,.55);", "\".bfcs .cbtn{background:linear-gradient(90deg,#22d3ee,#8b5cf6);"]],
   "tag-share": [[SHELL, "var key = p && p.intent === \"offer\" ? \"offer\" : p && p.intent === \"need\" ? (p.need && p.need.found ? \"found\" : \"need\") : null;", "var key = p && p.intent === \"offer\" ? \"offer\" : p && p.intent === \"need\" ? (p.need && p.need.found ? \"found\" : \"need\") : \"offer\";"]],
   "tag-found-as-need": [[SHELL, "(p.need && p.need.found ? \"found\" : \"need\")", "\"need\""]],
   "tag-colour": [[SHELL, "\".pfs-cell-tag.is-need{background:#f2dc9a}\",", "\".pfs-cell-tag.is-need{background:#f5c46b}\","]],
@@ -216,49 +219,55 @@ function page(url, html) {
     const v = feed(false), fy = v.add(base(u(4), { can_tip: true }));
     check("T3. a free viewer: the slot stays hidden even on a can_tip post", tb(fy) && !tb(fy).classList.contains("is-member") && tb(fy).disabled);
     v.w.document.querySelector('[data-post="' + u(4) + '"] .bfp-tip').click(); await settle();
-    check("T4. ...and nothing opens", !v.w.document.getElementById("bfp-tip") && !v.w.document.getElementById("bfp-soon"));
+    // NAMED (Dec 11 2026, TP, boards TPSend and TPSent): T4 to T18 read the TP Tip sheet (#bfcs-tip, the shared cosmic sheet; removed when it closes)
+    // and the Sent note (#bfcs-sent). BEFORE they read CF1's #bfp-tip sheet ("Tip BizCash", "Say thanks to...", chips 10 / 25 / 50 / 100, the gradient
+    // Send) and #bfp-tip-sent ("Sent 40 BFC to Maya Clay." over "Your BizCash: 270 BFC", above the tab bar)
+    check("T4. ...and nothing opens", !v.w.document.getElementById("bfcs-tip") && !v.w.document.getElementById("bfp-soon"));
     tb(own).click(); await settle();
-    check("T5. a member's click on a post that cannot be tipped opens nothing", !m.w.document.getElementById("bfp-tip") || m.w.document.getElementById("bfp-tip").hidden);
+    check("T5. a member's click on a post that cannot be tipped opens nothing", !m.w.document.getElementById("bfcs-tip"));
 
     m.w.answers["GET /api/wallet"] = { status: 200, body: { balance: 310 } };
     tb(yes).click(); await settle();
-    const sh = m.w.document.getElementById("bfp-tip");
-    const txt = s => (sh.querySelector(s) || {}).textContent;
-    check("T6. the sheet: \"Tip BizCash\" and \"Say thanks to Maya Clay. It goes straight to their BizCash.\"", sh && !sh.hidden && txt("h2") === "Tip BizCash" && txt(".bfp-tip-sub") === "Say thanks to Maya Clay. It goes straight to their BizCash.", J([txt("h2"), txt(".bfp-tip-sub")]));
-    const chips = Array.from(sh.querySelectorAll(".bfp-tip-chip")).map(c => c.textContent + (c.getAttribute("aria-pressed") === "true" ? "*" : ""));
-    check("T7. chips 10 / 25 / 50 / 100 (25 chosen) and an Other field", J(chips) === J(["10", "25*", "50", "100"]) && sh.querySelector("#bfpTipOther").getAttribute("placeholder") === "Other", J(chips));
-    check("T8. \"Your BizCash: 310 BFC\" (GET /api/wallet)", txt("#bfpTipBal") === "Your BizCash: 310 BFC", txt("#bfpTipBal"));
-    check("T9. the button reads \"Send 25 BFC\" and follows the choice", txt("#bfpTipSend") === "Send 25 BFC" && (sh.querySelectorAll(".bfp-tip-chip")[3].click(), txt("#bfpTipSend") === "Send 100 BFC"), txt("#bfpTipSend"));
-    const send = sh.querySelector(".bfp-tip-send") || sh.querySelector("#bfpTipSend");
-    const sendRule = cssRule(m.w, "#bfp-tip .bfp-tip-send") || "";
-    check("T10. the Send button is the board's gradient, 48 px, radius 14, dark 800 15px", /background:linear-gradient\(90deg,var\(--bf-accent-a, #22d3ee\),var\(--bf-accent-b2, #8b5cf6\)\);/.test((FILES[FEED].match(/"#bfp-tip \.bfp-tip-send\{[^"]*"/) || [""])[0])   /* jsdom drops a gradient of var()s, so its source */ && /height: 48px/.test(sendRule) && /border-radius: 14px/.test(sendRule) && /font: 800 15px/.test(sendRule) && /color: (#070b18|rgb\(7, 11, 24\))/i.test(sendRule), sendRule.slice(0, 300));
-    const other = sh.querySelector("#bfpTipOther");
+    const sh = m.w.document.getElementById("bfcs-tip");
+    const txt = s => ((sh && sh.querySelector(s)) || {}).textContent;
+    check("T6. the sheet: \"Tip\" over \"Maya Clay\", with the author's avatar", sh && sh.getAttribute("role") === "dialog" && txt(".bfcs-head .bfcs-muted") === "Tip" && txt(".bfcs-head b") === "Maya Clay" && !!sh.querySelector(".bfcs-head .bfcs-av"), J([txt(".bfcs-head .bfcs-muted"), txt(".bfcs-head b")]));
+    const chips = sh ? Array.from(sh.querySelectorAll("button.bfcs-amt")).map(c => c.textContent + (c.classList.contains("is-on") && c.getAttribute("aria-pressed") === "true" ? "*" : "")) : [];
+    check("T7. amounts 5 / 10 / 25 / 50 / 100 (25 chosen), each with the coin, and an Other field", J(chips) === J(["5", "10", "25*", "50", "100"]) && sh.querySelectorAll("button.bfcs-amt img.bf-coin").length === 5 && sh.querySelector("#bfcsOther").getAttribute("placeholder") === "Other", J(chips));
+    check("T8. \"Your balance: 310 BFC\" (GET /api/wallet)", txt("#bfcsTipBal") === "Your balance: 310 BFC", txt("#bfcsTipBal"));
+    check("T9. the button reads \"Send 25 BFC\" and follows the choice", txt("#bfcsSend") === "Send 25 BFC" && (sh.querySelectorAll("button.bfcs-amt")[4].click(), txt("#bfcsSend") === "Send 100 BFC"), txt("#bfcsSend"));
+    const send = sh.querySelector("#bfcsSend");
+    check("T10. the Send button is the black glass .cbtn (rgba(0,0,0,.55), a 1.5px #22D3EE border, white), 50 px, radius 25, 800 16px, no gradient",
+      /"\.bfcs \.cbtn\{background:rgba\(0,0,0,\.55\);border:1\.5px solid #22D3EE;color:#fff;box-shadow:0 0 12px rgba\(34,211,238,\.2\);/.test(FILES[FEED]) &&
+      /"\.bfcs-send \.cbtn\{height:50px;border-radius:25px;font-weight:800;font-size:16px;gap:8px\}"/.test(FILES[FEED]) && !(FILES[FEED].match(/"[^"\n]*\.bfcs[^"\n]*"/g) || []).some(r => /gradient/.test(r)) && send.classList.contains("cbtn"));
+    const other = sh.querySelector("#bfcsOther");
     other.value = "400"; other.dispatchEvent(new m.w.Event("input", { bubbles: true }));
     const before = m.sent.length; send.click(); await settle();
-    check("T11. Other 400 with 310 BFC: refused on the page, nothing sent", txt("#bfpTipErr") === "You do not have that much BizCash. Nothing was sent." && m.sent.length === before, txt("#bfpTipErr"));
+    check("T11. Other 400 with 310 BFC: refused on the page, nothing sent", txt("#bfcsErr") === "You do not have that much BizCash. Nothing was sent." && m.sent.length === before, txt("#bfcsErr"));
     other.value = "0"; other.dispatchEvent(new m.w.Event("input", { bubbles: true })); send.click(); await settle();
-    check("T12. Other 0: refused with the amount words, nothing sent", txt("#bfpTipErr") === "A tip is a whole number of BizCash from 1 to 1,000 BFC. Nothing was sent." && m.sent.length === before && txt("#bfpTipSend") === "Send BFC", txt("#bfpTipErr"));
+    check("T12. Other 0: refused with the amount words, nothing sent", txt("#bfcsErr") === "A tip is a whole number of BizCash from 1 to 1,000 BFC. Nothing was sent." && m.sent.length === before && txt("#bfcsSend") === "Send BFC", txt("#bfcsErr"));
     m.w.answers["POST /api/posts/" + u(1) + "/tip"] = { status: 409, body: { error: "This account is a free account, and free accounts cannot receive support or tips in BizCash. Nothing was sent.", reason: "recipient_free" } };
     other.value = "40"; other.dispatchEvent(new m.w.Event("input", { bubbles: true })); send.click(); await settle();
     const last = m.sent[m.sent.length - 1];
     check("T13. Send asks POST /api/posts/<id>/tip with { amount: 40 }", last && last.m === "POST" && last.p === "/api/posts/" + u(1) + "/tip" && J(last.body) === J({ amount: 40 }), J(last));
-    check("T14. a refusal shows the server's own words and the sheet stays", txt("#bfpTipErr") === "This account is a free account, and free accounts cannot receive support or tips in BizCash. Nothing was sent." && !sh.hidden, txt("#bfpTipErr"));
+    check("T14. a refusal shows the server's own words and the sheet stays", txt("#bfcsErr") === "This account is a free account, and free accounts cannot receive support or tips in BizCash. Nothing was sent." && sh.isConnected && !send.disabled, txt("#bfcsErr"));
     m.w.answers["POST /api/posts/" + u(1) + "/tip"] = { status: 200, body: { sent: 40, to: "Maya Clay", balance: 270, message: "Sent 40 BFC to Maya Clay." } };
     send.click(); await settle();
-    const note = m.w.document.getElementById("bfp-tip-sent");
-    check("T15. sent: the sheet closes; \"Sent 40 BFC to Maya Clay.\" with \"Your BizCash: 270 BFC\" under it, as a status", sh.hidden && note && !note.hidden && note.getAttribute("role") === "status" &&
-      note.firstChild.textContent === "Sent 40 BFC to Maya Clay." && (note.querySelector(".bfp-tip-bal2") || {}).textContent === "Your BizCash: 270 BFC", note && note.textContent);
-    const noteRule = cssRule(m.w, "#bfp-tip-sent") || "";
-    check("T16. the note is the board's: 16 px in, 100 px up, radius 14, #0F2A3A on a cyan border, 600 14px", /left: 16px/.test(noteRule) && /right: 16px/.test(noteRule) && /bottom: calc\(100px \+ env\(safe-area-inset-bottom, 0px\)\)/.test(noteRule) && /font: 600 14px/.test(noteRule) && /border-radius: 14px/.test(noteRule) && /(#0f2a3a|rgb\(15, 42, 58\))/i.test(noteRule) && /(#22d3ee|rgb\(34, 211, 238\))/i.test(noteRule), noteRule.slice(0, 300));
-    // NAMED (Dec 3 2026, CF1 STEP 9): a name that already ends in a period, as "Marcus R." on the board
+    const note = m.w.document.getElementById("bfcs-sent");
+    const nb = note && note.querySelector("b"), nm = note && note.querySelector(".bfcs-muted");
+    check("T15. sent: the sheet is gone from the page; \"Sent 40 BFC to Maya Clay\" with \"New balance: 270 BFC\" under it, as a status", !sh.isConnected && !m.w.document.querySelector(".bfcs-dim") && note && note.getAttribute("role") === "status" &&
+      nb && nb.textContent === "Sent 40 BFC to Maya Clay" && nm && nm.textContent === "New balance: 270 BFC" && !!note.querySelector("img.bf-coin"), note && note.textContent);
+    check("T16. the note is the board's black glass: 24 px in, 120 px down, radius 16, rgba(0,0,0,.74) with blur 18px, a 1.5px #22D3EE border",
+      /"\.bfcs-note\{position:fixed;z-index:2147483272;left:24px;right:24px;top:calc\(120px \+ env\(safe-area-inset-top, 0px\)\);/.test(FILES[FEED]) &&
+      /padding:12px 14px;border-radius:16px;background:rgba\(0,0,0,\.74\);-webkit-backdrop-filter:blur\(18px\);backdrop-filter:blur\(18px\);" \+\n\s*"border:1\.5px solid #22D3EE;box-shadow:0 0 16px rgba\(34,211,238,\.2\);/.test(FILES[FEED]));
+    // NAMED (Dec 3 2026, CF1 STEP 9): a name that already ends in a period, as "Marcus R."; TP: the board's note has no closing period at all
     const mr = m.add(base(u(6), { can_tip: true, author: { id: OTHER, name: "Marcus R." } }));
     m.w.answers["POST /api/posts/" + u(6) + "/tip"] = { status: 200, body: { sent: 25, balance: 245 } };
     tb(mr).click(); await settle();
-    const sub18 = (sh.querySelector(".bfp-tip-sub") || {}).textContent;
-    sh.querySelector("#bfpTipSend").click(); await settle();
-    const sent18 = note.firstChild.textContent;
-    check("T18. \"Marcus R.\" takes no second period: \"Say thanks to Marcus R. It goes straight to their BizCash.\" and \"Sent 25 BFC to Marcus R.\"",
-      sub18 === "Say thanks to Marcus R. It goes straight to their BizCash." && sent18 === "Sent 25 BFC to Marcus R.", J([sub18, sent18]));
+    const sh2 = m.w.document.getElementById("bfcs-tip"), head18 = sh2 && (sh2.querySelector(".bfcs-head b") || {}).textContent;
+    sh2.querySelector("#bfcsSend").click(); await settle();
+    const sent18 = ((m.w.document.getElementById("bfcs-sent") || { querySelector: () => null }).querySelector("b") || {}).textContent;
+    check("T18. \"Marcus R.\" takes no second period: \"Marcus R.\" in the sheet and \"Sent 25 BFC to Marcus R.\"",
+      head18 === "Marcus R." && sent18 === "Sent 25 BFC to Marcus R.", J([head18, sent18]));
     check("T17. nothing says Coming soon for Tip any more", !m.w.document.getElementById("bfp-soon") && !/tip: \[/.test((FILES[FEED].match(/var SOON = \{[\s\S]*?\n  \};/) || [""])[0].replace(/\/\/.*$/gm, "")));
   }
 

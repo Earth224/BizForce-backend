@@ -432,6 +432,12 @@ function allowedAt(f, t, i) {
      Only scripts/bf-live.js, only inside the effect's block (var FX_GOLD to the end of fxBuild). BEFORE: no such exception. */
   if (f === "scripts/bf-live.js") { const a0 = t.indexOf("  var FX_GOLD = "), b0 = t.indexOf("\n    return A;\n  }", a0);
     if (a0 !== -1 && b0 !== -1 && i >= a0 && i < b0) return "the coin tip effect's approved colours"; }
+  /* NAMED (Dec 11 2026, TP): the cosmic sheet (the wallet sheet, the Tip sheet and the Sent note; boards TPOwn, TPOwnAll, TPSend, TPSent)
+     keeps the owner's approved values exactly (the #22D3EE line, border and glow on black glass; checkTipSheet S4 and B17), whatever the
+     member's theme, as the coin tip effect does. Only scripts/bf-feed.js, only inside the sheet's CSS block ("@keyframes bfcs-in" to the
+     Sent note's last rule). BEFORE: no such exception. */
+  if (f === "scripts/bf-feed.js") { const a1 = t.indexOf("\"@keyframes bfcs-in"), b1 = t.indexOf("\".bfcs-note b{display:block;font-size:14.5px}\"", a1);
+    if (a1 !== -1 && b1 !== -1 && i >= a1 && i < b1) return "the cosmic sheet's approved colours"; }
   return null;
 }
 const leftover = [], allowedCount = {};

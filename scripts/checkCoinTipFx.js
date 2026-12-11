@@ -68,8 +68,12 @@ const MUTATIONS = {
   "own-shown-on-others": [[FEED, "var own = p && p.mine === true && p.own_tips", "var own = p && p.own_tips"]],
   "own-count-wrong": [[TIPS, "s.count++; s.total += Number(t.amount_bfc) || 0;", "s.count++; s.total += 1;"]],
   "own-count-first-page": [[TIPS, "      if (rows.length < OWN_PAGE) break;\n", "      break;\n"]],
-  "note-missing": [[FEED, "if (act.getAttribute(\"data-own\") === \"1\") ownTipNote(post, act); else ", ""]],
-  "rail-moves": [[FEED, "\".bfp-feed.is-full .bfp-tip .bfp-tip-n{position:absolute;", "\".bfp-feed.is-full .bfp-tip .bfp-tip-n{"]]
+  // NAMED (Dec 11 2026, TP): the own post's tap opens the wallet sheet, the count is the label. BEFORE "note-missing" (ownTipNote's tap
+  // removed) and "rail-moves" (the count's absolute placing removed)
+  "sheet-missing": [[FEED, "if (act.getAttribute(\"data-own\") === \"1\") ownSheet(post, act); else ", ""]],
+  "note-back": [[FEED, "if (act.getAttribute(\"data-own\") === \"1\") ownSheet(post, act); else ", "if (act.getAttribute(\"data-own\") === \"1\") { var nt = document.createElement(\"div\"); nt.id = \"bfp-own-tip\"; nt.textContent = \"You can't tip your own post\"; document.body.appendChild(nt); } else "]],
+  "rail-moves": [[FEED, "\".bfp-feed.is-full .bfp-tip .bfp-tip-n{color:#F2DC9A}\"", "\".bfp-feed.is-full .bfp-tip .bfp-tip-n{position:absolute;top:61px;color:#F2DC9A}\""]],
+  "label-words": [[FEED, "(has ? '<span class=\"bfp-tip-n\">' + esc(n(own.count)) + '</span>' : '<span>Tip BFC</span>')", "'<span>Tip BFC</span>' + (has ? '<span class=\"bfp-tip-n\">' + esc(tipCount(own.count)) + '</span>' : \"\")"]]
 };
 
 const T = H.setup(__filename, MUTATIONS, [BFLIVE, SOUND, FEED, SESSION, SAFEJS, SW, TIPS, POSTS, INBFC, SERVER]);
@@ -100,7 +104,8 @@ function statics() {
     "/audio/bfc/bfc-sparkle.mp3", "/audio/bfc/bfc-warp.mp3", "/audio/bfc/bfc-bloom.mp3", "/scripts/bf-coin-sound.js", "/scripts/bf-live.js", "/scripts/bf-feed.js"];
   // NAMED (Dec 10 2026, PB): BEFORE "ct"; AFTER "pb" (PB: the fuller post buttons: maroon Like with the Sunburst, cosmic Save, white Share with its swoosh, the 40 px coin).
   // NAMED (Dec 11 2026, SCM-2): BEFORE "pb"; AFTER "scm" (save counts on posts and Market listings, the Market listing rail as PB's buttons)
-  check("S5. sw.js SHELL_REV \"scm\" and every new file precached", /\nvar SHELL_REV = "scm";/.test(sw) && want.every(f => has(sw, "\"" + f + "\"")), J(want.filter(f => !has(sw, "\"" + f + "\""))));
+  // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet)
+  check("S5. sw.js SHELL_REV \"tp\" and every new file precached", /\nvar SHELL_REV = "tp";/.test(sw) && want.every(f => has(sw, "\"" + f + "\"")), J(want.filter(f => !has(sw, "\"" + f + "\""))));
   check("S6. the effect's layer: page-only, over the whole Live screen (z-index 19, under the Tools dim's 20 and the sheets), and nothing in it takes a tap",
     has(B, "\"#bflv .bflv-fx{position:absolute;inset:0;z-index:19;pointer-events:none;overflow:hidden}\",") && has(B, "\"#bflv .bflv-fx *{pointer-events:none}\",") &&
     has(B, "if (!layer) { layer = document.createElement(\"div\"); layer.className = \"bflv-fx\"; layer.setAttribute(\"aria-hidden\", \"true\"); r.appendChild(layer); }"));
@@ -427,23 +432,27 @@ async function ownPost() {
   const theirs = add(mk(pid(15), { mine: false, author: { id: AUTH, name: "Tom" }, can_tip: true, own_tips: { count: 9, total: 90 } }));
   const tb = x => x.querySelector(".bfp-tip"), cnt = x => (x.querySelector(".bfp-tip .bfp-tip-n") || {}).textContent || null;
   pw.BFFeed.setMember(true);
-  check("C6. your own post's Tip BFC: seen and tappable, the coin, \"Tip BFC\", and under it in gold \"12 tips\", \"1 tip\", \"0 tips\" (no number when unknown)",
-    [a, b, c, nul].every(x => tb(x).classList.contains("is-own") && !tb(x).disabled && tb(x).querySelector("img.bf-coin") && /Tip BFC/.test(tb(x).textContent)) &&
-    cnt(a) === "12 tips" && cnt(b) === "1 tip" && cnt(c) === "0 tips" && cnt(nul) === null, J([cnt(a), cnt(b), cnt(c), cnt(nul)]));
+  // NAMED (Dec 11 2026, TP, board TPOwn): the label is the count, the number only; the words "Tip BFC" only when it could not be read.
+  // BEFORE "C6. ...the coin, \"Tip BFC\", and under it in gold \"12 tips\", \"1 tip\", \"0 tips\" (no number when unknown)"
+  const lab = x => tb(x).textContent.replace(/\s+/g, " ").trim();
+  check("C6. your own post's Tip BFC: seen and tappable, the coin, and as its label the count only: \"12\", \"1\", \"0\" (the words \"Tip BFC\" when unknown)",
+    [a, b, c, nul].every(x => tb(x).classList.contains("is-own") && !tb(x).disabled && tb(x).querySelector("img.bf-coin")) &&
+    cnt(a) === "12" && cnt(b) === "1" && cnt(c) === "0" && cnt(nul) === null && lab(a) === "12" && lab(c) === "0" && lab(nul) === "Tip BFC", J([cnt(a), cnt(b), cnt(c), cnt(nul), lab(a), lab(nul)]));
   check("C7. someone else's post is unchanged: the paid member's Tip BFC, no count", !tb(theirs).classList.contains("is-own") && tb(theirs).classList.contains("is-member") && cnt(theirs) === null, tb(theirs).outerHTML.slice(0, 300));
+  // NAMED (Dec 11 2026, TP): the tap opens the wallet sheet (checkTipSheet.js holds the sheet itself); the note and its words are gone.
+  // BEFORE C8 (the note "You can't tip your own post" with the count and total) and C9 (...for about 3 seconds)
   tb(a).click(); await settle(4);
-  const note = pw.document.getElementById("bfp-own-tip");
-  const words = note ? note.textContent.replace(/\s+/g, " ").trim() : null;
-  check("C8. tapping it: \"You can't tip your own post\" and, with a small coin, \"12 tips · 340 BFC received\"",
-    note && !note.hidden && words === "You can't tip your own post12 tips \u00b7 340 BFC received" && note.querySelector(".bfp-own-s img.bf-coin") && note.getAttribute("role") === "status" && !pw.document.getElementById("bfp-tip"), J(words));
-  await wait(2500); const still = note && !note.hidden; await wait(800);
-  check("C9. ...for about 3 seconds", still && note.hidden, J([still, note && note.hidden]));
+  const sheet = pw.document.getElementById("bfcs-own");
+  check("C8. tapping it opens the wallet sheet (#bfcs-own), and no note", !!sheet && !pw.document.getElementById("bfp-own-tip") && !/tip your own/i.test(pw.document.body.textContent), J(!!sheet));
+  await wait(3300);
+  check("C9. ...and after 3 s there is still no note, nor its words anywhere in bf-feed.js", !pw.document.getElementById("bfp-own-tip") && !/can.t tip your own|bfp-own-tip\{|ownTipNote\(/.test((FILES[FEED] || "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "")), "");
   const css = FILES[FEED] || "";
   // NAMED (Dec 10 2026, PB): the slot is 61 px now (the 42 px icon, 3 px, the 16 px word) and the rail's gap 15 px: the count at top 61px, in that gap.
   // BEFORE "...in the 18 px gap under the 50 px slot..." with top:50px
-  check("C10. the rail does not move: the count is absolutely placed in the 15 px gap under the 61 px slot; the own slot adds only visibility and a position",
+  // NAMED (Dec 11 2026, TP): the count is the label, in the label's own place, gold #F2DC9A (board TPOwn). BEFORE the count absolutely placed under the slot
+  check("C10. the rail does not move: the count is the slot's label in its place, gold #F2DC9A; the own slot adds only visibility and a position",
     has(css, "\".bfp-feed.is-full .bfp-tip.is-own{visibility:visible;position:relative}\",") &&
-    has(css, "\".bfp-feed.is-full .bfp-tip .bfp-tip-n{position:absolute;left:-6px;right:-6px;top:61px;font-size:11px;line-height:14px;font-weight:700;color:#f5c46b;text-align:center;white-space:nowrap}\","));
+    has(css, "\".bfp-feed.is-full .bfp-tip .bfp-tip-n{color:#F2DC9A}\",") && !/\.bfp-tip-n\{[^}]*position:absolute/.test(css.replace(/\/\*[\s\S]*?\*\//g, "")));   // the rules, not the NAMED notes that quote the BEFORE
 }
 
 (async () => {

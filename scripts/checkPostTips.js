@@ -189,7 +189,9 @@ function world(opts) {
   { const w = world({ noticeFails: true }), r = await tip(w, ME, pid(1), 25);
     check("R18. rule 6: a notice that cannot be written never undoes the tip", r.status === 200 && w.bal(ME) === 275 && w.bal(AUTH) === 75, J([r.status, w.bal(ME)])); }
   const tipRoutes = H.routesWith(FILES[SERVER], "postTips");
-  check("R19. rule 6: one route reaches lib/postTips.js, POST /api/posts/:id/tip; nothing refunds or deletes a tip", J(tipRoutes) === J(["POST /api/posts/:id/tip"]) && !/post_tips/.test(FILES[SERVER]) && !/refund|delete|update\(/i.test(FILES[TIPS].replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "")), J(tipRoutes));
+  // NAMED (Dec 11 2026, TP): + GET /api/tips/received, the wallet sheet's read (read only: tipsReceived writes nothing; checkTipSheet S9 and D7).
+  // BEFORE "R19. rule 6: one route reaches lib/postTips.js, POST /api/posts/:id/tip; ..." with J(tipRoutes) === J(["POST /api/posts/:id/tip"])
+  check("R19. rule 6: the one route that moves BizCash is POST /api/posts/:id/tip (the other, GET /api/tips/received, only reads); nothing refunds or deletes a tip", J(tipRoutes) === J(["POST /api/posts/:id/tip", "GET /api/tips/received"]) && !/post_tips/.test(FILES[SERVER]) && !/refund|delete|update\(/i.test(FILES[TIPS].replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "")), J(tipRoutes));
 
   /* ── B ── */
   console.log("\n══ B. who sees a working Tip button (can_tip) ══");

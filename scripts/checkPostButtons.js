@@ -69,8 +69,11 @@ const MUTATIONS = {
   "rail-over-top": [[FEED, "flex-wrap:nowrap;align-items:center;gap:15px}\",", "flex-wrap:nowrap;align-items:center;gap:40px}\","]],
   "rail-over-avatar": [[FEED, "\".bfp-feed.is-full .bfp-rail-av{display:block;position:relative;flex:none;width:52px;height:52px}\",", "\".bfp-feed.is-full .bfp-rail-av{display:block;position:relative;flex:none;width:52px;height:52px;margin-bottom:-40px}\","]],
   // the coin and your own post's count
-  "own-count-gone": [[FEED, "(has ? '<span class=\"bfp-tip-n\">' + esc(tipCount(own.count)) + '</span>' : \"\")", "\"\""]],
-  "own-count-over-coin": [[FEED, "right:-6px;top:61px;", "right:-6px;top:20px;"]],
+  // NAMED (Dec 11 2026, TP, board TPOwn): the count is the slot's label. BEFORE own-count-gone took out the count under the words, and
+  // own-count-over-coin moved it from top 61px to 20px
+  "own-count-gone": [[FEED, "(has ? '<span class=\"bfp-tip-n\">' + esc(n(own.count)) + '</span>' : '<span>Tip BFC</span>')", "'<span>Tip BFC</span>'"]],
+  "own-count-out-of-slot": [[FEED, "\".bfp-feed.is-full .bfp-tip .bfp-tip-n{color:#F2DC9A}\"", "\".bfp-feed.is-full .bfp-tip .bfp-tip-n{position:absolute;left:0;right:0;top:64px;color:#F2DC9A}\""]],
+  "own-count-white": [[FEED, "\".bfp-feed.is-full .bfp-tip .bfp-tip-n{color:#F2DC9A}\"", "\".bfp-feed.is-full .bfp-tip .bfp-tip-n{color:#fff}\""]],
   "coin-with-effect": [[FEED, "'<span class=\"bfpb-coin\" aria-hidden=\"true\">'", "'<span class=\"bfpb-coin bfpb-ic\" aria-hidden=\"true\">'"]],
   "coin-shadow": [[FEED, "\".bfpb-coin .bf-coin{flex:none;width:40px;height:40px;object-fit:contain}\",", "\".bfpb-coin .bf-coin{flex:none;width:40px;height:40px;object-fit:contain;filter:drop-shadow(0 1px 1.2px rgba(0,0,0,.55))}\","]]
 };
@@ -121,7 +124,8 @@ function statics() {
     J(decls(ruleIn(F, ".bfpb-coin .bf-coin"))) === J({ flex: "none", width: "40px", height: "40px", "object-fit": "contain" }), J(sizes));
   const sw = FILES[SW] || "";
   // NAMED (Dec 11 2026, SCM-2): BEFORE "pb"; AFTER "scm" (save counts on posts and Market listings, the Market listing rail as PB's buttons)
-  check("S7. sw.js SHELL_REV \"scm\" and the rail's coin precached (coin-40, 80, 120)", /\nvar SHELL_REV = "scm";/.test(sw) && ["40", "80", "120"].every(n => has(sw, "\"/images/bizcash/coin-" + n + ".png\"")));
+  // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet)
+  check("S7. sw.js SHELL_REV \"tp\" and the rail's coin precached (coin-40, 80, 120)", /\nvar SHELL_REV = "tp";/.test(sw) && ["40", "80", "120"].every(n => has(sw, "\"/images/bizcash/coin-" + n + ".png\"")));
   check("S8. the words and counts 13 px, 700, with the reference's text shadow (both layouts); the phone rail's items 61 px (42, 3, 16) and 15 px apart",
     has(F, "\".bfp-act{position:relative;font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.7);font-variant-numeric:tabular-nums}\",") &&
     has(F, "gap:3px;width:60px;min-width:60px;min-height:61px;height:61px;padding:0;border-radius:0;color:#fff;font:700 13px/16px") && has(F, "align-items:center;gap:15px}\","));
@@ -192,7 +196,8 @@ async function inPage() {
     btn(l1, "like").getAttribute("aria-pressed") === "true" && btn(l1, "save").getAttribute("aria-pressed") === "true" && btn(l2, "like").getAttribute("aria-pressed") === "false" &&
     btn(l2, "save").getAttribute("aria-pressed") === "false" && L.calls.length === 0, J([btn(l1, "like").getAttribute("aria-pressed"), btn(l1, "save").getAttribute("aria-pressed")]));
   const ot = own.querySelector(".bfp-tip");
-  check("A9. your own post: the coin at 40 px, \"Tip BFC\", and the count under it (\"12 tips\")", ot && ot.classList.contains("is-own") && !!ot.querySelector(".bfpb-coin img.bf-coin") && (ot.querySelector(".bfp-tip-n") || {}).textContent === "12 tips", ot && ot.outerHTML.slice(0, 300));
+  // NAMED (Dec 11 2026, TP, board TPOwn): the label is the count, the number only. BEFORE "A9. ...the coin at 40 px, \"Tip BFC\", and the count under it (\"12 tips\")"
+  check("A9. your own post: the coin at 40 px and, as its label, the count only (\"12\")", ot && ot.classList.contains("is-own") && !!ot.querySelector(".bfpb-coin img.bf-coin") && (ot.querySelector(".bfp-tip-n") || {}).textContent === "12" && !/Tip BFC/.test(ot.textContent), ot && ot.outerHTML.slice(0, 300));
   check("A10. no page errors", P.errors.concat(D.errors, R.errors, X.errors, L.errors).length === 0, J(P.errors.concat(D.errors, R.errors, X.errors, L.errors)));
 }
 
@@ -252,14 +257,14 @@ const FIND = "function(id){return [].find.call(document.querySelectorAll('.bfp-p
 const MEAS = `(function(id){var el=(${FIND})(id);if(!el)return null;el.scrollIntoView({block:'start'});
  var R=function(e){if(!e)return null;var r=e.getBoundingClientRect();return [Math.round(r.left*10)/10,Math.round(r.top*10)/10,Math.round(r.width*10)/10,Math.round(r.height*10)/10];};
  var acts=[].map.call(el.querySelectorAll('.bfp-act'),function(b){var ic=b.querySelector('.bfpb-ic,.bfpb-coin'),img=b.querySelector('img.bf-coin'),p=b.querySelector('.bfpb-ic path'),pc=p&&getComputedStyle(p);
-   var lab=[].find.call(b.querySelectorAll('span'),function(s){return !/bfpb-|bfp-tip-n/.test(s.className)&&getComputedStyle(s).display!=='none'&&s.textContent.trim();}),cs=lab&&getComputedStyle(lab);
+   var lab=[].find.call(b.querySelectorAll('span'),function(s){return !/bfpb-/.test(s.className)&&getComputedStyle(s).display!=='none'&&s.textContent.trim();}),cs=lab&&getComputedStyle(lab);
    var anc=[];if(img){var e=img;while(e&&e!==b.parentElement){var c=getComputedStyle(e);if(c.filter!=='none'||c.opacity!=='1'||c.mixBlendMode!=='normal'||c.boxShadow!=='none')anc.push(e.className+' '+c.filter+' '+c.opacity+' '+c.boxShadow);e=e.parentElement;}}
    return {k:b.getAttribute('data-act'),box:R(b),ic:R(ic),img:R(img),vis:getComputedStyle(b).visibility,disp:getComputedStyle(b).display,lf:cs&&cs.fontSize,lw:cs&&cs.fontWeight,ts:cs&&cs.textShadow,
      fill:pc&&pc.fill,stroke:pc&&pc.stroke,sw:pc&&pc.strokeWidth,svgs:b.querySelectorAll('svg').length,pressed:b.getAttribute('aria-pressed'),coinFx:anc};});
  var tn=el.querySelector('.bfp-tip-n'),feed=el.closest('.bfp-feed');
  var top=[].filter.call(document.querySelectorAll('[class*="feed-"],[id*="feed"]'),function(e){if(e.closest('.bfp-feed'))return false;var r=e.getBoundingClientRect();return r.height>0&&r.top<200&&r.width<innerWidth;}).map(function(e){return e.getBoundingClientRect().bottom;});
  return {vw:innerWidth,rail:R(el.querySelector('.bfp-actions')),av:R(el.querySelector('.bfp-rail-av')),meta:R(el.querySelector('.bfp-meta')),text:R(el.querySelector('.bfp-text,.bfp-textcard,.bfp-body')),head:R(el.querySelector('.bfp-head')),
-   post:R(el),feed:R(feed),acts:acts,tipN:tn?{box:R(tn),text:tn.textContent}:null,topBottom:top.length?Math.max.apply(null,top):0};})`;
+   post:R(el),feed:R(feed),acts:acts,tipN:tn?{box:R(tn),text:tn.textContent,color:getComputedStyle(tn).color}:null,topBottom:top.length?Math.max.apply(null,top):0};})`;
 const inter = (a, b) => !a || !b ? 0 : Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
 const WHITE = "rgb(255, 255, 255)", SHADOW = "rgba(0, 0, 0, 0.7) 0px 1px 3px";
 async function inBrowser() {
@@ -321,8 +326,9 @@ async function inBrowser() {
   const rel = m => ok(m) ? J(m.acts.map(a => [a.k, a.box[0] - m.post[0], a.box[1] - m.post[1], a.box[2], a.box[3]])) : "none";
   check("B8. the rail stands still: the same boxes on a plain post, a liked and saved one, and your own", phones.every(w => rel(M[w + ":" + B1]) === rel(M[w + ":" + B2]) && rel(M[w + ":" + B1]) === rel(M[w + ":" + B3])), rel(M["390:" + B1]));
   const own = phones.map(w => { const m = M[w + ":" + B3]; if (!ok(m) || !m.tipN) return [w, false]; const t = g(m, "tip"), s = g(m, "save");
-    return [w, m.tipN.text === "12 tips" && m.tipN.box[1] >= t.box[1] + t.box[3] - 0.5 && m.tipN.box[1] + m.tipN.box[3] <= s.box[1] + 0.5, [m.tipN.box, t.box, s.box]]; });
-  check("B9. your own post's tip count stays under the coin, in the gap above Save (\"12 tips\")", own.every(o => o[1]), J(own));
+    // NAMED (Dec 11 2026, TP): the count is the label, inside the slot under the coin, gold #F2DC9A. BEFORE "12 tips" in the gap under the slot
+    return [w, m.tipN.text === "12" && m.tipN.color === "rgb(242, 220, 154)" && m.tipN.box[1] >= t.box[1] - 0.5 && m.tipN.box[1] + m.tipN.box[3] <= t.box[1] + t.box[3] + 0.5 && t.box[1] + t.box[3] <= s.box[1] + 0.5, [m.tipN.box, m.tipN.color, t.box, s.box]]; });
+  check("B9. your own post's tip count is the slot's label, under the coin, in gold (\"12\")", own.every(o => o[1]), J(own));
   const fx = all.flatMap(([w, id, m]) => ok(m) ? m.acts.filter(a => a.k === "tip").map(a => [w, id.slice(-2), a.coinFx]) : [[w, id.slice(-2), "none"]]);
   check("B10. the coin has no effect: no filter, shadow, opacity or blend on it or its slot", fx.every(f => Array.isArray(f[2]) && f[2].length === 0), J(fx.filter(f => !Array.isArray(f[2]) || f[2].length)));
   const want = REF.anims.like.map(c => c.options.duration).sort((x, y) => x - y);

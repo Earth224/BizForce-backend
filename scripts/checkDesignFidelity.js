@@ -137,7 +137,8 @@ const MUTATIONS = {
   // NAMED (Dec 10 2026, BZC2): BEFORE "bzc"; AFTER "bzc2" (BZC2: the approved coin also on the profile's Wallet button, the dashboard's BFC Wallet card and big in the wallet's balance card). BZC: BEFORE "lc", the coin image in the feed, Live and Lead Radar.
   // NAMED (Dec 10 2026, PB): the anchor follows SHELL_REV to "pb". BEFORE "bzc2", stale since CT moved it to "ct" (the mutation could not apply).
   // NAMED (Dec 11 2026, SCM-2): BEFORE "pb"; AFTER "scm" (save counts on posts and Market listings, the Market listing rail as PB's buttons)
-  "shell-rev": [[SW, "var SHELL_REV = \"scm\";", "var SHELL_REV = \"p33\";"]],   // NAMED (Nov 22 2026, FX3): BEFORE the anchor "p31b" (mutant "fx2"), which no longer matched; AFTER "fx3" (mutant "p31c")
+  // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet)
+  "shell-rev": [[SW, "var SHELL_REV = \"tp\";", "var SHELL_REV = \"p33\";"]],   // NAMED (Nov 22 2026, FX3): BEFORE the anchor "p31b" (mutant "fx2"), which no longer matched; AFTER "fx3" (mutant "p31c")
     // NAMED (Nov 21 2026, P3-1B): the mutant is now "fx2", was "p32"; NAMED (Nov 21 2026, FX2): BEFORE "p32" (mutant "p23")
   // NAMED (Nov 21 2026, FX2)
   "tip-never-shown": [[FEED, "    \".bfp-feed.is-full .bfp-tip.is-member{visibility:visible}\",\n", ""]],
@@ -513,7 +514,8 @@ console.log("\n══ E. the shell's version ══");
 // NAMED (Dec 10 2026, BZC2): BEFORE "bzc"; AFTER "bzc2" (BZC2: the approved coin also on the profile's Wallet button, the dashboard's BFC Wallet card and big in the wallet's balance card). BZC: BEFORE "lc", the coin image in the feed, Live and Lead Radar.
 // NAMED (Dec 10 2026, PB): BEFORE "ct"; AFTER "pb" (PB: the fuller post buttons: maroon Like with the Sunburst, cosmic Save, white Share with its swoosh, the 40 px coin).
 // NAMED (Dec 11 2026, SCM-2): BEFORE "pb"; AFTER "scm" (save counts on posts and Market listings, the Market listing rail as PB's buttons)
-check("E1. sw.js SHELL_REV is \"ct\"", /\nvar SHELL_REV = "scm";[ \t]*(?:\/\/[^\n]*)?\n/.test(FILES[SW] || ""));
+// NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet)
+check("E1. sw.js SHELL_REV is \"ct\"", /\nvar SHELL_REV = "tp";[ \t]*(?:\/\/[^\n]*)?\n/.test(FILES[SW] || ""));
 
 /* ── F (FX2) ── */
 (async () => {
@@ -527,9 +529,10 @@ check("E1. sw.js SHELL_REV is \"ct\"", /\nvar SHELL_REV = "scm";[ \t]*(?:\/\/[^\
     feed.indexOf("if (live) { b.removeAttribute(\"tabindex\"); b.removeAttribute(\"aria-hidden\"); b.setAttribute(\"aria-label\", \"Tip BFC\"); }") !== -1);
   // NAMED (Dec 3 2026, CF1): BEFORE "F3. tapping it (a member) opens the Coming soon sheet" (soon("tip"), the SOON tip line); AFTER the Tip BizCash
   // sheet (tipSheet; its words and sending are checkCf1Pages T6 to T17), and no Coming soon line for Tip
-  check("F3. tapping it (a member, a post that can be tipped) opens the Tip BizCash sheet; Tip is no longer Coming soon",
+  // NAMED (Dec 11 2026, TP): your own post's coin opens the wallet sheet (ownSheet; checkTipSheet.js), not the note. BEFORE ...ownTipNote(post, act); else...
+  check("F3. tapping it (a member, a post that can be tipped) opens the Tip sheet; your own post's, the wallet sheet; Tip is no longer Coming soon",
     // NAMED (Dec 10 2026, CT): BEFORE `{ if (MEMBER === true && ...) tipSheet(post, act); }`; AFTER your own post's Tip shows its note first (ownTipNote; checkCoinTipFx C6 to C10), every other post as before
-    feed.indexOf("else if (kind === \"tip\") { if (act.getAttribute(\"data-own\") === \"1\") ownTipNote(post, act); else if (MEMBER === true && act.getAttribute(\"data-tip\") === \"1\") tipSheet(post, act); }") !== -1 &&
+    feed.indexOf("else if (kind === \"tip\") { if (act.getAttribute(\"data-own\") === \"1\") ownSheet(post, act); else if (MEMBER === true && act.getAttribute(\"data-tip\") === \"1\") tipSheet(post, act); }") !== -1 &&
     !/\n    tip: \["Tip BFC"/.test(feed));
   check("F4. the strip is drawn in the bottom-left block whenever a post carries a listing, as one link to the listing",
     // NAMED (Nov 23 2026, P3-3): BEFORE the strip ended the block; AFTER a Need's I can help strip follows it (helpHtml, section H)

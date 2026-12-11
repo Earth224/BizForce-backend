@@ -319,6 +319,9 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
   { const t = T.FILES[LIVE], i = t.indexOf("function fxCoin(n) {"), fn = i === -1 ? "" : t.slice(i, t.indexOf("\n  }", i) + 4); let make = null;
     try { make = vm.runInNewContext("(" + fn.replace(/^function fxCoin/, "function") + ")"); } catch (e) { /* none */ }
     for (const m of t.matchAll(/fxCoin\((\d+)\)/g)) markups.push({ file: LIVE, d: +m[1], kind: "fx", html: make ? make(+m[1]) : "" }); }
+  /* NAMED (Dec 11 2026, TPB, Fix A): the TP sheets' coins are coinImg(D) like every other feed coin (72, 24 and 18 have their exact files now),
+     so the coinImg(D) scan above counts them. BEFORE (TP): a coinAt(D) scan here, a "set" kind for 72, 24 and 18 (existing larger files as
+     width descriptors) */
   for (const f of [LRP, PROF, WAL]) for (const m of T.FILES[f].matchAll(/<img class="bf-coin"[^>]*>/g)) markups.push({ file: f, d: +(/width="(\d+)"/.exec(m[0]) || [])[1], kind: "img", html: m[0] });
   for (const m of T.FILES[WAL].matchAll(/<source media="\(min-width: (\d+)px\)" srcset="([^"]*)">/g)) {
     const d = +(/coin-(\d+)\.png 1x/.exec(m[2]) || [])[1];
@@ -341,11 +344,14 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
   // NAMED (Dec 10 2026, CT): BEFORE [FEED]: 2, [LIVE]: 2. AFTER the feed 4 (+ the own post's Tip BFC 30 and its note's 20), Live 8 (+ the coin tip effect: 150 five times, 34 once)
   // NAMED (Dec 10 2026, PB): BEFORE [FEED]: 4 (the three Tip BFC buttons' coinImg(30) and the own note's 20). AFTER 2: the rail's coin is pbCoin()'s one coinImg(40)
   // (40 px, the approved coin in a 42 px slot, no effect) and the own note's coinImg(20).
-  const want = { [FEED]: 2, [LIVE]: 8, [LRP]: 1, [PROF]: 1, [WAL]: 4, [DASH]: 4 };
+  // NAMED (Dec 11 2026, TP; TPB: coinImg, each exact): BEFORE [FEED]: 2 (pbCoin's 40 and the own note's 20; the note is gone). AFTER 7: pbCoin's 40 and the TP sheets'
+  // 72 (the wallet sheet), 18 (each tip row), 20 twice (the amounts and Other), 24 (Send) and 28 (the Sent note)
+  const want = { [FEED]: 7, [LIVE]: 8, [LRP]: 1, [PROF]: 1, [WAL]: 4, [DASH]: 4 };
   const per = Object.fromEntries(Object.keys(want).map(k => [k, markups.filter(m => m.file === k).length]));
   check("S2. every coin is an <img class=\"bf-coin\"> (or a <picture> source, or an image-set background) of exactly D, 2D and 3D px (coin-D 1x, coin-2D 2x, coin-3D 3x), square, decorative: " +
     markups.map(m => m.file.split("/").pop() + " " + m.d + (m.kind === "img" ? "" : " (" + m.kind + ")")).join(", "),
     markups.every(markupOk) && Object.keys(want).every(k => per[k] === want[k]), J({ per, bad: markups.filter(m => !markupOk(m)).map(m => [m.file, m.d, m.kind, m.html.slice(0, 220)]) }));
+  // NAMED (Dec 11 2026, TPB): every coin uses exactly its D, 2D and 3D again. BEFORE (TP) a "set" coin used the files its srcset named
   const used = new Set(markups.flatMap(m => [m.d, 2 * m.d, 3 * m.d]).map(n => "coin-" + n + ".png"));
   // NAMED (Dec 10 2026, PB): the rail's coin went from 30 to 40 px (coin-40, 80, 120). coin-30 and coin-90 (the old rail coin's 1x and 3x; coin-60 is still Lead
   // Radar's 3x) are kept, shipped and precached, so a phone still on the "ct" shell never misses its rail coin before it updates; only these two, named.
@@ -361,7 +367,8 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
   // NAMED (Dec 10 2026, BZC2): BEFORE "bzc"; AFTER "bzc2"
   // NAMED (Dec 10 2026, PB): BEFORE "ct"; AFTER "pb" (PB: the fuller post buttons: maroon Like with the Sunburst, cosmic Save, white Share with its swoosh, the 40 px coin).
   // NAMED (Dec 11 2026, SCM-2): BEFORE "pb"; AFTER "scm" (save counts on posts and Market listings, the Market listing rail as PB's buttons)
-  check("S4. sw.js SHELL_REV \"scm\" and the shell precaches every coin file", /\nvar SHELL_REV = "scm";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
+  // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet)
+  check("S4. sw.js SHELL_REV \"tp\" and the shell precaches every coin file", /\nvar SHELL_REV = "tp";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
 
   /* ── T ── */
   console.log("\n══ T. the temporary folders ══");

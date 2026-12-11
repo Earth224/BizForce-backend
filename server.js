@@ -9281,6 +9281,8 @@ const postTipLimiter = rateLimit({
   message: { error: "Too many tips in a short time. Try again in a few minutes. Nothing was sent.", reason: "rate_limited" }
 });
 app.post("/api/posts/:id/tip", requireAuth, postTipLimiter, postRoute(function (req) { return require("./lib/postTips").tipPost(postDeps(), req.user.id, req.params.id, req.body); }));
+// NAMED (Dec 11 2026, TP): the tips the signed-in member received (read only, owner-only, batched; lib/postTips.js tipsReceived). BEFORE: none.
+app.get("/api/tips/received", requireAuth, postRoute(function (req) { return require("./lib/postTips").tipsReceived(postDeps(), req.user.id, req.query); }));
 app.get("/api/feed/following", requireAuth, postRoute(function (req) { return require("./lib/posts").followingFeed(postDeps(), req.user.id, req.query.cursor); }));
 app.post("/api/follows", requireAuth, postRoute(function (req) { return require("./lib/posts").follow(postDeps(), req.user.id, req.body); }));
 app.delete("/api/follows/:userId", requireAuth, postRoute(function (req) { return require("./lib/posts").unfollow(postDeps(), req.user.id, req.params.userId); }));

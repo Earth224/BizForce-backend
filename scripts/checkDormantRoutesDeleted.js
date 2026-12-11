@@ -533,7 +533,9 @@ const ADDED = [
   ["post", "/api/live/:id/mute"],                            // the host: mute a person on this live (613 -> 614)
   ["post", "/api/live/:id/tip"],                             // login-only, the tip limit: Tip BizCash on a live, through bfc_tip_live (614 -> 615)
   // NAMED (Dec 6 2026, MG-B): BEFORE 615 routes; AFTER 616: the pinned product (lib/liveRoom.js product; checkLiveProduct)
-  ["post", "/api/live/:id/product"]                          // the host: pin one of their own active listings, or unpin (615 -> 616)
+  ["post", "/api/live/:id/product"],                         // the host: pin one of their own active listings, or unpin (615 -> 616)
+  // NAMED (Dec 11 2026, TP): BEFORE 616 routes; AFTER 617: the tips the signed-in member received, for the wallet sheet (lib/postTips.js tipsReceived; checkTipSheet)
+  ["get", "/api/tips/received"]                              // login-only, read only, owner-only, batched (616 -> 617)
 ];
 /* Routes removed since, each on purpose, by a later change. */
 const REMOVED = new Set([
