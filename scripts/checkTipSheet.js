@@ -102,7 +102,8 @@ const MUTATIONS = {
   "live-label-dropped": [[LIVE, "    var lab = el(\"bflv-fxl\", fxLabel(it));", "    var lab = document.createElement(\"div\");"]],
   "coin-not-precached": [[SW, "\"/images/bizcash/coin-72.png\", ", ""]],
   "coin-not-exact": [[FEED, "'<div class=\"bfcs-coin\">' + coinImg(72) + '</div>'", "'<div class=\"bfcs-coin\">' + coinImg(72).replace(/ 3x\"/, \" 3x, /images/bizcash/coin-224.png 224w\\\"\") + '</div>'"]],
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"tp\";", "var SHELL_REV = \"scm\";"]]
+  // NAMED (Dec 11 2026, GL): the mutation anchor follows SHELL_REV: BEFORE "tp"; AFTER "gl"
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"gl\";", "var SHELL_REV = \"scm\";"]]
 };
 const T = H.setup(__filename, MUTATIONS, [FEED, LIVE, SW, TIPS, SERVER]);
 const { FILES, check, finish, J, has } = T;
@@ -167,7 +168,8 @@ function statics() {
   check("S9. GET /api/tips/received: signed in (requireAuth), the signed-in member's id only, and read only (no insert, update, delete, upsert or rpc)",
     has(srv, "app.get(\"/api/tips/received\", requireAuth, postRoute(function (req) { return require(\"./lib/postTips\").tipsReceived(postDeps(), req.user.id, req.query); }));") &&
     rf.length > 500 && !/\.(insert|update|delete|upsert|rpc)\(/.test(rf));
-  check("S10. sw.js SHELL_REV \"tp\"", /var SHELL_REV = "tp";/.test(FILES[SW] || ""));
+  // NAMED (Dec 11 2026, GL): BEFORE "tp"; AFTER "gl" (the glass finish on the pressed Like and Save, real stars in Save)
+  check("S10. sw.js SHELL_REV \"gl\"", /var SHELL_REV = "gl";/.test(FILES[SW] || ""));
   // NAMED (Dec 11 2026, TPB, Fix A): every sheet coin exact. BEFORE (TP) 72, 24 and 18 were drawn from the nearest larger existing files
   const sizes = [...new Set([...c.matchAll(/coinImg\((\d+)\)/g)].map(m => +m[1]))].sort((x, y) => x - y);
   const files = sizes.flatMap(d => [d, 2 * d, 3 * d]), shipped = fs.readdirSync(path.join(FE, "images", "bizcash"));

@@ -54,8 +54,13 @@ const MUTATIONS = {
   // the shapes and colours
   "listing-old-icons": [[HTAB, "PB.icon(\"like\") + '<span data-mcount=\"like\">'", "svg(ICON.like, 22, true) + '<span data-mcount=\"like\">'"]],
   "listing-pb-copied": [[HTAB, "    var PB = window.BFFeed.pb;\n", "    var PB = { icon: function (k) { return '<span class=\"bfpb-ic\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><path d=\"M12 2l3 7h7l-6 4 2 7-6-4-6 4 2-7-6-4h7z\"/></svg></span>'; }, count: window.BFFeed.pb.count, defs: window.BFFeed.pb.defs, play: window.BFFeed.pb.play };\n"]],
-  "listing-like-not-maroon": [[FEED, "\".bfm-act[aria-pressed=true][data-mact=like] .bfpb-ic path,.bfp-act", "\".bfm-act[aria-pressed=true][data-mact=like] .bfpb-ic path{fill:#fb7185}\",\".bfp-act"]],
-  "listing-save-not-cosmic": [[FEED, "\".bfm-act[aria-pressed=true][data-mact=save] .bfpb-ic path,.bfp-act", "\".bfm-act[aria-pressed=true][data-mact=save] .bfpb-ic path{fill:#f5c46b}\",\".bfp-act"]],
+  // NAMED (Dec 11 2026, GL, glass.html NEW): the Market rail's pressed Like and Save get the glass finish from PB's one shared copy. BEFORE
+  // listing-like-not-maroon and listing-save-not-cosmic anchored on the old shared rules (".bfm-act[...] .bfpb-ic path,.bfp-act")
+  "listing-like-not-maroon": [[FEED, "\".bfm-act[aria-pressed=true][data-mact=like] .bfpb-ic .bfpb-base,.bfp-act", "\".bfm-act[aria-pressed=true][data-mact=like] .bfpb-ic .bfpb-base{fill:#fb7185}\",\".bfp-act"]],
+  "listing-save-not-nebula": [[FEED, "\".bfm-act[aria-pressed=true][data-mact=save] .bfpb-ic .bfpb-base,.bfp-act", "\".bfm-act[aria-pressed=true][data-mact=save] .bfpb-ic .bfpb-base{fill:#f5c46b}\",\".bfp-act"]],
+  "listing-save-no-glass": [[FEED, ".bfm-act[aria-pressed=true][data-mact=save] .bfpb-ic .bfpb-gl,", ""]],
+  "listing-like-no-edge": [[FEED, ".bfm-act[aria-pressed=true][data-mact=like] .bfpb-ic .bfpb-edge,", ""]],
+  "listing-own-glass-copy": [[HTAB, "    var PB = window.BFFeed.pb;\n", "    var PB = window.BFFeed.pb;\n    var GL_COPY = '<g id=\"bfpb-gl-save\"><circle cx=\"13.72\" cy=\"15.34\" r=\"0.17\"/></g>';\n"]],
   "listing-no-sunburst": [[HTAB, "      if (on) window.BFFeed.pb.play(btn, kind);\n", ""]],
   "listing-share-coloured": [[HTAB, "      \".bfm-word{display:none}\",\n", "      \".bfm-word{display:none}\",\n      \".bfm-act[data-mact=share] .bfpb-ic path{fill:#22d3ee}\",\n"]],
   "listing-reduced-moving": [[HTAB, "      if (on) window.BFFeed.pb.play(btn, kind);\n", "      if (on) { window.BFFeed.pb.play(btn, kind); btn.animate([{ opacity: .5 }, { opacity: 1 }], { duration: 300 }); }\n"]],
@@ -71,7 +76,8 @@ const MUTATIONS = {
   "listing-tap-under-44": [[HTAB, "width:60px;min-width:60px;min-height:61px;height:61px;", "width:40px;min-width:40px;min-height:40px;height:40px;overflow:hidden;"]],
   "listing-words-thin": [[HTAB, "color:#fff;font:700 13px/16px \" + F + \";text-shadow:0 1px 3px rgba(0,0,0,.7)}\",", "color:#fff;font:600 12px/16px \" + F + \";text-shadow:0 1px 3px rgba(0,0,0,.85)}\","]],
   // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet)
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"tp\";", "var SHELL_REV = \"pb\";"]]
+  // NAMED (Dec 11 2026, GL): the mutation anchor follows SHELL_REV: BEFORE "tp"; AFTER "gl"
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"gl\";", "var SHELL_REV = \"pb\";"]]
 };
 const T = H.setup(__filename, MUTATIONS, [FEED, HTAB, SW]);
 const { FILES, check, finish, J, has } = T;
@@ -88,10 +94,15 @@ function statics() {
   check("S1. one copy of PB's pieces: bf-feed.js shares them (BFFeed.pb: the shapes, the gradient and pattern, the animations, Like's number format); bf-home-tabs.js draws no shape of its own",
     has(F, "pb: { icon: pbIcon, defs: pbDefs, play: pbPlay, count: n },") && has(HTc, "var PB = window.BFFeed.pb;") && has(HTc, "window.BFFeed.addStyle(); PB.defs();") &&
     ["like", "talk", "save", "share"].every(k => !has(HT, REF.paths[k]) && has(HTc, "PB.icon(\"" + k + "\")")) && !/function pb[A-Z]|PB_PATH|bfpb-maroon|bfpb-cosmic|\.animate\(/.test(HTc) &&
-    !/svg\(ICON\.(like|ask|save|share), 22, true\)/.test(HTc));
-  check("S2. the pressed colours are one rule each for both rails: liked maroon and saved cosmic with their 0.7 dark edges",
-    has(F, "\".bfm-act[aria-pressed=true][data-mact=like] .bfpb-ic path,.bfp-act[aria-pressed=true][data-act=like] .bfpb-ic path{fill:url(#bfpb-maroon);stroke:#1E0207;stroke-width:.7px;") &&
-    has(F, "\".bfm-act[aria-pressed=true][data-mact=save] .bfpb-ic path,.bfp-act[aria-pressed=true][data-act=save] .bfpb-ic path{fill:url(#bfpb-cosmic);stroke:#05040A;stroke-width:.7px;") &&
+    !/svg\(ICON\.(like|ask|save|share), 22, true\)/.test(HTc) && !/bfpb-gl|<use |cx="13\.72"/.test(HTc));   // NAMED (Dec 11 2026, GL): + no copy of the glass layers
+  // NAMED (Dec 11 2026, GL): the fills, the glass layers and the edges are shared rules naming both rails. BEFORE one rule each on the shape:
+  // "...like] .bfpb-ic path,...{fill:url(#bfpb-maroon);stroke:#1E0207;stroke-width:.7px;..." and "...save] ...{fill:url(#bfpb-cosmic);stroke:#05040A;..."
+  const P = k => ".bfm-act[aria-pressed=true][data-mact=" + k + "] .bfpb-ic ", Q = k => ".bfp-act[aria-pressed=true][data-act=" + k + "] .bfpb-ic ";
+  const showAt = F.indexOf("{display:inline}\"", F.indexOf(".bfpb-ic .bfpb-gl,.bfpb-ic .bfpb-edge{display:none}")), show = showAt < 0 ? "" : F.slice(F.lastIndexOf("\"", showAt - 1) + 1, showAt);
+  check("S2. the pressed looks are shared rules for both rails: liked maroon and saved the nebula, the board's glass layers and the 0.7 dark edges shown on the Market rail as on the post rail",
+    has(F, "\"" + P("like") + ".bfpb-base," + Q("like") + ".bfpb-base{fill:url(#bfpb-maroon)}\"") && has(F, "\"" + P("save") + ".bfpb-base," + Q("save") + ".bfpb-base{fill:url(#bfpb-neb)}\"") &&
+    ["like", "save"].every(k => [".bfpb-gl", ".bfpb-edge"].every(x => show.split(",").indexOf(P(k) + x) !== -1 && show.split(",").indexOf(Q(k) + x) !== -1)) &&
+    has(F, "\".bfpb-ic path.bfpb-edge-like{stroke:#1E0207}\"") && has(F, "\".bfpb-ic path.bfpb-edge-save{stroke:#05040A}\"") &&
     !/\.bfm-act\[aria-pressed=true\]\{color/.test(HTc) && !/\.bfm-act\[data-mact=share\][^"]*\{fill/.test(HTc));
   check("S3. a post's Save shows its save_count with Like's formatter (n), never Save or Saved",
     has(Fc, "'<span data-count=\"save\">' + n(p.save_count) + '</span>") && has(Fc, "aria-label=\"Save, ' + n(p.save_count) + '\"") && !/"Saved"|bfp-save-w/.test(Fc));
@@ -101,8 +112,8 @@ function statics() {
     has(HTc, "else if (k === \"ask\") askSeller(card, l, mact);") && has(HTc, "PB.icon(\"share\") + '<span>Share</span>"));
   check("S5. on a phone both rails stand 15 px apart (the post rail and the Market rail)",
     /\.bfm-list\.is-full \.bfm-rail\{[^}]*flex-direction:column;align-items:center;gap:15px;/.test(HT) && /\.bfp-feed\.is-full \.bfp-actions\{[^}]*gap:15px\}/.test(F));
-  // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet)
-  check("S6. sw.js SHELL_REV \"tp\"", /\nvar SHELL_REV = "tp";/.test(FILES[SW] || ""));
+  // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet). GL: BEFORE "tp"; AFTER "gl" (the glass finish)
+  check("S6. sw.js SHELL_REV \"gl\"", /\nvar SHELL_REV = "gl";/.test(FILES[SW] || ""));
 }
 
 /* ══ A. a post in jsdom ══ */
@@ -228,10 +239,10 @@ async function toMarket(o) {
 }
 const R = "function(e){if(!e)return null;var r=e.getBoundingClientRect();return [Math.round(r.left*10)/10,Math.round(r.top*10)/10,Math.round(r.width*10)/10,Math.round(r.height*10)/10];}";
 const MCARD = `(function(id){var R=${R};var c=document.querySelector('.bfm-card[data-listing="'+id+'"]');if(!c)return null;c.scrollIntoView({block:'start'});
- var acts=[].map.call(c.querySelectorAll('.bfm-rail .bfm-act'),function(b){var p=b.querySelector('.bfpb-ic path'),pc=p&&getComputedStyle(p);
+ var acts=[].map.call(c.querySelectorAll('.bfm-rail .bfm-act'),function(b){var p=b.querySelector('.bfpb-ic path'),pc=p&&getComputedStyle(p),gl=b.querySelector('.bfpb-ic .bfpb-gl'),ed=b.querySelector('.bfpb-ic .bfpb-edge'),ec=ed&&getComputedStyle(ed),sv=b.querySelector('.bfpb-ic svg');
    var lab=[].find.call(b.querySelectorAll('span'),function(s){return !/bfpb-/.test(s.className)&&getComputedStyle(s).display!=='none'&&s.textContent.trim();}),cs=lab&&getComputedStyle(lab);
    return {k:b.getAttribute('data-mact'),box:R(b),ic:R(b.querySelector('.bfpb-ic')),svgs:b.querySelectorAll('svg').length,dots:b.querySelectorAll('.bfpb-ic circle').length,text:lab?lab.textContent.trim():'',
-     lf:cs&&cs.fontSize,lw:cs&&cs.fontWeight,ts:cs&&cs.textShadow,fill:pc&&pc.fill,stroke:pc&&pc.stroke,sw:pc&&pc.strokeWidth,pressed:b.getAttribute('aria-pressed'),label:b.getAttribute('aria-label')};});
+     lf:cs&&cs.fontSize,lw:cs&&cs.fontWeight,ts:cs&&cs.textShadow,fill:pc&&pc.fill,stroke:pc&&pc.stroke,sw:pc&&pc.strokeWidth,gl:gl?getComputedStyle(gl).display+'|'+gl.getAttribute('href'):null,edge:ec?[ec.display,ec.stroke,ec.strokeWidth,ec.fill,ec.strokeLinejoin].join('|'):null,last:!!(ed&&sv&&sv.lastElementChild===ed),sr:sv?String(getComputedStyle(sv).shapeRendering).toLowerCase():null,pressed:b.getAttribute('aria-pressed'),label:b.getAttribute('aria-label')};});
  var bar=[].map.call(document.querySelectorAll('nav,[class*="bottom"],[class*="tabbar"]'),function(e){var r=e.getBoundingClientRect();return r.height>0&&r.top>innerHeight/2&&r.width>=innerWidth*.9?r.top:innerHeight;});
  return {vw:innerWidth,vh:innerHeight,card:R(c),rail:R(c.querySelector('.bfm-rail')),av:R(c.querySelector('.bfm-av')),pic:R(c.querySelector('.bfm-pic')),plus:R(c.querySelector('.bfm-badge span')),
    meta:['.bfm-line','.bfm-title','.bfm-sub','.bfm-price','.bfm-buy'].map(function(s){return [s,R(c.querySelector(s))];}),acts:acts,barTop:bar.length?Math.min.apply(null,bar):innerHeight};})`;
@@ -241,8 +252,12 @@ const PRAIL = `(function(id){var R=${R};var el=[].find.call(document.querySelect
 const inter = (a, b) => !a || !b ? 0 : Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
 const gaps = boxes => boxes.slice(1).map((b, i) => Math.round((b[1] - (boxes[i][1] + boxes[i][3])) * 10) / 10);
 const WHITE = "rgb(255, 255, 255)", SHADOW = "rgba(0, 0, 0, 0.7) 0px 1px 3px";
-const maroon = a => !!a && a.fill === "url(\"#bfpb-maroon\")" && a.stroke === "rgb(30, 2, 7)" && a.sw === "0.7px";
-const cosmic = a => !!a && a.fill === "url(\"#bfpb-cosmic\")" && a.stroke === "rgb(5, 4, 10)" && a.sw === "0.7px";
+// NAMED (Dec 11 2026, GL): pressed = the fill, the board's glass layers shown, the dark edge its own path drawn last, geometricPrecision. BEFORE
+// maroon = fill url(#bfpb-maroon), stroke rgb(30, 2, 7), 0.7px on the shape; cosmic = fill url(#bfpb-cosmic), stroke rgb(5, 4, 10), 0.7px
+const glassOn = (a, k, fill, edge) => !!a && a.fill === fill && a.stroke === "none" && a.gl === "inline|#bfpb-gl-" + k && a.edge === "inline|" + edge + "|0.7px|none|round" && a.last === true && a.sr === "geometricprecision";
+const maroon = a => glassOn(a, "like", "url(\"#bfpb-maroon\")", "rgb(30, 2, 7)");
+const cosmic = a => glassOn(a, "save", "url(\"#bfpb-neb\")", "rgb(5, 4, 10)");
+const plain = a => !!a && a.fill === WHITE && (a.gl == null || /^none\|/.test(a.gl)) && (a.edge == null || /^none\|/.test(a.edge));
 async function tapIn(o, sel) {
   const c = await o.page.evaluate(s => { const b = document.querySelector(s); const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
   if (o.phone) await o.page.touchscreen.tap(c[0], c[1]); else await o.page.mouse.click(c[0], c[1]);
@@ -340,7 +355,7 @@ async function inBrowser() {
     phones.every(w => rel(M[ml(w, L1)]) === rel(M[ml(w, L2)]) && rel(M[ml(w, L1)]) === rel(M[ml(w, L3)])) && rel(M.after) === rel(M[ml(390, L1)]), J([rel(M[ml(390, L1)]), rel(M.after)]));
   check("B8. a liked listing (the server's, as after a reload) is maroon with its dark edge, a saved one cosmic with its; Ask and Share white; nothing pressed is white (every width)",
     phones.concat([1440]).every(w => maroon(g(M[ml(w, L2)], "like")) && cosmic(g(M[ml(w, L2)], "save")) && g(M[ml(w, L2)], "ask").fill === WHITE && g(M[ml(w, L2)], "share").fill === WHITE &&
-      ["like", "ask", "save", "share"].every(k => g(M[ml(w, L1)], k).fill === WHITE)),
+      ["like", "ask", "save", "share"].every(k => plain(g(M[ml(w, L1)], k)))),   // NAMED (Dec 11 2026, GL): + no glass layer or edge unpressed. BEFORE .fill === WHITE
     J(phones.concat([1440]).map(w => [w, ["like", "ask", "save", "share"].map(k => g(M[ml(w, L2)], k).fill)])));
   const want = REF.anims.like.map(c => c.options.duration).sort((x, y) => x - y);
   check("B9. liking a listing plays PB's Sunburst (its " + REF.counts.like + " animations, the reference's durations) and turns it maroon; Share stays white",

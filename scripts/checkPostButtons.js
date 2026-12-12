@@ -45,11 +45,29 @@ const MUTATIONS = {
   "button-over-42": [[FEED, "\".bfpb-ic{position:relative;flex:none;display:block;width:42px;height:42px;", "\".bfpb-ic{position:relative;flex:none;display:block;width:48px;height:48px;"]],
   "tap-under-44": [[FEED, "\".bfp-act{display:inline-flex;align-items:center;gap:6px;min-height:44px;min-width:44px;", "\".bfp-act{display:inline-flex;align-items:center;gap:6px;min-height:30px;min-width:30px;"]],
   // the pressed colours
-  "like-not-maroon": [[FEED, "[data-act=like] .bfpb-ic path{fill:url(#bfpb-maroon);", "[data-act=like] .bfpb-ic path{fill:#fb7185;"]],
-  "like-no-edge": [[FEED, "fill:url(#bfpb-maroon);stroke:#1E0207;stroke-width:.7px;", "fill:url(#bfpb-maroon);stroke:none;"]],
-  "save-not-cosmic": [[FEED, "[data-act=save] .bfpb-ic path{fill:url(#bfpb-cosmic);", "[data-act=save] .bfpb-ic path{fill:#f5c46b;"]],
-  "save-no-edge": [[FEED, "fill:url(#bfpb-cosmic);stroke:#05040A;stroke-width:.7px;", "fill:url(#bfpb-cosmic);stroke:none;"]],
-  "cosmic-no-stars": [[FEED, "<circle cx=\"8.2\" cy=\"6.1\" r=\".38\" fill=\"#fff\" opacity=\".9\"/>", ""]],
+  // NAMED (Dec 11 2026, GL, glass.html NEW): the pressed heart's and bookmark's glass layers, one mutation per layer. BEFORE like-not-maroon,
+  // like-no-edge, save-not-cosmic and save-no-edge on the two old pressed rules, and cosmic-no-stars (the pattern's first star dot)
+  "like-not-maroon": [[FEED, ".bfp-act[aria-pressed=true][data-act=like] .bfpb-ic .bfpb-base{fill:url(#bfpb-maroon)}", ".bfp-act[aria-pressed=true][data-act=like] .bfpb-ic .bfpb-base{fill:#fb7185}"]],
+  "save-not-nebula": [[FEED, ".bfp-act[aria-pressed=true][data-act=save] .bfpb-ic .bfpb-base{fill:url(#bfpb-neb)}", ".bfp-act[aria-pressed=true][data-act=save] .bfpb-ic .bfpb-base{fill:#f5c46b}"]],
+  "like-no-edge": [[FEED, "\".bfpb-ic path.bfpb-edge-like{stroke:#1E0207}\"", "\".bfpb-ic path.bfpb-edge-like{stroke:none}\""]],
+  "save-no-edge": [[FEED, "\".bfpb-ic path.bfpb-edge-save{stroke:#05040A}\"", "\".bfpb-ic path.bfpb-edge-save{stroke:none}\""]],
+  "edge-not-last": [[FEED, "(glass ? '<use class=\"bfpb-gl\" href=\"#bfpb-gl-' + kind + '\"/><path class=\"bfpb-edge bfpb-edge-' + kind + '\" d=\"' + PB_PATH[kind] + '\"/>' : '')", "(glass ? '<path class=\"bfpb-edge bfpb-edge-' + kind + '\" d=\"' + PB_PATH[kind] + '\"/><use class=\"bfpb-gl\" href=\"#bfpb-gl-' + kind + '\"/>' : '')"]],
+  "glass-always": [[FEED, "\".bfpb-ic .bfpb-gl,.bfpb-ic .bfpb-edge{display:none}\"", "\".bfpb-ic .bfpb-edge{display:none}\""]],
+  "glass-never": [[FEED, "    \".bfm-act[aria-pressed=true][data-mact=like] .bfpb-ic .bfpb-gl,.bfp-act[aria-pressed=true][data-act=like] .bfpb-ic .bfpb-gl,.bfm-act[aria-pressed=true][data-mact=like] .bfpb-ic .bfpb-edge,.bfp-act[aria-pressed=true][data-act=like] .bfpb-ic .bfpb-edge,.bfm-act[aria-pressed=true][data-mact=save] .bfpb-ic .bfpb-gl,.bfp-act[aria-pressed=true][data-act=save] .bfpb-ic .bfpb-gl,.bfm-act[aria-pressed=true][data-mact=save] .bfpb-ic .bfpb-edge,.bfp-act[aria-pressed=true][data-act=save] .bfpb-ic .bfpb-edge{display:inline}\",\n", ""]],
+  "market-no-glass": [[FEED, "\".bfm-act[aria-pressed=true][data-mact=like] .bfpb-ic .bfpb-gl,", "\""]],
+  "no-precision": [[FEED, "(glass ? ' shape-rendering=\"geometricPrecision\"' : '')", "''"]],
+  "id-collision": [[FEED, "id=\"bfpb-gloss\"", "id=\"gloss\""]],
+  "gl-like-no-shade": [[FEED, "<rect width=\"24\" height=\"24\" fill=\"url(#bfpb-shade)\"/>", ""]],
+  "gl-like-no-gloss-left": [[FEED, "<ellipse cx=\"8.2\" cy=\"6.9\" rx=\"4.6\" ry=\"2.9\" transform=\"rotate(-24 8.2 6.9)\" fill=\"url(#bfpb-gloss)\"/>", ""]],
+  "gl-like-no-gloss-right": [[FEED, "<ellipse cx=\"16.6\" cy=\"6.6\" rx=\"3.1\" ry=\"1.7\" transform=\"rotate(18 16.6 6.6)\" fill=\"url(#bfpb-gloss)\" opacity=\".55\"/>", ""]],
+  "gl-like-no-rim": [[FEED, "stroke-opacity=\".28\"", "stroke-opacity=\"0\""]],
+  "gl-like-no-point": [[FEED, "<circle cx=\"6.5\" cy=\"6.3\" r=\".36\" fill=\"#fff\" opacity=\".8\"/>", ""]],
+  "gl-save-star-gone": [[FEED, "<circle cx=\"13.72\" cy=\"15.34\" r=\"0.17\" fill=\"#DCEBFF\" opacity=\"0.97\"/>", ""]],
+  "gl-save-old-stars": [[FEED, "<circle cx=\"13.72\" cy=\"15.34\" r=\"0.17\" fill=\"#DCEBFF\" opacity=\"0.97\"/>", "<circle cx=\"8.2\" cy=\"6.1\" r=\".38\" fill=\"#fff\" opacity=\".9\"/>"]],
+  "gl-save-no-glint": [[FEED, "<g opacity=\"0.9\"><circle cx=\"14.6\" cy=\"13.9\" r=\".55\" fill=\"#fff\" opacity=\".14\"/><path d=\"M13.75 13.9h1.7 M14.6 13.05v1.7\" stroke=\"#fff\" stroke-width=\".07\" stroke-linecap=\"round\" opacity=\".8\"/><circle cx=\"14.6\" cy=\"13.9\" r=\".2\" fill=\"#fff\"/></g>", ""]],
+  "gl-save-no-shade": [[FEED, "<rect width=\"24\" height=\"24\" fill=\"url(#bfpb-shade)\" opacity=\".7\"/>", ""]],
+  "gl-save-no-band": [[FEED, "<path d=\"M4.4 2.6h15.2v5.4C15 6.6 9 6.9 4.4 8.8z\" fill=\"url(#bfpb-gloss)\" opacity=\".5\"/>", ""]],
+  "gl-save-no-rim": [[FEED, "stroke-opacity=\".26\"", "stroke-opacity=\"0\""]],
   "share-coloured": [[FEED, "else if (kind === \"share\") { pbPlay(act, \"share\");", "else if (kind === \"share\") { pbPlay(act, \"share\"); act.setAttribute(\"aria-pressed\", \"true\");"],
     [FEED, "    \".bfpb-ic path{fill:#fff;stroke:none}\",\n", "    \".bfpb-ic path{fill:#fff;stroke:none}\",\n    \".bfp-act[aria-pressed=true][data-act=share] .bfpb-ic path{fill:url(#bfpb-maroon)}\",\n"]],
   "like-lost-after-reload": [[FEED, "!!p.liked, pbIcon(\"like\")", "false, pbIcon(\"like\")"]],
@@ -89,6 +107,62 @@ const decls = rule => { const o = {}; const b = String(rule || "").replace(/^[^{
 const ruleIn = (text, selector) => { let at = text.indexOf("\"" + selector + "{"); if (at < 0) { const c = text.indexOf("," + selector + "{"); if (c > -1) at = text.lastIndexOf("\"", c); } return at < 0 ? null : text.slice(text.indexOf("{", at) - selector.length, text.indexOf("}", at) + 1); };
 const holds = (ours, ref, extra) => Object.keys(ref).every(k => ours[k] === ref[k]) && Object.keys(extra || {}).every(k => ours[k] === extra[k]);
 
+/* ══ G. the glass finish (NAMED (Dec 11 2026, GL), the owner's board glass.html, its NEW panel) ══
+   The pressed heart and bookmark carry the board's glass layers exactly: checkPostButtons.gl.json holds the board's NEW layers (read from
+   glass.html; when the board is on this machine its sha256 is checked, so the reference is the board's). BEFORE: none (PB's cosmic pattern). */
+const GLR = JSON.parse(fs.readFileSync(path.join(__dirname, "checkPostButtons.gl.json"), "utf8"));
+const GL_BOARD = path.join(require("os").homedir(), "Downloads", "gl-boards", "project", "glass.html");
+const glPre = s => String(s).replace(/url\(#(ch|cs|gloss|shade|neb2)\)/g, "url(#bfpb-$1)").replace(/id="(gloss|shade|ch|cs)"/g, 'id="bfpb-$1"');
+function glassStatics(F, dd, defsStr) {
+  const { JSDOM } = require("jsdom");
+  const inSvg = html => { const d = new JSDOM("<!doctype html><body><svg>" + html + "</svg></body>").window.document; return d.querySelector("svg").innerHTML; };
+  const one = id => { const e = dd.getElementById(id); return e ? e.outerHTML : null; };
+  const board = fs.existsSync(GL_BOARD) ? require("crypto").createHash("sha256").update(fs.readFileSync(GL_BOARD)).digest("hex") : null;
+  const pairs = [["bfpb-gl-like", inSvg(glPre(GLR.like)), (dd.getElementById("bfpb-gl-like") || {}).innerHTML], ["bfpb-gl-save", inSvg(glPre(GLR.save)), (dd.getElementById("bfpb-gl-save") || {}).innerHTML],
+    ["bfpb-gloss", inSvg(glPre(GLR.gloss)), one("bfpb-gloss")], ["bfpb-shade", inSvg(glPre(GLR.shade)), one("bfpb-shade")], ["bfpb-ch", inSvg(glPre(GLR.ch)), one("bfpb-ch")], ["bfpb-cs", inSvg(glPre(GLR.cs)), one("bfpb-cs")]];
+  check("G1. the glass layers are the board's NEW panel exactly (the heart's and the bookmark's layers, the gloss and shade gradients, the two clips; ids prefixed bfpb-)" + (board ? " and the reference is the board's (glass.html sha256)" : " (the board is not on this machine: its stored reference)"),
+    pairs.every(p => p[1] && p[1] === p[2]) && (!board || board === GLR.sha256), J(pairs.filter(p => p[1] !== p[2]).map(p => p[0]).concat(board && board !== GLR.sha256 ? ["board changed " + board] : [])));
+  const L = dd.getElementById("bfpb-gl-like"), S = dd.getElementById("bfpb-gl-save");
+  const lc = L ? L.querySelector("g[clip-path]") : null, sc = S ? S.querySelector("g[clip-path]") : null;
+  const stars = sc ? [].filter.call(sc.children, e => e.tagName === "circle") : [], glints = sc ? [].filter.call(sc.children, e => e.tagName === "g" && e.querySelector("path[d*='h'][d*='v']")) : [];
+  const inv = {
+    likeClip: lc && lc.getAttribute("clip-path"), likeShade: !!(lc && lc.querySelector("rect[fill='url(#bfpb-shade)']:not([opacity])")),
+    gloss: lc ? [].map.call(lc.querySelectorAll("ellipse[fill='url(#bfpb-gloss)']"), e => e.getAttribute("opacity")) : [], likeRim: lc && (lc.querySelector("path[stroke-opacity]") || {}).getAttribute && lc.querySelector("path[stroke-opacity]").getAttribute("stroke-opacity"),
+    point: L ? [].filter.call(L.children, e => e.tagName === "circle" && e.getAttribute("r") === ".36").length : 0, likeLast: L && L.lastElementChild && L.lastElementChild.tagName,
+    saveClip: sc && sc.getAttribute("clip-path"), stars: stars.length, sizes: new Set(stars.map(e => e.getAttribute("r"))).size, tints: new Set(stars.map(e => e.getAttribute("fill"))).size, glints: glints.length,
+    saveShade: !!(sc && sc.querySelector("rect[fill='url(#bfpb-shade)'][opacity='.7']")), band: sc && (sc.querySelector("path[fill='url(#bfpb-gloss)']") || { getAttribute: () => null }).getAttribute("opacity"),
+    saveRim: sc && (sc.querySelector("path[stroke-opacity]") || { getAttribute: () => null }).getAttribute("stroke-opacity"),
+    oldDots: /cx="8\.2" cy="6\.1"|cx="15\.4" cy="8\.7"|cx="9\.6" cy="9\.4"/.test(S ? S.innerHTML : "") || /bfpb-cosmic/.test(F.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, ""))
+  };
+  check("G2. the heart: the shade, the two gloss ellipses (left strong, right .55), the inner white rim (stroke-opacity .28), clipped to the heart, and the bright point (r .36); the bookmark: the 30 crisp stars (varied size, brightness and tint) and the two four-point glints, the shade (.7), the top band (.5) and the inner rim (.26), clipped to the bookmark; the 8 old dots gone",
+    inv.likeClip === "url(#bfpb-ch)" && inv.likeShade && J(inv.gloss) === J([null, ".55"]) && inv.likeRim === ".28" && inv.point === 1 && inv.likeLast === "circle" &&
+    inv.saveClip === "url(#bfpb-cs)" && inv.stars === 30 && inv.sizes >= 4 && inv.tints === 3 && inv.glints === 2 && inv.saveShade && inv.band === ".5" && inv.saveRim === ".26" && !inv.oldDots, J(inv));
+  const fn = (/\n  function pbIcon\(kind\) \{[\s\S]*?\n  \}\n/.exec(F) || [""])[0], PB = (() => { const m = /var PB_PATH = (\{[\s\S]*?\n  \});/.exec(F); try { return m ? vm.runInNewContext("(" + m[1] + ")") : {}; } catch (e) { return {}; } })();
+  const dots = (/var PB_DOTS = '([^']*)';/.exec(F) || [])[1];
+  let icons = {}; try { const ctx = { PB_PATH: PB, PB_DOTS: dots }; vm.runInNewContext(fn + ";out = { like: pbIcon('like'), talk: pbIcon('talk'), save: pbIcon('save'), share: pbIcon('share') };", ctx); icons = ctx.out || {}; } catch (e) { icons = { err: String(e.message) }; }
+  const shape = k => { const d = new JSDOM("<!doctype html><body>" + (icons[k] || "") + "</body>").window.document, sv = d.querySelector("svg"); if (!sv) return null;
+    return { sr: sv.getAttribute("shape-rendering"), kids: [].map.call(sv.children, e => e.tagName + (e.getAttribute("class") ? "." + e.getAttribute("class").replace(/ /g, ".") : "") + (e.getAttribute("href") ? e.getAttribute("href") : "")).join(" "),
+      sameD: [].filter.call(sv.querySelectorAll("path"), p => p.getAttribute("d") === PB[k]).length }; };
+  const sh = { like: shape("like"), save: shape("save"), talk: shape("talk"), share: shape("share") };
+  check("G3. pbIcon: the heart and the bookmark draw their shape, then the glass layers (one <use> of the shared copy), then the dark edge LAST, with shape-rendering geometricPrecision; Talk and Share unchanged",
+    !!sh.like && sh.like.sr === "geometricPrecision" && sh.like.kids === "path.bfpb-base use.bfpb-gl#bfpb-gl-like path.bfpb-edge.bfpb-edge-like" && sh.like.sameD === 2 &&
+    !!sh.save && sh.save.sr === "geometricPrecision" && sh.save.kids === "path.bfpb-base use.bfpb-gl#bfpb-gl-save path.bfpb-edge.bfpb-edge-save" && sh.save.sameD === 2 &&
+    !!sh.talk && sh.talk.sr === null && sh.talk.kids === "path.bfpb-base circle circle circle" && !!sh.share && sh.share.sr === null && sh.share.kids === "path.bfpb-base", J(sh));
+  const feFiles = [];
+  (function walk(d) { for (const n of fs.readdirSync(d)) { if (/^(node_modules|\.git|\.claude)$/.test(n)) continue; const p = path.join(d, n), st = fs.statSync(p); if (st.isDirectory()) walk(p); else if (/\.(js|html|css)$/.test(n)) feFiles.push(p); } })(FE);
+  const texts = feFiles.map(p => [path.relative(FE, p).replace(/\\/g, "/"), p.endsWith(path.join("scripts", "bf-feed.js")) ? F : fs.readFileSync(p, "utf8")]);
+  const ids = [...new Set([...defsStr.matchAll(/ id="([^"]+)"/g)].map(m => m[1]))];
+  const idUse = ids.map(id => [id, texts.reduce((s, [, t]) => s + (t.split('id="' + id + '"').length - 1) + (t.split("id=\\\"" + id + "\\\"").length - 1), 0)]);
+  const layerCopies = texts.filter(([, t]) => t.includes('cx="13.72" cy="15.34"') || t.includes('rotate(-24 8.2 6.9)')).map(([n, t]) => [n, t.split('cx="13.72" cy="15.34"').length - 1, t.split('rotate(-24 8.2 6.9)').length - 1]);
+  check("G4. one shared copy: the layers live once, in PB's defs in bf-feed.js (both rails use them through BFFeed.pb); every id there is bfpb- and defined once in the whole frontend (" + feFiles.length + " files)",
+    ids.length >= 9 && ids.every(id => /^bfpb-/.test(id)) && idUse.every(u => u[1] === 1) && J(layerCopies) === J([["scripts/bf-feed.js", 1, 1]]), J({ ids: idUse.filter(u => u[1] !== 1 || !/^bfpb-/.test(u[0])), layerCopies }));
+  const P = k => ".bfm-act[aria-pressed=true][data-mact=" + k + "] .bfpb-ic ", Q = k => ".bfp-act[aria-pressed=true][data-act=" + k + "] .bfpb-ic ";
+  const show = ["like", "save"].flatMap(k => [P(k) + ".bfpb-gl", Q(k) + ".bfpb-gl", P(k) + ".bfpb-edge", Q(k) + ".bfpb-edge"]);
+  const showRule = (/"([^"{]*)\{display:inline\}"/.exec(F.slice(F.indexOf(".bfpb-ic .bfpb-gl,.bfpb-ic .bfpb-edge{display:none}"))) || [])[1] || "";
+  check("G5. the glass layers and the edge are hidden unless pressed, and shown when pressed on BOTH rails (the post rail .bfp-act and the Market rail .bfm-act); the shapes' fills for both rails",
+    has(F, "\".bfpb-ic .bfpb-gl,.bfpb-ic .bfpb-edge{display:none}\"") && J(showRule.split(",").sort()) === J(show.slice().sort()) &&
+    has(F, "\"" + P("like") + ".bfpb-base," + Q("like") + ".bfpb-base{fill:url(#bfpb-maroon)}\"") && has(F, "\"" + P("save") + ".bfpb-base," + Q("save") + ".bfpb-base{fill:url(#bfpb-neb)}\""), J(showRule.split(",")));
+}
 /* ══ S. the files ══ */
 function pngSize(file) { const b = fs.readFileSync(file); return [b.readUInt32BE(16), b.readUInt32BE(20)]; }
 function statics() {
@@ -101,17 +175,23 @@ function statics() {
   const defsStr = (() => { const m = /var PB_DEFS = ('[\s\S]*?');\n/.exec(F); try { return m ? vm.runInNewContext(m[1]) : ""; } catch (e) { return ""; } })();
   const dd = new JSDOM("<!doctype html><body>" + defsStr + "</body>").window.document;
   const norm = s => String(s || "").replace(/bfpb-/g, "").replace(/>\s+</g, "><");   // the board has a line break between two tags in its pattern: whitespace only
-  const got = Object.fromEntries(["maroon", "neb", "neb2", "cosmic"].map(id => [id, norm((dd.getElementById("bfpb-" + id) || {}).outerHTML)]));
-  check("S2. the maroon gradient (#3A0410, #5E0A1D, #76122A, #8E1C33) and the cosmic pattern (the indigo and teal nebula with its tiny stars) are the reference's, defined once in the page",
-    ["maroon", "neb", "neb2", "cosmic"].every(id => got[id] === norm(REF.defs[id])) && has(F, "function pbDefs() {") && has(F, "  function actionsHtml(p) {\n    pbDefs();"), J(Object.keys(got).filter(id => got[id] !== norm(REF.defs[id]))));
+  // NAMED (Dec 11 2026, GL): the cosmic pattern (bfpb-cosmic, 8 star dots) is replaced by the board's glass layers (G1 to G5 below). BEFORE the
+  // list was maroon, neb, neb2 and cosmic, each equal to the reference's
+  const got = Object.fromEntries(["maroon", "neb", "neb2"].map(id => [id, norm((dd.getElementById("bfpb-" + id) || {}).outerHTML)]));
+  check("S2. the maroon gradient (#3A0410, #5E0A1D, #76122A, #8E1C33) and the nebula (neb, neb2) are the reference's, defined once in the page; the old cosmic pattern is gone",
+    ["maroon", "neb", "neb2"].every(id => got[id] === norm(REF.defs[id])) && !dd.getElementById("bfpb-cosmic") && has(F, "function pbDefs() {") && has(F, "  function actionsHtml(p) {\n    pbDefs();"), J(Object.keys(got).filter(id => got[id] !== norm(REF.defs[id]))));
   const ic = decls(ruleIn(F, ".bfpb-ic")), icRef = decls(REF.css.ic);
   check("S3. each icon in a 42 px box with the reference's tight shadow, its svg filling it", holds(ic, icRef, { flex: "none" }) && holds(decls(ruleIn(F, ".bfpb-ic svg")), decls(REF.css.icSvg)), J({ ic, icRef }));
-  const like = decls(ruleIn(F, ".bfp-act[aria-pressed=true][data-act=like] .bfpb-ic path")), save = decls(ruleIn(F, ".bfp-act[aria-pressed=true][data-act=save] .bfpb-ic path"));
-  check("S4. liked: the maroon gradient with a 0.7 dark edge (#1E0207); saved: the cosmic fill with a 0.7 dark edge (#05040A); the shapes white otherwise (Share always)",
-    J(like) === J({ fill: "url(#bfpb-maroon)", stroke: "#1E0207", "stroke-width": ".7px", "stroke-linejoin": "round", "shape-rendering": "geometricPrecision" }) &&
-    J(save) === J({ fill: "url(#bfpb-cosmic)", stroke: "#05040A", "stroke-width": ".7px", "stroke-linejoin": "round", "shape-rendering": "geometricPrecision" }) &&
+  // NAMED (Dec 11 2026, GL): the shape keeps its fill (maroon / the nebula) and the 0.7 dark edge is its own path drawn last (.bfpb-edge).
+  // BEFORE one rule each on the shape: {fill:url(#bfpb-maroon)|url(#bfpb-cosmic);stroke:#1E0207|#05040A;stroke-width:.7px;stroke-linejoin:round;shape-rendering:geometricPrecision}
+  const like = decls(ruleIn(F, ".bfp-act[aria-pressed=true][data-act=like] .bfpb-ic .bfpb-base")), save = decls(ruleIn(F, ".bfp-act[aria-pressed=true][data-act=save] .bfpb-ic .bfpb-base"));
+  const edge = decls(ruleIn(F, ".bfpb-ic path.bfpb-edge")), eLike = decls(ruleIn(F, ".bfpb-ic path.bfpb-edge-like")), eSave = decls(ruleIn(F, ".bfpb-ic path.bfpb-edge-save"));
+  check("S4. liked: the maroon gradient; saved: the nebula (neb); each with its 0.7 dark edge (#1E0207, #05040A) drawn as its own path; the shapes white otherwise (Share always)",
+    J(like) === J({ fill: "url(#bfpb-maroon)" }) && J(save) === J({ fill: "url(#bfpb-neb)" }) &&
+    J(edge) === J({ fill: "none", "stroke-width": ".7px", "stroke-linejoin": "round" }) && J(eLike) === J({ stroke: "#1E0207" }) && J(eSave) === J({ stroke: "#05040A" }) &&
     J(decls(ruleIn(F, ".bfpb-ic path"))) === J({ fill: "#fff", stroke: "none" }) && REF.edges === "{like:['url(#maroon)','#1E0207'],save:['url(#cosmic)','#05040A']}" &&
-    !/\[data-act=share\][^"]*\{[^"}]*fill:/.test(F), J({ like, save }));
+    !/\[data-act=share\][^"]*\{[^"}]*fill:/.test(F), J({ like, save, edge, eLike, eSave }));
+  glassStatics(F, dd, defsStr);
   const sp = decls(ruleIn(F, ".bfpb-spark")), ri = decls(ruleIn(F, ".bfpb-ring")), pl = decls(ruleIn(F, ".bfpb-plus1"));
   const evalObj = s => { try { return s ? vm.runInNewContext("(" + s + ")") : null; } catch (e) { return null; } };
   const bc = evalObj((/var PB_BC = (\{[^;]+\});/.exec(F) || [])[1]), bcRef = evalObj(REF.burst);
@@ -124,8 +204,8 @@ function statics() {
     J(decls(ruleIn(F, ".bfpb-coin .bf-coin"))) === J({ flex: "none", width: "40px", height: "40px", "object-fit": "contain" }), J(sizes));
   const sw = FILES[SW] || "";
   // NAMED (Dec 11 2026, SCM-2): BEFORE "pb"; AFTER "scm" (save counts on posts and Market listings, the Market listing rail as PB's buttons)
-  // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet)
-  check("S7. sw.js SHELL_REV \"tp\" and the rail's coin precached (coin-40, 80, 120)", /\nvar SHELL_REV = "tp";/.test(sw) && ["40", "80", "120"].every(n => has(sw, "\"/images/bizcash/coin-" + n + ".png\"")));
+  // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet). GL: BEFORE "tp"; AFTER "gl" (the glass finish)
+  check("S7. sw.js SHELL_REV \"gl\" and the rail's coin precached (coin-40, 80, 120)", /\nvar SHELL_REV = "gl";/.test(sw) && ["40", "80", "120"].every(n => has(sw, "\"/images/bizcash/coin-" + n + ".png\"")));
   check("S8. the words and counts 13 px, 700, with the reference's text shadow (both layouts); the phone rail's items 61 px (42, 3, 16) and 15 px apart",
     has(F, "\".bfp-act{position:relative;font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.7);font-variant-numeric:tabular-nums}\",") &&
     has(F, "gap:3px;width:60px;min-width:60px;min-height:61px;height:61px;padding:0;border-radius:0;color:#fff;font:700 13px/16px") && has(F, "align-items:center;gap:15px}\","));
@@ -256,17 +336,48 @@ async function openFeed(browser, w, h, o) {
 const FIND = "function(id){return [].find.call(document.querySelectorAll('.bfp-post'),function(p){return (p.getAttribute('data-post')||p.getAttribute('data-id'))===id;});}";
 const MEAS = `(function(id){var el=(${FIND})(id);if(!el)return null;el.scrollIntoView({block:'start'});
  var R=function(e){if(!e)return null;var r=e.getBoundingClientRect();return [Math.round(r.left*10)/10,Math.round(r.top*10)/10,Math.round(r.width*10)/10,Math.round(r.height*10)/10];};
- var acts=[].map.call(el.querySelectorAll('.bfp-act'),function(b){var ic=b.querySelector('.bfpb-ic,.bfpb-coin'),img=b.querySelector('img.bf-coin'),p=b.querySelector('.bfpb-ic path'),pc=p&&getComputedStyle(p);
+ var acts=[].map.call(el.querySelectorAll('.bfp-act'),function(b){var ic=b.querySelector('.bfpb-ic,.bfpb-coin'),img=b.querySelector('img.bf-coin'),p=b.querySelector('.bfpb-ic path'),pc=p&&getComputedStyle(p),gl=b.querySelector('.bfpb-ic .bfpb-gl'),ed=b.querySelector('.bfpb-ic .bfpb-edge'),ec=ed&&getComputedStyle(ed),sv=b.querySelector('.bfpb-ic svg');
    var lab=[].find.call(b.querySelectorAll('span'),function(s){return !/bfpb-/.test(s.className)&&getComputedStyle(s).display!=='none'&&s.textContent.trim();}),cs=lab&&getComputedStyle(lab);
    var anc=[];if(img){var e=img;while(e&&e!==b.parentElement){var c=getComputedStyle(e);if(c.filter!=='none'||c.opacity!=='1'||c.mixBlendMode!=='normal'||c.boxShadow!=='none')anc.push(e.className+' '+c.filter+' '+c.opacity+' '+c.boxShadow);e=e.parentElement;}}
    return {k:b.getAttribute('data-act'),box:R(b),ic:R(ic),img:R(img),vis:getComputedStyle(b).visibility,disp:getComputedStyle(b).display,lf:cs&&cs.fontSize,lw:cs&&cs.fontWeight,ts:cs&&cs.textShadow,
-     fill:pc&&pc.fill,stroke:pc&&pc.stroke,sw:pc&&pc.strokeWidth,svgs:b.querySelectorAll('svg').length,pressed:b.getAttribute('aria-pressed'),coinFx:anc};});
+     fill:pc&&pc.fill,stroke:pc&&pc.stroke,sw:pc&&pc.strokeWidth,gl:gl?getComputedStyle(gl).display+'|'+gl.getAttribute('href'):null,edge:ec?[ec.display,ec.stroke,ec.strokeWidth,ec.fill,ec.strokeLinejoin].join('|'):null,last:!!(ed&&sv&&sv.lastElementChild===ed),sr:sv?String(getComputedStyle(sv).shapeRendering).toLowerCase():null,svgs:b.querySelectorAll('svg').length,pressed:b.getAttribute('aria-pressed'),coinFx:anc};});
  var tn=el.querySelector('.bfp-tip-n'),feed=el.closest('.bfp-feed');
  var top=[].filter.call(document.querySelectorAll('[class*="feed-"],[id*="feed"]'),function(e){if(e.closest('.bfp-feed'))return false;var r=e.getBoundingClientRect();return r.height>0&&r.top<200&&r.width<innerWidth;}).map(function(e){return e.getBoundingClientRect().bottom;});
  return {vw:innerWidth,rail:R(el.querySelector('.bfp-actions')),av:R(el.querySelector('.bfp-rail-av')),meta:R(el.querySelector('.bfp-meta')),text:R(el.querySelector('.bfp-text,.bfp-textcard,.bfp-body')),head:R(el.querySelector('.bfp-head')),
    post:R(el),feed:R(feed),acts:acts,tipN:tn?{box:R(tn),text:tn.textContent,color:getComputedStyle(tn).color}:null,topBottom:top.length?Math.max.apply(null,top):0};})`;
 const inter = (a, b) => !a || !b ? 0 : Math.max(0, Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
 const WHITE = "rgb(255, 255, 255)", SHADOW = "rgba(0, 0, 0, 0.7) 0px 1px 3px";
+/* NAMED (Dec 11 2026, GL): the board's NEW 42 px heart and bookmark (its own defs and svgs, from checkPostButtons.gl.json) beside the app's pressed
+   icons (cloned from the liked and saved post, inside a pressed button so the page's CSS applies), each on black, screenshotted and compared */
+function decodePng(buf) {
+  const zlib = require("zlib"); let p = 8, w, h, ct; const idat = [];
+  while (p < buf.length) { const len = buf.readUInt32BE(p), type = buf.toString("ascii", p + 4, p + 8), d = buf.slice(p + 8, p + 8 + len); if (type === "IHDR") { w = d.readUInt32BE(0); h = d.readUInt32BE(4); ct = d[9]; } else if (type === "IDAT") idat.push(d); else if (type === "IEND") break; p += 12 + len; }
+  const bpp = ct === 6 ? 4 : 3, raw = zlib.inflateSync(Buffer.concat(idat)), stride = w * bpp, out = Buffer.alloc(w * h * 4); let prev = Buffer.alloc(stride);
+  for (let y = 0; y < h; y++) { const f = raw[y * (stride + 1)], line = Buffer.from(raw.slice(y * (stride + 1) + 1, (y + 1) * (stride + 1)));
+    for (let x = 0; x < stride; x++) { const a = x >= bpp ? line[x - bpp] : 0, up = prev[x], c = x >= bpp ? prev[x - bpp] : 0; let v = line[x];
+      if (f === 1) v += a; else if (f === 2) v += up; else if (f === 3) v += (a + up) >> 1; else if (f === 4) { const q = a + up - c, pa = Math.abs(q - a), pb = Math.abs(q - up), pc = Math.abs(q - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? up : c; } line[x] = v & 255; }
+    for (let x = 0; x < w; x++) for (let k = 0; k < 4; k++) out[(y * w + x) * 4 + k] = k < bpp ? line[x * bpp + k] : 255; prev = line; }
+  return { w, h, data: out };
+}
+function pxDiff(a, b) {
+  if (!a || !b || a.w !== b.w || a.h !== b.h) return null; let sum = 0, far = 0, lit = 0; const n = a.w * a.h;
+  for (let i = 0; i < n; i++) { let m = 0; for (let k = 0; k < 3; k++) { const d = Math.abs(a.data[i * 4 + k] - b.data[i * 4 + k]); sum += d; if (d > m) m = d; } if (m > 32) far++; if (a.data[i * 4] + a.data[i * 4 + 1] + a.data[i * 4 + 2] > 30) lit++; }
+  return { n, lit, mean: Math.round(sum / (n * 3) * 1000) / 1000, far: Math.round(far / n * 10000) / 10000 };
+}
+async function glassPixels(page) {
+  await page.evaluate(([defs, sl, ss, id]) => {
+    const post = [].find.call(document.querySelectorAll(".bfp-post"), p => (p.getAttribute("data-post") || p.getAttribute("data-id")) === id);
+    const ours = k => '<span class="bfp-act" aria-pressed="true" data-act="' + k + '" style="all:unset;display:block;width:42px;height:42px">' + post.querySelector('.bfp-act[data-act="' + k + '"] .bfpb-ic').outerHTML + "</span>";
+    const cell = (x, html) => '<div style="position:absolute;left:' + x + 'px;top:9px;width:42px;height:42px">' + html + "</div>";
+    const box = document.createElement("div"); box.id = "bfpb-glcmp"; box.style.cssText = "position:fixed;left:0;top:0;z-index:2147483647;width:240px;height:60px;background:#000;pointer-events:none";
+    box.innerHTML = defs + cell(9, sl) + cell(69, ss) + cell(129, ours("like")) + cell(189, ours("save")); document.body.appendChild(box);
+  }, [GLR.boardDefs, GLR.small.like, GLR.small.save, B2]);
+  await page.waitForTimeout(250);
+  const shot = async x => decodePng(await page.screenshot({ clip: { x, y: 0, width: 60, height: 60 } }));
+  const bl = await shot(0), bs = await shot(60), ol = await shot(120), os = await shot(180);
+  await page.evaluate(() => { const b = document.getElementById("bfpb-glcmp"); if (b) b.remove(); });
+  return { like: pxDiff(bl, ol), save: pxDiff(bs, os) };
+}
 async function inBrowser() {
   console.log("\n══ B. the page in a real browser ══");
   const L = await browserLaunch();
@@ -278,6 +389,7 @@ async function inBrowser() {
       const o = await openFeed(L.browser, w, h); errors.push(...o.errors);
       for (const id of [B1, B2, B3]) { M[w + ":" + id] = await o.page.evaluate(MEAS + "(" + J(id) + ")"); await o.page.waitForTimeout(150); }
       if (w === 390) {
+        M.px = await glassPixels(o.page).catch(e => ({ err: String(e.message || e).split("\n")[0] }));   // NAMED (Dec 11 2026, GL)
         // tap Share: it stays white; tap Like: the Sunburst's animations in the real page
         const at = async k => { const c = await o.page.evaluate(([id, k]) => { const el = [].find.call(document.querySelectorAll(".bfp-post"), p => (p.getAttribute("data-post") || p.getAttribute("data-id")) === id); el.scrollIntoView({ block: "start" }); const r = el.querySelector('.bfp-act[data-act="' + k + '"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [B1, k]); await o.page.touchscreen.tap(c[0], c[1]); };
         await at("share"); await o.page.waitForTimeout(200);
@@ -310,11 +422,16 @@ async function inBrowser() {
   const labOk = m => ok(m) && m.acts.filter(a => a.disp !== "none" && a.vis !== "hidden" && a.lf).every(a => a.lf === "13px" && a.lw === "700" && a.ts === SHADOW);
   check("B3. the counts and words 13 px, 700, with the reference's text shadow", all.every(([, , m]) => labOk(m)) && labOk(M["1440:" + B1]), J(M["390:" + B1] && M["390:" + B1].acts.map(a => [a.k, a.lf, a.lw, a.ts])));
   const g = (m, k) => (ok(m) && m.acts.find(a => a.k === k)) || {};
-  const maroon = a => a.fill === "url(\"#bfpb-maroon\")" && a.stroke === "rgb(30, 2, 7)" && a.sw === "0.7px", cosmic = a => a.fill === "url(\"#bfpb-cosmic\")" && a.stroke === "rgb(5, 4, 10)" && a.sw === "0.7px";
-  check("B4. a liked post (the server's liked, as after a reload) is maroon with its dark edge; a saved one cosmic with its dark edge; Talk and Share white (every width)",
+  // NAMED (Dec 11 2026, GL): pressed = the fill, the board's glass layers shown, the dark edge its own path drawn last, geometricPrecision. BEFORE
+  // maroon = fill url(#bfpb-maroon), stroke rgb(30, 2, 7), 0.7px on the shape; cosmic = fill url(#bfpb-cosmic), stroke rgb(5, 4, 10), 0.7px
+  const glassOn = (a, k, fill, edge) => a.fill === fill && a.stroke === "none" && a.gl === "inline|#bfpb-gl-" + k && a.edge === "inline|" + edge + "|0.7px|none|round" && a.last === true && a.sr === "geometricprecision";
+  const maroon = a => glassOn(a, "like", "url(\"#bfpb-maroon\")", "rgb(30, 2, 7)"), cosmic = a => glassOn(a, "save", "url(\"#bfpb-neb\")", "rgb(5, 4, 10)");
+  const plain = a => a.fill === WHITE && (a.gl == null || /^none\|/.test(a.gl)) && (a.edge == null || /^none\|/.test(a.edge));
+  check("B4. a liked post (the server's liked, as after a reload) is maroon with the board's glass layers and its dark edge drawn last; a saved one the nebula with the board's stars, glass and edge; Talk and Share white (every width)",
     phones.concat([1440]).every(w => maroon(g(M[w + ":" + B2], "like")) && cosmic(g(M[w + ":" + B2], "save")) && g(M[w + ":" + B2], "share").fill === WHITE && g(M[w + ":" + B2], "talk").fill === WHITE),
-    J(phones.concat([1440]).map(w => [w, g(M[w + ":" + B2], "like").fill, g(M[w + ":" + B2], "like").stroke, g(M[w + ":" + B2], "like").sw, g(M[w + ":" + B2], "save").fill, g(M[w + ":" + B2], "save").stroke])));
-  check("B5. not liked or saved: every shape white", phones.every(w => K.every(k => g(M[w + ":" + B1], k).fill === WHITE)), J(phones.map(w => K.map(k => g(M[w + ":" + B1], k).fill))));
+    J(phones.concat([1440]).map(w => [w, g(M[w + ":" + B2], "like").fill, g(M[w + ":" + B2], "like").gl, g(M[w + ":" + B2], "like").edge, g(M[w + ":" + B2], "like").last, g(M[w + ":" + B2], "like").sr, g(M[w + ":" + B2], "save").fill, g(M[w + ":" + B2], "save").gl, g(M[w + ":" + B2], "save").edge])));
+  // NAMED (Dec 11 2026, GL): + no glass layer or edge shows when not pressed. BEFORE only the fill white
+  check("B5. not liked or saved: every shape white, with no glass layer or edge showing", phones.every(w => K.every(k => plain(g(M[w + ":" + B1], k)))), J(phones.map(w => K.map(k => [g(M[w + ":" + B1], k).fill, g(M[w + ":" + B1], k).gl, g(M[w + ":" + B1], k).edge]))));
   check("B6. Share stays white when tapped (never pressed)", ok(M.shareTap) && g(M.shareTap, "share").fill === WHITE && g(M.shareTap, "share").pressed === null, J(g(M.shareTap, "share")));
   const rail = phones.map(w => { const m = M[w + ":" + B1]; if (!ok(m)) return [w, false, "no rail"];
     const boxes = [m.av].concat(m.acts.map(a => a.box)), caption = boxes.reduce((s, bx) => s + inter(bx, m.meta), 0);
@@ -337,6 +454,10 @@ async function inBrowser() {
   const d = M["1440:" + B1], dv = ok(d) ? d.acts.filter(a => a.disp !== "none") : [];
   check("B13. the desktop card at 1440: Like, Talk, Save, Share in a row (Tip only on a phone), never over the text or the author's line",
     dv.map(a => a.k).join(",") === "like,talk,save,share" && dv.reduce((s, a) => s + inter(a.box, d.text) + inter(a.box, d.head), 0) === 0, J(dv.map(a => [a.k, a.box])));
+  // NAMED (Dec 11 2026, GL): the pressed heart and bookmark drawn in the real page against the board's own NEW 42 px drawings (its defs and svgs)
+  const px = M.px || {}, pxOk = d => !!d && d.n > 2000 && d.mean < 0.5 && d.far < 0.002;
+  check("B15. pixels: the app's pressed heart and bookmark match the board's NEW drawings at rail size (390, device scale 2; mean channel difference under 0.5, under 0.2% of pixels off by more than 32): heart " + J(px.like) + ", bookmark " + J(px.save),
+    pxOk(px.like) && pxOk(px.save), J(px));
   check("B14. no page errors", errors.length === 0, J(errors));
 }
 
