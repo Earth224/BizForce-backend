@@ -131,7 +131,8 @@ const MUTATIONS = {
     '          .eq("user_id", userId)\n          .order("id", { ascending: true });']],
   // NAMED (Nov 23 2026, LR-1): Mastodon finds are counted again (S6)
   // NAMED (Nov 23 2026, LR-2): BEFORE the owner's list ["bluesky", "youtube"]. AFTER every member's four sources, plus Mastodon.
-  "radar-counts-mastodon": [[SERVER, '      var sources = ["bizforce", "bluesky", "youtube", "threads"];', '      var sources = ["bizforce", "bluesky", "mastodon", "youtube", "threads"];']],
+  // NAMED (Dec 11 2026, AU, Part 5): the sources line gained "member". BEFORE the anchor ended at "threads"];
+  "radar-counts-mastodon": [[SERVER, '      var sources = ["bizforce", "bluesky", "youtube", "threads", "member"];', '      var sources = ["bizforce", "bluesky", "mastodon", "youtube", "threads", "member"];']],
   // NAMED (Nov 23 2026, LR-2): BEFORE "radar-to-non-owner" (the owner gate, gone: every member has a radar). AFTER the radar
   // counts every member's leads, not the member's own.
   "radar-not-own": [[SERVER, "              .eq(\"user_id\", userId)\n              .eq(\"source\", src)\n              .gte(\"created_at\", new Date(now.getTime() - days * 86400000).toISOString()));",
@@ -955,15 +956,18 @@ const AGENT_PAGES = ["ads-agent.html", "broker-agent.html", "community-agent.htm
     check("S6. the member's radar finds: Bluesky 3 / 5 (7 / 30 days), Inside BizForce 1 / 2, Threads 1 / 1, and no Mastodon row",
       g && g.radar && JSON.stringify(g.radar.bluesky) === JSON.stringify({ d7: 3, d30: 5 }) && JSON.stringify(g.radar.bizforce) === JSON.stringify({ d7: 1, d30: 2 }) &&
       JSON.stringify(g.radar.threads) === JSON.stringify({ d7: 1, d30: 1 }) && g.radar.mastodon === undefined, g && JSON.stringify(g.radar));
+    // NAMED (Dec 11 2026, AU, Part 5): 5 sources (+ "member", BizForce members from Your audience) x 7 and 30 days = 10 reads, and the
+    // member row is there. BEFORE 8 (4 sources)
     check("S6. ... read from member_leads for this member only, never from the bsky_leads archive, never for Mastodon",
-      r.h.db.log.every(q => q.table !== "bsky_leads") && r.h.db.log.filter(q => q.table === "member_leads").length === 8 &&
+      r.h.db.log.every(q => q.table !== "bsky_leads") && r.h.db.log.filter(q => q.table === "member_leads").length === 10 && !!(g && g.radar && g.radar.member) &&
       r.h.db.log.filter(q => q.table === "member_leads").every(q => JSON.stringify(q).indexOf(U1) !== -1 && JSON.stringify(q).indexOf("mastodon") === -1));
     check("S6. an archived pipeline row is not counted: still 3, no archived stage",
       g && g.pipeline && g.pipeline.total === 3 && g.pipeline.stages.archived === undefined, g && JSON.stringify(g.pipeline));
     check("S6. YouTube in its own row, \"kept 30 days, not combined\": 4 / 5",
       g && g.radar && g.radar.youtube.d7 === 4 && g.radar.youtube.d30 === 5 && g.radar.youtube.note === "kept 30 days, not combined");
-    check("S6. the radar is exactly Inside BizForce, Bluesky, Threads and YouTube, apart: no total adds them",
-      g && g.radar && Object.keys(g.radar).join(",") === "bizforce,bluesky,threads,youtube",
+    // NAMED (Dec 11 2026, AU, Part 5): + member (Your audience). BEFORE "bizforce,bluesky,threads,youtube"
+    check("S6. the radar is exactly Inside BizForce, Bluesky, Threads, YouTube and Your audience, apart: no total adds them",
+      g && g.radar && Object.keys(g.radar).join(",") === "bizforce,bluesky,threads,youtube,member",
       g && JSON.stringify(g.radar));
     check("S6. no lead text, uri or id leaves member_leads: head counts only", JSON.stringify(r.body).indexOf("MEMBER LEAD TEXT") === -1 &&
       JSON.stringify(r.body).indexOf("OWNER LEAD TEXT") === -1 && r.h.db.log.filter(q => q.table === "member_leads").every(q => q.head === true));
@@ -1100,8 +1104,9 @@ const AGENT_PAGES = ["ads-agent.html", "broker-agent.html", "community-agent.htm
     // NAMED (Nov 23 2026, LR-1): BEFORE rows Mastodon 1/1 and Bluesky + Mastodon 4/6; AFTER Bluesky and YouTube only (Mastodon lead search removed).
     // NAMED (Nov 23 2026, LR-2): BEFORE Bluesky and YouTube for the owner only. AFTER the member's own leads: Inside BizForce,
     // Bluesky, Threads, then YouTube on its own row; another member sees their own table instead of none.
-    check("S7. Sales: the pipeline bars and the radar table — Inside BizForce, Bluesky, Threads, then YouTube on its own row, labelled, no Mastodon",
-      JSON.stringify(rows) === JSON.stringify([["Source", "7 days", "30 days"], ["Inside BizForce", "1", "2"], ["Bluesky", "3", "5"], ["Threads", "1", "1"],
+    // NAMED (Dec 11 2026, AU, Part 5): + the Your audience row after Threads. BEFORE no such row
+    check("S7. Sales: the pipeline bars and the radar table — Inside BizForce, Bluesky, Threads, Your audience, then YouTube on its own row, labelled, no Mastodon",
+      JSON.stringify(rows) === JSON.stringify([["Source", "7 days", "30 days"], ["Inside BizForce", "1", "2"], ["Bluesky", "3", "5"], ["Threads", "1", "1"], ["Your audience", "0", "0"],
         ["YouTube — kept 30 days, not combined", "4", "5"]]) && sa.doc.querySelectorAll("#apLiveSignature .ap-sig-bar").length === 5, JSON.stringify(rows));
     const saO = await mountSig("sales", await answer("sales", { id: U2 }));
     const rowsO = [...saO.doc.querySelectorAll("#apLiveSignature .ap-sig-radar tr")].map(tr => [...tr.children].map(c => c.textContent));

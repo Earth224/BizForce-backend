@@ -364,7 +364,14 @@ function withoutLr2Rows(text) {
     "      if (r.bizforce) row(\"Inside BizForce\", r.bizforce);\n      row(\"Bluesky\", r.bluesky);\n      if (r.threads) row(\"Threads\", r.threads);\n";
   return text.split(add).length === 2 ? text.replace(add, "      row(\"Bluesky\", r.bluesky);\n") : null;
 }
-const profilePolish = withoutPolishWrap(withoutPh1(withLr1MastodonRows(withoutLr2Rows(FILES[PROFILE_JS]))));
+/* NAMED (Dec 11 2026, AU, Part 5): the radar table's "Your audience" row (one line after Threads), undone first, found exactly once.
+   BEFORE no AU line. */
+function withoutAuRow(text) {
+  if (text === null) return null;
+  const add = "      if (r.member) row(\"Your audience\", r.member);   // NAMED (Dec 11 2026, AU, Part 5): members from Your audience. BEFORE none\n";
+  return text.split(add).length === 2 ? text.replace(add, "") : null;
+}
+const profilePolish = withoutPolishWrap(withoutPh1(withLr1MastodonRows(withoutLr2Rows(withoutAuRow(FILES[PROFILE_JS])))));
 const profileNow = profilePolish === null ? null : withoutStoreSource(withoutB8(withoutB5(withoutB2(withoutAgentTabs(profilePolish)))));
 check("S2. " + PROFILE_JS + ": the one hand edit is sigTheme's colour reader, which hands a chart a colour, never var(); the rest reads as it did (B2's four \"Why?\" additions, B5's trigger pause words, B8/B9's four lesson additions, the Stock source tile, the agent tabs and the polish's status-line wrap set aside)",
   profileNow !== null && NEW_V.test(profileNow) && unthemed(profileNow.replace(NEW_V, () => OLD_V)) === oldProfile && oldProfile.indexOf(OLD_V) !== -1);
@@ -438,6 +445,14 @@ function allowedAt(f, t, i) {
      Sent note's last rule). BEFORE: no such exception. */
   if (f === "scripts/bf-feed.js") { const a1 = t.indexOf("\"@keyframes bfcs-in"), b1 = t.indexOf("\".bfcs-note b{display:block;font-size:14.5px}\"", a1);
     if (a1 !== -1 && b1 !== -1 && i >= a1 && i < b1) return "the cosmic sheet's approved colours"; }
+  /* NAMED (Dec 11 2026, AU): Who engaged, Your audience and the agent reach-out keep the owner's approved black-glass values exactly
+     (boards AUPost to AU2Track: the #22D3EE tag, borders and glow on black glass, the Sales Agent ring's own gradient; checkAudience
+     S9, B8 to B11 and B21), whatever the member's theme, as the cosmic sheet does. Only bf-feed.js's AU block (".bfau-h{" to the
+     Sales ring's last rule) and audience.html's own AU style block. BEFORE: no such exception. */
+  if (f === "scripts/bf-feed.js") { const a2 = t.indexOf("\".bfau-h{"), b2 = t.indexOf("\".bfau-sales.is-36 svg{", a2);
+    if (a2 !== -1 && b2 !== -1 && i >= a2 && i < b2) return "the AU pages' approved colours"; }
+  if (f === "audience.html") { const a3 = t.indexOf("/* NAMED (Dec 11 2026, AU, boards AUAudience"), b3 = t.indexOf("</style>", a3);
+    if (a3 !== -1 && b3 !== -1 && i >= a3 && i < b3) return "the AU pages' approved colours"; }
   return null;
 }
 const leftover = [], allowedCount = {};

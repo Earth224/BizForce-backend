@@ -262,7 +262,8 @@ function sendWorld(lead, opts) {
       /const SCORED_SOURCES = \["bluesky", "threads"\];/.test(FILES[MR]) && /const REPLY_PLATFORMS = \["bluesky", "threads"\];/.test(FILES[LRP]) && !/mastodon|reddit/i.test(code(FILES[MR]) + code(FILES[LRP]) + code(FILES[RT])));
     // NAMED (Nov 23 2026, LR-2): BEFORE the list was ["bluesky", "youtube"] (the owner's bsky_leads); AFTER the member's own
     // member_leads by source, BizForce Needs and Threads added. Still no Mastodon.
-    check("C4. the command centre counts no Mastodon finds", /var sources = \["bizforce", "bluesky", "youtube", "threads"\];/.test(SRC) && !/mastodon/.test(code(FILES["@lib/agentSignatures.js"]).slice(code(FILES["@lib/agentSignatures.js"]).indexOf("function sales("), code(FILES["@lib/agentSignatures.js"]).indexOf("function sales(") + 1500)));
+    // NAMED (Dec 11 2026, AU, Part 5): + "member" (Your audience). BEFORE ["bizforce", "bluesky", "youtube", "threads"]
+    check("C4. the command centre counts no Mastodon finds", /var sources = \["bizforce", "bluesky", "youtube", "threads", "member"\];/.test(SRC) && !/mastodon/.test(code(FILES["@lib/agentSignatures.js"]).slice(code(FILES["@lib/agentSignatures.js"]).indexOf("function sales("), code(FILES["@lib/agentSignatures.js"]).indexOf("function sales(") + 1500)));
     let committed = null;
     try { committed = cp.execFileSync("git", ["show", "HEAD:lib/memberMastodon.js"], { cwd: H.REPO, encoding: "utf8" }).replace(/\r\n/g, "\n"); } catch (e) { committed = null; }
     check("C5. lib/memberMastodon.js is byte for byte as committed", committed !== null && committed === FILES["@lib/memberMastodon.js"]);
@@ -438,7 +439,8 @@ function sendWorld(lead, opts) {
     // NAMED (Dec 10 2026, PB): BEFORE "ct"; AFTER "pb" (PB: the fuller post buttons: maroon Like with the Sunburst, cosmic Save, white Share with its swoosh, the 40 px coin).
     // NAMED (Dec 11 2026, SCM-2): BEFORE "pb"; AFTER "scm" (save counts on posts and Market listings, the Market listing rail as PB's buttons)
     // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet). GL: BEFORE "tp"; AFTER "gl" (the glass finish)
-    check("G8. sw.js SHELL_REV is \"ct\"", /var SHELL_REV = "gl";/.test(FILES["sw.js"]));
+    // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
+    check("G8. sw.js SHELL_REV is \"ct\"", /var SHELL_REV = "au";/.test(FILES["sw.js"]));
     check("G9. the Privacy Policy no longer says Mastodon receives outreach replies", !/Bluesky and Mastodon: replies sent through outreach/.test(FILES["privacy.html"]));
     const smsPage = FILES[SMS] || "";
     check("G10. sms.html sends where and when consent was given, or no consent", /consent_source: source, consent_at: day \+ "T00:00:00\.000Z"/.test(smsPage) && /id="sms-add-source"/.test(smsPage) && /id="sms-bulk-source"/.test(smsPage));

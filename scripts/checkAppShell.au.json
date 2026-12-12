@@ -1,0 +1,7 @@
+[
+ [
+  "scripts/termaximus-guide.js",
+  "    /* NAMED (Dec 11 2026, AU): Your audience (audience.html, opened from Settings). BEFORE none. */\n    \"audience.html\": [\n      \"Press \\\"Select\\\", tick people, then \\\"Agent reach out\\\" for drafts written from what each person did; tap \\\"Approve\\\" on each before anything goes.\",\n      \"Press a name to see what they did on your posts and listings, then \\\"Message myself\\\" or \\\"Add to Lead Radar\\\".\",\n      \"The chips sort and filter: \\\"Most engaged\\\" puts the people with the most interactions first; \\\"Replied\\\" shows who answered.\",\n      \"Who saved your posts is never shown here. Agent messages go out up to 20 people a day; the rest wait for the next day.\"\n    ],\n    \"mychart.html\": [",
+  "    \"mychart.html\": ["
+ ]
+]

@@ -8765,6 +8765,12 @@ app.post("/api/messages", requireAuth, async function (req, res, next) {
     if (await require("./lib/safety").blockedEitherWay(supabase, req.user.id, receiverId)) {
       return res.status(404).json({ error: require("./lib/safety").MESSAGES.notAvailable, reason: "not_available" });
     }
+    /* NAMED (Dec 11 2026, AU, the owner's decision 2): "Let members message me" off (user_preferences.accept_messages, migration
+       219c) refuses a message from a member the receiver does not follow, unless it is a reply in a conversation the receiver
+       began (lib/audience.js messagesOffRefusal). 403 messages_off; nothing is written. Read fresh; a read error refuses (500).
+       BEFORE only blocks stopped a message. */
+    const messagesOff = await require("./lib/audience").messagesOffRefusal(supabase, req.user.id, receiverId);
+    if (messagesOff) return res.status(messagesOff.status).json(messagesOff.body);
     /* NAMED (Nov 21 2026, P3-1B, the owner's rule): a free account replies only; it cannot start a conversation. Allowed
        when the receiver has messaged the sender before; otherwise 403 with the members panel. Read fresh; a read error
        refuses (500), nothing is sent. */
@@ -8846,6 +8852,11 @@ app.post("/api/messages", requireAuth, async function (req, res, next) {
     // NAMED (Nov 24 2026, LR-3): the receiver's Inbound item (the first message of a conversation someone else began, or an
     // I can help on their Need), not awaited: it never delays or fails the message (lib/inbound.js).
     require("./lib/inbound").fire(require("./lib/inbound").fromMessage(supabase, data, { categoryName: inboundCategoryName }));
+    // NAMED (Dec 11 2026, AU, Part 5 and the owner's decision 5): a message to someone in the sender's audience puts them in the
+    // sender's Lead Radar as contacted (by the agent when an approved draft sent it, req.auVia), and a reply to someone who
+    // contacted the sender marks them Replied there (lib/audience.js afterMessage). Not awaited; it never fails the message.
+    // BEFORE nothing followed a message but the notice, the policy queue and the inbound item.
+    require("./lib/audience").fireAfterMessage(supabase, data, req.auVia === "agent" ? "agent" : "me", nowIso());
 
     if (messageNotification.error) {
       console.warn("[notifications] insert failed for POST /api/messages — the route still succeeded, the user simply was not notified:", messageNotification.error.message || messageNotification.error);
@@ -12124,7 +12135,9 @@ async function agentSignatureReads(type, userId, now, read, agent) {
        own Lead Radar leads (member_leads), by source. */
     {
       r.radar = {};
-      var sources = ["bizforce", "bluesky", "youtube", "threads"];
+      // NAMED (Dec 11 2026, AU, Part 5): + "member" (BizForce members from Your audience, migration 219a), so the Sales agent
+      // sees them in its leads. BEFORE ["bizforce", "bluesky", "youtube", "threads"].
+      var sources = ["bizforce", "bluesky", "youtube", "threads", "member"];
       for (var s = 0; s < sources.length; s++) {
         for (var d = 0; d < 2; d++) {
           var days = d === 0 ? 7 : 30, src = sources[s];
@@ -57244,6 +57257,38 @@ require("./lib/leadRoutes").mountLeadRoutes(app, {
   caps: { get perMember() { return OUTREACH_DAILY_CAP; }, get ceiling() { return OUTREACH_ACCOUNT_DAILY_CEILING; } },
   sendLive: function () { return process.env.SALES_SEND_LIVE === "true"; },
   threads: { state: function (userId) { return leadRadarThreads().state(userId); }, reply: function (userId, id, text) { return leadRadarThreads().reply(userId, id, text); } }
+});
+
+/* ── YOUR AUDIENCE (AU, Dec 11 2026; lib/audience.js, migration 219) ──
+   NAMED (Dec 11 2026, AU): BEFORE none. Drafts run the existing agent task path (handleAiTaskRequest, agent "sales": the
+   Sales brain and the ledger; the routes carry requireActiveSubscription and aiLimiter). An approved draft is sent by the
+   existing POST /api/messages handler itself (found where Express registered it), with req.auVia "agent": every rule of
+   that route applies unchanged. Nothing is sent without the owner's approval. */
+function audienceCapture(handler, req) {
+  return new Promise(function (resolve, reject) {
+    var res = { statusCode: 200, status: function (c) { this.statusCode = c; return this; }, json: function (b) { resolve({ status: this.statusCode, body: b }); return this; },
+      set: function () { return this; }, setHeader: function () {} };
+    Promise.resolve(handler(req, res, function (err) { if (err) reject(err); else resolve({ status: 500, body: { error: "No answer." } }); })).catch(reject);
+  });
+}
+function audienceRouteHandler(method, routePath) {
+  var stack = (app._router && app._router.stack) || [];
+  for (var i = 0; i < stack.length; i++) {
+    var r = stack[i].route;
+    if (r && r.path === routePath && r.methods[method]) return r.stack[r.stack.length - 1].handle;
+  }
+  return null;
+}
+require("./lib/audience").mountAudienceRoutes(app, {
+  sb: supabase, requireAuth: requireAuth, requireActiveSubscription: requireActiveSubscription, aiLimiter: aiLimiter, now: function () { return Date.now(); },
+  runTask: function (req, task) {
+    return audienceCapture(handleAiTaskRequest, { user: req.user, body: { agent_type: task.agent_type, task_type: task.task_type, prompt: task.prompt }, params: {}, query: {}, headers: req.headers || {} });
+  },
+  sendMessage: function (req, receiverId, content, via) {
+    var handler = audienceRouteHandler("post", "/api/messages");
+    if (!handler) return Promise.resolve({ status: 503, body: { error: "Messages are not available just now." } });
+    return audienceCapture(handler, { user: req.user, body: { receiver_id: receiverId, content: content }, params: {}, query: {}, headers: req.headers || {}, auVia: via });
+  }
 });
 
 /* ── INBOUND (LR-3, Nov 24 2026): everything coming to a member (lib/inbound.js, lib/inboundRoutes.js, migration 205) ──

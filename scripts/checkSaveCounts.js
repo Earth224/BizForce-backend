@@ -77,7 +77,8 @@ const MUTATIONS = {
   "listing-words-thin": [[HTAB, "color:#fff;font:700 13px/16px \" + F + \";text-shadow:0 1px 3px rgba(0,0,0,.7)}\",", "color:#fff;font:600 12px/16px \" + F + \";text-shadow:0 1px 3px rgba(0,0,0,.85)}\","]],
   // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet)
   // NAMED (Dec 11 2026, GL): the mutation anchor follows SHELL_REV: BEFORE "tp"; AFTER "gl"
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"gl\";", "var SHELL_REV = \"pb\";"]]
+  // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"au\";", "var SHELL_REV = \"pb\";"]]
 };
 const T = H.setup(__filename, MUTATIONS, [FEED, HTAB, SW]);
 const { FILES, check, finish, J, has } = T;
@@ -113,7 +114,8 @@ function statics() {
   check("S5. on a phone both rails stand 15 px apart (the post rail and the Market rail)",
     /\.bfm-list\.is-full \.bfm-rail\{[^}]*flex-direction:column;align-items:center;gap:15px;/.test(HT) && /\.bfp-feed\.is-full \.bfp-actions\{[^}]*gap:15px\}/.test(F));
   // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet). GL: BEFORE "tp"; AFTER "gl" (the glass finish)
-  check("S6. sw.js SHELL_REV \"gl\"", /\nvar SHELL_REV = "gl";/.test(FILES[SW] || ""));
+  // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
+  check("S6. sw.js SHELL_REV \"au\"", /\nvar SHELL_REV = "au";/.test(FILES[SW] || ""));
 }
 
 /* ══ A. a post in jsdom ══ */

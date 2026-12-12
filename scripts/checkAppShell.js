@@ -98,6 +98,10 @@ const FX4O4_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShe
 // its coin span, the coin's own style element bzc2Coin, and its size rules beside the drawing's in hq1Phone and PH1), [file, now, was]; undone first of all
 // (they are the newest), each found exactly once, they return dashboard.html to frontend 41e5041 exactly.
 const BZC2_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.bzc2.json"), "utf8"));
+// NAMED (Dec 11 2026, AU): Your audience has its own Guide entry (scripts/termaximus-guide.js, 1 hunk: the audience.html entry
+// added before My Chart's), [file, now, was]; undone first of all (it is the newest), found exactly once, it returns the Guide
+// to frontend 0afdeb8 exactly. BEFORE no AU hunk.
+const AU_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.au.json"), "utf8"));
 const CB1_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.cb1.json"), "utf8"));
 // NAMED (Nov 27 2026, FX4O): the Oracle's top section on a phone (oracle.html, 1 hunk) and My Chart's order on a phone
 // (mychart.html, 1 hunk), [file, now, was]; undone before FX4B4's (they are the newest), each found exactly once, they
@@ -198,7 +202,8 @@ const MUTATIONS = {
   // NAMED (Dec 11 2026, SCM-2): BEFORE "pb"; AFTER "scm" (save counts on posts and Market listings, the Market listing rail as PB's buttons)
   // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet)
   // NAMED (Dec 11 2026, GL): the mutation anchor follows SHELL_REV: BEFORE "tp"; AFTER "gl"
-  "sw-old-rev": [[SW, "var SHELL_REV = \"gl\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
+  // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
+  "sw-old-rev": [[SW, "var SHELL_REV = \"au\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
     "var SHELL_REV = \"hq1\";"]],
   "sw-no-bar": [[SW, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n", "  \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"]],
   // NAMED (Nov 20 2026, FX1): BEFORE the anchor had no comma after "inbox.html" (P2-2 added one; a MUTATION ANCHOR ERROR since)
@@ -392,7 +397,8 @@ async function page(pathname, opts) {
   // NAMED (Dec 10 2026, PB): BEFORE "ct"; AFTER "pb" (PB: the fuller post buttons: maroon Like with the Sunburst, cosmic Save, white Share with its swoosh, the 40 px coin).
   // NAMED (Dec 11 2026, SCM-2): BEFORE "pb"; AFTER "scm" (save counts on posts and Market listings, the Market listing rail as PB's buttons)
   // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet). GL: BEFORE "tp"; AFTER "gl" (the glass finish)
-  check("W1. SHELL_REV \"gl\" in the cache's name", /var SHELL_REV = "gl";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
+  // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
+  check("W1. SHELL_REV \"au\" in the cache's name", /var SHELL_REV = "au";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
   check("W2. the bar, the profile header and Settings, Local are in the shell", has(sw, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"));
   // NAMED (Nov 20 2026, P2-2): BEFORE the line ended the list; AFTER a comma follows it, and P2-2's two pages come next.
   check("W3. Home and the Inbox are offline pages", has(sw, "  \"home.html\", \"inbox.html\",   // NAMED (Nov 19 2026, P2-1)"));
@@ -408,6 +414,7 @@ async function page(pathname, opts) {
     if (f === "dashboard.html") P22_DASH_LINES.forEach(function (l) { now = now.split(l + "\n").length === 2 ? now.replace(l + "\n", "") : now + "\u0000missing"; });
     // NAMED (Nov 26 2026, FX4B): FX4B's hunks undone first of all, the same way
     // NAMED (Dec 10 2026, BZC2): BZC2's hunks undone before all the others, the same way
+    AU_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " au hunk missing"; });   // NAMED (Dec 11 2026, AU)
     BZC2_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " bzc2 hunk missing"; });
     // NAMED (Nov 28 2026, CB1): CB1's hunk undone before FX4O4's, the same way
     CB1_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " cb1 hunk missing"; });

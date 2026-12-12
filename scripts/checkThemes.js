@@ -177,7 +177,8 @@ const MUTATIONS = {
      NAMED BEFORE → AFTER (Oct 30 2026, the music player). BEFORE the anchor ended the list at "bf_theme"]. AFTER bf_music
      follows it, so the anchor is "bf_theme", "bf_music"]; the same mutation: bf_theme dropped, bf_music kept. */
   // NAMED (Nov 25 2026, H1): BEFORE the anchor ended at "bf_music"];. AFTER "bf_recent_searches" follows it.
-  "offline-inventory-missing": [[OFFCHECK, "\"mcTargetGoalConversions\", \"bf_theme\", \"bf_music\", \"bf_recent_searches\"];", "\"mcTargetGoalConversions\", \"bf_music\", \"bf_recent_searches\"];"]],
+  // NAMED (Dec 11 2026, AU): checkOfflineMode's PER_USER gained "bf_au_hint_seen". BEFORE the anchor ended at "bf_recent_searches"];
+  "offline-inventory-missing": [[OFFCHECK, "\"mcTargetGoalConversions\", \"bf_theme\", \"bf_music\", \"bf_recent_searches\", \"bf_au_hint_seen\"];", "\"mcTargetGoalConversions\", \"bf_music\", \"bf_recent_searches\", \"bf_au_hint_seen\"];"]],
   // ── Block 4b ──
   // the mist keeping a hard-coded colour (H4)
   "mist-hard-coded": [[PRESENCE, "    \"    rgba(var(--tmx-haze-1, 48,12,150),0.88)   0%,\",", "    \"    rgba(48,12,150,0.88)   0%,\","]],
@@ -362,10 +363,10 @@ const THEMED = ALL_PAGES.filter(f => FILES[f].indexOf(TAG) !== -1);
 /* NAMED (Nov 24 2026, LR-2B): a new public page built from another's head (UNTHEMED, no engine tag) is held to that page as
    built: threads-deletion.html to verify-email.html (H3's theme lines, H8's "as it was through the theme work"). */
 const PUBLIC_BUILT_FROM = { "threads-deletion.html": "verify-email.html" };
-const NEW_PAGES = ["music-popout.html", "media.html", "mailbox.html", "shopify-requests.html", "home.html", "inbox.html", "moderation.html", "copyright.html", "compose.html", "order.html"];   // NAMED (Nov 28 2026, CB2): + order.html, the order page
+const NEW_PAGES = ["music-popout.html", "media.html", "mailbox.html", "shopify-requests.html", "home.html", "inbox.html", "moderation.html", "copyright.html", "compose.html", "order.html", "audience.html"];   // NAMED (Dec 11 2026, AU): + audience.html, Your audience. BEFORE ends at order.html. NAMED (Nov 28 2026, CB2): + order.html, the order page
 const RULE = (() => { const m = /var RULE =\n([\s\S]*?);\n/.exec(FILES[THEME]); try { return m ? vm.runInNewContext(m[1]) : ""; } catch (e) { return ""; } })();
 check("A0. scripts/bf-theme.js carries the rule, with html::before and body::before", /html::before/.test(RULE) && /body::before/.test(RULE));
-check("A1. 67 pages load scripts/bf-theme.js", THEMED.length === 67 /* NAMED (Nov 28 2026, CB2): BEFORE 66; AFTER + order.html */ && NEW_PAGES.every(p => THEMED.indexOf(p) !== -1), THEMED.length);
+check("A1. 68 pages load scripts/bf-theme.js", THEMED.length === 68 /* NAMED (Dec 11 2026, AU): BEFORE 67; AFTER + audience.html */ /* NAMED (Nov 28 2026, CB2): BEFORE 66; AFTER + order.html */ && NEW_PAGES.every(p => THEMED.indexOf(p) !== -1), THEMED.length);
 const firstInHead = THEMED.filter(f => { const m = /<head>\s*([\s\S]*?)\n/.exec(FILES[f]); return !m || m[1].trim() !== TAG; });
 check("A1. ... as the first element of <head>, before any style or script", firstInHead.length === 0, firstInHead.join(", "));
 const inlineLeft = THEMED.concat([SHELL]).filter(f => /body::before\s*\{[^{}]*background/i.test(noComments(f === SHELL ? FILES[f] : stylesOf(FILES[f]))));
@@ -1067,7 +1068,7 @@ async function routesAndLib(lifted) {
     // NAMED (Nov 19 2026, P2-1): BEFORE 61 pages in the list; AFTER 63, with home.html and inbox.html.
     // NAMED (Nov 20 2026, P2-2): BEFORE 63 pages in the list; AFTER 65, with moderation.html and copyright.html.
     // NAMED (Nov 20 2026, P2-3): BEFORE 65 pages in the list; AFTER 66, with compose.html.
-    r.body.created_id === row.id && r.body.pages.length === 67 /* NAMED (Nov 28 2026, CB2): BEFORE 66; AFTER + order.html */ && r.body.pages.some(p => (p.key || p.file || p) === "media.html" || JSON.stringify(p).indexOf("media.html") !== -1) &&
+    r.body.created_id === row.id && r.body.pages.length === 68 /* NAMED (Dec 11 2026, AU): BEFORE 67; AFTER + audience.html */ /* NAMED (Nov 28 2026, CB2): BEFORE 66; AFTER + order.html */ && r.body.pages.some(p => (p.key || p.file || p) === "media.html" || JSON.stringify(p).indexOf("media.html") !== -1) &&
     r.body.pages.some(p => (p.key || p.file || p) === "mailbox.html" || JSON.stringify(p).indexOf("mailbox.html") !== -1));
   fake.db.member_themes.push({ id: "bbbbbbbb-0000-4000-8000-000000000009", user_id: OTHER, name: "Theirs", theme: LIBX.DEFAULT_THEME });
   r = await callRoute(L, "get", "/api/themes");

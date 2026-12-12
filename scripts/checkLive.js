@@ -498,7 +498,8 @@ const usageOf = W => W.db.t.live_usage[0] || { class_a: 0, class_b: 0 };
       (() => { const last = M.slice(M.indexOf("-- ── 216e ──")); return !/\b(INSERT|UPDATE|DELETE|ALTER|CREATE|DROP|GRANT|REVOKE)\b/.test(last.split("\n").filter(l => !/^\s*--/.test(l)).join("\n").replace(/'[^']*'/g, "''")) && (last.match(/UNION ALL/g) || []).length >= 15; })());
     // NAMED (Dec 6 2026, MG-A): 217 (Live comments) now follows 216; BEFORE the newest had to be 216
     // NAMED (Dec 11 2026, SCM-2, migration 218): 218_scm_listing_counts.sql (Market listings' like_count and save_count, kept by triggers) is allowed too and is the highest. BEFORE 217 was the highest.
-    check("I10. the migration is 216, after 215, and only 217 (MG-A) follows it", /216_live\.sql$/.test(M216) && require("fs").readdirSync(path.join(__dirname, "..", "supabase", "migrations")).filter(f => /^\d{3}_.*\.sql$/.test(f)).map(f => +f.slice(0, 3)).sort((a, b) => b - a)[0] === 218 /* NAMED (Dec 11 2026, SCM-2): BEFORE 217 */);
+    // NAMED (Dec 11 2026, AU, migration 219): 219_au_audience.sql (member_leads for BizForce members, audience_drafts, user_preferences au_hint_seen_at and accept_messages, messages indexes, au_audience) is allowed too and is the highest. BEFORE 218 was the highest.
+    check("I10. the migration is 216, after 215, and only 217 (MG-A) follows it", /216_live\.sql$/.test(M216) && require("fs").readdirSync(path.join(__dirname, "..", "supabase", "migrations")).filter(f => /^\d{3}_.*\.sql$/.test(f)).map(f => +f.slice(0, 3)).sort((a, b) => b - a)[0] === 219 /* NAMED (Dec 11 2026, AU): BEFORE 218 */ /* NAMED (Dec 11 2026, SCM-2): BEFORE 217 */);
   }
 
   /* ── J ── */

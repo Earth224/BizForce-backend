@@ -345,8 +345,10 @@ check("S7. the legal pages do not load it", LEGAL.every(f => FILES[f] && !loadsG
 // (Your Inbox) loads the guide and has its own entry (four tips).
 // NAMED (Nov 26 2026, FX4M, the owner's order): BEFORE 59 shown and 60 loading. AFTER 60 and 61: inbox.html loads the guide
 // (its tag on its own line before the legal footer) and has its own entry (four tips).
-check("S7. the guide displays on 60 pages now: 46 loaded it before (app.html among them, where it never displays), plus the 11, plus support.html, plus media.html, plus mailbox.html, plus inbox.html",
-  SHOWN.length === 60 && HTML_PAGES.filter(loadsGuide).length === 61 && SHOWN.indexOf("media.html") !== -1 && SHOWN.indexOf("mailbox.html") !== -1 &&
+// NAMED (Dec 11 2026, AU): BEFORE 60 shown and 61 loading. AFTER 61 and 62: audience.html (Your audience) loads the guide (its tag on
+// its own line before the legal footer) and has its own entry (four tips).
+check("S7. the guide displays on 61 pages now: 46 loaded it before (app.html among them, where it never displays), plus the 11, plus support.html, plus media.html, plus mailbox.html, plus inbox.html, plus audience.html",
+  SHOWN.length === 61 && HTML_PAGES.filter(loadsGuide).length === 62 && SHOWN.indexOf("audience.html") !== -1 && FILES["audience.html"].indexOf(GUIDE_TAG + "\n<footer") !== -1 && (ENTRIES["audience.html"] || []).length === 4 && SHOWN.indexOf("media.html") !== -1 && SHOWN.indexOf("mailbox.html") !== -1 &&
   SHOWN.indexOf("inbox.html") !== -1 && FILES["inbox.html"].indexOf(GUIDE_TAG + "\n<footer") !== -1 && (ENTRIES["inbox.html"] || []).length === 4,
   SHOWN.length + " shown, " + HTML_PAGES.filter(loadsGuide).length + " loading");
 
