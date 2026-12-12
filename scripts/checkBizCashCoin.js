@@ -369,7 +369,8 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
   // NAMED (Dec 11 2026, SCM-2): BEFORE "pb"; AFTER "scm" (save counts on posts and Market listings, the Market listing rail as PB's buttons)
   // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet). GL: BEFORE "tp"; AFTER "gl" (the glass finish)
   // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
-  check("S4. sw.js SHELL_REV \"au\" and the shell precaches every coin file", /\nvar SHELL_REV = "au";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
+  // NAMED (Dec 12 2026, LG): BEFORE "au"; AFTER "lg" (Live gifts: the Gifts button, the pinned card, bf-gifts.js)
+  check("S4. sw.js SHELL_REV \"lg\" and the shell precaches every coin file", /\nvar SHELL_REV = "lg";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
 
   /* ── T ── */
   console.log("\n══ T. the temporary folders ══");

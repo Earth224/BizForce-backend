@@ -453,6 +453,19 @@ function allowedAt(f, t, i) {
     if (a2 !== -1 && b2 !== -1 && i >= a2 && i < b2) return "the AU pages' approved colours"; }
   if (f === "audience.html") { const a3 = t.indexOf("/* NAMED (Dec 11 2026, AU, boards AUAudience"), b3 = t.indexOf("</style>", a3);
     if (a3 !== -1 && b3 !== -1 && i >= a3 && i < b3) return "the AU pages' approved colours"; }
+  /* NAMED (Dec 12 2026, LG, the owner's STEP 9 decision): the viewer's Buy on the pinned card is solid #22D3EE with #070B18 text, an
+     approved colour, same treatment as the AU and TP exemptions, limited to the Buy rule: only scripts/bf-live.js, only the one line
+     ".bflv-prod:not(.is-host) .bflv-buy{...}". BEFORE: no such exception (the Buy used var(--bf-accent-a, #22D3EE)). */
+  if (f === "scripts/bf-live.js" && /^\s*"\.bflv-prod:not\(\.is-host\) \.bflv-buy\{/.test(lineAt(t, i))) return "the pinned card's approved Buy";
+  /* NAMED (Dec 12 2026, LG-2): "LG gifts: owner approved Dec 12 2026". Live gifts keep the owner's approved values exactly, whatever
+     the member's theme, as the coin tip effect and the cosmic sheet do. Limited to exactly: all of scripts/bf-gifts.js (the picker's
+     #22D3EE chips, tiles, Send and pin borders, and the gift effect palettes; boards gift-picker.png and gift-effects.png), and in
+     scripts/bf-live.js only two lines: the Gifts icon (its cyan bow) and the Gifts button's rule (its #22D3EE ring and glow; board
+     gift-button.png). No other file or line. BEFORE: no such exception (bf-gifts.js did not exist). */
+  if (f === "scripts/bf-gifts.js") return "LG gifts: owner approved Dec 12 2026";
+  if (f === "scripts/bf-live.js" && (/^\s*gift: '<svg /.test(lineAt(t, i)) ||
+    /^\s*"background:rgba\(0,0,0,\.55\);-webkit-backdrop-filter:blur\(10px\);backdrop-filter:blur\(10px\);border:1\.5px solid #22D3EE;/.test(lineAt(t, i))))
+    return "LG gifts: owner approved Dec 12 2026";
   return null;
 }
 const leftover = [], allowedCount = {};

@@ -106,7 +106,8 @@ function statics() {
   // NAMED (Dec 11 2026, SCM-2): BEFORE "pb"; AFTER "scm" (save counts on posts and Market listings, the Market listing rail as PB's buttons)
   // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet). GL: BEFORE "tp"; AFTER "gl" (the glass finish)
   // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
-  check("S5. sw.js SHELL_REV \"au\" and every new file precached", /\nvar SHELL_REV = "au";/.test(sw) && want.every(f => has(sw, "\"" + f + "\"")), J(want.filter(f => !has(sw, "\"" + f + "\""))));
+  // NAMED (Dec 12 2026, LG): BEFORE "au"; AFTER "lg" (Live gifts: the Gifts button, the pinned card, bf-gifts.js)
+  check("S5. sw.js SHELL_REV \"lg\" and every new file precached", /\nvar SHELL_REV = "lg";/.test(sw) && want.every(f => has(sw, "\"" + f + "\"")), J(want.filter(f => !has(sw, "\"" + f + "\""))));
   check("S6. the effect's layer: page-only, over the whole Live screen (z-index 19, under the Tools dim's 20 and the sheets), and nothing in it takes a tap",
     has(B, "\"#bflv .bflv-fx{position:absolute;inset:0;z-index:19;pointer-events:none;overflow:hidden}\",") && has(B, "\"#bflv .bflv-fx *{pointer-events:none}\",") &&
     has(B, "if (!layer) { layer = document.createElement(\"div\"); layer.className = \"bflv-fx\"; layer.setAttribute(\"aria-hidden\", \"true\"); r.appendChild(layer); }"));

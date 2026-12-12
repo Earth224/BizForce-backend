@@ -1,0 +1,185 @@
+{
+ "note": "NAMED (Dec 12 2026, LG): the Live gift catalog the server trusts: id, name and price_usd only, equal to the frontend assets/gifts/gifts.json (checkLiveGifts proves it). The server never takes a price from the client.",
+ "gifts": [
+  {
+   "id": "coffee",
+   "name": "Coffee",
+   "price_usd": 1
+  },
+  {
+   "id": "tea",
+   "name": "Tea",
+   "price_usd": 1
+  },
+  {
+   "id": "smoothie",
+   "name": "Smoothie",
+   "price_usd": 1
+  },
+  {
+   "id": "protein_shake",
+   "name": "Protein Shake",
+   "price_usd": 1
+  },
+  {
+   "id": "water",
+   "name": "Water",
+   "price_usd": 1
+  },
+  {
+   "id": "soda",
+   "name": "Soda",
+   "price_usd": 1
+  },
+  {
+   "id": "beer",
+   "name": "Beer",
+   "price_usd": 1
+  },
+  {
+   "id": "cigar",
+   "name": "Cigar",
+   "price_usd": 1
+  },
+  {
+   "id": "cigarette",
+   "name": "Cigarette",
+   "price_usd": 1
+  },
+  {
+   "id": "black_and_mild",
+   "name": "Black & Mild",
+   "price_usd": 1
+  },
+  {
+   "id": "lightning",
+   "name": "Lightning",
+   "price_usd": 5
+  },
+  {
+   "id": "rain",
+   "name": "Rain",
+   "price_usd": 5
+  },
+  {
+   "id": "thunder",
+   "name": "Thunder",
+   "price_usd": 5
+  },
+  {
+   "id": "sunshine",
+   "name": "Sunshine",
+   "price_usd": 5
+  },
+  {
+   "id": "storm",
+   "name": "Storm",
+   "price_usd": 5
+  },
+  {
+   "id": "the_sun",
+   "name": "The Sun",
+   "price_usd": 10
+  },
+  {
+   "id": "the_moon",
+   "name": "The Moon",
+   "price_usd": 10
+  },
+  {
+   "id": "the_stars",
+   "name": "The Stars",
+   "price_usd": 10
+  },
+  {
+   "id": "venus",
+   "name": "Venus",
+   "price_usd": 10
+  },
+  {
+   "id": "shooting_star",
+   "name": "Shooting Star",
+   "price_usd": 10
+  },
+  {
+   "id": "chameleon",
+   "name": "Chameleon",
+   "price_usd": 15
+  },
+  {
+   "id": "orangutan",
+   "name": "Orangutan",
+   "price_usd": 15
+  },
+  {
+   "id": "mountain_lion",
+   "name": "Mountain Lion",
+   "price_usd": 15
+  },
+  {
+   "id": "panther",
+   "name": "Panther",
+   "price_usd": 15
+  },
+  {
+   "id": "tiger",
+   "name": "Tiger",
+   "price_usd": 15
+  },
+  {
+   "id": "dolphins",
+   "name": "Dolphins",
+   "price_usd": 20
+  },
+  {
+   "id": "hawk",
+   "name": "Hawk",
+   "price_usd": 20
+  },
+  {
+   "id": "crow",
+   "name": "Crow",
+   "price_usd": 20
+  },
+  {
+   "id": "bull",
+   "name": "Bull",
+   "price_usd": 20
+  },
+  {
+   "id": "orca",
+   "name": "Orca",
+   "price_usd": 20
+  },
+  {
+   "id": "mystical_cat",
+   "name": "Mystical Cat",
+   "price_usd": 25
+  },
+  {
+   "id": "mushrooms",
+   "name": "Mushrooms",
+   "price_usd": 25
+  },
+  {
+   "id": "lion",
+   "name": "Lion",
+   "price_usd": 25
+  },
+  {
+   "id": "falcon",
+   "name": "Falcon",
+   "price_usd": 25
+  },
+  {
+   "id": "pyramid",
+   "name": "Pyramid",
+   "price_usd": 25
+  },
+  {
+   "id": "sphinx",
+   "name": "Sphinx",
+   "price_usd": 25
+  }
+ ]
+}

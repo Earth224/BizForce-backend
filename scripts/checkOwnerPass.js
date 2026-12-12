@@ -549,7 +549,13 @@ const LIVE = userId => row(userId, "past_due", { current_period_start: "2026-09-
         (f === "server.js" && /^const \{ isTestAccount \} = require\("\.\/lib\/testAccounts"\);$/m.test(files[f]) && PLATFORM_SPEND_FN.length > 0) ||
         (f === "lib/renewalEmails.js" && renewalShape) ||
         // NAMED (Dec 4 2026, FL1): For You leaves test accounts' posts and likes out, never the owner's, so it asks the test-only question
-        (f === "lib/forYou.js" && FORYOU_SHAPE(files[f]))), requirers.join(", "));
+        (f === "lib/forYou.js" && FORYOU_SHAPE(files[f])) ||
+        // NAMED (Dec 12 2026, LG): lib/liveGifts.js reads only the test account's id (TEST_ACCOUNTS.ids[0], 53e6b330), the one account that sends 'test' gifts
+        // while sending is off; the owner is not that account. Held to this exact shape: one require of TEST_ACCOUNTS, one read of ids[0], no isTestAccount.
+        // BEFORE lib/liveGifts.js did not exist and the list ended with lib/forYou.js
+        (f === "lib/liveGifts.js" && (files[f].match(/^const \{ TEST_ACCOUNTS \} = require\("\.\/testAccounts"\);$/gm) || []).length === 1 &&
+          (files[f].match(/require\("\.\/testAccounts"\)/g) || []).length === 1 && (files[f].match(/TEST_ACCOUNTS/g) || []).length === 3 /* the require, ids[0], and the header comment */ &&
+          /^const TESTER_ID = TEST_ACCOUNTS\.ids\[0\];$/m.test(files[f]) && !/isTestAccount|isUncountedAccount/.test(files[f]))), requirers.join(", "));
     check("D. no file outside lib/testAccounts.js asks the test-only question, but for the platform spend's own function, the BizCash receiver's (CB1, once) and the terms-change email's one line",
       testOnly.length === 0 && /isTestAccount\(\{ id: id \}\)/.test(PLATFORM_SPEND_FN) && SERVER.split(RECEIVER_TEST_FN).length === 2 && renewalShape, testOnly.join(", "));
   }

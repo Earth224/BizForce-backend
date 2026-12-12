@@ -190,6 +190,7 @@ Live is off until `LIVE_ENABLED` is exactly `true` and all four `R2_` variables 
 | `R2_SECRET_ACCESS_KEY` | none | That token's secret. The server signs short upload and viewing links with it; it never leaves the server. |
 | `R2_LIVE_BUCKET` | none | The bucket's name. Pieces are stored under `live/<stream id>/` and deleted when the stream ends. |
 | `CLOUDFLARE_ANALYTICS_TOKEN` | none | Optional. A token with Account Analytics Read: once a UTC day the counter is raised to what Cloudflare measured for the bucket (never lowered). Without it the counter counts only what the server signed. |
+| `LIVE_GIFTS_ENABLED` | off | Live USD gifts (lib/liveGifts.js, migration 220; NAMED Dec 12 2026, LG). Off: every member gets "Gifts open soon" and only the test account sends 'test' gifts (never money). Exactly `true` answers 501 payments_not_wired until payments are built. |
 
 ## Background jobs
 

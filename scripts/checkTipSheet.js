@@ -104,7 +104,8 @@ const MUTATIONS = {
   "coin-not-exact": [[FEED, "'<div class=\"bfcs-coin\">' + coinImg(72) + '</div>'", "'<div class=\"bfcs-coin\">' + coinImg(72).replace(/ 3x\"/, \" 3x, /images/bizcash/coin-224.png 224w\\\"\") + '</div>'"]],
   // NAMED (Dec 11 2026, GL): the mutation anchor follows SHELL_REV: BEFORE "tp"; AFTER "gl"
   // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"au\";", "var SHELL_REV = \"scm\";"]]
+  // NAMED (Dec 12 2026, LG): BEFORE "au"; AFTER "lg" (Live gifts: the Gifts button, the pinned card, bf-gifts.js)
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"lg\";", "var SHELL_REV = \"scm\";"]]
 };
 const T = H.setup(__filename, MUTATIONS, [FEED, LIVE, SW, TIPS, SERVER]);
 const { FILES, check, finish, J, has } = T;
@@ -171,7 +172,8 @@ function statics() {
     rf.length > 500 && !/\.(insert|update|delete|upsert|rpc)\(/.test(rf));
   // NAMED (Dec 11 2026, GL): BEFORE "tp"; AFTER "gl" (the glass finish on the pressed Like and Save, real stars in Save)
   // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
-  check("S10. sw.js SHELL_REV \"au\"", /var SHELL_REV = "au";/.test(FILES[SW] || ""));
+  // NAMED (Dec 12 2026, LG): BEFORE "au"; AFTER "lg" (Live gifts: the Gifts button, the pinned card, bf-gifts.js)
+  check("S10. sw.js SHELL_REV \"lg\"", /var SHELL_REV = "lg";/.test(FILES[SW] || ""));
   // NAMED (Dec 11 2026, TPB, Fix A): every sheet coin exact. BEFORE (TP) 72, 24 and 18 were drawn from the nearest larger existing files
   const sizes = [...new Set([...c.matchAll(/coinImg\((\d+)\)/g)].map(m => +m[1]))].sort((x, y) => x - y);
   const files = sizes.flatMap(d => [d, 2 * d, 3 * d]), shipped = fs.readdirSync(path.join(FE, "images", "bizcash"));

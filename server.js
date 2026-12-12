@@ -9352,6 +9352,10 @@ function liveDeps() {
 /* NAMED (Dec 6 2026, MG-A, migration 217): Live's comments, the gold tip lines and the event stream (lib/liveRoom.js; every rule is there),
    behind Live's own switch. The rooms live in this process's memory: Railway's replicas for this service MUST stay at 1. */
 const liveHub = require("./lib/liveRoom").newHub();
+// NAMED (Dec 12 2026, LG): Live USD gifts (lib/liveGifts.js, migration 220), sending off: GET /api/live/gifts/config and
+// POST /api/live/:liveId/gifts, signed in, on the tips' path (liveHub). Mounted here, before GET /api/live/:id, so "gifts" is
+// never read as a live's id. BEFORE: the event stream route came straight after liveHub.
+require("./lib/liveGifts").mountLiveGiftRoutes(app, { requireAuth: requireAuth, route: postRoute, liveDeps: liveDeps, hub: liveHub });
 app.get("/api/live/:id/events", requireAuth, async function (req, res, next) {
   try {
     const r = await require("./lib/liveRoom").openEvents(liveDeps(), liveHub, req.user.id, req.params.id, req.get("Last-Event-ID") || req.query.last_event_id, req, res);

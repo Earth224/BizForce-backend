@@ -78,7 +78,8 @@ const MUTATIONS = {
   // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet)
   // NAMED (Dec 11 2026, GL): the mutation anchor follows SHELL_REV: BEFORE "tp"; AFTER "gl"
   // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"au\";", "var SHELL_REV = \"pb\";"]]
+  // NAMED (Dec 12 2026, LG): BEFORE "au"; AFTER "lg" (Live gifts: the Gifts button, the pinned card, bf-gifts.js)
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"lg\";", "var SHELL_REV = \"pb\";"]]
 };
 const T = H.setup(__filename, MUTATIONS, [FEED, HTAB, SW]);
 const { FILES, check, finish, J, has } = T;
@@ -115,7 +116,8 @@ function statics() {
     /\.bfm-list\.is-full \.bfm-rail\{[^}]*flex-direction:column;align-items:center;gap:15px;/.test(HT) && /\.bfp-feed\.is-full \.bfp-actions\{[^}]*gap:15px\}/.test(F));
   // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet). GL: BEFORE "tp"; AFTER "gl" (the glass finish)
   // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
-  check("S6. sw.js SHELL_REV \"au\"", /\nvar SHELL_REV = "au";/.test(FILES[SW] || ""));
+  // NAMED (Dec 12 2026, LG): BEFORE "au"; AFTER "lg" (Live gifts: the Gifts button, the pinned card, bf-gifts.js)
+  check("S6. sw.js SHELL_REV \"lg\"", /\nvar SHELL_REV = "lg";/.test(FILES[SW] || ""));
 }
 
 /* ══ A. a post in jsdom ══ */

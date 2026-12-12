@@ -580,9 +580,11 @@ async function frontend() {
     const { w } = dom(base({ status: 200, text: sse([HELLO({ product: PROD })]) }));
     await w.BFLive.watch(S1); await settle(20);
     const r = w.document.getElementById("bflv"), card = r.querySelector("#bflvProd"), bar = r.querySelector("#bflvCbar");
-    check("F1. TTViewer2: a late joiner's hello carries the pinned product; the card shows bottom right just above the comment bar: picture, title, price, Buy (a real button)",
+    // NAMED (Dec 12 2026, LG): the owner moved the viewer's card to the left, just above the comment bar (checkLiveGifts B1 proves the place), and the
+    // Gifts button (viewers only) now sits between the card and the bar. BEFORE: "... the card shows bottom right just above the comment bar ..." and card.nextElementSibling === bar
+    check("F1. TTViewer2: a late joiner's hello carries the pinned product; the card shows bottom left just above the comment bar: picture, title, price, Buy (a real button)",
       card && !card.hidden && !card.classList.contains("is-host") && card.querySelector("img").getAttribute("src") === PHOTO && card.querySelector(".bflv-pt b").textContent === PROD.title &&
-      card.querySelector(".bflv-pt span").textContent === "120 BFC" && card.querySelector("button.bflv-buy").textContent === "Buy" && card.nextElementSibling === bar && r.classList.contains("has-prod"), card && card.outerHTML.slice(0, 400));
+      card.querySelector(".bflv-pt span").textContent === "120 BFC" && card.querySelector("button.bflv-buy").textContent === "Buy" && card.nextElementSibling && card.nextElementSibling.classList.contains("bflv-gift") && card.nextElementSibling.nextElementSibling === bar && r.classList.contains("has-prod"), card && card.outerHTML.slice(0, 400));
     check("F2. the card is an overlay, not drawn into the video: outside the stage", !r.querySelector(".bflv-stage").contains(card));
   }
   {

@@ -551,7 +551,11 @@ const ADDED = [
   ["post", "/api/audience/drafts/:id/edit"],                 // login-only: your own words (628 -> 629)
   ["post", "/api/audience/drafts/:id/redraft"],              // the subscription gate and aiLimiter: New draft, Tone (629 -> 630)
   ["post", "/api/audience/drafts/:id/skip"],                 // login-only: Skip (630 -> 631)
-  ["post", "/api/audience/drafts/:id/approve"]               // login-only: approve and send one, 20 a day (631 -> 632)
+  ["post", "/api/audience/drafts/:id/approve"],              // login-only: approve and send one, 20 a day (631 -> 632)
+  // NAMED (Dec 12 2026, LG, migration 220): BEFORE 632 routes; AFTER 634: Live USD gifts, sending off (lib/liveGifts.js; checkLiveGifts).
+  // BEFORE the approve route above was the list's last entry (no trailing comma)
+  ["get", "/api/live/gifts/config"],                         // login-only, read only: sending on or off, and whether you are the test account (632 -> 633)
+  ["post", "/api/live/:liveId/gifts"]                        // login-only: a gift from the server's catalog; off for everyone but the test account's 'test' gift (633 -> 634)
 ];
 /* Routes removed since, each on purpose, by a later change. */
 const REMOVED = new Set([
