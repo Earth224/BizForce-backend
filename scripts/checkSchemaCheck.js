@@ -316,8 +316,12 @@ const NAMED = "member_support (run " + MIG150 + ")";
   // NAMED (Dec 11 2026, SCM-2, migration 218): a second entry, marketplace_listings' like_count and save_count tagged 218_scm_listing_counts.sql,
   // each added by that migration. BEFORE exactly one entry (posts' video columns).
   const sql218 = read("supabase/migrations/218_scm_listing_counts.sql");
-  check("C1. SCHEMA_COLUMNS holds posts' twelve video columns, tagged 214_video_posts.sql, and the listings' like_count and save_count, tagged 218_scm_listing_counts.sql; each migration adds each one",
-    S.SCHEMA_COLUMNS.length === 2 && S.SCHEMA_COLUMNS[0][0] === "posts" && S.SCHEMA_COLUMNS[0][2] === "214_video_posts.sql" && J(S.SCHEMA_COLUMNS[0][1]) === J(want214) &&
+  // NAMED (Dec 12 2026, MS, migration 221): a third entry, post_comments' media_kind, media_url, media_w, media_h and gif_id tagged
+  // 221_ms_comment_media.sql, each added by that migration. BEFORE "S.SCHEMA_COLUMNS.length === 2" and two entries.
+  const want221 = ["media_kind", "media_url", "media_w", "media_h", "gif_id"], sql221 = read("supabase/migrations/221_ms_comment_media.sql");
+  check("C1. SCHEMA_COLUMNS holds posts' twelve video columns, tagged 214_video_posts.sql, the listings' like_count and save_count, tagged 218_scm_listing_counts.sql, and post_comments' five media columns, tagged 221_ms_comment_media.sql; each migration adds each one",
+    S.SCHEMA_COLUMNS.length === 3 && S.SCHEMA_COLUMNS[2][0] === "post_comments" && S.SCHEMA_COLUMNS[2][2] === "221_ms_comment_media.sql" && J(S.SCHEMA_COLUMNS[2][1]) === J(want221) &&
+    want221.every(function (c) { return new RegExp("ADD COLUMN IF NOT EXISTS " + c + " ").test(sql221); }) && S.SCHEMA_COLUMNS[0][0] === "posts" && S.SCHEMA_COLUMNS[0][2] === "214_video_posts.sql" && J(S.SCHEMA_COLUMNS[0][1]) === J(want214) &&
     want214.every(function (c) { return new RegExp("ADD COLUMN IF NOT EXISTS " + c + " ").test(sql214); }) &&
     S.SCHEMA_COLUMNS[1][0] === "marketplace_listings" && S.SCHEMA_COLUMNS[1][2] === "218_scm_listing_counts.sql" && J(S.SCHEMA_COLUMNS[1][1]) === J(["like_count", "save_count"]) &&
     ["like_count", "save_count"].every(function (c) { return new RegExp("ADD COLUMN IF NOT EXISTS " + c + " ").test(sql218); }), J(S.SCHEMA_COLUMNS));

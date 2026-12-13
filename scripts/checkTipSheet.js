@@ -92,7 +92,9 @@ const MUTATIONS = {
   "cbtn-filled": [[FEED, "\".bfcs .cbtn{background:rgba(0,0,0,.55);", "\".bfcs .cbtn{background:#22D3EE;"]],
   "chip-on-thin": [[FEED, "\".bfcs-chip.is-on{border:1.5px solid #22D3EE;", "\".bfcs-chip.is-on{border:1px solid #22D3EE;"]],
   "chip-old-fill": [[FEED, "\".bfcs-chip{background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.16);", "\".bfcs-chip{background:rgba(14,20,40,.8);border:1px solid #2b3a6b;"]],
-  "x-not-glass": [[FEED, "padding:0;border-radius:17px;background:rgba(0,0,0,.45);", "padding:0;border-radius:17px;background:#fff;"]],
+  // NAMED (Dec 12 2026, MS): the anchor starts at .bfcs-x's own top:14px;z-index:1, since the Talk sheet's X (MS) has the same glass;
+  // BEFORE "padding:0;border-radius:17px;background:rgba(0,0,0,.45);" and "padding:0;border-radius:17px;background:#fff;"
+  "x-not-glass": [[FEED, "top:14px;z-index:1;width:34px;height:34px;padding:0;border-radius:17px;background:rgba(0,0,0,.45);", "top:14px;z-index:1;width:34px;height:34px;padding:0;border-radius:17px;background:#fff;"]],
   "note-not-glass": [[FEED, "padding:12px 14px;border-radius:16px;background:rgba(0,0,0,.74);", "padding:12px 14px;border-radius:16px;background:#0f2a3a;"]],
   "font-changed": [[FEED, "\"color:#E6EAF5;font-family:inherit;text-align:left;animation:bfcs-in", "\"color:#E6EAF5;font-family:Inter,sans-serif;text-align:left;animation:bfcs-in"]],
   "stars-over-text": [[FEED, "height:100%;z-index:-1;pointer-events:none", "height:100%;z-index:3;pointer-events:none"]],
@@ -105,7 +107,8 @@ const MUTATIONS = {
   // NAMED (Dec 11 2026, GL): the mutation anchor follows SHELL_REV: BEFORE "tp"; AFTER "gl"
   // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
   // NAMED (Dec 12 2026, LG): BEFORE "au"; AFTER "lg" (Live gifts: the Gifts button, the pinned card, bf-gifts.js)
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"lg\";", "var SHELL_REV = \"scm\";"]]
+  // NAMED (Dec 12 2026, MS): BEFORE "lg"; AFTER "ms" (messages and comments: the starry black glass, photos and GIFs in comments)
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"ms\";", "var SHELL_REV = \"scm\";"]]
 };
 const T = H.setup(__filename, MUTATIONS, [FEED, LIVE, SW, TIPS, SERVER]);
 const { FILES, check, finish, J, has } = T;
@@ -173,7 +176,8 @@ function statics() {
   // NAMED (Dec 11 2026, GL): BEFORE "tp"; AFTER "gl" (the glass finish on the pressed Like and Save, real stars in Save)
   // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
   // NAMED (Dec 12 2026, LG): BEFORE "au"; AFTER "lg" (Live gifts: the Gifts button, the pinned card, bf-gifts.js)
-  check("S10. sw.js SHELL_REV \"lg\"", /var SHELL_REV = "lg";/.test(FILES[SW] || ""));
+  // NAMED (Dec 12 2026, MS): BEFORE "lg"; AFTER "ms" (messages and comments: the starry black glass, photos and GIFs in comments)
+  check("S10. sw.js SHELL_REV \"ms\"", /var SHELL_REV = "ms";/.test(FILES[SW] || ""));
   // NAMED (Dec 11 2026, TPB, Fix A): every sheet coin exact. BEFORE (TP) 72, 24 and 18 were drawn from the nearest larger existing files
   const sizes = [...new Set([...c.matchAll(/coinImg\((\d+)\)/g)].map(m => +m[1]))].sort((x, y) => x - y);
   const files = sizes.flatMap(d => [d, 2 * d, 3 * d]), shipped = fs.readdirSync(path.join(FE, "images", "bizcash"));

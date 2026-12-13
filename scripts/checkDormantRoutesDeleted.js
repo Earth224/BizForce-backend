@@ -555,7 +555,13 @@ const ADDED = [
   // NAMED (Dec 12 2026, LG, migration 220): BEFORE 632 routes; AFTER 634: Live USD gifts, sending off (lib/liveGifts.js; checkLiveGifts).
   // BEFORE the approve route above was the list's last entry (no trailing comma)
   ["get", "/api/live/gifts/config"],                         // login-only, read only: sending on or off, and whether you are the test account (632 -> 633)
-  ["post", "/api/live/:liveId/gifts"]                        // login-only: a gift from the server's catalog; off for everyone but the test account's 'test' gift (633 -> 634)
+  ["post", "/api/live/:liveId/gifts"],                       // login-only: a gift from the server's catalog; off for everyone but the test account's 'test' gift (633 -> 634)
+  // NAMED (Dec 12 2026, MS, migration 221): BEFORE 634 routes; AFTER 638: likes on comments and GIFs for comments (lib/posts.js likeComment,
+  // lib/gifs.js; checkCommentMedia). BEFORE the gifts route above was the list's last entry (no trailing comma)
+  ["post", "/api/comments/:id/like"],                         // login-only: like a comment; the count and your own state only (634 -> 635)
+  ["delete", "/api/comments/:id/like"],                       // login-only: unlike (635 -> 636)
+  ["get", "/api/gifs/trending"],                              // login-only: GIPHY's trending GIFs, saved 6 hours, 90 GIPHY calls an hour, 20 a minute a member (636 -> 637)
+  ["get", "/api/gifs/search"]                                 // login-only: a GIPHY search, saved 1 hour (the chip words 6), the same limits (637 -> 638)
 ];
 /* Routes removed since, each on purpose, by a later change. */
 const REMOVED = new Set([

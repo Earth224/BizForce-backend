@@ -9275,6 +9275,19 @@ app.get("/api/posts/:id/comments", requireAuth, postRoute(function (req) { retur
 app.post("/api/posts/:id/comments", requireAuth, postRoute(function (req) { return require("./lib/posts").addComment(postDeps(), req.user.id, req.params.id, req.body); }));
 app.delete("/api/comments/:id", requireAuth, postRoute(function (req) { return require("./lib/posts").deleteComment(postDeps(), req.user.id, req.params.id); }));
 app.post("/api/comments/:id/hide", requireAuth, postRoute(function (req) { return require("./lib/posts").hideComment(postDeps(), req.user.id, req.params.id); }));
+/* NAMED (Dec 12 2026, MS, migration 221e): like and unlike a comment (lib/posts.js likeComment: the count and your own state only,
+   never who liked). BEFORE none */
+app.post("/api/comments/:id/like", requireAuth, postRoute(function (req) { return require("./lib/posts").likeComment(postDeps(), req.user.id, req.params.id, true); }));
+app.delete("/api/comments/:id/like", requireAuth, postRoute(function (req) { return require("./lib/posts").likeComment(postDeps(), req.user.id, req.params.id, false); }));
+/* NAMED (Dec 12 2026, MS): GIFs for comments (lib/gifs.js). The key is read here from process.env.GIPHY_API_KEY and passed only to
+   lib/gifs.js's GIPHY request: never answered, never logged. BEFORE none */
+function gifDeps() {
+  return { key: function () { return process.env.GIPHY_API_KEY || ""; }, now: Date.now,
+    fetchJson: function (url) { return require("./lib/guardedFetch").guardedJsonRequest(url).then(function (r) { return { status: r.status, body: r.json }; }); },
+    log: function (line) { console.warn(line); } };
+}
+app.get("/api/gifs/trending", requireAuth, postRoute(function (req) { return require("./lib/gifs").trending(gifDeps(), req.user.id); }));
+app.get("/api/gifs/search", requireAuth, postRoute(function (req) { return require("./lib/gifs").search(gifDeps(), req.user.id, req.query.q); }));
 app.post("/api/posts/:id/like", requireAuth, postRoute(function (req) { return require("./lib/posts").like(postDeps(), req.user.id, req.params.id, true); }));
 app.delete("/api/posts/:id/like", requireAuth, postRoute(function (req) { return require("./lib/posts").like(postDeps(), req.user.id, req.params.id, false); }));
 app.post("/api/posts/:id/save", requireAuth, postRoute(function (req) { return require("./lib/posts").save(postDeps(), req.user.id, req.params.id, true); }));

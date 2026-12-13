@@ -57,7 +57,8 @@ const MUTATIONS = {
   "solid-cyan": [[FEED, '    ".bfau-b.bfau-c{background:rgba(0,0,0,.55);border:1.5px solid #22D3EE;', '    ".bfau-b.bfau-c{background:#22D3EE;border:1.5px solid #22D3EE;']],
   "status-colour": [[AUHTML, "    .au-st.is-replied{color:#34D399}", "    .au-st.is-replied{color:#22D3EE}"]],
   // NAMED (Dec 12 2026, LG): BEFORE "au"; AFTER "lg" (Live gifts: the Gifts button, the pinned card, bf-gifts.js)
-  "shell-not-bumped": [[SW, 'var SHELL_REV = "lg";', 'var SHELL_REV = "gl";']],
+  // NAMED (Dec 12 2026, MS): BEFORE "lg"; AFTER "ms" (messages and comments: the starry black glass, photos and GIFs in comments)
+  "shell-not-bumped": [[SW, 'var SHELL_REV = "ms";', 'var SHELL_REV = "gl";']],
   "no-settings-entry": [[SETTINGS, '          <a class="sidebar-item" href="/audience.html">', '          <a class="sidebar-item" href="/settings.html">']],
   "lead-view-no-member": [[LR, '    member_id: l.source === "member" ? (l.member_id || l.external_id) : null,', "    member_id: null,"]],
   "chips-order": [[AUJS, '["not_contacted", "Not contacted"], ["contacted", "Contacted"], ["replied", "Replied"]]', '["contacted", "Contacted"], ["not_contacted", "Not contacted"], ["replied", "Replied"]]']]
@@ -109,7 +110,8 @@ function statics() {
   check("S10. no emoji and no font added: the AU files name no Inter or Space Grotesk; the page keeps the app's own stack, the sheets inherit",
     !emoji.test(lib + aujs + auhtml + css) && !/\bInter\b|Space Grotesk|fonts\.googleapis/.test(aujs + auhtml + css) && /font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif/.test(auhtml));
   // NAMED (Dec 12 2026, LG): BEFORE "au"; AFTER "lg" (Live gifts: the Gifts button, the pinned card, bf-gifts.js)
-  check("S11. sw.js SHELL_REV \"lg\"", /\nvar SHELL_REV = "lg";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW] || ""));
+  // NAMED (Dec 12 2026, MS): BEFORE "lg"; AFTER "ms" (messages and comments: the starry black glass, photos and GIFs in comments)
+  check("S11. sw.js SHELL_REV \"ms\"", /\nvar SHELL_REV = "ms";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW] || ""));
   check("S12. Settings: \"Your audience\" opens audience.html (last, every item above where it was); Privacy has \"Let members message me\" on /api/audience/messages-setting",
     /<a class="sidebar-item" href="\/audience\.html">\s*<span>Your audience<\/span>/.test(set) && set.indexOf('data-target="privacy"') < set.indexOf('href="/audience.html"') &&
     /id="acceptToggle"/.test(set) && /Let members message me/.test(set) && /\/api\/audience\/messages-setting", \{ method: "PUT"/.test(set) && /if \(!this\.getAttribute\("data-target"\)\) return;/.test(set));

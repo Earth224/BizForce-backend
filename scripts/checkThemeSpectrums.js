@@ -466,6 +466,22 @@ function allowedAt(f, t, i) {
   if (f === "scripts/bf-live.js" && (/^\s*gift: '<svg /.test(lineAt(t, i)) ||
     /^\s*"background:rgba\(0,0,0,\.55\);-webkit-backdrop-filter:blur\(10px\);backdrop-filter:blur\(10px\);border:1\.5px solid #22D3EE;/.test(lineAt(t, i))))
     return "LG gifts: owner approved Dec 12 2026";
+  /* NAMED (Dec 13 2026, MS): "MS threads and comments: owner approved Dec 13 2026". Message threads and Talk keep the owner's
+     approved starry black-glass values exactly (the #22D3EE lines, borders, glows and likes; boards ms-1, cm-1 and cm-2), whatever
+     the member's theme, as the LG gifts and the cosmic sheet do. Limited to exactly: in scripts/bf-feed.js the MS Talk block (its
+     NAMED comment to the photo viewer's comment), only rules scoped to #bfp-talk or #bfp-gifs; in inbox.html the MS thread block
+     (its NAMED comment to </style>), only rules scoped to #paneOpen.is-thread; in messages.html the MS thread block (its NAMED
+     comment to </style>), only rules scoped to .thread-pane. No other file or line. BEFORE: no such exception. */
+  const msBlock = (a, b, scope) => { const ln = lineAt(t, i); return a !== -1 && b !== -1 && i >= a && i < b && scope.test(ln); };
+  if (f === "scripts/bf-feed.js") { const a4 = t.indexOf("/* NAMED (Dec 12 2026, MS, boards ms-1 right phone, cm-1 and cm-2)");
+    if (msBlock(a4, t.indexOf("/* a small dialog (edit, delete) and the photo viewer */", a4), /^\s*"#bfp-(?:talk|gifs)[\s.:#\[{,]/))
+      return "MS threads and comments: owner approved Dec 13 2026"; }
+  if (f === "inbox.html") { const a5 = t.indexOf("/* NAMED (Dec 12 2026, MS, board ms-1 left phone): an open CONVERSATION");
+    if (msBlock(a5, t.indexOf("</style>", a5), /^\s*#paneOpen\.is-thread[\s.:#\[{,>]/))
+      return "MS threads and comments: owner approved Dec 13 2026"; }
+  if (f === "messages.html") { const a6 = t.indexOf("/* NAMED (Dec 12 2026, MS, board ms-1 left phone): the thread pane");
+    if (msBlock(a6, t.indexOf("</style>", a6), /^\s*\.thread-pane[\s.:#\[{,>]/))
+      return "MS threads and comments: owner approved Dec 13 2026"; }
   return null;
 }
 const leftover = [], allowedCount = {};

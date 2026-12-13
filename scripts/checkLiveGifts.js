@@ -46,7 +46,8 @@ const MUTATIONS = {
   "catalog-drift": [[CATJ, "\"id\": \"lion\",\n   \"name\": \"Lion\",\n   \"price_usd\": 25", "\"id\": \"lion\",\n   \"name\": \"Lion\",\n   \"price_usd\": 20"]],
   "button-for-host": [[BFLIVE, "        (st.mine ? \"\" : '<button type=\"button\" class=\"bflv-gift\"", "        (false ? \"\" : '<button type=\"button\" class=\"bflv-gift\""]],
   "precache-gifts": [[SW, "  \"/scripts/bf-live.js\",", "  \"/scripts/bf-live.js\", \"/scripts/bf-gifts.js\","]],
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"lg\";", "var SHELL_REV = \"au\";"]],
+  // NAMED (Dec 12 2026, MS): BEFORE "lg"; AFTER "ms" (messages and comments: the starry black glass, photos and GIFs in comments)
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"ms\";", "var SHELL_REV = \"au\";"]],
   "translate-big": [[BFG, "82%{transform:translateX(12px) scale(1.07)}", "82%{transform:translateX(40px) scale(1.07)}"]],
   "pin-stays": [[BFG, "    if (rec.el.parentNode) { var w = rec.el.parentNode; w.removeChild(rec.el);", "    if (rec.el.parentNode) { var w = rec.el.parentNode; rec.el.hidden = true;"]],
   "note-stays": [[BFG, "    setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, NOTE_MS);", "    setTimeout(function () { n.hidden = true; }, NOTE_MS);"]],
@@ -111,7 +112,8 @@ function statics() {
     /\{ table: "live_gift_sends", group: "business", what: "Gifts on Live: [^"]*", owner: \["sender_id", ?"host_id"\], members: \["sender_id", ?"host_id"\], onDelete: "delete" \}/.test(FILES[YOURDATA] || "") &&
     /"live_gift_sends"/.test(FILES[BACKUP] || "") && /\["live_gift_sends", "220_lg_live_gifts\.sql"\]/.test(FILES[SCHEMA] || ""));
   check("S7. a gift event is filtered like a tip: a viewer who hid or blocked its sender never gets it (liveRoom wants)", has(room, "(ev.type === \"comment\" || ev.type === \"tip\" || ev.type === \"gift\")"));
-  check("S8. sw.js SHELL_REV \"lg\"; bf-gifts.js and /assets/gifts/ are not in the shell's precache", /\nvar SHELL_REV = "lg";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw) &&
+  // NAMED (Dec 12 2026, MS): BEFORE "lg"; AFTER "ms" (messages and comments: the starry black glass, photos and GIFs in comments)
+  check("S8. sw.js SHELL_REV \"ms\"; bf-gifts.js and /assets/gifts/ are not in the shell's precache", /\nvar SHELL_REV = "ms";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw) &&
     !/["']\/scripts\/bf-gifts\.js["']|["']\/assets\/gifts/.test(code(sw)));
   check("S9. bf-gifts.js loads only with a Live screen (a script element made by bf-live.js, never a page's script tag); the gift files only when the picker opens or a gift plays",
     /s\.src = "\/scripts\/bf-gifts\.js";/.test(bfl) && !/bf-gifts\.js/.test(FILES[HOME] || "") && /var BASE = "\/assets\/gifts\/"/.test(bfg) && /giftsJs\(\)\.catch/.test(bfl));
