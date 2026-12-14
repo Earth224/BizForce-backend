@@ -683,7 +683,13 @@ async function launch() {
   const TC = require("./_tempClean"); TC.sweepStale("bf-phone-");
   const profile = TC.track(fs.mkdtempSync(path.join(os.tmpdir(), "bf-phone-")));   // tracked at once (a spawn that throws leaves nothing)
   const proc = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + profile, "--no-first-run", "--no-default-browser-check",
-    "--disable-gpu", "--disable-extensions", "--mute-audio", "--hide-scrollbars", "about:blank"], { stdio: "ignore" });
+    "--disable-gpu", "--disable-extensions", "--mute-audio", "--hide-scrollbars",
+    // NAMED (Dec 13 2026, FX): the network service runs inside the browser process. Out of process (Chrome's default), a
+    // fresh profile on this machine often never sent its first request: Network.requestWillBeSent, then no Fetch.requestPaused,
+    // for good (6 of 8 fresh profiles in a scratch probe; every PHONE_P32 run hung at its first page for 540 s). In process,
+    // 8 of 8 went through, in 3.4 to 6.1 s. BEFORE no --enable-features flag.
+    "--enable-features=NetworkServiceInProcess2,NetworkServiceInProcess",
+    "about:blank"], { stdio: "ignore" });
   TC.track(profile, proc);   // NAMED (Dec 10 2026, BZC): and its Chrome, closed before the profile is deleted
   const portFile = path.join(profile, "DevToolsActivePort");
   for (let i = 0; i < 150 && !fs.existsSync(portFile); i++) await sleep(100);
@@ -789,6 +795,19 @@ const MEASURE = String.raw`(function(){
     // The bar's music button (.bfm-tag, outside .bbx) still is.
     if (n.closest(".bbx")) return;
     if (n.tagName === "A" && c.display === "inline") { var par = n.parentElement; var pt = (par.innerText || "").replace(/\s+/g, " ").trim(); var lt = (n.innerText || "").replace(/\s+/g, " ").trim(); if (pt.length > lt.length + 8) return; }
+    // NAMED (Dec 13 2026, FX): the tap area includes an absolutely positioned ::before or ::after of the control itself (the
+    // browser hit-tests a pseudo-element as its element): MS's Talk close (34 x 34, ::before inset -5px) and comment hearts
+    // (34 x 44, ::before inset 0 -5px) are 44 x 44 to a finger. Only when the control is positioned (it is then the pseudo's
+    // containing block) and the pseudo takes pointer events. BEFORE the control's own box only, so both read as too small.
+    if (t === n && c.position !== "static") {
+      var bl = parseFloat(c.borderLeftWidth) || 0, bt = parseFloat(c.borderTopWidth) || 0, br = parseFloat(c.borderRightWidth) || 0, bb = parseFloat(c.borderBottomWidth) || 0;
+      ["::before", "::after"].forEach(function(ps){ var pc = getComputedStyle(n, ps);
+        if (!pc.content || pc.content === "none" || pc.content === "normal" || pc.position !== "absolute" || pc.pointerEvents === "none" || pc.display === "none") return;
+        var L = parseFloat(pc.left), R = parseFloat(pc.right), T = parseFloat(pc.top), B = parseFloat(pc.bottom); if ([L, R, T, B].some(isNaN)) return;
+        var x1 = r.left + bl + L, x2 = r.right - br - R, y1 = r.top + bt + T, y2 = r.bottom - bb - B; if (x2 <= x1 || y2 <= y1) return;
+        var nx1 = Math.min(r.left, x1), nx2 = Math.max(r.right, x2), ny1 = Math.min(r.top, y1), ny2 = Math.max(r.bottom, y2);
+        r = { left: nx1, right: nx2, top: ny1, bottom: ny2, width: nx2 - nx1, height: ny2 - ny1 }; });
+    }
     if (r.width < 44 - 0.5 || r.height < 44 - 0.5) out.small.push(name(t) + " \"" + txt(t).slice(0, 18) + "\" " + Math.round(r.width) + "x" + Math.round(r.height));
   });
   out.smallCount = out.small.length; out.small = out.small.slice(0, 15);
@@ -960,7 +979,11 @@ async function open(cdp, origin, page, w, h, phone) {
   await cdp.send("Page.navigate", { url: "about:blank" });
   await sleep(120);
   await cdp.send("Page.navigate", { url: origin + "/" + page });
-  for (let i = 0; i < 80; i++) { try { if (await evaluate(cdp, "document.readyState === 'complete'")) break; } catch (e) { /* navigating */ } await sleep(100); }
+  // NAMED (Dec 13 2026, FX): up to 30 s for the page to load, not 8. A fresh Chrome profile holds its very first request 3 to 6 s
+  // (a scratch probe), so the first page of a run (the first width, 360) could still be loading when its steps ran: the
+  // intermittent "first page at 360" failures of P23, P31, P32 and P33. Later pages load in well under a second and leave
+  // the loop at once. BEFORE i < 80 (8 s), then the steps ran on whatever had loaded.
+  for (let i = 0; i < 300; i++) { try { if (await evaluate(cdp, "document.readyState === 'complete'")) break; } catch (e) { /* navigating */ } await sleep(100); }
   await sleep(phone ? 1600 : 1800);
   if (phone && MODE === "check" && !COMPARE && !SHOTS) await guideRule(cdp, page, w);   // NAMED (Nov 24 2026, LR-3B): every phone mode. NAMED (Nov 25 2026, HOTFIX-G1): but PHONE_COMPARE
   if (phone && MODE === "check" && !SHOTS) await mistRule(cdp, page, w);   // NAMED (Nov 25 2026, H1B): MIST_CLEAR, every phone mode, PHONE_COMPARE too
@@ -972,6 +995,7 @@ async function shotPage(cdp, file, w) {
 }
 let DESK_UA = "";
 let exceptionsSeen = () => [];   // NAMED (Nov 22 2026, FX3)
+const PAGE_WATCH = { t: null };   // NAMED (Dec 13 2026, FX): the per-page watchdog's timer (the page loop, cleared in its finally). BEFORE none
 
 /* ── the dashboard's own checks (PH1) ── */
 const ORBIT = String.raw`(function(){
@@ -1078,8 +1102,16 @@ const ORBIT = String.raw`(function(){
       PAGES = [];
     }
     else console.log("browserCheckPhone (" + MODE + ", batch " + BATCH + ", " + PAGES.length + " pages)");
+    // NAMED (Dec 13 2026, FX): a page that runs past PAGE_LIMIT_S (PHONE_PAGE_LIMIT_S, default 90 s: the slowest pages take about
+    // 35 s from a fresh Chrome, about 20 s inside a batch) is one FAIL that names it, and the run ends, its Chrome closed and its
+    // profile removed (the process exit handler of scripts/_tempClean.js). BEFORE no limit: one stalled page held the whole
+    // batch until an outside timeout killed it, with no line saying which page.
+    const PAGE_LIMIT_S = Number(process.env.PHONE_PAGE_LIMIT_S) || 90;
     for (const page of PAGES) {
       currentPage = page;
+      clearTimeout(PAGE_WATCH.t);
+      PAGE_WATCH.t = setTimeout(() => { failures++; console.log("    FAIL  " + page + ": the page did not finish within " + PAGE_LIMIT_S + " s (PHONE_PAGE_LIMIT_S); the run stops here");
+        console.log("\n" + failures + " FAILED, " + passes + " passed"); try { chrome.proc.kill(); } catch (e) { /* gone */ } process.exit(1); }, PAGE_LIMIT_S * 1000);
       console.log("\n  " + page);
       defects[page] = {};
       for (const [w, h] of PHONES) {
@@ -1126,6 +1158,7 @@ const ORBIT = String.raw`(function(){
       if (ONLY !== "phone") fs.writeFileSync(baselineFile(BATCH), J(boxes));
     } else if (ONLY !== "desktop" && !HQ1 && !P21 && !P23 && !COMPARE && !SHOTS) fs.writeFileSync(path.join(OUT, "defects-after-" + BATCH + ".json"), J(defects, null, 1));
   } finally {
+    clearTimeout(PAGE_WATCH.t);   // NAMED (Dec 13 2026, FX): the page watchdog ends with the run. BEFORE no watchdog
     try { cdp && cdp.close(); } catch (e) { /* gone */ }
     try { chrome.proc.kill(); } catch (e) { /* gone */ }
     require("./_tempClean").remove(chrome.profile, chrome.proc);   // NAMED (Dec 10 2026, BZC): Chrome closed, then the profile deleted with short retries (scripts/_tempClean.js; a warning line if it still cannot go). BEFORE the profile was never deleted
@@ -2525,8 +2558,14 @@ async function p31Run(cdp, origin) {
     check(at + "on the full-screen feed the top row (Live, the tabs, Search) sits below the banner, never under it", !!fb && fb.rowTop >= fb.bannerBottom - 1, J(fb));
     await pageChecks(at);
     await shot("home-banner");
-    await ev("(function(){var b=document.querySelector('#bf-verify-banner button');if(b)b.click();return !!b;})()"); await sleep(700);
-    const said = await ev("(function(){var s=document.querySelector('#bf-verify-banner .bfa-status');return s&&!s.hidden?s.textContent:null;})()");
+    await ev("(function(){var b=document.querySelector('#bf-verify-banner button');if(b)b.click();return !!b;})()");
+    // NAMED (Dec 13 2026, FX): wait for the answer (the POST seen and the status no longer "Sending..."), up to 8 s, then 400 ms
+    // more so a second POST would still be counted. BEFORE a fixed sleep(700): on a slow first page the status still read
+    // "Sending..." with 0 POSTs seen ([0,"Sending..."]), an intermittent failure at 360.
+    const SAID = "(function(){var s=document.querySelector('#bf-verify-banner .bfa-status');return s&&!s.hidden?s.textContent:null;})()";
+    for (let i = 0; i < 80; i++) { const s = await ev(SAID); if (P31S.resends >= 1 && s && !/Sending/.test(s)) break; await sleep(100); }
+    await sleep(400);
+    const said = await ev(SAID);
     check(at + "Resend email posts once and says what happened", P31S.resends === 1 && /We sent a new link/.test(said || ""), J([P31S.resends, said]));
     await shot("home-banner-resent");
     // a public post from the composer: refused with the server's sentence, nothing saved
@@ -2538,7 +2577,11 @@ async function p31Run(cdp, origin) {
     await ev("(function(){var r=document.querySelector('input[name=bfcIntent][value=need]');if(r){r.click();}return !!r;})()");
     await ev("(function(){var r=document.querySelector('input[name=bfcCat][value=food]');if(r)(r.closest('label')||r).click();return !!r;})()");   // NAMED (Nov 23 2026, P3-3): a category, required
     await ev("(function(){var b=document.querySelector('.bfc-post');if(b)b.click();return !!b;})()");
-    await sleep(900);
+    // NAMED (Dec 14 2026, FXB): wait for the server's refusal on screen, up to 8 s, then 300 ms. BEFORE a fixed sleep(900): at 360
+    // the answer came later once, so this step read "not refused", and the late post then landed after the email was marked
+    // confirmed below, so step 3 counted two posts (FXB's first P31 run).
+    for (let i = 0; i < 80; i++) { if (await ev("document.body.innerText.indexOf('Confirm your email first') !== -1")) break; await sleep(100); }
+    await sleep(300);
     const refused = await ev("document.body.innerText.indexOf('Confirm your email first') !== -1");
     check(at + "a public post is refused with the server's sentence, and nothing is saved", refused && P23S.db.t.posts.length === before, J([refused, P23S.db.t.posts.length, before]));
     await pageChecks(at);
@@ -2790,7 +2833,9 @@ async function p32Run(cdp, origin) {
   };
   for (const w of P32_WIDTHS) {
     const h = HT[w] || 844;
-    const shot = async name => { if (w === 390) await viewShot(name + "-390x844.png"); };
+    // NAMED (Dec 14 2026, FXB): PHONE_P32_ALL_WIDTHS=1 also saves every shot at 360 and 430 (name-<w>x<h>.png), for FXB's
+    // before-and-after proof that the Talk sheet's pixels did not change. BEFORE shots at 390 only (still the default).
+    const shot = async name => { if (w === 390 || process.env.PHONE_P32_ALL_WIDTHS === "1") await viewShot(name + "-" + w + "x" + h + ".png"); };
     Object.assign(P23S, await p23World(false));
     P23S.db.t.bf_profiles.forEach(r => { r.verified_reason = P32_KIND[r.user_id] || null; r.verified_at = P32_KIND[r.user_id] ? ago(24) : null; });
 
@@ -2807,7 +2852,11 @@ async function p32Run(cdp, origin) {
     // 2. Talk on Lee's photo post: Pat (seller) and Rose (official) comment
     await ev("(function(){var e=document.querySelector('#feed [data-post=\"" + P23_POST.photo + "\"]');if(e)e.scrollIntoView({block:'start'});return !!e;})()"); await sleep(500);
     await markAndSheet("P32 feed (Lee's post) at " + w + ": ", "#feed [data-post=\"" + P23_POST.photo + "\"] .bfp-name", "member", w, h, "feed-member", shot);
-    await ev("(function(){var b=document.querySelector('#feed [data-post=\"" + P23_POST.photo + "\"] [data-act=talk]');if(b)b.click();return !!b;})()"); await sleep(1200);
+    await ev("(function(){var b=document.querySelector('#feed [data-post=\"" + P23_POST.photo + "\"] [data-act=talk]');if(b)b.click();return !!b;})()");
+    // NAMED (Dec 13 2026, FX): wait for Talk's comments (two names drawn), up to 8 s, then 300 ms. BEFORE a fixed sleep(1200): at
+    // the first width the comments had not loaded yet in 1 of 5 runs (no .bfp-c-name, so four Talk steps read [] and null).
+    for (let i = 0; i < 80; i++) { if ((await ev("document.querySelectorAll('#bfp-talk .bfp-c-name').length")) >= 2) break; await sleep(100); }
+    await sleep(300);
     at = "P32 Talk at " + w + ": ";
     const talkNames = await ev("[].map.call(document.querySelectorAll('.bfp-c-name'),function(n){var b=n.querySelector('.bf-vb');return n.textContent.trim()+'|'+(b?b.getAttribute('data-bf-verified'):'');})");
     check(at + "each comment's name carries its author's mark (Pat seller, Rose official)", talkNames.indexOf("Pat's Pantry|seller") !== -1 && talkNames.indexOf("Rose|official") !== -1, J(talkNames));

@@ -52,7 +52,17 @@ const path = require("path");
 const { execSync } = require("child_process");
 const REPO = path.join(__dirname, "..");
 const SERVER_PATH = path.join(REPO, "server.js");
-const PORT = Number(process.env.CHECK_PORT || 4791);
+// NAMED (Dec 13 2026, FX): a free port of this run's own (the OS picks one for a moment, then it is let go), unless CHECK_PORT
+// is set. BEFORE Number(process.env.CHECK_PORT || 4791): both mutations booted on 4791, so under the parallel mutation
+// driver (mutPar 2) one run's requests reached the other's server and revive-profile "survived".
+function freePort() {
+  const r = require("child_process").spawnSync(process.execPath, ["-e",
+    "const s=require('net').createServer();s.listen(0,'127.0.0.1',()=>{process.stdout.write(String(s.address().port));s.close();})"], { encoding: "utf8", timeout: 15000 });
+  const p = Number(String(r.stdout || "").trim());
+  if (!(p > 0)) throw new Error("could not find a free port: " + (r.error ? r.error.message : r.stderr));
+  return p;
+}
+const PORT = Number(process.env.CHECK_PORT) || freePort();
 const MUTATE = process.env.MUTATE || "";
 const MUT = require("./_shared");
 // One rule for every mutation runner (scripts/_shared.js): an unmatched search text is an ERROR, never a catch.

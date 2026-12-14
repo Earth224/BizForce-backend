@@ -173,6 +173,10 @@ function mutated() {
 const RUN_SRC = mutated();
 
 const TMP = TC.track(fs.mkdtempSync(path.join(os.tmpdir(), "bf-timedjobs-")));
+let failures = 0;   // NAMED (Dec 13 2026, FX): declared before the try, so the summary after its finally sees it. BEFORE declared further down
+// NAMED (Dec 13 2026, FX): the folder is deleted in this try's finally, as every temp-folder script does (checkBizCashCoin T1).
+// BEFORE only the exit handler of scripts/_tempClean.js deleted it.
+try {
 const SRC_FILE = path.join(TMP, "server.src.js");
 fs.writeFileSync(SRC_FILE, CRLF ? RUN_SRC.replace(/\n/g, "\r\n") : RUN_SRC);
 const CHILD = path.join(TMP, "child.js");
@@ -251,7 +255,6 @@ function run(mode, on) {
   try { return JSON.parse(line); } catch (e) { return { error: "child: " + (String(r.stdout || "") + String(r.stderr || "")).slice(-600), status: r.status }; }
 }
 
-let failures = 0;
 function check(label, ok, detail) {
   if (ok) console.log("    pass  " + label);
   else { failures++; console.log("    FAIL  " + label + (detail !== undefined ? "  [" + String(detail).slice(0, 900) + "]" : "")); }
@@ -308,6 +311,9 @@ console.log("The jobs (the run-as-server list):");
 EXPECTED_CRON.forEach(e => console.log("    cron " + JSON.stringify(e[0]) + " " + e[1] + "  " + e[2] + "  (switch: " + e[3] + ")"));
 EXPECTED_TIMERS.forEach(e => console.log("    " + e[0] + " every " + (e[1] / 1000) + " s  " + e[4] + "  (switch: " + e[5] + ")"));
 console.log("");
+} finally {
+  TC.remove(TMP);
+}
 if (failures) { console.log("CHECKS FAILED: " + failures + (MUTATE ? "  (MUTATE=" + MUTATE + ")" : "")); process.exit(1); }
 console.log("ALL CHECKS PASSED" + (MUTATE ? "  (MUTATE=" + MUTATE + ")" : ""));
 process.exit(0);

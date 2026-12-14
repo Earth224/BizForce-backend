@@ -737,5 +737,6 @@ module.exports = {
   isSubjectRow: isSubjectRow,
   OWNER_ACCOUNT_ID: OWNER_ACCOUNT_ID,
   ENTITLED_CHECK_EMAIL: ENTITLED_CHECK_EMAIL,
-  SUBJECT_ENV: SUBJECT_ENV
+  SUBJECT_ENV: SUBJECT_ENV,
+  OWNER_ACCOUNT_CHECKS: OWNER_ACCOUNT_CHECKS   // NAMED (Dec 13 2026, FX): for scripts/checkRunChecks.js (runChecks.js's list must equal it). BEFORE not exported
 };

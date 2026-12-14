@@ -85,6 +85,8 @@ const SV_FILE = "server.js", LINKS = "lib/supportLinks.js", PAGE = "lib/supportP
 const SUPJS = "fe:scripts/bf-support.js", TERMS = "fe:terms.html";
 
 const MUTATIONS = {
+  // NAMED (Dec 14 2026, FXB): the storefront no longer mounts Support when bf-support.js runs after the data (the load-time mount dropped); F9 goes red
+  "support-no-late-mount": [["fe:seller.html", '    if (o && window.BFSupport) window.BFSupport.mountPublic(document.getElementById("sec-support"), o);', '    if (false) window.BFSupport.mountPublic(document.getElementById("sec-support"), o);']],
   // NAMED (Nov 28 2026, CB1): the test-account receiver refusal dropped from the send steps, and the database refusal map; A7 goes red
   "test-receiver-paid": [[SV_FILE, "    if (await bfcReceiverIsTest(recipient.id)) {\n", "    if (false) {\n"]],
   "parties-unmapped": [[SV_FILE, "  recipient_test_account: 409,\n  sender_not_member:      402,\n  recipient_not_member:   409\n};", "};"]],
@@ -913,8 +915,11 @@ function pageDom(html, url, opts) {
     prof.indexOf(TAG) !== -1 && /supportLinksData = Array\.isArray\(pBody\.support_links\) \? pBody\.support_links : \[\];/.test(prof) &&
     /if \(isOwner\) \{\n    document\.getElementById\("supportOwn"\)\.hidden = false;\n    window\.BFSupport\.mountOwnLink\(document\.getElementById\("supportOwnLink"\)\);\n    window\.BFSupport\.mountSettings\(document\.getElementById\("supportSettings"\)\);\n    return;\n  \}/.test(prof) &&
     /links: supportLinksData, bizcash: true/.test(prof));
-  check("F9. storefront: the seller's links and Support with BizCash from data.support_links", sel.indexOf(TAG) !== -1 && sel.indexOf('<div class="sf-section" id="sec-support" hidden></div>') !== -1 &&
-    /mountPublic\(document\.getElementById\("sec-support"\), \{\n    username: seller\.username, displayName: seller\.display_name \|\| seller\.username, links: data\.support_links \|\| \[\], bizcash: true/.test(sel));
+  // NAMED (Dec 14 2026, FXB): through mountSupport: at once when bf-support.js has run, else on the window's load event (FXB's slow-load fix).
+  // BEFORE /mountPublic\(document\.getElementById\("sec-support"\), \{\n    username: .../ (renderStorefront mounted only if BFSupport already existed)
+  check("F9. storefront: the seller's links and Support with BizCash from data.support_links, mounted also when bf-support.js runs after the data (on load)", sel.indexOf(TAG) !== -1 && sel.indexOf('<div class="sf-section" id="sec-support" hidden></div>') !== -1 &&
+    /mountSupport\(\{\n    username: seller\.username, displayName: seller\.display_name \|\| seller\.username, links: data\.support_links \|\| \[\], bizcash: true/.test(sel) &&
+    /\n  if \(window\.BFSupport\) \{ supportWanted = null; window\.BFSupport\.mountPublic\(document\.getElementById\("sec-support"\), opts\); return; \}\n  if \(supportWaiting\) return;\n  supportWaiting = true;\n  window\.addEventListener\("load", function \(\) \{\n    var o = supportWanted; supportWanted = null; supportWaiting = false;\n    if \(o && window\.BFSupport\) window\.BFSupport\.mountPublic\(document\.getElementById\("sec-support"\), o\);/.test(sel));
   check("F9. card: a Support button opens the owner's links only (no BizCash)", cv.indexOf(TAG) !== -1 && /renderCardSupport\(d\.support_links \|\| \[\]\);/.test(cv) &&
     /mountPublic\(panel, \{ displayName: cardData && cardData\.full_name, links: links, bizcash: false \}\);/.test(cv) && cv.indexOf('id="cvSupportBtn"') !== -1);
   check("F9. card editor and wallet: \"Your support link\" (mountOwnLink)", [dc, wal].every(x => x.indexOf(TAG) !== -1 && /window\.BFSupport\.mountOwnLink\(document\.getElementById\("supportOwnLink"\)\)/.test(x) &&

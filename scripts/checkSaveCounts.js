@@ -80,8 +80,8 @@ const MUTATIONS = {
   // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
   // NAMED (Dec 12 2026, LG): BEFORE "au"; AFTER "lg" (Live gifts: the Gifts button, the pinned card, bf-gifts.js)
   // NAMED (Dec 12 2026, MS): BEFORE "lg"; AFTER "ms" (messages and comments: the starry black glass, photos and GIFs in comments)
-  // NAMED (Dec 13 2026, RV): BEFORE "ms"; AFTER "rv" (reviews from buyers, scripts/bf-reviews.js)
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"rv\";", "var SHELL_REV = \"pb\";"]]
+  // NAMED (Dec 14 2026, FXB): BEFORE "rv"; AFTER "fx" (FX's fixes: 44 px tap areas in the comments sheet, storefront Support on slow loads)
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"fx\";", "var SHELL_REV = \"pb\";"]]
 };
 const T = H.setup(__filename, MUTATIONS, [FEED, HTAB, SW]);
 const { FILES, check, finish, J, has } = T;
@@ -120,8 +120,8 @@ function statics() {
   // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
   // NAMED (Dec 12 2026, LG): BEFORE "au"; AFTER "lg" (Live gifts: the Gifts button, the pinned card, bf-gifts.js)
   // NAMED (Dec 12 2026, MS): BEFORE "lg"; AFTER "ms" (messages and comments: the starry black glass, photos and GIFs in comments)
-  // NAMED (Dec 13 2026, RV): BEFORE "ms"; AFTER "rv" (reviews from buyers, scripts/bf-reviews.js)
-  check("S6. sw.js SHELL_REV \"rv\"", /\nvar SHELL_REV = "rv";/.test(FILES[SW] || ""));
+  // NAMED (Dec 14 2026, FXB): BEFORE "rv"; AFTER "fx" (FX's fixes: 44 px tap areas in the comments sheet, storefront Support on slow loads)
+  check("S6. sw.js SHELL_REV \"fx\"", /\nvar SHELL_REV = "fx";/.test(FILES[SW] || ""));
 }
 
 /* ══ A. a post in jsdom ══ */

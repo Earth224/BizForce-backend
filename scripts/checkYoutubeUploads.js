@@ -1892,6 +1892,11 @@ function pageAnswers(over) {
       return out;
     };
     // A finalized parted video: its objects, its part rows (tied by video_id) and its row, part_count n.
+    // NAMED (Dec 13 2026, FX): seedParted stamps its part objects and part rows from seedClock, which the retention block
+    // (BV31-BV33) sets to the same fixed "now" it hands retentionTick. BEFORE it used the real Date.now() while that block's
+    // now is 2026-12-01: once the real date passed it, the parts were "from the future" to the pass, too young to be orphans,
+    // and bv-orphan-parts survived (from mid-December on).
+    let seedClock = function () { return Date.now(); };
     const seedParted = function (db, buf, over) {
       const userId = (over && over.user_id) || USER;
       const p = (over && over.path) || videoPath(userId, "mp4");
@@ -1900,9 +1905,9 @@ function pageAnswers(over) {
       delete db.storage.objects[p];
       parts.forEach(function (b, i) {
         const pp = MV.partPath(p, i);
-        db.storage.objects[pp] = { buf: b, created_at: new Date(Date.now() - 3 * 86400000).toISOString() };
+        db.storage.objects[pp] = { buf: b, created_at: new Date(seedClock() - 3 * 86400000).toISOString() };   // NAMED (Dec 13 2026, FX). BEFORE Date.now()
         db.t.member_video_parts.push({ id: uuid(), user_id: userId, video_id: row.id, upload_path: p, idx: i, path: pp, bytes: b.length, sha256: sha(b),
-          created_at: new Date(Date.now() - 3 * 86400000).toISOString() });
+          created_at: new Date(seedClock() - 3 * 86400000).toISOString() });   // NAMED (Dec 13 2026, FX). BEFORE Date.now()
       });
       return row;
     };
@@ -2197,6 +2202,7 @@ function pageAnswers(over) {
       !mm.storage.objects[MV.partPath(pvPath, 1)] && mm.db.t.member_video_parts.length === 0 && rowOf(mm, pv.id).path === null,
       J([del.status, removed.length, mm.db.t.member_video_parts.length, rowOf(mm, pv.id).path, Object.keys(mm.storage.objects).length]));
     const now = Date.parse("2026-12-01T12:00:00.000Z");
+    seedClock = function () { return now; };   // NAMED (Dec 13 2026, FX): the parts are seeded on the pass's own clock. BEFORE the real clock
     db = makeDb();
     const old = seedParted(db, big, { created_at: new Date(now - 15 * 86400000).toISOString() });
     const oldPath = old.path;   // the row object itself is updated (path null) by the pass
@@ -2222,6 +2228,7 @@ function pageAnswers(over) {
     check("BV33. a waiting parted video's parts are kept: not old, not abandoned (even untied), not orphans",
       !!db.storage.objects[fresh.path] && !!db.storage.objects[MV.partPath(fresh.path, 1)] && !!db.storage.objects[untied.path] && !!db.storage.objects[MV.partPath(untied.path, 1)] &&
       db.t.member_video_parts.filter(function (x) { return x.upload_path === untied.path; }).length === 2 && tk.orphans === 0, J(tk));
+    seedClock = function () { return Date.now(); };   // NAMED (Dec 13 2026, FX): back to the real clock after BV33. BEFORE no such line
     const dbB = makeDb();
     const bothV = seedParted(dbB, big, { youtube_video_id: YT_ID, tiktok_status: "posted" });
     const bothPath = bothV.path;

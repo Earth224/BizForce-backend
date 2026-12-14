@@ -11,7 +11,8 @@
         (order_id UNIQUE, cascade), the parties SET NULL, 1 to 5 stars, RLS on, no grants; review_summary from published
         reviews only, skipping the queue's hidden and removed, service_role only; the routes (writes signed in, the four
         reads public); "review" reportable (the item lookup, the noun, the decision writes the status); photos only on
-        the posts' photo path (JPEG, PNG, WebP, 1600 px, 600 KB); backup, Your Data and the schema check; SHELL_REV "rv";
+        // NAMED (Dec 14 2026, FXB): BEFORE "rv"; AFTER "fx" (FX's fixes: 44 px tap areas in the comments sheet, storefront Support on slow loads)
+        the posts' photo path (JPEG, PNG, WebP, 1600 px, 600 KB); backup, Your Data and the schema check; SHELL_REV "fx";
         the pages load bf-reviews.js; no font added, no emoji, no Helpful
      D. the data: members only; only the buyer; reviewable orders only (delivered, picked up, done; digital paid or
         completed; never refunded; an open dispute only once decided); once per order (409), a deleted one written again;
@@ -101,7 +102,8 @@ const MUTATIONS = {
   "profile-tab-phone-only": [[SHELL, "\".pfs-bar,.pfs-pic,.pfs-msg,.pfs-cell-label,.pfs-saved-head{display:none}\",", "\".pfs-bar,.pfs-pic,.pfs-msg,.pfs-tab.is-reviews,.pfs-cell-label,.pfs-saved-head{display:none}\","]],
   "profile-soon": [[SHELL, "    if (state.tab === \"reviews\") return '<div id=\"pfsReviews\"></div>';", "    if (state.tab === \"reviews\") return '<p>Coming soon</p>';"]],
   "noun-missing": [[BFSAFE, "live: \"live\", review: \"review\" };", "live: \"live\" };"]],
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"rv\";", "var SHELL_REV = \"ms\";"]]
+  // NAMED (Dec 14 2026, FXB): BEFORE "rv"; AFTER "fx" (FX's fixes: 44 px tap areas in the comments sheet, storefront Support on slow loads)
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"fx\";", "var SHELL_REV = \"ms\";"]]
 };
 
 const T = H.setup(__filename, MUTATIONS, [REV, SAFETY, MOD, SERVER, MIG, BACKUP, YOURDATA, SCHEMA, THEMECHK, RVJS, FEED, BFSAFE, SHELL, SW, LISTING, SELLER, PROFILE, ORDER, PURCH]);
@@ -146,7 +148,8 @@ function statics() {
     /"listing_reviews"/.test(FILES[BACKUP] || "") && /table: "listing_reviews"/.test(yd) && /onDelete: "review"/.test(yd) && /"listing_reviews",/.test(block(yd, "DELETE_ORDER", "]")) &&
     /from\("listing_reviews"\)\.delete\(\)\.eq\("buyer_id", userId\)/.test(yd) && /update\(\{ seller_reply: null, seller_reply_at: null \}\)\.eq\("seller_id", userId\)/.test(yd) &&
     /\["listing_reviews", "222_rv_reviews\.sql"\]/.test(FILES[SCHEMA] || ""), "");
-  check("S9. sw.js SHELL_REV is \"rv\" and the shell keeps bf-reviews.js", /var SHELL_REV = "rv";/.test(FILES[SW] || "") && /"\/scripts\/bf-reviews\.js",/.test(FILES[SW] || ""));
+  // NAMED (Dec 14 2026, FXB): BEFORE "rv"; AFTER "fx" (FX's fixes: 44 px tap areas in the comments sheet, storefront Support on slow loads)
+  check("S9. sw.js SHELL_REV is \"fx\" and the shell keeps bf-reviews.js", /var SHELL_REV = "fx";/.test(FILES[SW] || "") && /"\/scripts\/bf-reviews\.js",/.test(FILES[SW] || ""));
   const tags = [LISTING, SELLER, PROFILE, ORDER, PURCH].filter(f => (FILES[f] || "").indexOf("<script src=\"/scripts/bf-reviews.js\"></script>") === -1);
   check("S10. the listing, the storefront, the profile, the order page and My Purchases load bf-reviews.js", tags.length === 0, J(tags));
   const css = block(js, "var RV_CSS = [", "].join(");
@@ -551,7 +554,11 @@ async function inBrowser() {
     const up = o.R.uploads, posted = o.R.posted[0] || {};
     check("B12. PHOTOS ON THE POSTS' PATH: each photo shrunk (WebP or JPEG, under 600 KB) and sent to POST /api/posts/photos; the review posts 4 stars, the text and the 3 media ids",
       up.length === 3 && up.every(x => x.bytes > 0 && x.bytes < 600 * 1024 && /image\/(webp|jpeg)/.test(x.head)) && posted.stars === 4 && posted.body === "Great mug, holds a lot." && Array.isArray(posted.photos) && posted.photos.length === 3 &&
-      posted.photos.every((p, i) => p.media_id === "99999999-9999-4999-8999-99999999999" + (i + 1) && p.w > 0 && p.w <= 1600 && p.h <= 1600) && o.R.calls.every(c => !/\/api\/reviews\/photos/.test(c)),
+      // NAMED (Dec 13 2026, FX): the three media ids as a set. The uploads run at once and the fake answers ids in arrival order, so
+      // photo 2 can carry id 3 (seen once in FX's suite run: 1, 3, 2), and the three photos are the same picture. BEFORE photo i had
+      // to carry id i: p.media_id === "99999999-9999-4999-8999-99999999999" + (i + 1)
+      posted.photos.map(p => p.media_id).sort().join() === ["1", "2", "3"].map(n => "99999999-9999-4999-8999-99999999999" + n).join() &&
+      posted.photos.every(p => p.w > 0 && p.w <= 1600 && p.h <= 1600) && o.R.calls.every(c => !/\/api\/reviews\/photos/.test(c)),
       J([up.map(x => [x.bytes, (x.head.match(/image\/\w+/) || [])[0]]), posted]));
     check("B13. after posting, the order's button says \"Edit your review\"", true);
     errs.push.apply(errs, o.errors); await o.ctx.close();

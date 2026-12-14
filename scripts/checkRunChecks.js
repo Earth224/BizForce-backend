@@ -25,6 +25,12 @@
      5. --mutate reads each MUTATION SUMMARY: a survived mutation fails the run
         even when the script exits 0; a script without MUTATE support is not
         run with MUTATE=all; all caught exits 0.
+     7. NAMED (Dec 13 2026, FX): the seven owner-account checks are listed as
+        excluded and never run, unless OWNER_ACCOUNT_CHECKS_OK=yes, and the
+        runner's list equals scripts/checkRunResidue.js's; a slow check gets
+        --slow-timeout, not --timeout; --plan puts every check in exactly one
+        batch, each slow check alone; --batch k runs that batch only. BEFORE
+        1 to 6 only.
      6. GET /api/ai/tasks/:id (lifted from server.js) answers a malformed id
         with the same 404 { error: "Task not found" } as a missing one, and
         makes no database call for it.
@@ -48,12 +54,22 @@ const RUNNER = "runner", SERVER = "server";
 
 const MUTATIONS = {
   // helpers are run and counted as checks
-  "include-helpers": [[RUNNER, "    if (exportsSomething && requiredBy.length) {\n", "    if (false) {\n"]],
+  // NAMED (Dec 13 2026, FX): re-anchored; the helper test is now the else-if after the owner-account test. BEFORE
+  // "    if (exportsSomething && requiredBy.length) {\n" -> "    if (false) {\n"
+  "include-helpers": [[RUNNER, "    } else if (exportsSomething && requiredBy.length) {\n", "    } else if (false) {\n"]],
   // the Bluesky variables reach the children
   "stop-blanking-bluesky": [[RUNNER, "  BLANKED.forEach(k => { env[k] = \"\"; });\n", ""]],
   // a survived mutation counts as a pass
   "survived-as-pass": [[RUNNER, "        const ok = survived === 0 && errors === 0 && r.code === 0;\n", "        const ok = errors === 0 && r.code === 0;\n"]],
   // a malformed id is sent to the database
+  // NAMED (Dec 13 2026, FX): the owner-account checks run with the rest
+  "owner-checks-run": [[RUNNER, "    if (OWNER_ACCOUNT_CHECKS.indexOf(f) !== -1 && process.env.OWNER_ACCOUNT_CHECKS_OK !== \"yes\") {", "    if (false) {"]],
+  // NAMED (Dec 13 2026, FX): a slow check gets the normal timeout
+  "slow-normal-timeout": [[RUNNER, "    const limit = SLOW_CHECKS.indexOf(c.file) !== -1 ? opts.slowTimeout : opts.timeout;", "    const limit = opts.timeout;"]],
+  // NAMED (Dec 13 2026, FX): a slow check is batched with others
+  "slow-batched-with-others": [[RUNNER, "    if (SLOW_CHECKS.indexOf(c.file) !== -1) { batches.push(", "    if (false) { batches.push("]],
+  // NAMED (Dec 13 2026, FX): the last batch is dropped
+  "batch-drops-last": [[RUNNER, "  if (cur.length) batches.push({ files: cur, est: sum });\n  return batches;", "  return batches;"]],
   "malformed-id-reaches-db": [[SERVER, "    if (!isValidUuid(req.params.id)) {\n      return res.status(404).json({ error: \"Task not found\" });\n    }\n", ""]]
 };
 
@@ -104,7 +120,11 @@ const FIXTURES = {
   checkMutSurvived: PRELUDE("checkMutSurvived") + "function runAllMutations() {}\n" +
     "if (process.env.MUTATE === \"all\") { console.log(\"MUTATION SUMMARY: mutations=3 caught=2 survived=1 errors=0\"); process.exit(0); }\n" +
     "__log({ phase: \"end\" }); console.log(\"ALL PASS\"); process.exit(0);\n",
-  checkNoMutate: PRELUDE("checkNoMutate") + "__log({ phase: \"end\" }); console.log(\"ALL PASS\"); process.exit(0);\n"
+  checkNoMutate: PRELUDE("checkNoMutate") + "__log({ phase: \"end\" }); console.log(\"ALL PASS\"); process.exit(0);\n",
+  // NAMED (Dec 13 2026, FX): an owner-account check's name; a slow check's name and an ordinary check, each taking 2 s
+  checkEntitlementGate: PRELUDE("checkEntitlementGate") + "__log({ phase: \"end\" }); console.log(\"ALL PASS\"); process.exit(0);\n",
+  checkCronJobs: PRELUDE("checkCronJobs") + "setTimeout(() => { __log({ phase: \"end\" }); console.log(\"ALL PASS\"); process.exit(0); }, 2000);\n",
+  checkTwoSeconds: PRELUDE("checkTwoSeconds") + "setTimeout(() => { __log({ phase: \"end\" }); console.log(\"ALL PASS\"); process.exit(0); }, 2000);\n"
 };
 function folder(name, files) {
   const root = path.join(TMP, name);
@@ -195,6 +215,41 @@ function liftTaskRoute() {
     const mutGreen = folder("mutate-green", ["checkMutCaught", "checkNoMutate"]);
     r = run(mutGreen, ["--mutate"]);
     check("every mutation caught: exit 0", r.code === 0 && /RESULT: PASS/.test(r.out), r.code + " " + r.out);
+
+    /* ── 7. owner-account checks, the slow budget, batches (NAMED Dec 13 2026, FX) ── */
+    console.log("\n══ 7. owner-account checks, the slow budget, batches ══");
+    const own = folder("owner", ["checkPass", "checkEntitlementGate"]);
+    r = run(own, [], {}, ["OWNER_ACCOUNT_CHECKS_OK"]);
+    check("an owner-account check is listed as excluded, with its reason, and never run",
+      /Excluded \(owner-account checks\):\n  - checkEntitlementGate\.js: an owner-account check/.test(r.out) && !r.entries.some(e => e.name === "checkEntitlementGate") &&
+      /\n1 of 1 real checks passed\n/.test(r.out) && r.code === 0, r.code + " " + r.out);
+    r = run(own, [], { OWNER_ACCOUNT_CHECKS_OK: "yes" });
+    check("...and with OWNER_ACCOUNT_CHECKS_OK=yes it runs", r.entries.some(e => e.name === "checkEntitlementGate" && e.phase === "end") && /\n2 of 2 real checks passed\n/.test(r.out), r.out);
+    r = run(own, [], { OWNER_ACCOUNT_CHECKS_OK: "true" });
+    check("...but not with any other value (\"true\")", !r.entries.some(e => e.name === "checkEntitlementGate"), r.out);
+    const listed = /const OWNER_ACCOUNT_CHECKS = (\[[^\]]*\]);/.exec(SOURCES[RUNNER]);
+    const guardList = require("./checkRunResidue").OWNER_ACCOUNT_CHECKS;
+    check("the runner's seven are exactly checkRunResidue.js's seven (the guard that refuses them)",
+      !!listed && Array.isArray(guardList) && guardList.length === 7 && JSON.stringify(JSON.parse(listed[1].replace(/\s+/g, " ")).slice().sort()) === JSON.stringify(guardList.slice().sort()),
+      JSON.stringify([listed && listed[1], guardList]));
+    const slow = folder("slow", ["checkCronJobs", "checkTwoSeconds"]);
+    r = run(slow, ["--timeout", "1", "--slow-timeout", "15"]);
+    check("a slow check gets --slow-timeout (2 s passes under 15 s); an ordinary check still gets --timeout (killed at 1 s)",
+      /PASS  checkCronJobs\.js/.test(r.out) && /FAIL  checkTwoSeconds\.js .*TIMED OUT after 1s/.test(r.out), r.out);
+    const bat = folder("batches", ["checkCronJobs", "checkFail", "checkMutCaught", "checkNoMutate", "checkPass"]);
+    r = run(bat, ["--plan", "--batch-secs", "100"]);
+    const planLines = r.out.split("\n").filter(l => /^  batch \d+/.test(l));
+    const planned = planLines.map(l => l.replace(/^.*: /, "").trim().split(/\s+/));
+    const flat = [].concat.apply([], planned);
+    check("--plan: every real check in exactly one batch, at most 100 s (60 s each with no times), runs nothing",
+      flat.slice().sort().join(" ") === "checkCronJobs.js checkFail.js checkMutCaught.js checkNoMutate.js checkPass.js" && r.entries.length === 0 && r.code === 0 &&
+      planned.every((b, i) => /\(slow, alone\)/.test(planLines[i]) || b.length === 1), r.out);
+    check("...and the slow check is a batch of its own",
+      planLines.some(l => /\(slow, alone\), 1 check\(s\).*: checkCronJobs\.js$/.test(l)) && planned.filter(b => b.indexOf("checkCronJobs.js") !== -1).every(b => b.length === 1), r.out);
+    const second = planned[1] || [];
+    r = run(bat, ["--batch", "2", "--batch-secs", "100"]);
+    check("--batch 2 runs that batch's checks only",
+      second.length > 0 && r.entries.filter(e => e.phase === "start").map(e => e.name + ".js").sort().join(" ") === second.slice().sort().join(" ") && /Batch 2 of \d+/.test(r.out), r.out);
 
     /* ── 6. the run-id route ──────────────────────────────────────────────── */
     console.log("\n══ 6. GET /api/ai/tasks/:id and a malformed id ══");

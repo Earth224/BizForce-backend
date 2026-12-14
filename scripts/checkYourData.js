@@ -82,7 +82,9 @@ let SERVER = read("server.js");
 let PAGE = lf(fs.readFileSync(path.join(FRONTEND, "your-data.html"), "utf8"));
 
 if (MUTATE === "export-leaks-other-user") LIB = MUT.replaceOnce(LIB, "return q.eq(col, userId);", "return q;", MUTATE);
-if (MUTATE === "export-includes-password-hash") LIB = MUT.replaceOnce(LIB, "select: \"id, email, business_name", "select: \"id, email, password_hash, business_name", MUTATE);
+// NAMED (Dec 13 2026, FX): re-anchored to the users export select as it stands since P3-1 (migration 195) put email_canonical
+// after email. BEFORE "select: \"id, email, business_name" -> "select: \"id, email, password_hash, business_name" (0 matches: the mutation errored, never ran).
+if (MUTATE === "export-includes-password-hash") LIB = MUT.replaceOnce(LIB, "select: \"id, email, email_canonical, business_name", "select: \"id, email, password_hash, email_canonical, business_name", MUTATE);
 if (MUTATE === "export-shows-counterparty-id") LIB = MUT.replaceOnce(LIB, "row[col] = mine ? \"you\" : names[row[col]];", "row[col] = mine ? \"you\" : row[col];", MUTATE);
 if (MUTATE === "delete-skips-password") LIB = MUT.replaceOnce(LIB, "if (!passwordOk) return", "if (false) return", MUTATE);
 if (MUTATE === "delete-hard-deletes-shared-order") LIB = MUT.replaceOnce(LIB, "\"bizdoc_documents\", \"marketplace_listings\",", "\"bizdoc_documents\", \"marketplace_listings\", \"marketplace_orders\",", MUTATE);

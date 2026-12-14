@@ -371,13 +371,14 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
   // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
   // NAMED (Dec 12 2026, LG): BEFORE "au"; AFTER "lg" (Live gifts: the Gifts button, the pinned card, bf-gifts.js)
   // NAMED (Dec 12 2026, MS): BEFORE "lg"; AFTER "ms" (messages and comments: the starry black glass, photos and GIFs in comments)
-  // NAMED (Dec 13 2026, RV): BEFORE "ms"; AFTER "rv" (reviews from buyers, scripts/bf-reviews.js)
-  check("S4. sw.js SHELL_REV \"rv\" and the shell precaches every coin file", /\nvar SHELL_REV = "rv";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
+  // NAMED (Dec 14 2026, FXB): BEFORE "rv"; AFTER "fx" (FX's fixes: 44 px tap areas in the comments sheet, storefront Support on slow loads)
+  check("S4. sw.js SHELL_REV \"fx\" and the shell precaches every coin file", /\nvar SHELL_REV = "fx";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
 
   /* ── T ── */
   console.log("\n══ T. the temporary folders ══");
   const MAKERS = [["browserCheckAgents.js", "bf-agent-tabs-"], ["browserCheckCardMaker.js", "bf-card-maker-"], ["browserCheckDashboard.js", "bf-cc-tabs-"], ["browserCheckPhone.js", "bf-phone-"],
-    ["browserCheckSignIn.js", "bf-signin-"], ["browserCheckSocial.js", "bf-social-clean-"], ["buildBrandAssets.js", "bf-brand-"], ["checkCronJobs.js", "bf-cronjobs-"], ["checkRunChecks.js", "bf-runchecks-"], ["checkScratchSchema.js", "scratchschema-"]];
+    ["browserCheckSignIn.js", "bf-signin-"], ["browserCheckSocial.js", "bf-social-clean-"], ["buildBrandAssets.js", "bf-brand-"], ["checkCronJobs.js", "bf-cronjobs-"], ["checkRunChecks.js", "bf-runchecks-"], ["checkScratchSchema.js", "scratchschema-"],
+    ["checkTimedJobsGate.js", "bf-timedjobs-"]];   // NAMED (Dec 13 2026, FX): RVB's check, its folder now deleted in its finally. BEFORE the list ended at checkScratchSchema.js
   const beText = fl => T.FILES["@scripts/" + fl] != null ? T.FILES["@scripts/" + fl] : fs.readFileSync(path.join(__dirname, fl), "utf8");
   const allMk = fs.readdirSync(__dirname).filter(fl => /\.js$/.test(fl) && fl !== "checkBizCashCoin.js" && /mkdtempSync\(/.test(beText(fl)));
   const wired = MAKERS.map(([fl, p]) => { const t = beText(fl);

@@ -29,7 +29,9 @@
    RESTORED AFTERWARDS. The subject's users.verification_status and
    updated_at, and its profiles.updated_at, are read first and written back
    at the end, then read back again. Notifications this run creates are
-   recorded with the residue guard and removed.
+   recorded with the residue guard and removed. NAMED (Dec 13 2026, FX): they are found by id (not there before the
+   action), never by a time window, so a clock that differs from the database's cannot hide one; BEFORE by created_at
+   from this machine's clock.
 
    MUTATE=stripped       runs the route as it was at d407816, which wrote
                          only updated_at. 1 must go red.
@@ -172,16 +174,30 @@ async function profileRow() {
   if (r.error) throw new Error("could not read the subject's profile: " + r.error.message);
   return r.data;
 }
-async function verificationNotifications(since) {
+/* NAMED (Dec 13 2026, FX): CLOCK-SAFE. Which notifications an action sent is now the subject's verification notifications
+   whose ids were not there before the action (allVerification before and after), never a created_at window. BEFORE
+   verificationNotifications(since) read .gte("created_at", since) with since = this machine's Date.now() - 1000; the machine
+   runs about 2 s ahead of the database, so the row the route had just sent was stamped before "since", 3 read 0
+   notifications and failed, and the row was never recorded, so it stayed on the account (4 such rows were removed by hand
+   in RV, 1 in FX). */
+async function allVerification() {
   const r = await supabase.from("notifications").select("id, user_id, type, title, message, created_at")
-    .eq("user_id", SUBJECT_USER_ID).eq("type", "verification").gte("created_at", since);
+    .eq("user_id", SUBJECT_USER_ID).eq("type", "verification");
   if (r.error) throw new Error("could not read notifications: " + r.error.message);
-  (r.data || []).forEach(function (n) { residue.record("notifications", n.id); });
   return r.data || [];
 }
+async function verificationNotifications(beforeIds) {
+  const fresh = (await allVerification()).filter(function (n) { return beforeIds.indexOf(n.id) === -1; });
+  fresh.forEach(function (n) { residue.record("notifications", n.id); });
+  return fresh;
+}
+const idsOf = function (rows) { return rows.map(function (n) { return n.id; }); };
 
 (async function main() {
   await residue.sweepPrevious(SUBJECT_USER_ID);
+  // NAMED (Dec 13 2026, FX): the subject's verification notifications before this run writes anything; whatever is not
+  // in this list at the end was sent by this run and is recorded and deleted in finally. BEFORE no such list.
+  const AT_START = idsOf(await allVerification());
 
   const ORIGINAL_USER = await userRow();
   const ORIGINAL_PROFILE = await profileRow();
@@ -195,7 +211,7 @@ async function verificationNotifications(since) {
 
     /* ── 2. a failed users update ──────────────────────────────────────── */
     console.log("\n══ 2. the users update fails ══");
-    const t2 = new Date(Date.now() - 1000).toISOString();
+    const t2 = idsOf(await allVerification());   // NAMED (Dec 13 2026, FX): ids before. BEFORE new Date(Date.now() - 1000).toISOString()
     const failing = recordingClient({ failUsersUpdate: true });
     const r2 = await call(buildHandler(failing));
     const n2 = await verificationNotifications(t2);
@@ -210,7 +226,7 @@ async function verificationNotifications(since) {
 
     /* ── 1, 3, 4, 5. a successful verification ─────────────────────────── */
     console.log("\n══ 1, 3, 4, 5. a verification that succeeds ══");
-    const t1 = new Date(Date.now() - 1000).toISOString();
+    const t1 = idsOf(await allVerification());   // NAMED (Dec 13 2026, FX): ids before. BEFORE new Date(Date.now() - 1000).toISOString()
     const rec = recordingClient();
     const r1 = await call(buildHandler(rec));
     const u1 = await userRow();
@@ -247,6 +263,10 @@ async function verificationNotifications(since) {
       console.log("    [fixture] profiles.updated_at put back: " + (profOk ? "yes" : "NO"));
       if (!profOk) failures++;
     }
+    // NAMED (Dec 13 2026, FX): record everything this run sent, read or not, before cleanup. BEFORE only the rows the
+    // assertion reads had found were recorded, so a missed read (or a throw before it) left the row behind.
+    try { (await allVerification()).forEach(function (n) { if (AT_START.indexOf(n.id) === -1) residue.record("notifications", n.id); }); }
+    catch (e) { console.log("    [fixture] could not re-read the subject's notifications: " + (e && e.message || e)); failures++; }
     const cleanupResult = await residue.cleanup("end of run");
     if (cleanupResult.leftovers.length) failures++;
   }
