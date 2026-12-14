@@ -561,7 +561,20 @@ const ADDED = [
   ["post", "/api/comments/:id/like"],                         // login-only: like a comment; the count and your own state only (634 -> 635)
   ["delete", "/api/comments/:id/like"],                       // login-only: unlike (635 -> 636)
   ["get", "/api/gifs/trending"],                              // login-only: GIPHY's trending GIFs, saved 6 hours, 90 GIPHY calls an hour, 20 a minute a member (636 -> 637)
-  ["get", "/api/gifs/search"]                                 // login-only: a GIPHY search, saved 1 hour (the chip words 6), the same limits (637 -> 638)
+  ["get", "/api/gifs/search"],                                // login-only: a GIPHY search, saved 1 hour (the chip words 6), the same limits (637 -> 638)
+  // NAMED (Dec 13 2026, RV, migration 222): BEFORE 638 routes; AFTER 649: reviews from buyers (lib/reviews.js; checkReviews).
+  // BEFORE the GIF search route above was the list's last entry (no trailing comma)
+  ["post", "/api/orders/:orderId/review"],                     // login-only, members: the buyer of a done order, once (638 -> 639)
+  ["put", "/api/reviews/:id"],                                 // login-only: the buyer edits their own (639 -> 640)
+  ["delete", "/api/reviews/:id"],                              // login-only: the buyer deletes their own (status deleted) (640 -> 641)
+  ["post", "/api/reviews/:id/reply"],                          // login-only, members: the seller's one reply (641 -> 642)
+  ["delete", "/api/reviews/:id/reply"],                        // login-only: the seller removes their reply (642 -> 643)
+  ["post", "/api/reviews/:id/report"],                         // login-only: through the safety system, like comments (643 -> 644)
+  ["get", "/api/me/reviewable"],                               // login-only: the buyer's orders, which can be reviewed and their reviews (644 -> 645)
+  ["get", "/api/listings/:id/reviews/summary"],                // PUBLIC: review_summary for a listing; count 0 shows nothing (645 -> 646)
+  ["get", "/api/sellers/:id/reviews/summary"],                 // PUBLIC: review_summary for a seller (646 -> 647)
+  ["get", "/api/listings/:id/reviews"],                        // PUBLIC: a listing's reviews, paged and filtered, blocked either way left out (647 -> 648)
+  ["get", "/api/sellers/:id/reviews"]                          // PUBLIC: a seller's reviews, the same (648 -> 649)
 ];
 /* Routes removed since, each on purpose, by a later change. */
 const REMOVED = new Set([

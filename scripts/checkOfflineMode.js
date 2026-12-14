@@ -406,7 +406,7 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
     // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet). GL: BEFORE "tp"; AFTER "gl" (the glass finish)
     // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
     // NAMED (Dec 12 2026, LG): BEFORE "au"; AFTER "lg" (Live gifts: the Gifts button, the pinned card, bf-gifts.js)
-    check("I7. the cache is named by the build and the shell's version: bf-shell-<commit>-gl", names.length === 1 && names[0] === "bf-shell-abc1234-ms" /* NAMED (Dec 12 2026, MS): BEFORE -lg */, names.join(","));
+    check("I7. the cache is named by the build and the shell's version: bf-shell-<commit>-gl", names.length === 1 && names[0] === "bf-shell-abc1234-rv" /* NAMED (Dec 13 2026, RV): BEFORE -ms */ /* NAMED (Dec 12 2026, MS): BEFORE -lg */, names.join(","));
     // NAMED (Nov 20 2026, P2-2): BEFORE at most 600 characters between BUILD and SHELL_REV; AFTER 800, for P2-2's one-line note.
     // NAMED (Nov 20 2026, P2-3): BEFORE 800; AFTER 1000, for P2-3 one-line note (861 today).
     // NAMED (Nov 20 2026, P3-1): BEFORE at most 1000 characters between BUILD and SHELL_REV; AFTER 1400, for P3-1's one-line note.
@@ -436,7 +436,8 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
       // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
       // NAMED (Dec 12 2026, LG): BEFORE "au"; AFTER "lg" (Live gifts: the Gifts button, the pinned card, bf-gifts.js)
       // NAMED (Dec 12 2026, MS): BEFORE "lg"; AFTER "ms" (messages and comments: the starry black glass, photos and GIFs in comments)
-      /var BUILD = "__BF_BUILD__";\n[\s\S]{0,3200}?var SHELL_REV = "ms";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW]));
+      // NAMED (Dec 13 2026, RV): BEFORE "ms"; AFTER "rv" (reviews from buyers, scripts/bf-reviews.js)
+      /var BUILD = "__BF_BUILD__";\n[\s\S]{0,3200}?var SHELL_REV = "rv";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW]));
     const installed = sw.puts.map(p => p.key);
     const allowed = PAGES.map(p => "/" + p).concat(STATIC);
     check("I9. install caches the listed pages and files, and nothing else", installed.length === allowed.length && installed.every(k => allowed.indexOf(k) !== -1),
@@ -463,7 +464,7 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
     // NAMED (Dec 11 2026, SCM-2): BEFORE "pb"; AFTER "scm" (save counts on posts and Market listings, the Market listing rail as PB's buttons)
     // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet). GL: BEFORE "tp"; AFTER "gl" (the glass finish)
     // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
-    check("I10. a new deploy deletes the older bf-shell cache on activate and keeps its own", sw.deleted.join(",") === "bf-shell-old0000" && sw.caches.has("bf-shell-abc1234-ms") /* NAMED (Dec 12 2026, MS): BEFORE -lg */ /* NAMED (Dec 12 2026, LG): BEFORE -au */ /* NAMED (Nov 23 2026, LR-1): BEFORE -p33 */ && sw.caches.has("someone-else"),
+    check("I10. a new deploy deletes the older bf-shell cache on activate and keeps its own", sw.deleted.join(",") === "bf-shell-old0000" && sw.caches.has("bf-shell-abc1234-rv") /* NAMED (Dec 13 2026, RV): BEFORE -ms */ /* NAMED (Dec 12 2026, MS): BEFORE -lg */ /* NAMED (Dec 12 2026, LG): BEFORE -au */ /* NAMED (Nov 23 2026, LR-1): BEFORE -p33 */ && sw.caches.has("someone-else"),
       sw.deleted.join(","));
 
     // requests it must never handle

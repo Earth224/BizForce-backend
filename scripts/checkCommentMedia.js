@@ -73,7 +73,8 @@ const MUTATIONS = {
   // NAMED (Dec 12 2026, MS): B21
   "gif-columns-on-scroller": [[FEED, "\"#bfp-gifs .bfp-gifs-cols{columns:3;column-gap:6px}\",", "\"#bfp-gifs .bfp-gifs-cols{}\", \"#bfp-gifs .bfp-gifs-grid{columns:3;column-gap:6px}\","]],
   "gif-button-always": [[FEED, "talk.querySelector(\"#bfpTalkGif\").hidden = !gifsOn; }", "talk.querySelector(\"#bfpTalkGif\").hidden = false; }"]],
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"ms\";", "var SHELL_REV = \"lg\";"]]
+  // NAMED (Dec 13 2026, RV): BEFORE "ms"; AFTER "rv" (reviews from buyers, scripts/bf-reviews.js)
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"rv\";", "var SHELL_REV = \"lg\";"]]
 };
 
 const T = H.setup(__filename, MUTATIONS, [POSTS, GIFS, SERVER, MIG, BACKUP, YOURDATA, SCHEMA, POSTMEDIA, FEED, INBOX, MSGS, SW, HOME]);
@@ -126,7 +127,8 @@ function statics() {
   check("S10. THE STAR LAYER: COS_STARS is one string in bf-feed.js (exported as BFFeed.cosStars), inbox.html and messages.html, character for character",
     !!a && a.length > 1000 && a === b && a === c && /cosStars: COS_STARS,/.test(feed), J([a && a.length, b && b.length, c && c.length]));
   check("S11. \"Powered by GIPHY\" is in the GIF sheet (GIPHY requires it)", feed.indexOf("<p class=\"bfp-gifs-by\">Powered by GIPHY</p>") !== -1);
-  check("S12. sw.js SHELL_REV is \"ms\"", /var SHELL_REV = "ms";/.test(FILES[SW] || ""));
+  // NAMED (Dec 13 2026, RV): BEFORE "ms"; AFTER "rv" (reviews from buyers, scripts/bf-reviews.js)
+  check("S12. sw.js SHELL_REV is \"ms\"", /var SHELL_REV = "rv";/.test(FILES[SW] || ""));
   const css = [msBlock(feed, "Talk in the cosmic sheet's black glass", "/* a small dialog (edit, delete) and the photo viewer */"), msBlock(FILES[INBOX] || "", "NAMED (Dec 12 2026, MS, board ms-1 left phone)", "</style>"), msBlock(FILES[MSGS] || "", "NAMED (Dec 12 2026, MS, board ms-1 left phone)", "</style>")];
   const fonts = css.join("\n").match(/font-family:[^;"}]*/g) || [];
   check("S13. NO FONT ADDED: the MS style blocks set font-family only to inherit and use no font shorthand", css.every(x => x.length > 500) && fonts.every(f => f === "font-family:inherit") && !/[{;]font:/.test(css.join("\n")), J(fonts));

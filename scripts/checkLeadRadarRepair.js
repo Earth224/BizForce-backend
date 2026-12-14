@@ -442,7 +442,8 @@ function sendWorld(lead, opts) {
     // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
     // NAMED (Dec 12 2026, LG): BEFORE "au"; AFTER "lg" (Live gifts: the Gifts button, the pinned card, bf-gifts.js)
     // NAMED (Dec 12 2026, MS): BEFORE "lg"; AFTER "ms" (messages and comments: the starry black glass, photos and GIFs in comments)
-    check("G8. sw.js SHELL_REV is \"ct\"", /var SHELL_REV = "ms";/.test(FILES["sw.js"]));
+    // NAMED (Dec 13 2026, RV): BEFORE "ms"; AFTER "rv" (reviews from buyers, scripts/bf-reviews.js)
+    check("G8. sw.js SHELL_REV is \"ct\"", /var SHELL_REV = "rv";/.test(FILES["sw.js"]));
     check("G9. the Privacy Policy no longer says Mastodon receives outreach replies", !/Bluesky and Mastodon: replies sent through outreach/.test(FILES["privacy.html"]));
     const smsPage = FILES[SMS] || "";
     check("G10. sms.html sends where and when consent was given, or no consent", /consent_source: source, consent_at: day \+ "T00:00:00\.000Z"/.test(smsPage) && /id="sms-add-source"/.test(smsPage) && /id="sms-bulk-source"/.test(smsPage));

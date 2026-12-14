@@ -73,10 +73,13 @@ function orTerm(t) {
   const col = t.slice(0, i), op = t.slice(i + 1, j), val = unquote(t.slice(j + 1));
   return r => test(r[col], op, val);
 }
+// NAMED (Dec 13 2026, RV): a jsonb value (an array or an object, as listing_reviews.photos) compares as its JSON text, as PostgREST
+// compares photos=neq.[] (lib/reviews.js "With photos"). BEFORE String(v), so [] read as "" and never equalled "[]".
+function asText(v) { return v !== null && typeof v === "object" ? JSON.stringify(v) : String(v); }
 function test(v, op, x) {
   switch (op) {
-    case "eq": return v !== null && v !== undefined && String(v) === String(x);
-    case "neq": return v !== null && v !== undefined && String(v) !== String(x);
+    case "eq": return v !== null && v !== undefined && asText(v) === String(x);
+    case "neq": return v !== null && v !== undefined && asText(v) !== String(x);
     case "lt": return cmp(v, x) < 0;
     case "lte": return cmp(v, x) <= 0;
     case "gt": return cmp(v, x) > 0;

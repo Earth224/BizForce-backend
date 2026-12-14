@@ -97,8 +97,10 @@ const report = (w, who, body) => SF.fileReport(w.db.client, who, Object.assign({
   // NAMED (Nov 20 2026, P2-3): BEFORE profile, listing, campaign and message, a post refused. AFTER posts and comments come first
   // (P2-3 made them); a review is still refused.
   // NAMED (Dec 4 2026, FL1): BEFORE six types. AFTER live too: a viewer can report a live stream (lib/live.js, the Moderation Live tab)
-  check("A2. the types today: post, comment, profile, listing, campaign, message, live (reviews later)", J(SF.REPORTABLE_NOW) === J(["post", "comment", "profile", "listing", "campaign", "message", "live"]) &&
-    SF.validateReport({ object_type: "review", object_id: ITEM, reason: "spam" }).field === "object_type");
+  // NAMED (Dec 13 2026, RV, migration 222): BEFORE the types ended at live and a review was refused ("reviews later"). AFTER reviews exist
+  // (lib/reviews.js), so "review" is reportable and validates; a type outside the list is still refused.
+  check("A2. the types today: post, comment, profile, listing, campaign, message, live, review (RV)", J(SF.REPORTABLE_NOW) === J(["post", "comment", "profile", "listing", "campaign", "message", "live", "review"]) &&
+    !SF.validateReport({ object_type: "review", object_id: ITEM, reason: "spam" }).error && SF.validateReport({ object_type: "mystery", object_id: ITEM, reason: "spam" }).field === "object_type");
   check("A3. the 13 reasons", J(SF.REASONS) === J(["spam", "harassment", "hate", "sexual", "minor_safety", "violence", "health_claim", "prohibited_item", "scam", "copyright", "impersonation", "privacy", "other"]) &&
     SF.validateReport({ object_type: "listing", object_id: ITEM, reason: "rude" }).field === "reason");
   check("A4. the detail: at most 1000 characters; empty is null; not an id is refused",

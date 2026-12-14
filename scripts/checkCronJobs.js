@@ -375,6 +375,9 @@ const realNow = ScheduledTask.prototype.now;
 ScheduledTask.prototype.now = function () { runs++; return realNow.apply(this, arguments); };
 const file = ${JSON.stringify(SERVER_PATH)};
 const m = new Module(file, module); m.filename = file; m.paths = Module._nodeModulePaths(path.dirname(file));
+// NAMED (Dec 13 2026, RVB): "program" makes the compiled server.js the main module, so its require.main === module holds as
+// under \`node server.js\` and its timed jobs register (a loaded server.js now schedules none). BEFORE no such argument: always a load.
+if (process.argv[3] === "program") process.mainModule = m;
 try { m._compile(require("fs").readFileSync(process.argv[2], "utf8"), file); } catch (e) { crashed = "load: " + (e && e.message || e); }
 const t0 = Date.now();
 (function wait() {
@@ -389,7 +392,8 @@ const t0 = Date.now();
       schemaLogs: logs.filter(l => /schema check (scheduled|disabled)/.test(l)),
       verifiedLogs: logs.filter(l => /Verified badge reconcile (scheduled|disabled)/.test(l)),
       orderLogs: logs.filter(l => /(Order auto-complete|Refund debts) (scheduled|disabled)/.test(l)),
-      schemaRuns: logs.filter(l => /\\[SchemaCheck\\]/.test(l)) }));
+      schemaRuns: logs.filter(l => /\\[SchemaCheck\\]/.test(l)),
+      notScheduledLogs: logs.filter(l => /timed jobs not scheduled/.test(l)) }));   // NAMED (Dec 13 2026, RVB). BEFORE not collected
     process.exit(0);
   }, 1500);
 })();
@@ -438,8 +442,14 @@ function childEnv(gatesOn, retention, opsAlerts, filesRetry, sweep, schema, veri
 function parseChild(r) {
   try { return JSON.parse(r.stdout); } catch (e) { return { error: "child: " + (String(r.stdout) + String(r.stderr)).slice(0, 400) }; }
 }
+// NAMED (Dec 13 2026, RVB): loadServer now runs server.js's text AS THE PROGRAM in the child (network still blocked, the same
+// 1.5 s), because since RVB every timed job registers only then; loadAsCheck is the plain load a check does, which must
+// register nothing. BEFORE loadServer was the plain load, and the jobs registered under their switches alone.
+function loadAsCheck(gatesOn) {
+  return parseChild(spawnSync(process.execPath, [LOAD_FILE, SRC_FILE, "load"], { cwd: REPO, env: childEnv(gatesOn), encoding: "utf8", timeout: 120000 }));
+}
 function loadServer(gatesOn, retention, opsAlerts, filesRetry, sweep, schema, verified, orders, debts) {
-  return parseChild(spawnSync(process.execPath, [LOAD_FILE, SRC_FILE], { cwd: REPO, env: childEnv(gatesOn, retention, opsAlerts, filesRetry, sweep, schema, verified, orders, debts), encoding: "utf8", timeout: 120000 }));
+  return parseChild(spawnSync(process.execPath, [LOAD_FILE, SRC_FILE, "program"], { cwd: REPO, env: childEnv(gatesOn, retention, opsAlerts, filesRetry, sweep, schema, verified, orders, debts), encoding: "utf8", timeout: 120000 }));
 }
 function runServerAsProgram() {
   return parseChild(spawnSync(process.execPath, ["-r", PROGRAM_FILE, SERVER_PATH], { cwd: REPO, env: childEnv(false), encoding: "utf8", timeout: 120000 }));
@@ -527,6 +537,10 @@ const reminderRead = (attempts) => (attempts || []).some(a => /calendar_events/.
     }
 
     /* ── 4. loading server.js, and running it ─────────────────────────────── */
+    // NAMED (Dec 13 2026, RVB): since RVB the jobs register only when server.js is the program, so the switch runs below are
+    // the program (loadServer) and the plain load is proved to register nothing (loadAsCheck). Labels changed with it: BEFORE
+    // "gates unset, as the suite runs: ...", "... and, loaded as a check, it never runs (no [SchemaCheck] line: the boot run is
+    // only for the program)" and "...; loaded as a check it never runs" (three times).
     console.log("\n══ 4. loading server.js the way a check does (network blocked), and running it as the program ══");
     const off = loadServer(false);
     const retentionCall = calls.find(c => c.expression.value === "0 9 * * *" && c.timezone.value === "UTC");
@@ -540,14 +554,17 @@ const reminderRead = (attempts) => (attempts || []).some(a => /calendar_events/.
     // The schema check is the only "0 6 * * *" in UTC (the Store Agent's 0 6 is America/Los_Angeles).
     const schemaCall = calls.find(c => c.expression.value === "0 6 * * *" && c.timezone.value === "UTC");
     const schemaDeclared = schemaCall ? convertExpression(schemaCall.expression.value) + " @ UTC" : null;
-    const taskList = (r) => (r.tasks || []).map(x => x.pattern + " @ " + x.timezone).sort();
+    // NAMED (Dec 13 2026, RVB): every run below is server.js as the program, where the 04:45 purge always registers; the task
+    // lists set it aside (it is proved on its own further down). BEFORE the runs were loads, where it never registered.
+    const PURGE_TASK = convertExpression("45 4 * * *") + " @ UTC";
+    const taskList = (r) => (r.tasks || []).map(x => x.pattern + " @ " + x.timezone).filter(t => t !== PURGE_TASK).sort();
     // NAMED BEFORE → AFTER: was "gates unset: registers no node-cron task" and "each of the five says it is disabled";
     // then exactly the retention task; then it and the ops alert scan; then those and the storage retry; then those and the
     // gate decisions sweep; NAMED (Nov 3 2026): BEFORE exactly four tasks; AFTER five, adding the schema check (gates-unset).
-    check("gates unset, as the suite runs: the server comes up and registers exactly five tasks, the YouTube retention job at 09:00 UTC, the ops alert scan every 30 minutes UTC, the storage-deletion retry at 04:15 UTC, the gate decisions sweep at 04:30 UTC and the schema check at 06:00 UTC (all on by default)",
+    check("gates unset, run as the program: the server comes up and registers exactly five tasks, the YouTube retention job at 09:00 UTC, the ops alert scan every 30 minutes UTC, the storage-deletion retry at 04:15 UTC, the gate decisions sweep at 04:30 UTC and the schema check at 06:00 UTC (all on by default)",
       off.listened === true && !off.crashed && !!retentionDeclared && !!opsDeclared && !!filesDeclared && !!sweepDeclared && !!schemaDeclared &&
       JSON.stringify(taskList(off)) === JSON.stringify([retentionDeclared, opsDeclared, filesDeclared, sweepDeclared, schemaDeclared].sort()), JSON.stringify(off).slice(0, 400));
-    check("…the schema check says it is scheduled at 06:00 UTC with its own claim, and, loaded as a check, it never runs (no [SchemaCheck] line: the boot run is only for the program)",
+    check("…the schema check says it is scheduled at 06:00 UTC with its own claim, and it never runs in the 1.5 s the child lives (no [SchemaCheck] line: the boot run waits 60 s)",
       Array.isArray(off.schemaLogs) && off.schemaLogs.length === 1 && /schema check scheduled — 06:00 UTC daily, claimed through job_runs.schema_check/.test(off.schemaLogs[0]) &&
       Array.isArray(off.schemaRuns) && off.schemaRuns.length === 0, JSON.stringify([off.schemaLogs, off.schemaRuns]));
     // NAMED BEFORE → AFTER: was 6 startup lines; then 7, the storage retry saying it is scheduled; now 8, triggerTick
@@ -584,14 +601,14 @@ const reminderRead = (attempts) => (attempts || []).some(a => /calendar_events/.
       (fourOff.sweepLogs || []).some(l => /gate decisions sweep disabled/.test(l)), JSON.stringify(fourOff).slice(0, 400));
     const fiveOff = loadServer(false, "false", "false", "false", "false", "false");
     check("…and with ENABLE_SCHEMA_CHECK exactly \"false\" as well: no task at all, and the schema check says it is disabled",
-      fiveOff.listened === true && !fiveOff.crashed && Array.isArray(fiveOff.tasks) && fiveOff.tasks.length === 0 &&
+      fiveOff.listened === true && !fiveOff.crashed && Array.isArray(fiveOff.tasks) && taskList(fiveOff).length === 0 &&   /* NAMED (Dec 13 2026, RVB): taskList, the purge aside. BEFORE fiveOff.tasks.length === 0 */
       (fiveOff.schemaLogs || []).some(l => /schema check disabled \(ENABLE_SCHEMA_CHECK is exactly "false"\)/.test(l)), JSON.stringify(fiveOff).slice(0, 400));
     // NAMED (Nov 21 2026, P3-2): the Verified badge's reconcile, on by default at :20 every hour UTC (verified-unset, verified-False,
     // verified-false). Every other default-on job is "false" here, so the reconcile stands alone.
     const verifiedCall = calls.find(c => c.expression.value === "20 * * * *" && c.timezone.value === "UTC");
     const verifiedDeclared = verifiedCall ? convertExpression(verifiedCall.expression.value) + " @ UTC" : null;
     const verifiedUnset = loadServer(false, "false", "false", "false", "false", "false", null);
-    check("ENABLE_VERIFIED_SYNC unset: the Verified badge's reconcile is registered at :20 every hour UTC, alone, and says so; loaded as a check it never runs",
+    check("ENABLE_VERIFIED_SYNC unset: the Verified badge's reconcile is registered at :20 every hour UTC, alone, and says so; it never runs in the 1.5 s the child lives",
       verifiedUnset.listened === true && !verifiedUnset.crashed && !!verifiedDeclared && JSON.stringify(taskList(verifiedUnset)) === JSON.stringify([verifiedDeclared]) &&
       verifiedUnset.runs === 0 && (verifiedUnset.verifiedLogs || []).length === 1 && /Verified badge reconcile scheduled — :20 every hour UTC/.test(verifiedUnset.verifiedLogs[0]),
       JSON.stringify([verifiedUnset.tasks, verifiedUnset.verifiedLogs]));
@@ -605,18 +622,18 @@ const reminderRead = (attempts) => (attempts || []).some(a => /calendar_events/.
     const declOf = (expr) => { const c = calls.find(x => x.expression.value === expr && x.timezone.value === "UTC"); return c ? convertExpression(c.expression.value) + " @ UTC" : null; };
     const ordersDeclared = declOf("35 * * * *"), debtsDeclared = declOf("50 * * * *");
     const ordersUnset = loadServer(false, "false", "false", "false", "false", "false", "false", null);
-    check("ENABLE_ORDER_AUTOCOMPLETE unset: the order auto-complete is registered at :35 every hour UTC, alone, and says so; loaded as a check it never runs",
+    check("ENABLE_ORDER_AUTOCOMPLETE unset: the order auto-complete is registered at :35 every hour UTC, alone, and says so; it never runs in the 1.5 s the child lives",
       ordersUnset.listened === true && !ordersUnset.crashed && !!ordersDeclared && JSON.stringify(taskList(ordersUnset)) === JSON.stringify([ordersDeclared]) && ordersUnset.runs === 0 &&
       (ordersUnset.orderLogs || []).some(l => /Order auto-complete scheduled — :35 every hour UTC/.test(l)), JSON.stringify([ordersUnset.tasks, ordersUnset.orderLogs]));
     const ordersFalsey = loadServer(false, "false", "false", "false", "false", "false", "false", "False");
     check("ENABLE_ORDER_AUTOCOMPLETE \"False\" (not exactly \"false\"): still registered",
       ordersFalsey.listened === true && JSON.stringify(taskList(ordersFalsey)) === JSON.stringify([ordersDeclared]), JSON.stringify(ordersFalsey.tasks));
     const debtsUnset = loadServer(false, "false", "false", "false", "false", "false", "false", "false", null);
-    check("ENABLE_REFUND_DEBTS unset: the refund debts job is registered at :50 every hour UTC, alone, and says so; loaded as a check it never runs",
+    check("ENABLE_REFUND_DEBTS unset: the refund debts job is registered at :50 every hour UTC, alone, and says so; it never runs in the 1.5 s the child lives",
       debtsUnset.listened === true && !debtsUnset.crashed && !!debtsDeclared && JSON.stringify(taskList(debtsUnset)) === JSON.stringify([debtsDeclared]) && debtsUnset.runs === 0 &&
       (debtsUnset.orderLogs || []).some(l => /Refund debts scheduled — :50 every hour UTC/.test(l)), JSON.stringify([debtsUnset.tasks, debtsUnset.orderLogs]));
     check("both exactly \"false\" (with every other default-on job off): no task, and each says it is disabled",
-      Array.isArray(fiveOff.tasks) && fiveOff.tasks.length === 0 && (fiveOff.orderLogs || []).some(l => /Order auto-complete disabled \(ENABLE_ORDER_AUTOCOMPLETE is exactly "false"\)/.test(l)) &&
+      Array.isArray(fiveOff.tasks) && taskList(fiveOff).length === 0 /* NAMED (Dec 13 2026, RVB). BEFORE fiveOff.tasks.length === 0 */ && (fiveOff.orderLogs || []).some(l => /Order auto-complete disabled \(ENABLE_ORDER_AUTOCOMPLETE is exactly "false"\)/.test(l)) &&
       (fiveOff.orderLogs || []).some(l => /Refund debts disabled \(ENABLE_REFUND_DEBTS is exactly "false"\)/.test(l)), JSON.stringify(fiveOff.orderLogs));
     const schemaFalsey = loadServer(false, "false", "false", "false", "false", "False");
     check("ENABLE_SCHEMA_CHECK \"False\" (not exactly \"false\"): the schema check is still registered",
@@ -638,14 +655,20 @@ const reminderRead = (attempts) => (attempts || []).some(a => /calendar_events/.
     // NAMED BEFORE → AFTER: was 1 task, then 2, then 3, then 4; NAMED (Nov 3 2026): AFTER 5, the schema check too (retention-False).
     check("ENABLE_YOUTUBE_RETENTION \"False\" (not exactly \"false\"): the retention task is still registered, beside the ops scan, the storage retry, the sweep and the schema check",
       retentionFalsey.listened === true && JSON.stringify(taskList(retentionFalsey)) === JSON.stringify([retentionDeclared, opsDeclared, filesDeclared, sweepDeclared, schemaDeclared].sort()), JSON.stringify(retentionFalsey.tasks));
+    // NAMED (Dec 13 2026, RVB): the plain load a check does, gates unset and set: no task at all, no reminder pass, and the one
+    // "timed jobs not scheduled" line. BEFORE this assertion read `off` (then a load), with no task check.
+    const asCheck = loadAsCheck(false), asCheckOn = loadAsCheck(true);
+    check("loaded as a check (gates unset and set): no task at all, and it says the timed jobs are not scheduled",
+      [asCheck, asCheckOn].every(r => r.listened === true && !r.crashed && Array.isArray(r.tasks) && r.tasks.length === 0 && (r.notScheduledLogs || []).length === 1),
+      JSON.stringify([asCheck, asCheckOn].map(r => ({ tasks: r.tasks, notScheduled: r.notScheduledLogs, crashed: r.crashed, error: r.error }))));
     check("…and it runs no reminder pass (no calendar_events read, no pass logged; the guard says so)",
-      off.listened === true && !reminderRead(off.attempts) && (off.reminderLogs || []).length === 1 && /reminder scheduler not started/.test(off.reminderLogs[0]),
-      JSON.stringify({ attempts: off.attempts, reminderLogs: off.reminderLogs }));
+      asCheck.listened === true && !reminderRead(asCheck.attempts) && (asCheck.reminderLogs || []).length === 1 && /reminder scheduler not started/.test(asCheck.reminderLogs[0]),
+      JSON.stringify({ attempts: asCheck.attempts, reminderLogs: asCheck.reminderLogs }));
     const on = loadServer(true);
     const asTask = c => (fieldsOf(c.expression.value) ? convertExpression(c.expression.value) : c.expression.value) + " @ " + c.timezone.value;
     const PROGRAM_ONLY = calls.filter(c => c.expression.value === "45 4 * * *" && c.timezone.value === "UTC").map(asTask);
     const declared = calls.map(asTask).filter(t => PROGRAM_ONLY.indexOf(t) === -1).sort();
-    const registered = (on.tasks || []).map(t => t.pattern + " @ " + t.timezone).sort();
+    const registered = taskList(on);   // NAMED (Dec 13 2026, RVB): the purge aside. BEFORE (on.tasks || []).map(t => t.pattern + " @ " + t.timezone).sort()
     // NAMED BEFORE → AFTER: was "exactly the five declared schedules", then six, seven, eight, nine, ten;
     // NAMED (Nov 3 2026): BEFORE ten; AFTER eleven, the schema check (gates-set).
     // NAMED (Nov 3 2026, store connections): BEFORE eleven; AFTER twelve, storeSyncTick at 05:00 UTC (gates-set).
@@ -658,8 +681,12 @@ const reminderRead = (attempts) => (attempts || []).some(a => /calendar_events/.
     check("gates set: exactly the fifteen declared schedules other than the program-only purge are registered, with their expressions and timezones",
       on.listened === true && !on.crashed && registered.length === 15 && JSON.stringify(registered) === JSON.stringify(declared),
       JSON.stringify(on.crashed || on.error || registered.map(r => r.slice(0, 40))) + " vs " + JSON.stringify(declared.map(r => r.slice(0, 40))));
-    check("…none of them ran while server.js loaded, and still no reminder pass",
-      on.listened === true && on.runs === 0 && off.runs === 0 && !reminderRead(on.attempts), JSON.stringify({ runs: on.runs, offRuns: off.runs, attempts: on.attempts }));
+    // NAMED (Dec 13 2026, RVB): BEFORE "…none of them ran while server.js loaded, and still no reminder pass" on `on` (then a
+    // load); AFTER the runs are the program, whose reminder pass starts, so the no-reminder half reads the load with gates set.
+    check("…none of them ran in the 1.5 s the child lives, and the load with gates set runs no reminder pass",
+      on.listened === true && on.runs === 0 && off.runs === 0 && !reminderRead(asCheckOn.attempts), JSON.stringify({ runs: on.runs, offRuns: off.runs, attempts: asCheckOn.attempts }));
+    check("run as the program, gates set and unset: the 04:45 purge is registered once in each",
+      [on, off].every(r => (r.tasks || []).filter(t => t.pattern + " @ " + t.timezone === PURGE_TASK).length === 1), JSON.stringify([on.tasks, off.tasks].map(ts => (ts || []).length)));
     const prog = runServerAsProgram();
     check("run as the program (node server.js, as production starts it): the reminder pass starts (it reads calendar_events, blocked here)",
       prog.listened === true && reminderRead(prog.attempts) && !(prog.reminderLogs || []).some(l => /not started/.test(l)),
@@ -667,9 +694,10 @@ const reminderRead = (attempts) => (attempts || []).some(a => /calendar_events/.
     const progTasks = (prog.tasks || []).map(t => t.pattern + " @ " + t.timezone);
     check("run as the program: the card leads purge is registered, once, at 04:45 UTC, with every gate unset",
       PROGRAM_ONLY.length === 1 && progTasks.filter(t => t === PROGRAM_ONLY[0]).length === 1, JSON.stringify(progTasks));
+    // NAMED (Dec 13 2026, RVB): BEFORE this read `on` and `off` (then loads); AFTER the two plain loads.
     check("loaded as a check (gates set or unset): the card leads purge is never registered",
-      PROGRAM_ONLY.length === 1 && ![on, off].some(r => (r.tasks || []).some(t => t.pattern + " @ " + t.timezone === PROGRAM_ONLY[0])));
-    const net = [...new Set((off.attempts || []).concat(on.attempts || []))];
+      PROGRAM_ONLY.length === 1 && ![asCheck, asCheckOn].some(r => (r.tasks || []).some(t => t.pattern + " @ " + t.timezone === PROGRAM_ONLY[0])));
+    const net = [...new Set((asCheck.attempts || []).concat(asCheckOn.attempts || []))];   // NAMED (Dec 13 2026, RVB). BEFORE off and on
     console.log("    note  outbound attempts blocked while server.js loaded as a check: " + (net.join(", ") || "none"));
   } finally {
     TC.remove(TMP);   // NAMED (Dec 10 2026, BZC): with short retries. BEFORE fs.rmSync(TMP, { recursive: true, force: true }); (a held file threw)

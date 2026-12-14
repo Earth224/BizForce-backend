@@ -9288,6 +9288,23 @@ function gifDeps() {
 }
 app.get("/api/gifs/trending", requireAuth, postRoute(function (req) { return require("./lib/gifs").trending(gifDeps(), req.user.id); }));
 app.get("/api/gifs/search", requireAuth, postRoute(function (req) { return require("./lib/gifs").search(gifDeps(), req.user.id, req.query.q); }));
+/* NAMED (Dec 13 2026, RV, migration 222): reviews from buyers (lib/reviews.js). Every write is signed in and members only; the
+   lists and summaries are public, reading the viewer only to leave out reviews by members blocked either way. BEFORE none */
+app.post("/api/orders/:orderId/review", requireAuth, postRoute(function (req) { return require("./lib/reviews").writeReview(postDeps(), req.user.id, req.params.orderId, req.body); }));
+app.put("/api/reviews/:id", requireAuth, postRoute(function (req) { return require("./lib/reviews").editReview(postDeps(), req.user.id, req.params.id, req.body); }));
+app.delete("/api/reviews/:id", requireAuth, postRoute(function (req) { return require("./lib/reviews").deleteReview(postDeps(), req.user.id, req.params.id); }));
+app.post("/api/reviews/:id/reply", requireAuth, postRoute(function (req) { return require("./lib/reviews").reply(postDeps(), req.user.id, req.params.id, req.body); }));
+app.delete("/api/reviews/:id/reply", requireAuth, postRoute(function (req) { return require("./lib/reviews").deleteReply(postDeps(), req.user.id, req.params.id); }));
+app.post("/api/reviews/:id/report", requireAuth, reportLimiter, postRoute(function (req) { return require("./lib/reviews").report(postDeps(), req.user.id, req.params.id, req.body); }));
+app.get("/api/me/reviewable", requireAuth, postRoute(function (req) { return require("./lib/reviews").mine(postDeps(), req.user.id); }));
+app.get("/api/listings/:id/reviews/summary", postRoute(function (req) { return require("./lib/reviews").summary(postDeps(), { listing_id: req.params.id }); }));
+app.get("/api/sellers/:id/reviews/summary", postRoute(function (req) { return require("./lib/reviews").summary(postDeps(), { seller_id: req.params.id }); }));
+app.get("/api/listings/:id/reviews", postRoute(async function (req) {
+  return require("./lib/reviews").list(postDeps(), await viewerIdFrom(req), { listing_id: req.params.id }, req.query.filter, req.query.before);
+}));
+app.get("/api/sellers/:id/reviews", postRoute(async function (req) {
+  return require("./lib/reviews").list(postDeps(), await viewerIdFrom(req), { seller_id: req.params.id }, req.query.filter, req.query.before);
+}));
 app.post("/api/posts/:id/like", requireAuth, postRoute(function (req) { return require("./lib/posts").like(postDeps(), req.user.id, req.params.id, true); }));
 app.delete("/api/posts/:id/like", requireAuth, postRoute(function (req) { return require("./lib/posts").like(postDeps(), req.user.id, req.params.id, false); }));
 app.post("/api/posts/:id/save", requireAuth, postRoute(function (req) { return require("./lib/posts").save(postDeps(), req.user.id, req.params.id, true); }));
@@ -60440,6 +60457,14 @@ shutdownControl.setServer(app.listen(PORT, function () {
   // NAMED (Nov 23 2026, LR-1): the automatic sales loop (salesAutoConvertTick, ENABLE_SALES_AUTOLOOP) is retired by the
   // owner's rule: nothing is posted to anyone outside BizForce without a person approving that exact text.
 
+  /* NAMED (Dec 13 2026, RVB): EVERY TIMED JOB BELOW STARTS ONLY WHEN THIS FILE IS THE PROGRAM, the same condition as Lead
+     Radar above. BEFORE each job here was gated by its own settings switch alone, so a check that loaded server.js
+     (about twenty do) registered the jobs whose switches were on, and one alive at a job's minute ran that job against
+     live data: the :35 order auto-complete, the :50 refund debts (bfc_settle_refund_debt), the :20 Verified reconcile,
+     the every-30-minutes ops-alert scan and the rest. AFTER the live server (`node server.js`) starts exactly the same jobs, at the
+     same timings, behind the same switches (the blocks are unchanged, only enclosed); a loaded server.js schedules
+     nothing. scripts/checkTimedJobsGate.js proves both, and that removing the gate from any one job is caught. */
+  if (require.main === module) {
   // Daily Store Agent proposal pass. Gated on ENABLE_STORE_PROPOSAL_JOB alone.
   // It used to also require a shared background-jobs flag, but that second gate
   // bought nothing: this variable exists specifically to opt into this one job,
@@ -60924,6 +60949,9 @@ shutdownControl.setServer(app.listen(PORT, function () {
     console.log("[startup] runNightlyBackup scheduled — cron \"" + BACKUP_CRON + "\" " + BACKUP_TIMEZONE + ".");
   } else {
     console.log("[startup] runNightlyBackup disabled (ENABLE_NIGHTLY_BACKUP not true)");
+  }
+  } else {   // NAMED (Dec 13 2026, RVB): the end of the program-only timed jobs. BEFORE no such block
+    console.log("[startup] timed jobs not scheduled: server.js was loaded by another script (a check), not run as the program.");
   }
 
   // NAMED (Nov 23 2026, LR-1): redditRadar.js is deleted (it never ran: Reddit blocks Railway's addresses).

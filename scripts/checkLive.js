@@ -105,7 +105,8 @@ const MUTATIONS = {
   "m216-no-live-report": [[M216, "    CHECK (object_type IN ('post','comment','profile','listing','campaign','message','review','live'));", "    CHECK (object_type IN ('post','comment','profile','listing','campaign','message','review'));"]],
   "m216-two-live": [[M216, "CREATE UNIQUE INDEX IF NOT EXISTS live_streams_one_live_idx ON public.live_streams (host_id) WHERE state = 'live';\n", ""]],
   // J
-  "live-not-reportable": [[SAFETY, "const REPORTABLE_NOW = [\"post\", \"comment\", \"profile\", \"listing\", \"campaign\", \"message\", \"live\"];", "const REPORTABLE_NOW = [\"post\", \"comment\", \"profile\", \"listing\", \"campaign\", \"message\"];"]],
+  // NAMED (Dec 13 2026, RV): the list now ends with review. BEFORE the anchor ended at \"live\"];
+  "live-not-reportable": [[SAFETY, "const REPORTABLE_NOW = [\"post\", \"comment\", \"profile\", \"listing\", \"campaign\", \"message\", \"live\", \"review\"];", "const REPORTABLE_NOW = [\"post\", \"comment\", \"profile\", \"listing\", \"campaign\", \"message\", \"review\"];"]],
   // K
   "admin-unguarded": [[SERVER, "app.post(\"/api/admin/live/:id/end\", requireAuth, requireAdmin, postRoute(", "app.post(\"/api/admin/live/:id/end\", requireAuth, postRoute("]],
   "camera-everywhere": [[HEADERS, "Permissions-Policy: camera=(self), microphone=(self),", "Permissions-Policy: camera=*, microphone=(self),"]],
@@ -499,7 +500,7 @@ const usageOf = W => W.db.t.live_usage[0] || { class_a: 0, class_b: 0 };
     // NAMED (Dec 6 2026, MG-A): 217 (Live comments) now follows 216; BEFORE the newest had to be 216
     // NAMED (Dec 11 2026, SCM-2, migration 218): 218_scm_listing_counts.sql (Market listings' like_count and save_count, kept by triggers) is allowed too and is the highest. BEFORE 217 was the highest.
     // NAMED (Dec 11 2026, AU, migration 219): 219_au_audience.sql (member_leads for BizForce members, audience_drafts, user_preferences au_hint_seen_at and accept_messages, messages indexes, au_audience) is allowed too and is the highest. BEFORE 218 was the highest.
-    check("I10. the migration is 216, after 215, and only 217 (MG-A) follows it", /216_live\.sql$/.test(M216) && require("fs").readdirSync(path.join(__dirname, "..", "supabase", "migrations")).filter(f => /^\d{3}_.*\.sql$/.test(f)).map(f => +f.slice(0, 3)).sort((a, b) => b - a)[0] === 221 /* NAMED (Dec 12 2026, MS, migration 221): BEFORE 220 */ /* NAMED (Dec 12 2026, LG, migration 220): BEFORE 219 */ /* NAMED (Dec 11 2026, AU): BEFORE 218 */ /* NAMED (Dec 11 2026, SCM-2): BEFORE 217 */);
+    check("I10. the migration is 216, after 215, and only 217 (MG-A) follows it", /216_live\.sql$/.test(M216) && require("fs").readdirSync(path.join(__dirname, "..", "supabase", "migrations")).filter(f => /^\d{3}_.*\.sql$/.test(f)).map(f => +f.slice(0, 3)).sort((a, b) => b - a)[0] === 222 /* NAMED (Dec 13 2026, RV, migration 222): BEFORE 221 */ /* NAMED (Dec 12 2026, MS, migration 221): BEFORE 220 */ /* NAMED (Dec 12 2026, LG, migration 220): BEFORE 219 */ /* NAMED (Dec 11 2026, AU): BEFORE 218 */ /* NAMED (Dec 11 2026, SCM-2): BEFORE 217 */);
   }
 
   /* ── J ── */
@@ -866,5 +867,6 @@ async function frontend() {
   }
   check("L26. the host: a screen Wake Lock while live; back from the background the camera is asked for again and the next frame is a key frame; the address never changes",
     has(B, "navigator.wakeLock.request(\"screen\")") && has(B, "    wake(true); S.host.resume();") && has(B, "      wake(true);\n    }).catch(function () { btn.disabled = false; msg.textContent = TEXT.loadErr; });") && has(B, "if (self.live) { self.wireAudio(); self.forceKey = true; }") && !/history\.(push|replace)State|location\.(href|assign|replace)\s*[=(]/.test(B));
-  check("L27. bf-safety names a live stream for Report and Block", has(T.FILES[SAFEJS], "message: \"message\", live: \"live\" };"));
+  // NAMED (Dec 13 2026, RV): BEFORE the map ended at live ("message: \"message\", live: \"live\" };"); AFTER RV adds review after it
+  check("L27. bf-safety names a live stream for Report and Block", has(T.FILES[SAFEJS], "message: \"message\", live: \"live\", review: \"review\" };"));
 }

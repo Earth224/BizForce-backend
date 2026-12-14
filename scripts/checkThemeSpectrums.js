@@ -482,6 +482,14 @@ function allowedAt(f, t, i) {
   if (f === "messages.html") { const a6 = t.indexOf("/* NAMED (Dec 12 2026, MS, board ms-1 left phone): the thread pane");
     if (msBlock(a6, t.indexOf("</style>", a6), /^\s*\.thread-pane[\s.:#\[{,>]/))
       return "MS threads and comments: owner approved Dec 13 2026"; }
+  /* NAMED (Dec 13 2026, RV): "RV reviews: owner approved Dec 13 2026". Reviews keep the owner's approved values exactly (the gold
+     #F2DC9A stars and bars; the #22D3EE Verified tag, reply line, selected chip, text box edge and Post review button with #070B18
+     text; board reviews-1.png), whatever the member's theme, as the MS threads and the LG gifts do. Limited to exactly: in
+     scripts/bf-reviews.js the RV_CSS block (from "var RV_CSS = [" to its "].join"), only rules scoped to .bfrv-, #bfrv- or
+     #pfsReviews. No other file or line. BEFORE: no such exception. */
+  if (f === "scripts/bf-reviews.js") { const a7 = t.indexOf("var RV_CSS = [");
+    if (msBlock(a7, t.indexOf("].join(", a7), /^\s*"(?:\.bfrv-|#bfrv-|#pfsReviews)[\w\s.:#\[{,=>()-]/))
+      return "RV reviews: owner approved Dec 13 2026"; }
   return null;
 }
 const leftover = [], allowedCount = {};

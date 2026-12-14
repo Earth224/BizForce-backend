@@ -39,6 +39,23 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 
+/* NAMED (Dec 13 2026, RVB): THE SEVEN OWNER-ACCOUNT CHECKS REFUSE UNLESS ASKED FOR BY NAME. These seven resolve the
+   entitled check account (6df1851e, check-entitled@bizforceai.invalid) and the owner's account. The suite driver
+   skips them, but running one directly used to go straight through (RV ran checkUnsubscribedSurface twice that way).
+   Each of them requires this file before it opens any database client or loads server.js, so this is the one place
+   that stops all seven: when the program being run is one of them, it refuses unless OWNER_ACCOUNT_CHECKS_OK is
+   exactly "yes". Any other check that uses this file is unaffected. BEFORE: no such guard. */
+const OWNER_ACCOUNT_CHECKS = ["checkChainRefusals.js", "checkEntitlementGate.js", "checkExternalUrlHost.js",
+  "checkRemainingSpendPaths.js", "checkRoutineStepCap.js", "checkSelfReviewEntitlement.js", "checkUnsubscribedSurface.js"];
+(function refuseOwnerAccountChecks() {
+  const main = require.main && require.main.filename ? path.basename(require.main.filename) : "";
+  if (OWNER_ACCOUNT_CHECKS.indexOf(main) === -1 || process.env.OWNER_ACCOUNT_CHECKS_OK === "yes") return;
+  console.error("REFUSING TO RUN: " + main + " resolves the entitled check account (6df1851e) and the owner's account.");
+  console.error("It runs only when the owner asks for it: set OWNER_ACCOUNT_CHECKS_OK=yes for that run.");
+  console.error("Nothing has been read, written or deleted.");
+  process.exit(2);
+})();
+
 function journalPath(name) {
   return path.join(os.tmpdir(), "bizforce-check-residue-" + name + ".json");
 }

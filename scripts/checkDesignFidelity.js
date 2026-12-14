@@ -116,7 +116,8 @@ const MUTATIONS = {
   "wallet-free": [[SHELL, "(owner && paid ? '<a class=\"pfs-btn is-wallet\"", "(owner ? '<a class=\"pfs-btn is-wallet\""]],
   "member-free": [[SHELL, "(handle ? \"@\" + esc(handle) + (paid ? \" &middot; BizForce member\" : \"\")", "(handle ? \"@\" + esc(handle) + \" &middot; BizForce member\""]],
   "no-reviews": [[SHELL, "    tabs.push([\"reviews\", \"Reviews\"]);", "    void 0;"]],
-  "reviews-unwired": [[SHELL, "window.BFFeed.soon(\"reviews\", t); return; }", "void 0; }"]],
+  // NAMED (Dec 13 2026, RV): the Reviews tab opens the member's reviews now. BEFORE [[SHELL, "window.BFFeed.soon(\"reviews\", t); return; }", "void 0; }"]] (Coming soon)
+  "reviews-unwired": [[SHELL, "      if (state.tab === \"reviews\") window.BFReviews.tab(", "      if (false) window.BFReviews.tab("]],
   "grid-gap": [[SHELL, "\".pfs-grid{gap:2px}\",", "\".pfs-grid{gap:8px}\","]],
   "old-header": [[SHELL, "\"body:not(.edit-mode) .pf-nav,body:not(.edit-mode) .pf-banner,body:not(.edit-mode) .pf-header-wrap{display:none}\",\n", ""]],
   "no-soon-script": [[PROFILE, "<script src=\"/scripts/bf-feed.js\"></script>", ""]],
@@ -142,7 +143,8 @@ const MUTATIONS = {
   // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
   // NAMED (Dec 12 2026, LG): BEFORE "au"; AFTER "lg" (Live gifts: the Gifts button, the pinned card, bf-gifts.js)
   // NAMED (Dec 12 2026, MS): BEFORE "lg"; AFTER "ms" (messages and comments: the starry black glass, photos and GIFs in comments)
-  "shell-rev": [[SW, "var SHELL_REV = \"ms\";", "var SHELL_REV = \"p33\";"]],   // NAMED (Nov 22 2026, FX3): BEFORE the anchor "p31b" (mutant "fx2"), which no longer matched; AFTER "fx3" (mutant "p31c")
+  // NAMED (Dec 13 2026, RV): BEFORE "ms"; AFTER "rv" (reviews from buyers, scripts/bf-reviews.js)
+  "shell-rev": [[SW, "var SHELL_REV = \"rv\";", "var SHELL_REV = \"p33\";"]],   // NAMED (Nov 22 2026, FX3): BEFORE the anchor "p31b" (mutant "fx2"), which no longer matched; AFTER "fx3" (mutant "p31c")
     // NAMED (Nov 21 2026, P3-1B): the mutant is now "fx2", was "p32"; NAMED (Nov 21 2026, FX2): BEFORE "p32" (mutant "p23")
   // NAMED (Nov 21 2026, FX2)
   "tip-never-shown": [[FEED, "    \".bfp-feed.is-full .bfp-tip.is-member{visibility:visible}\",\n", ""]],
@@ -470,10 +472,12 @@ ruleCheck("D17. Visit my storefront " + P.STORE.HEIGHT + " px, " + P.STORE.FONT 
 ruleCheck("D18. the tabs' " + PTB.DIVIDER + " px " + PTB.DIVIDER_COLOR + " divider", shellPhone, ".pfs-tabs", { "border-bottom": px(PTB.DIVIDER) + " solid " + PTB.DIVIDER_COLOR });
 ruleCheck("D19. a tab " + PTB.HEIGHT + " px with a " + PTB.UNDERLINE + " px underline, muted", shellPhone, ".pfs-tab", { height: px(PTB.HEIGHT), "border-bottom-width": px(PTB.UNDERLINE), color: C.MUTED });
 ruleCheck("D20. the active tab white", shellPhone, ".pfs-tab[aria-selected=true]", { color: "#fff" });
-check("D21. a phone's tabs: " + PTB.ORDER.join(", ") + " (Saved is in the menu); Reviews opens Coming soon",
+// NAMED (Dec 13 2026, RV): BEFORE "Reviews opens Coming soon" (BFFeed.soon) and bf-feed.js straight before bf-profile-shell.js. AFTER the Reviews tab
+// opens the member's reviews (scripts/bf-reviews.js, BFReviews.tab into #pfsReviews), and bf-reviews.js loads between the two.
+check("D21. a phone's tabs: " + PTB.ORDER.join(", ") + " (Saved is in the menu); Reviews opens the member's reviews (RV)",
   shell.indexOf('    tabs.push(["reviews", "Reviews"]);') !== -1 && shellPhone.indexOf(".pfs-tab.is-saved{display:none}") !== -1 && shellPhone.indexOf(".pfs-tab.is-reviews{display:block}") !== -1 &&
-  shell.indexOf('if (t.getAttribute("data-pfs-tab") === "reviews") { if (window.BFFeed && window.BFFeed.soon) window.BFFeed.soon("reviews", t); return; }') !== -1 &&
-  /<script src="\/scripts\/bf-feed\.js"><\/script>[^\n]*\n<script src="\/scripts\/bf-profile-shell\.js"><\/script>/.test(FILES[PROFILE] || ""));
+  shell.indexOf('    if (state.tab === "reviews") return \'<div id="pfsReviews"></div>\';') !== -1 && shell.indexOf('      if (state.tab === "reviews") window.BFReviews.tab(document.getElementById("pfsReviews"), viewId, name);') !== -1 &&
+  /<script src="\/scripts\/bf-feed\.js"><\/script>[^\n]*\n(?:<script src="\/scripts\/bf-reviews\.js"><\/script>[^\n]*\n)?<script src="\/scripts\/bf-profile-shell\.js"><\/script>/.test(FILES[PROFILE] || ""));
 ruleCheck("D22. the grid " + PG.GAP + " px apart", shellPhone, ".pfs-grid", { gap: px(PG.GAP) });
 ruleCheck("D23. " + PG.INSET + " px in from the screen's sides", shellPhone, "#pfsPanel", { padding: px(PG.INSET) + " " + px(PG.INSET) + " 0" });
 check("D24. " + PG.COLUMNS + " across, tiles 3:4 (the grid's own rule)", shell.indexOf("grid-template-columns:repeat(" + PG.COLUMNS + ",minmax(0,1fr))") !== -1 && shell.indexOf("aspect-ratio:3/4") !== -1 && PG.ASPECT === 4 / 3);
@@ -491,8 +495,9 @@ check("D29. a visitor sees Follow and Message (Share profile is the owner's on a
 check("D30. on a phone the page's old header is hidden while not editing, and the Guide's button is not on this screen",
   shellPhone.indexOf("body:not(.edit-mode) .pf-nav,body:not(.edit-mode) .pf-banner,body:not(.edit-mode) .pf-header-wrap{display:none}") !== -1 && shellPhone.indexOf("#tmx-guide-fab{display:none}") !== -1);
 const shellOutside = shell.slice(0, shell.indexOf('"@media (max-width: 760px){"'));
-check("D31. a desktop shows none of the phone header's parts (hidden outside the phone block)",
-  shellOutside.indexOf('".pfs-bar,.pfs-pic,.pfs-msg,.pfs-tab.is-reviews,.pfs-cell-label,.pfs-saved-head{display:none}",') !== -1);
+// NAMED (Dec 13 2026, RV, the owner's answer 3): the Reviews tab shows on a desktop too. BEFORE the rule also hid .pfs-tab.is-reviews
+check("D31. a desktop shows none of the phone header's parts (hidden outside the phone block); the Reviews tab shows on both (RV)",
+  shellOutside.indexOf('".pfs-bar,.pfs-pic,.pfs-msg,.pfs-cell-label,.pfs-saved-head{display:none}",') !== -1 && shellOutside.indexOf(".pfs-tab.is-reviews{display:none}") === -1);
 
 /* ── E ── */
 console.log("\n══ E. the shell's version ══");
@@ -522,7 +527,8 @@ console.log("\n══ E. the shell's version ══");
 // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
 // NAMED (Dec 12 2026, LG): BEFORE "au"; AFTER "lg" (Live gifts: the Gifts button, the pinned card, bf-gifts.js)
 // NAMED (Dec 12 2026, MS): BEFORE "lg"; AFTER "ms" (messages and comments: the starry black glass, photos and GIFs in comments)
-check("E1. sw.js SHELL_REV is \"ct\"", /\nvar SHELL_REV = "ms";[ \t]*(?:\/\/[^\n]*)?\n/.test(FILES[SW] || ""));
+// NAMED (Dec 13 2026, RV): BEFORE "ms"; AFTER "rv" (reviews from buyers, scripts/bf-reviews.js)
+check("E1. sw.js SHELL_REV is \"ct\"", /\nvar SHELL_REV = "rv";[ \t]*(?:\/\/[^\n]*)?\n/.test(FILES[SW] || ""));
 
 /* ── F (FX2) ── */
 (async () => {
