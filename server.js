@@ -9377,11 +9377,17 @@ function liveDeps() {
   // NAMED (Dec 6 2026, MG-A): Live's comments and tips (lib/liveRoom.js): the end of a live deletes its comments, the 45-second job sweeps
   // and writes the comment bytes. BEFORE liveDeps returned the object above unchanged.
   d.room = require("./lib/liveRoom").hooks(d, liveHub);
+  // NAMED (Dec 14 2026, MGC): this month's failed guest connections, for Moderation's Live tab. BEFORE: none
+  d.guests = { failedMonth: function () { return require("./lib/liveGuests").failedMonth(d, liveHub); } };
   return d;
 }
 /* NAMED (Dec 6 2026, MG-A, migration 217): Live's comments, the gold tip lines and the event stream (lib/liveRoom.js; every rule is there),
    behind Live's own switch. The rooms live in this process's memory: Railway's replicas for this service MUST stay at 1. */
 const liveHub = require("./lib/liveRoom").newHub();
+// NAMED (Dec 14 2026, MGC, migrations 223 and 224): Live guests (lib/liveGuests.js): the room's hooks (drops, hello, the end, the sweep)
+// and the routes, mounted before GET /api/live/:id so "ice" is never read as a live's id. BEFORE: none
+require("./lib/liveGuests").attach(liveHub);
+require("./lib/liveGuests").mountLiveGuestRoutes(app, { requireAuth: requireAuth, route: postRoute, liveDeps: liveDeps, hub: liveHub });
 // NAMED (Dec 12 2026, LG): Live USD gifts (lib/liveGifts.js, migration 220), sending off: GET /api/live/gifts/config and
 // POST /api/live/:liveId/gifts, signed in, on the tips' path (liveHub). Mounted here, before GET /api/live/:id, so "gifts" is
 // never read as a live's id. BEFORE: the event stream route came straight after liveHub.

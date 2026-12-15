@@ -566,7 +566,9 @@ async function say(W, who, text, sid) { return R.postComment(W.deps, W.hub, who,
       return rs.every(r => r && r.status === 404 && r.body.error === "Live is not switched on") && W.db.log.length === 0;
     })());
     check("J3. liveDeps gives lib/live.js the room's hooks (the end, the sweep, the bytes); one hub per process; the one-replica rule is written in the code",
-      has(S, "  d.room = require(\"./lib/liveRoom\").hooks(d, liveHub);\n  return d;") && has(S, "const liveHub = require(\"./lib/liveRoom\").newHub();") &&
+      // NAMED (Dec 14 2026, MGC): MGC adds d.guests (the month's failed guest joins) between the hooks and the return. BEFORE "...hooks(d, liveHub);\n  return d;"
+      has(S, "  d.room = require(\"./lib/liveRoom\").hooks(d, liveHub);\n  // NAMED (Dec 14 2026, MGC): this month's failed guest connections") &&
+      has(S, "  d.guests = { failedMonth: function () { return require(\"./lib/liveGuests\").failedMonth(d, liveHub); } };\n  return d;") && has(S, "const liveHub = require(\"./lib/liveRoom\").newHub();") &&
       has(S, "Railway's replicas for this service MUST stay at 1") && has(T.FILES[ROOM], "Railway's replicas for this service MUST\n   stay at 1"));
     check("J4. Moderation's Live tab shows the comments' bytes next to the R2 counts (and \"not counted yet\" before 217)",
       has(T.FILES[MOD], "'<br>Comments ' + (m.comment_bytes == null ? 'not counted yet (migration 217)' : (Number(m.comment_bytes) / 1048576).toFixed(1) + ' MB sent') +"));

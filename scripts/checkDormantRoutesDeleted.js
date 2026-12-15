@@ -584,7 +584,23 @@ const ADDED = [
   ["get", "/api/listings/:id/reviews/summary"],                // PUBLIC: review_summary for a listing; count 0 shows nothing (645 -> 646)
   ["get", "/api/sellers/:id/reviews/summary"],                 // PUBLIC: review_summary for a seller (646 -> 647)
   ["get", "/api/listings/:id/reviews"],                        // PUBLIC: a listing's reviews, paged and filtered, blocked either way left out (647 -> 648)
-  ["get", "/api/sellers/:id/reviews"]                          // PUBLIC: a seller's reviews, the same (648 -> 649)
+  ["get", "/api/sellers/:id/reviews"],                         // PUBLIC: a seller's reviews, the same (648 -> 649)
+  // NAMED (Dec 14 2026, MGC, migrations 223 and 224): BEFORE 649 routes; AFTER 663: Live guests (lib/liveGuests.js; checkLiveGuests).
+  // BEFORE the sellers' reviews route above was the list's last entry (no trailing comma)
+  ["get", "/api/live/ice"],                                    // login-only, behind Live's switch: the WebRTC servers: free STUN, a Cloudflare relay only with both TURN settings (649 -> 650)
+  ["get", "/api/live/:id/guests"],                             // login-only, behind Live's switch: the host: requests, invites, followers watching; others: their own state (650 -> 651)
+  ["post", "/api/live/:id/guests/request"],                    // login-only, behind Live's switch: a viewer asks to join (watchers only, never across a block) (651 -> 652)
+  ["post", "/api/live/:id/guests/accept"],                     // login-only, behind Live's switch: the host seats them (live_guest_seat, at most 3) (652 -> 653)
+  ["post", "/api/live/:id/guests/decline"],                    // login-only, behind Live's switch: the host declines (653 -> 654)
+  ["post", "/api/live/:id/guests/invite"],                     // login-only, behind Live's switch: the host invites a follower who is watching (654 -> 655)
+  ["post", "/api/live/:id/guests/join"],                       // login-only, behind Live's switch: the invited person joins (655 -> 656)
+  ["post", "/api/live/:id/guests/leave"],                      // login-only, behind Live's switch: a guest leaves, or withdraws their request (656 -> 657)
+  ["post", "/api/live/:id/guests/remove"],                     // login-only, behind Live's switch: the host removes a guest (657 -> 658)
+  ["post", "/api/live/:id/guests/mute"],                       // login-only, behind Live's switch: the host mutes or unmutes a guest (658 -> 659)
+  ["post", "/api/live/:id/guests/mic"],                        // login-only, behind Live's switch: a guest's own mic (never past the host's mute) (659 -> 660)
+  ["post", "/api/live/:id/guests/layout"],                     // login-only, behind Live's switch: the host's Boxes or Grid (660 -> 661)
+  ["post", "/api/live/:id/guests/failed"],                     // login-only, behind Live's switch: a join that could not connect (counted, no member id) (661 -> 662)
+  ["post", "/api/live/:id/signal"]                             // login-only, behind Live's switch: WebRTC set-up between the host and a seated guest, never kept (662 -> 663)
 ];
 /* Routes removed since, each on purpose, by a later change. */
 const REMOVED = new Set([

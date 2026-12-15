@@ -490,6 +490,16 @@ function allowedAt(f, t, i) {
   if (f === "scripts/bf-reviews.js") { const a7 = t.indexOf("var RV_CSS = [");
     if (msBlock(a7, t.indexOf("].join(", a7), /^\s*"(?:\.bfrv-|#bfrv-|#pfsReviews)[\w\s.:#\[{,=>()-]/))
       return "RV reviews: owner approved Dec 13 2026"; }
+  /* NAMED (Dec 14 2026, MGC): "MGC guests: owner approved Dec 14 2026". Live guests keep the owner's approved values exactly (the
+     #22D3EE pill edges, the solid #22D3EE Accept with #070B18 text, the spots bar, the selected layout, the cyan HOST tag and tile
+     edges drawn into the stream; boards guests-1.png and guests-2.png), whatever the member's theme, as the LG gifts and the RV
+     reviews do. Limited to exactly two places in scripts/bf-live.js: the MGC CSS block (its NAMED comment to its ".bflv-gnum[hidden],"
+     rule), only rules scoped to .bflv-g or .bflv-jpill; and the LIVE GUESTS drawing section (its NAMED heading to "/* Watching
+     (LVWatch"), which draws into the host's composite. No other file or line. BEFORE: no such exception. */
+  if (f === "scripts/bf-live.js") { const a8 = t.indexOf("// NAMED (Dec 14 2026, MGC): Live guests (guests-1.png");
+    if (msBlock(a8, t.indexOf("\".bflv-gnum[hidden],", a8), /^\s*"\.bflv-(?:g|jpill)/)) return "MGC guests: owner approved Dec 14 2026";
+    const a9 = t.indexOf("/* ══ NAMED (Dec 14 2026, MGC): LIVE GUESTS"), b9 = t.indexOf("  /* Watching (LVWatch", a9);
+    if (a9 !== -1 && b9 !== -1 && i >= a9 && i < b9) return "MGC guests: owner approved Dec 14 2026"; }
   return null;
 }
 const leftover = [], allowedCount = {};
