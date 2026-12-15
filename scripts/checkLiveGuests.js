@@ -83,6 +83,11 @@ const MUTATIONS = {
   "controls-over-boxes": [[LIVE, "\".bflv-gctl{position:absolute;left:12px;top:calc(152px + env(safe-area-inset-top, 0px));", "\".bflv-gctl{position:absolute;right:13px;top:calc(152px + env(safe-area-inset-top, 0px));"]],
   // NAMED (Dec 14 2026, MGCB): the three board fixes. BEFORE none
   "grid-2x2-tall": [[LIVE, "  var GGRID4 = [[8, 100, 185, 208], [197, 100, 185, 208], [8, 314, 185, 208], [197, 314, 185, 208]];", "  var GGRID4 = [[8, 100, 185, 296], [197, 100, 185, 296], [8, 402, 185, 296], [197, 402, 185, 296]];"]],
+  // NAMED (Dec 14 2026, FX2): the Grid fitted to the real screen. BEFORE (none)
+  "grid-fixed-208": [[LIVE, "var fit = on.length === 1 ? null : gFitGrid(h), cells", "var fit = on.length === 1 ? null : { cells: GGRID4, tagTop: false }, cells"]],
+  "fit-ignores-bar": [[LIVE, "(bar > 0 ? bar : 0)", "0"]],
+  "tags-not-top": [[LIVE, "y = top ? r[1] + 6 * k : r[1] + r[3] - 6 * k - th;", "y = r[1] + r[3] - 6 * k - th;"]],
+  "no-140-floor": [[LIVE, "    if (tagTop) h = GGRID_MIN;\n", ""]],
   "grid-262": [[LIVE, "  var GGRID4 = [[8, 100, 185, 208], [197, 100, 185, 208], [8, 314, 185, 208], [197, 314, 185, 208]];", "  var GGRID4 = [[8, 100, 185, 262], [197, 100, 185, 262], [8, 368, 185, 262], [197, 368, 185, 262]];"]],
   "sheet-navy": [[LIVE, "\".bflv-gsheet{isolation:isolate;background:rgba(0,0,0,.74);", "\".bflv-gsheet{isolation:isolate;background:#0D1328;"]],
   "sheet-no-stars": [[LIVE, "      var s = sheet(gStars() + '<div class=\"bflv-gbody\">'", "      var s = sheet('<div class=\"bflv-gbody\">'"]],
@@ -91,6 +96,9 @@ const MUTATIONS = {
   // B
   "mixminus-own-voice": [[LIVE, "      ps.forEach(function (q) { if (q !== p && q.gain) q.gain.connect(p.dest); });", "      ps.forEach(function (q) { if (q.gain) q.gain.connect(p.dest); });"]],
   "muted-still-mixed": [[LIVE, "p.gain.gain.value = muted[p.uid] ? 0 : 1;", "p.gain.gain.value = 1;"]],
+  // NAMED (Dec 15 2026, FX2): B5 times the host's decision and the guest's follow. BEFORE (none)
+  "stall-too-soon": [[LIVE, "      if (self.still >= G_STALL_MS) gSoundOnly(self);", "      if (self.still >= 2000) gSoundOnly(self);"]],
+  "guest-ignores-sound": [[LIVE, "    else if (d.mode === \"sound\") gGuestSound();", "    else if (false) gGuestSound();"]],
   "no-sound-only": [[LIVE, "      if (self.still >= G_STALL_MS) gSoundOnly(self);", "      if (false) gSoundOnly(self);"]],
   "no-connect-timeout": [[LIVE, "    gp.fail = setTimeout(function () { if (G.gp === gp && gp.state !== \"connected\") gFailed(); }, G_CONNECT_MS);", "    gp.fail = 0;"]],
   "you-not-covering": [[LIVE, "    y.style.width = Math.round(t[2] * m.s) + \"px\";", "    y.style.width = \"\";"]]
@@ -475,10 +483,12 @@ const HEAR = function (sel) {
     // two while the element plays the sound and WebRTC counts its energy (seen: energy 0.82 in such a window). So the 1.5 s average starts at
     // the first frame with any sound, waiting at most 3 s; a feed that is really silent never starts and reads null (a failure).
     // BEFORE the average started at once (a late tap read null: B2, B3 and B5 failed about 1 run in 5).
+    // NAMED (Dec 15 2026, FX2): wait up to 8 s. Under load the tap stayed silent for the whole 3 s in 3 of 4 runs while WebRTC counted
+    // 1.14 to 1.16 of sound energy on the same track. BEFORE waited < 3000
     let started = 0, waited = 0;
     const iv = setInterval(() => {
       an.getFloatFrequencyData(bins);
-      if (!started) { let any = false; for (let i = 0; i < bins.length; i++) if (bins[i] > -Infinity) { any = true; break; } if (!any) { waited += 100; if (waited < 3000) return; } started = Date.now(); }
+      if (!started) { let any = false; for (let i = 0; i < bins.length; i++) if (bins[i] > -Infinity) { any = true; break; } if (!any) { waited += 100; if (waited < 8000) return; } started = Date.now(); }
       for (let i = 0; i < bins.length; i++) acc[i] += bins[i]; n++;
       if (Date.now() - started >= 1500) finish();
     }, 100);
@@ -616,26 +626,34 @@ async function browserChecks() {
       // NAMED (Dec 14 2026, MGCB): no name tag or muted mic is ever under the comments, on the host's screen or a viewer's, at 360 x 780 (no home
       // bar) and 390 x 844 and 430 x 932 (with and without a 34 px one): each list's highest top is the screen height less its CSS bottom (plus
       // the home bar) and its max-height; it covers the screen from its left to its left + width
+      // NAMED (Dec 14 2026, FX2): the cells come from gGrid4For (the real screen) and the sizes add 375 x 812 (iPhone mini) and 375 x 667
+      // (iPhone SE), with and without the home bar; the bottom row ends at least 6 px above each list it lies under, not only its tags.
+      // BEFORE the cells were B.GGRID4 at every size, only the three sizes, and only the tags were checked
       const listOf = p => p.evaluate(() => { const cs = getComputedStyle(document.getElementById("bflvCmts")); return { bottom: parseFloat(cs.bottom), maxH: parseFloat(cs.maxHeight), left: parseFloat(cs.left), width: parseFloat(cs.width) }; });
       const lists = { host: await listOf(host), viewer: await listOf(g1) };
       const clear = { lists, out: [] };
       for (const who of ["host", "viewer"]) clear.out = clear.out.concat(await host.evaluate(L => {
         const B = window.BFLive, out = [], bottom = L.bottom, maxH = L.maxH, left = L.left, width = L.width;
-        [[360, 780, [0]], [390, 844, [0, 34]], [430, 932, [0, 34]]].forEach(([w, h, bars]) => bars.forEach(bar => {
-          const m = B.viewOf(w, h), k = m.V.w / 390;
-          B.GGRID4.concat(B.GGRID1).forEach((cell, i) => {
+        [[360, 780, [0]], [390, 844, [0, 34]], [430, 932, [0, 34]], [375, 812, [0, 34]], [375, 667, [0, 34]]].forEach(([w, h, bars]) => bars.forEach(bar => {
+          const m = B.viewOf(w, h), k = m.V.w / 390, fit = B.gGrid4For(w, h, bar);
+          fit.cells.concat(B.GGRID1).forEach((cell, i) => {
             const f = B.gFrame(m.V, cell), tagTop = f[1] + f[3] - 6 * k - 20 * k, tagBottom = f[1] + f[3] - 6 * k;
-            const sx = m.ox + f[0] * m.s, sBottom = m.oy + tagBottom * m.s, listTop = h - bottom - bar - maxH;
+            const sx = m.ox + f[0] * m.s, sBottom = m.oy + tagBottom * m.s, listTop = h - bottom - bar - maxH, tileBottom = m.oy + (f[1] + f[3]) * m.s;
             const underLeft = sx < left + width;   // the list spans the screen's left 12 .. 182
-            out.push({ who: L.who, w, bar, i: i < 4 ? "g4-" + i : "g1-" + (i - 4), under: underLeft && sBottom > listTop, sBottom: Math.round(sBottom), listTop: Math.round(listTop) });
+            out.push({ who: L.who, w, h, bar, i: i < 4 ? "g4-" + i : "g1-" + (i - 4), cellH: cell[3], tagTop: fit.tagTop, under: underLeft && (sBottom > listTop || (i >= 2 && i < 4 && tileBottom > listTop - 6)), sBottom: Math.round(sBottom), tileBottom: +tileBottom.toFixed(1), listTop: Math.round(listTop) });
           });
         }));
         return out;
       }, Object.assign({ who }, lists[who])));
       const g4 = clear.out.filter(x => /^g4/.test(x.i));
-      check("D16. Grid with 2 or 3: no tile's name tag (with its muted mic) is ever under the comment list at its tallest, on the host's screen (90 px up, 12 to 262 px across) or a viewer's (80 px up, 12 to 182 px), at most 200 px tall, at 360 x 780 and at 390 x 844 and 430 x 932 with or without a 34 px home bar",
-        J(lists.host) === J({ bottom: 90, maxH: 200, left: 12, width: 250 }) && J(lists.viewer) === J({ bottom: 80, maxH: 200, left: 12, width: 170 }) && g4.length === 40 && g4.every(x => !x.under),
-        J([lists, g4.filter(x => x.under), g4.filter(x => x.i === "g4-3" && x.who === "host")]));
+      // the tile heights per size (host's view; the same for the viewer's rows): 208 unchanged at 360 x 780, 390 x 844 and 430 x 932 with no home bar
+      const heights = {}; g4.filter(x => x.who === "host" && x.i === "g4-2").forEach(x => { heights[x.w + "x" + x.h + "/" + x.bar] = x.cellH + (x.tagTop ? " top" : ""); });
+      const HEIGHTS = { "360x780/0": "208", "390x844/0": "208", "390x844/34": "204", "430x932/0": "208", "430x932/34": "208", "375x812/0": "208", "375x812/34": "197", "375x667/0": "181", "375x667/34": "160" };
+      const fit140 = await host.evaluate(() => { const r = window.BFLive.gGrid4For(360, 600, 34); return [r.cells[2][3], r.tagTop, window.BFLive.gGrid4For(390, 844, 0).cells === window.BFLive.GGRID4]; });
+      check("D16. Grid with 2 or 3, sized from the real screen: its bottom row ends at least 6 px above the comment list at its tallest and no name tag (with its muted mic) is under it, on the host's screen (90 px up, 12 to 262 px across) and a viewer's (80 px up, 12 to 182 px), at most 200 px tall, at 360 x 780, 390 x 844, 430 x 932, 375 x 812 and 375 x 667 with and without a 34 px home bar (no bar at 360); 208 tall where it was, never under 140 (tags on top there)",
+        J(lists.host) === J({ bottom: 90, maxH: 200, left: 12, width: 250 }) && J(lists.viewer) === J({ bottom: 80, maxH: 200, left: 12, width: 170 }) && g4.length === 72 && g4.every(x => !x.under) &&
+        J(heights) === J(HEIGHTS) && J(fit140) === J([140, true, true]),
+        J([lists, g4.filter(x => x.under), heights, fit140]));
       // a photo, then Grid: the photo goes; the composite's tags
       await host.evaluate(() => { const h = window.BFLive.state().host, c = document.createElement("canvas"); c.width = 200; c.height = 200; c.getContext("2d").fillRect(0, 0, 200, 200);
         if (!document.getElementById("bflvPh")) { const d = document.createElement("div"); d.id = "bflvPh"; d.className = "bflv-ph"; d.innerHTML = '<button class="bflv-rm"></button><span class="bflv-hint"></span>'; window.BFLive.state().root.appendChild(d); }
@@ -654,6 +672,33 @@ async function browserChecks() {
       const near = (c, t) => c && Math.abs(c[0] - t[0]) < 40 && Math.abs(c[1] - t[1]) < 40 && Math.abs(c[2] - t[2]) < 40;
       check("D10. Grid replaces the camera layouts and the photo (no camera zoom box, the photo's outline hidden); the stream carries the cyan HOST tag and a muted guest's red mic",
         phBoxes === true && px.grid === true && px.cam === null && px.photo === true && near(px.host, [34, 211, 238]) && near(px.mic, [225, 29, 72]), J([phBoxes, px]));
+      // NAMED (Dec 14 2026, FX2): the live host at each size (its home bar emulated on the hidden probe the page reads): the tiles drawn are
+      // gGrid4For's cells; at 360 x 780, 390 x 844 and 430 x 932 with no home bar exactly the 208 px GGRID4 (the same rectangles and tags as
+      // before FX2); at 360 x 600 with a 34 px bar 140 px with the bottom row's tags (and muted mic) at the top of their tiles. BEFORE (none)
+      const SIZES17 = [[360, 780, 0], [390, 844, 0], [430, 932, 0], [390, 844, 34], [375, 812, 0], [375, 812, 34], [375, 667, 0], [375, 667, 34], [360, 600, 34]], fitted = [];
+      for (const [w, h, bar] of SIZES17) {
+        await host.setViewportSize({ width: w, height: h });
+        await host.evaluate(b => { const p = document.getElementById("bflvGsafe"); if (p) p.style.height = b + "px"; }, bar);
+        await sleep(800);
+        fitted.push(await host.evaluate(([ids, w, h, bar]) => {
+          const B = window.BFLive, hh = B.state().host, m = hh.map(), k = m.V.w / 390, R = hh.gRects || {}, fit = B.gGrid4For(w, h, bar);
+          const sc = r => r ? [m.ox + r[0] * m.s, m.oy + r[1] * m.s, r[2] * m.s, r[3] * m.s].map(v => +v.toFixed(2)) : null;
+          const want = fit.cells.slice(1).map(c => sc(B.gFrame(m.V, c))), got = ids.map(id => sc(R[id])), tags = ids.map(id => sc(R[id] && R[id].tag));
+          const tagOk = ids.map((id, i) => { const r = got[i], t = tags[i]; if (!r || !t) return false; const top = fit.tagTop && i >= 1; return Math.abs(t[1] - (top ? r[1] + 6 * k * m.s : r[1] + r[3] - 6 * k * m.s - t[3])) < 0.05; });
+          const listTop = h - 90 - bar - 200, ends = got.slice(1).map(r => r && +(r[1] + r[3]).toFixed(1)), tagEnds = tags.slice(1).map(t => t && +(t[1] + t[3]).toFixed(1));
+          return { size: w + "x" + h + "/" + bar, stage: [hh.stage.clientWidth, hh.stage.clientHeight], same: J2(got) === J2(want), tagOk, tagTop: fit.tagTop, cellH: fit.cells[2][3], ends, tagEnds, listTop,
+            g4: fit.cells === B.GGRID4, raw: ids.map(id => R[id] ? Array.from(R[id]).concat(Array.from(R[id].tag || [])).map(v => +v.toFixed(3)) : null) };
+          function J2(x) { return JSON.stringify(x); }
+        }, [[G1, G2, G3], w, h, bar]));
+      }
+      await host.setViewportSize({ width: 390, height: 844 }); await host.evaluate(() => { const p = document.getElementById("bflvGsafe"); if (p) p.style.height = ""; }); await sleep(800);
+      const f17 = s => fitted.find(x => x.size === s);
+      check("D17. the live host's Grid at each size: the tiles drawn are the ones fitted to its screen and home bar; the bottom row ends at least 6 px above the host's comment list (tags too), except at 140 px where its tags and mic go on top; at 360 x 780, 390 x 844 and 430 x 932 (no home bar) the 208 px GGRID4 itself",
+        fitted.length === 9 && fitted.every(x => x.same && x.tagOk.every(Boolean) && x.stage[0] === +x.size.split("x")[0]) &&
+        fitted.filter(x => !x.tagTop).every(x => x.ends.every(e => e <= x.listTop - 6)) && fitted.filter(x => x.tagTop).every(x => x.tagEnds.every(e => e <= x.listTop)) &&
+        J(fitted.map(x => x.cellH + (x.tagTop ? " top" : ""))) === J(["208", "208", "208", "204", "208", "197", "181", "160", "140 top"]) &&
+        ["360x780/0", "390x844/0", "430x932/0"].every(s => f17(s).g4),
+        J(fitted.map(x => { const y = Object.assign({}, x); delete y.raw; return y; })));
       // the tap menu
       const s3 = await host.evaluate(id => { const B = window.BFLive, h = B.state().host, m = h.map(), t = B.gTiles(h).find(x => x.id === id), f = B.gFrame(m.V, t.r); return [m.ox + (f[0] + f[2] / 2) * m.s, m.oy + (f[1] + f[3] / 2) * m.s]; }, G3);
       await host.mouse.click(s3[0], s3[1]); await sleep(300);
@@ -725,11 +770,20 @@ async function browserChecks() {
       check("B4. \"You\" lies over the guest's own name tag in the return feed (the tag's own box)", you && you.text === "You" && you.tag.every((v, i) => Math.abs(v - you.you[i]) <= 1), J(you));
       // the sound-only fallback: G3's video send encodes nothing
       await P[HOST].evaluate(id => { const p = window.BFLive.state().g.peers[id]; p.pc.getStats = () => Promise.resolve(new Map([["v", { type: "outbound-rtp", kind: "video", framesEncoded: 7 }]])); }, G3);
-      const sound = await P[G3].waitForFunction(() => { const r = document.getElementById("bflvRet"), g = window.BFLive.state().g.gp; return g && g.mode === "sound" && r && !r.classList.contains("is-video"); }, null, { timeout: 15000 }).then(() => true, () => false);
+      // NAMED (Dec 15 2026, FX2): timed from the host's own decision. The host decides after three stalled polls of its 2 s stats timer
+      // (G_STALL_MS); on a busy machine that timer runs late (7.1 to 11.5 s seen), which pushed the guest's switch past the old 15 s window
+      // counted from the stall, the one failure: [false, "sound", ...], the host deciding during the wait. Now: the host decides (within 30 s)
+      // and not before its stall rule allows (3.9 s, stricter than before), then the guest follows within 5 s of that decision.
+      // BEFORE: the guest switched within 15 s of the stall (P[G3].waitForFunction(..., { timeout: 15000 })), then the host's mode was read
+      const tStall = Date.now();
+      const hostAt = await P[HOST].waitForFunction(id => window.BFLive.state().g.peers[id].mode === "sound", G3, { timeout: 30000, polling: 100 }).then(() => Date.now() - tStall, () => null);
+      const tHost = Date.now();
+      const sound = hostAt !== null && await P[G3].waitForFunction(() => { const r = document.getElementById("bflvRet"), g = window.BFLive.state().g.gp; return g && g.mode === "sound" && r && !r.classList.contains("is-video"); }, null, { timeout: 5000, polling: 100 }).then(() => true, () => false);
+      const follow = Date.now() - tHost;
       const hostMode = await P[HOST].evaluate(id => window.BFLive.state().g.peers[id].mode, G3);
       const ear3 = await P[G3].evaluate(HEAR, "#bflvRet");
       check("B5. when the host's phone cannot encode another video, that guest gets sound only (they watch the ordinary stream) and still hears everyone",
-        sound && hostMode === "sound" && loud(ear3, 440) && loud(ear3, 554), J([sound, hostMode, ear3]));
+        hostAt !== null && hostAt >= 3900 && sound && follow <= 5000 && hostMode === "sound" && loud(ear3, 440) && loud(ear3, 554), J([sound, hostMode, hostAt, follow, ear3]));
       // Remove, Leave
       await P[HOST].evaluate(id => { const b = document.createElement("b"); b.setAttribute("data-uid", id); return window.BFLive.gAct("g-remove", b); }, G3); await sleep(1200);
       const g3s = await P[G3].evaluate(() => [window.BFLive.state().g.me.state, (document.getElementById("bflvRefused") || {}).textContent, !!document.getElementById("bflvRet"), document.getElementById("bflvJoin").hidden]);

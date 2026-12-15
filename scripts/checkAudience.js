@@ -60,7 +60,8 @@ const MUTATIONS = {
   // NAMED (Dec 12 2026, MS): BEFORE "lg"; AFTER "ms" (messages and comments: the starry black glass, photos and GIFs in comments)
   // NAMED (Dec 14 2026, FXB): BEFORE "rv"; AFTER "fx" (FX's fixes: 44 px tap areas in the comments sheet, storefront Support on slow loads)
   // NAMED (Dec 14 2026, MGC): BEFORE "fx"; AFTER "mg" (Live guests in bf-live.js, Talk's photo tap beside GIF in bf-feed.js)
-  "shell-not-bumped": [[SW, 'var SHELL_REV = "mg";', 'var SHELL_REV = "gl";']],
+  // NAMED (Dec 15 2026, FX2): BEFORE "mg"; AFTER "f2" (the live guest Grid sized to the real screen in bf-live.js)
+  "shell-not-bumped": [[SW, 'var SHELL_REV = "f2";', 'var SHELL_REV = "gl";']],
   "no-settings-entry": [[SETTINGS, '          <a class="sidebar-item" href="/audience.html">', '          <a class="sidebar-item" href="/settings.html">']],
   "lead-view-no-member": [[LR, '    member_id: l.source === "member" ? (l.member_id || l.external_id) : null,', "    member_id: null,"]],
   "chips-order": [[AUJS, '["not_contacted", "Not contacted"], ["contacted", "Contacted"], ["replied", "Replied"]]', '["contacted", "Contacted"], ["not_contacted", "Not contacted"], ["replied", "Replied"]]']]
@@ -115,7 +116,8 @@ function statics() {
   // NAMED (Dec 12 2026, MS): BEFORE "lg"; AFTER "ms" (messages and comments: the starry black glass, photos and GIFs in comments)
   // NAMED (Dec 14 2026, FXB): BEFORE "rv"; AFTER "fx" (FX's fixes: 44 px tap areas in the comments sheet, storefront Support on slow loads)
   // NAMED (Dec 14 2026, MGC): BEFORE "fx"; AFTER "mg" (Live guests in bf-live.js, Talk's photo tap beside GIF in bf-feed.js)
-  check("S11. sw.js SHELL_REV \"mg\"", /\nvar SHELL_REV = "mg";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW] || ""));
+  // NAMED (Dec 15 2026, FX2): BEFORE "mg"; AFTER "f2" (the live guest Grid sized to the real screen in bf-live.js)
+  check("S11. sw.js SHELL_REV \"f2\"", /\nvar SHELL_REV = "f2";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW] || ""));
   check("S12. Settings: \"Your audience\" opens audience.html (last, every item above where it was); Privacy has \"Let members message me\" on /api/audience/messages-setting",
     /<a class="sidebar-item" href="\/audience\.html">\s*<span>Your audience<\/span>/.test(set) && set.indexOf('data-target="privacy"') < set.indexOf('href="/audience.html"') &&
     /id="acceptToggle"/.test(set) && /Let members message me/.test(set) && /\/api\/audience\/messages-setting", \{ method: "PUT"/.test(set) && /if \(!this\.getAttribute\("data-target"\)\) return;/.test(set));

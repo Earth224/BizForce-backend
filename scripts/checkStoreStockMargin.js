@@ -61,14 +61,20 @@ const MUTATIONS = {
   // a missing unit cost is treated as 0
   "missing-cost-as-zero": [[SERVER, "    var cost = storeStockFigure(it.unit_cost);\n", "    var cost = storeStockFigure(it.unit_cost) || 0;\n"]],
   // the items read loses its user_id filter
-  "drop-user-filter": [[SERVER, "    .select(\"id, name, sku, unit, quantity_on_hand, reorder_point, unit_cost, unit_price, status\")\n    .eq(\"user_id\", userId)\n",
-    "    .select(\"id, name, sku, unit, quantity_on_hand, reorder_point, unit_cost, unit_price, status\")\n"]],
+  // NAMED (Dec 15 2026, FX2): the anchor follows the select's added ", source" (it matched nothing, an ERROR, not a catch). BEFORE the select
+  // text ended "unit_price, status\")"
+  "drop-user-filter": [[SERVER, "    .select(\"id, name, sku, unit, quantity_on_hand, reorder_point, unit_cost, unit_price, status, source\")\n    .eq(\"user_id\", userId)\n",
+    "    .select(\"id, name, sku, unit, quantity_on_hand, reorder_point, unit_cost, unit_price, status, source\")\n"]],
   // days of cover is computed from one or two movements
   "cover-under-three": [[SERVER, "    if (outs.length < STORE_STOCK_MIN_OUT_MOVEMENTS) {\n", "    if (outs.length < 1) {\n"]],
   // the route loses its subscription gate
   "ungate": [[SERVER, "app.post(\"/api/agents/store/stock-margin\", requireAuth, requireActiveSubscription, aiLimiter,",
     "app.post(\"/api/agents/store/stock-margin\", requireAuth, aiLimiter,"]],
   // Termaximus reads a failed inventory read as an empty one, "0 items"
+  // NAMED (Dec 15 2026, FX2): the items read also returns the other account's item (its real name, 1000 on hand, reorder point 5000).
+  // BEFORE (none)
+  "leak-other-account-item": [[SERVER, "    .select(\"id, name, sku, unit, quantity_on_hand, reorder_point, unit_cost, unit_price, status, source\")\n    .eq(\"user_id\", userId)\n",
+    "    .select(\"id, name, sku, unit, quantity_on_hand, reorder_point, unit_cost, unit_price, status, source\")\n    .in(\"user_id\", [userId, \"bbbbbbbb-0000-4000-8000-0000000000b2\"])\n"]],
   "termaximus-failure-zero": [[SERVER, "    var rows = must(await supabase\n      .from(\"inventory_items\")\n", "    var read = await supabase\n      .from(\"inventory_items\")\n"],
     [SERVER, "      .limit(L.inventory));\n    return oracleStoreStockLines(rows, L.inventory);", "      .limit(L.inventory);\n    var rows = read.data || [];\n    return oracleStoreStockLines(rows, L.inventory);"]]
 };
@@ -237,6 +243,20 @@ function world() {
   };
 }
 
+/* NAMED (Dec 15 2026, FX2): the other account's real identifiers and exact values, found anywhere in a response. BEFORE (none) */
+function otherLeaks(body, tables) {
+  const other = tables.inventory_items.find(x => x.id === IT.other);
+  const strs = [OTHER, IT.other, MARK].concat(tables.inventory_movements.filter(x => x.item_id === IT.other).map(x => x.id));
+  const nums = [other.quantity_on_hand, other.reorder_point, 991];
+  const found = [];
+  (function walk(v, at) {
+    if (typeof v === "string") strs.forEach(t => { if (v.indexOf(t) !== -1) found.push(at + " has " + t); });
+    else if (typeof v === "number") { if (nums.indexOf(v) !== -1) found.push(at + " = " + v); }
+    else if (v && typeof v === "object") Object.keys(v).forEach(k => walk(v[k], at + "." + k));
+  })(body, "body");
+  return found;
+}
+
 /* ── the harness ──────────────────────────────────────────────────────────── */
 function context(seed, opts) {
   const o = opts || {};
@@ -297,7 +317,20 @@ async function post(body, opts) {
   const askedIds = [].concat(...mvReads.map(q => (q.filters.find(f => f[0] === "in" && f[1] === "item_id") || [0, 0, ["(no item filter)"]])[2]));
   check("A. every inventory_movements read asks only for the caller's own active item ids", mvReads.length > 0 &&
     askedIds.length === 3 && askedIds.every(id => [IT.widget, IT.gadget, IT.gizmo].indexOf(id) !== -1), JSON.stringify(askedIds));
-  check("A. nothing of another account's is in the response", JSON.stringify(r.body).indexOf(MARK) === -1 && JSON.stringify(r.body).indexOf("991") === -1);
+  // NAMED (Dec 15 2026, FX2): the response is walked for the other account's real identifiers and exact seeded values: its user id, its
+  // item's id and name (MARK), its movements' ids (as strings, anywhere in a string), and its item's 1000 on hand, 5000 reorder point and
+  // its count of 991 (as numbers; no item or movement of the caller's has them). A bare "991" in the JSON text matched timestamps
+  // (an ISO time ending .991Z): the intermittent false failure. BEFORE JSON.stringify(r.body).indexOf(MARK) === -1 && JSON.stringify(r.body).indexOf("991") === -1
+  const leaks = otherLeaks(r.body, r.h.db.tables);
+  check("A. nothing of another account's is in the response (its user id, item id and name, movement ids, 1000 on hand, reorder point 5000, count 991)", leaks.length === 0, JSON.stringify(leaks));
+  // the walker itself: a time with 991 in it is not a leak (the old rule failed it); each seeded identifier and value is
+  const tFalse = { generated_at: "2026-12-15T09:09:19.991Z", measured: { window_start: "2026-09-16T00:00:00.991Z" } };
+  const seen = [{ x: OTHER }, { x: "item " + IT.other }, { name: MARK }, { id: r.h.db.tables.inventory_movements.filter(x => x.item_id === IT.other)[3].id },
+    { quantity_on_hand: 1000 }, { reorder_point: 5000 }, { counted: 991 }].map(b => otherLeaks(b, r.h.db.tables).length);
+  check("A. the leak walker: \"991\" inside a timestamp is not another account's (the old rule called it one); each of the other account's seven identifiers and values is",
+    otherLeaks(tFalse, r.h.db.tables).length === 0 && JSON.stringify(tFalse).indexOf("991") !== -1 && seen.every(n => n === 1) &&
+    otherLeaks(r.h.db.tables.inventory_items.filter(x => x.user_id === OWNER).concat(r.h.db.tables.inventory_movements.filter(x => x.item_id !== IT.other)), r.h.db.tables).length === 0,
+    JSON.stringify([otherLeaks(tFalse, r.h.db.tables), seen]));
   // NAMED (Oct 31 2026, gates B1). BEFORE: every write was the tool run's own ai_tasks row. AFTER: the real
   // requireActiveSubscription also files its one G12 decision in gate_decisions (lib/gates.js, migration 158);
   // that one route_access record is allowed, and nothing else.
