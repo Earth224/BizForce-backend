@@ -211,7 +211,8 @@ function statics() {
   // NAMED (Dec 14 2026, FXB): BEFORE "rv"; AFTER "fx" (FX's fixes: 44 px tap areas in the comments sheet, storefront Support on slow loads)
   // NAMED (Dec 14 2026, MGC): BEFORE "fx"; AFTER "mg" (Live guests in bf-live.js, Talk's photo tap beside GIF in bf-feed.js)
   // NAMED (Dec 15 2026, FX2): BEFORE "mg"; AFTER "f2" (the live guest Grid sized to the real screen in bf-live.js)
-  check("S7. sw.js SHELL_REV \"f2\" and the rail's coin precached (coin-40, 80, 120)", /\nvar SHELL_REV = "f2";/.test(sw) && ["40", "80", "120"].every(n => has(sw, "\"/images/bizcash/coin-" + n + ".png\"")));
+  // NAMED (Dec 15 2026, FX3): BEFORE "f2"; AFTER "f3" (the live guest Grid sized around a pinned product card in bf-live.js)
+  check("S7. sw.js SHELL_REV \"f3\" and the rail's coin precached (coin-40, 80, 120)", /\nvar SHELL_REV = "f3";/.test(sw) && ["40", "80", "120"].every(n => has(sw, "\"/images/bizcash/coin-" + n + ".png\"")));
   check("S8. the words and counts 13 px, 700, with the reference's text shadow (both layouts); the phone rail's items 61 px (42, 3, 16) and 15 px apart",
     has(F, "\".bfp-act{position:relative;font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.7);font-variant-numeric:tabular-nums}\",") &&
     has(F, "gap:3px;width:60px;min-width:60px;min-height:61px;height:61px;padding:0;border-radius:0;color:#fff;font:700 13px/16px") && has(F, "align-items:center;gap:15px}\","));

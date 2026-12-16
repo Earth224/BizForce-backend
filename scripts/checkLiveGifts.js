@@ -50,7 +50,8 @@ const MUTATIONS = {
   // NAMED (Dec 14 2026, FXB): BEFORE "rv"; AFTER "fx" (FX's fixes: 44 px tap areas in the comments sheet, storefront Support on slow loads)
   // NAMED (Dec 14 2026, MGC): the mutation anchor follows sw.js. BEFORE "fx"; AFTER "mg"
   // NAMED (Dec 15 2026, FX2): BEFORE "mg"; AFTER "f2" (the live guest Grid sized to the real screen in bf-live.js)
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"f2\";", "var SHELL_REV = \"au\";"]],
+  // NAMED (Dec 15 2026, FX3): BEFORE "f2"; AFTER "f3" (the live guest Grid sized around a pinned product card in bf-live.js)
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"f3\";", "var SHELL_REV = \"au\";"]],
   "translate-big": [[BFG, "82%{transform:translateX(12px) scale(1.07)}", "82%{transform:translateX(40px) scale(1.07)}"]],
   "pin-stays": [[BFG, "    if (rec.el.parentNode) { var w = rec.el.parentNode; w.removeChild(rec.el);", "    if (rec.el.parentNode) { var w = rec.el.parentNode; rec.el.hidden = true;"]],
   "note-stays": [[BFG, "    setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, NOTE_MS);", "    setTimeout(function () { n.hidden = true; }, NOTE_MS);"]],
@@ -119,7 +120,8 @@ function statics() {
   // NAMED (Dec 14 2026, FXB): BEFORE "rv"; AFTER "fx" (FX's fixes: 44 px tap areas in the comments sheet, storefront Support on slow loads)
   // NAMED (Dec 14 2026, MGC): BEFORE "fx"; AFTER "mg" (Live guests in bf-live.js, Talk's photo tap beside GIF in bf-feed.js)
   // NAMED (Dec 15 2026, FX2): BEFORE "mg"; AFTER "f2" (the live guest Grid sized to the real screen in bf-live.js)
-  check("S8. sw.js SHELL_REV \"f2\"; bf-gifts.js and /assets/gifts/ are not in the shell's precache", /\nvar SHELL_REV = "f2";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw) &&
+  // NAMED (Dec 15 2026, FX3): BEFORE "f2"; AFTER "f3" (the live guest Grid sized around a pinned product card in bf-live.js)
+  check("S8. sw.js SHELL_REV \"f3\"; bf-gifts.js and /assets/gifts/ are not in the shell's precache", /\nvar SHELL_REV = "f3";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw) &&
     !/["']\/scripts\/bf-gifts\.js["']|["']\/assets\/gifts/.test(code(sw)));
   check("S9. bf-gifts.js loads only with a Live screen (a script element made by bf-live.js, never a page's script tag); the gift files only when the picker opens or a gift plays",
     /s\.src = "\/scripts\/bf-gifts\.js";/.test(bfl) && !/bf-gifts\.js/.test(FILES[HOME] || "") && /var BASE = "\/assets\/gifts\/"/.test(bfg) && /giftsJs\(\)\.catch/.test(bfl));

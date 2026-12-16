@@ -74,7 +74,8 @@ const MUTATIONS = {
   "corner-overlap": [[LIVE, "    if (cam === \"right\") { top = 265;", "    if (false) { top = 265;"]],
   "drag-over-comments": [[LIVE, "    if (x < GCLEAR.leftX && y + h > GCLEAR.leftBottom) y = Math.max(GCLEAR.top, GCLEAR.leftBottom - h);\n", ""]],
   "grid-keeps-photo": [[LIVE, "    var p = gGrid(h) ? null : h.lay.photo; if (!p) { ph.hidden = true;", "    var p = h.lay.photo; if (!p) { ph.hidden = true;"]],
-  "no-host-tag": [[LIVE, "r.tag = gTag(g, r, k, me.name || TEXT.gYou, true, false);", "r.tag = gTag(g, r, k, me.name || TEXT.gYou, false, false);"]],
+  // NAMED (Dec 15 2026, FX3): the anchor follows the host tag's added t.tagTop. BEFORE "r.tag = gTag(g, r, k, me.name || TEXT.gYou, true, false);"
+  "no-host-tag": [[LIVE, "r.tag = gTag(g, r, k, me.name || TEXT.gYou, true, false, t.tagTop);", "r.tag = gTag(g, r, k, me.name || TEXT.gYou, false, false, t.tagTop);"]],
   "no-muted-mic": [[LIVE, "    if (muted) {\n      var mx = cx + nw + pad + 7 * k", "    if (false) {\n      var mx = cx + nw + pad + 7 * k"]],
   "accept-not-solid": [[LIVE, "border-radius:18px;border:0;background:#22D3EE;color:#070B18;font-family:inherit;font-size:13.5px;font-weight:800;flex:none;cursor:pointer}", "border-radius:18px;border:0;background:transparent;color:#FFFFFF;font-family:inherit;font-size:13.5px;font-weight:800;flex:none;cursor:pointer}"]],
   "menu-no-profile": [[LIVE, "      '<button type=\"button\" role=\"menuitem\" class=\"bflv-gmi\" data-lv=\"g-profile\" data-uid=\"' + esc(uid) + '\">' + TEXT.gProfile + '</button>' +\n", ""]],
@@ -84,7 +85,11 @@ const MUTATIONS = {
   // NAMED (Dec 14 2026, MGCB): the three board fixes. BEFORE none
   "grid-2x2-tall": [[LIVE, "  var GGRID4 = [[8, 100, 185, 208], [197, 100, 185, 208], [8, 314, 185, 208], [197, 314, 185, 208]];", "  var GGRID4 = [[8, 100, 185, 296], [197, 100, 185, 296], [8, 402, 185, 296], [197, 402, 185, 296]];"]],
   // NAMED (Dec 14 2026, FX2): the Grid fitted to the real screen. BEFORE (none)
-  "grid-fixed-208": [[LIVE, "var fit = on.length === 1 ? null : gFitGrid(h), cells", "var fit = on.length === 1 ? null : { cells: GGRID4, tagTop: false }, cells"]],
+  // NAMED (Dec 15 2026, FX3): the anchor follows gTiles' new line. BEFORE "var fit = on.length === 1 ? null : gFitGrid(h), cells" -> GGRID4
+  "grid-fixed-208": [[LIVE, "var one = on.length === 1, fit = gFitGrid(h, one), cells", "var one = on.length === 1, fit = { cells: one ? GGRID1 : GGRID4, tagTop: false }, cells"]],
+  // NAMED (Dec 15 2026, FX3): a pinned product ignored; Grid with 1 guest never sized. BEFORE (none)
+  "ignores-has-prod": [[LIVE, "var root = S.root, prod = !!(root && root.classList.contains(\"has-prod\"));", "var root = S.root, prod = false;"]],
+  "prod-1guest-unsized": [[LIVE, "    if (!prod || !(sw > 0) || !(sh > 0)) return { cells: GGRID1, tagTop: false };", "    return { cells: GGRID1, tagTop: false };"]],
   "fit-ignores-bar": [[LIVE, "(bar > 0 ? bar : 0)", "0"]],
   "tags-not-top": [[LIVE, "y = top ? r[1] + 6 * k : r[1] + r[3] - 6 * k - th;", "y = r[1] + r[3] - 6 * k - th;"]],
   "no-140-floor": [[LIVE, "    if (tagTop) h = GGRID_MIN;\n", ""]],
@@ -522,7 +527,17 @@ async function browserChecks() {
   }
   const box = (p, sel) => p.evaluate(s => { const e = document.querySelector(s); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; }, sel);
   const over = (a, b) => !!a && !!b && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
-  const cl = id => P[HOST].evaluate(i => { var b = document.querySelector('[data-lv="g-accept"][data-uid="' + i + '"]'); if (b) b.click(); return !!b; }, id);
+  // NAMED (Dec 15 2026, FX3): every step waits for the state it needs instead of a fixed sleep. The third guest sometimes never joined (B1
+  // in FX2, D5 here): a join or invite was read, or accepted, before it had landed (a fixed 300 to 800 ms; the server sends events in
+  // 250 ms batches and is slower under load), so the accept was refused or the Join button was not there yet. waitRow polls the server's
+  // own row; cl waits for the host's Accept button. Each wait is capped (10 s), so a real failure still fails.
+  // BEFORE const cl = id => P[HOST].evaluate(click the Accept button if it is there), fixed sleeps after each step
+  const waitRow = async (who, states, ms) => { const end = Date.now() + (ms || 10000); while (Date.now() < end) { if (W.rows(who).some(x => states.indexOf(x.state) !== -1)) return true; await sleep(100); } return false; };
+  const cl = async id => {
+    await P[HOST].waitForFunction(i => !!document.querySelector('[data-lv="g-accept"][data-uid="' + i + '"]'), id, { timeout: 10000, polling: 100 }).catch(() => {});
+    const b = await P[HOST].evaluate(i => { var b = document.querySelector('[data-lv="g-accept"][data-uid="' + i + '"]'); if (b) b.click(); return !!b; }, id);
+    return b && await waitRow(id, ["on"], 10000);
+  };
   try {
     const host = await open(HOST);
     await host.evaluate(() => window.BFLive.goLive());
@@ -556,7 +571,7 @@ async function browserChecks() {
         geo.join[3] - geo.join[1] === 36 && geo.h === "-4px", J(geo));
       const own = await g1.evaluate(() => { const s = window.BFLive.state(); s.watching.mine = true; window.BFLive.gViewer(); const h = document.getElementById("bflvJoin").hidden; s.watching.mine = false; window.BFLive.gViewer(); return h; });
       check("D3. never on one's own live", own === true, own);
-      await g1.click("#bflvJoin"); await g2.click("#bflvJoin"); await sleep(700);
+      await g1.click("#bflvJoin"); await g2.click("#bflvJoin"); await waitRow(G1, ["requested"]); await waitRow(G2, ["requested"]); await sleep(700);   // NAMED (Dec 15 2026, FX3): waitRow first. BEFORE sleep(700) alone
       const pressed = await g1.evaluate(() => [document.getElementById("bflvJoin").getAttribute("aria-pressed"), document.getElementById("bflvJoinT").textContent]);
       await host.evaluate(() => window.BFLive.gSheet("requests")); await sleep(700);
       const sh = await host.evaluate(() => {
@@ -592,9 +607,12 @@ async function browserChecks() {
       await cl(G2); await sleep(500);
       await host.evaluate(() => window.BFLive.gSheet("invite")); await sleep(600);
       const invRows = await host.evaluate(() => Array.from(document.querySelectorAll(".bflv-gsheet .bflv-grow b")).map(b => b.textContent));
-      await host.evaluate(id => { var b = document.querySelector('[data-lv="g-invite"][data-uid="' + id + '"]'); if (b) b.click(); }, G3); await sleep(800);
+      await host.evaluate(id => { var b = document.querySelector('[data-lv="g-invite"][data-uid="' + id + '"]'); if (b) b.click(); }, G3);
+      // NAMED (Dec 15 2026, FX3): wait for the invite on G3's page (its sheet with Join), at most 10 s. BEFORE await sleep(800)
+      await g3.waitForFunction(() => { const s = document.querySelector(".bflv-gsheet"); return !!(s && s.querySelector("h2") && s.querySelector('[data-lv="g-join"]')); }, null, { timeout: 10000, polling: 100 }).catch(() => {});
       const invited = await g3.evaluate(() => { const s = document.querySelector(".bflv-gsheet"); return s ? s.querySelector("h2").textContent : null; });
       await g3.evaluate(() => { var b = document.querySelector('[data-lv="g-join"]'); if (b) b.click(); });
+      await waitRow(G3, ["on"]);   // NAMED (Dec 15 2026, FX3): G3 seated before going on. BEFORE (none)
       await host.evaluate(() => { var c = document.querySelector('[data-lv="sheetclose"]'); if (c) c.click(); });
       await host.waitForFunction(() => { const g = window.BFLive.state().g; return g && Object.keys(g.peers).length === 3 && Object.keys(g.peers).every(k => g.peers[k].state === "connected" && g.peers[k].video && g.peers[k].video.videoWidth > 0); }, null, { timeout: 30000 }).catch(() => {});
       check("D5. Invite lists the followers who are watching (Maya Clay); the invite reads \"Earth Rose invited you to join their live\" with Join",
@@ -649,6 +667,38 @@ async function browserChecks() {
       // the tile heights per size (host's view; the same for the viewer's rows): 208 unchanged at 360 x 780, 390 x 844 and 430 x 932 with no home bar
       const heights = {}; g4.filter(x => x.who === "host" && x.i === "g4-2").forEach(x => { heights[x.w + "x" + x.h + "/" + x.bar] = x.cellH + (x.tagTop ? " top" : ""); });
       const HEIGHTS = { "360x780/0": "208", "390x844/0": "208", "390x844/34": "204", "430x932/0": "208", "430x932/34": "208", "375x812/0": "208", "375x812/34": "197", "375x667/0": "181", "375x667/34": "160" };
+      // NAMED (Dec 15 2026, FX3): with a product pinned. Each page's lists are read from its real CSS with has-prod set on its #bflv (then
+      // taken off); the 2 x 2 (gGrid4For) and 1-guest (gGrid1For) cells at every size, with and without the home bar: each row's tags clear of
+      // both lists, the bottom row ending 6 px above them (at 140 its tags on top instead); with no product pinned GGRID4 and GGRID1 themselves.
+      // BEFORE (none: the pinned product was not covered)
+      const pinOn = (p, on) => p.evaluate(v => { document.getElementById("bflv").classList.toggle("has-prod", v); }, on);
+      await pinOn(host, true); await pinOn(g1, true);
+      const listsP = { host: await listOf(host), viewer: await listOf(g1) };
+      await pinOn(host, false); await pinOn(g1, false);
+      const pinned = await host.evaluate(LP => {
+        const B = window.BFLive, out = [];
+        [[360, 780, [0]], [390, 844, [0, 34]], [430, 932, [0, 34]], [375, 812, [0, 34]], [375, 667, [0, 34]]].forEach(([w, h, bars]) => bars.forEach(bar => {
+          const m = B.viewOf(w, h), k = m.V.w / 390;
+          [["g4", B.gGrid4For(w, h, bar, true), [2, 3]], ["g1", B.gGrid1For(w, h, bar, true), [0, 1]]].forEach(([kind, fit, low]) => fit.cells.forEach((cell, i) => {
+            const f = B.gFrame(m.V, cell), sx = m.ox + f[0] * m.s, tileBottom = m.oy + (f[1] + f[3]) * m.s, top = fit.tagTop && low.indexOf(i) !== -1;
+            const tagBottom = m.oy + (top ? f[1] + 6 * k + 20 * k : f[1] + f[3] - 6 * k) * m.s;
+            ["host", "viewer"].forEach(who => {
+              const L = LP[who], listTop = h - L.bottom - bar - L.maxH, under = sx < L.left + L.width;
+              out.push({ who, size: w + "x" + h + "/" + bar, kind, i, cellH: cell[3], tagTop: fit.tagTop, bad: under && (tagBottom > listTop + 0.01 || (!fit.tagTop && low.indexOf(i) !== -1 && tileBottom > listTop - 6 + 0.01)),   /* 0.01 px: float rounding on an exact 6 px */ tileBottom: +tileBottom.toFixed(1), tagBottom: +tagBottom.toFixed(1), listTop });
+            });
+          }));
+        }));
+        const same4 = [[360, 780], [390, 844], [430, 932]].every(([w, h]) => B.gGrid4For(w, h, 0, false).cells === B.GGRID4 && B.gGrid4For(w, h, 0).cells === B.GGRID4);
+        const same1 = [[360, 780, 0], [390, 844, 0], [390, 844, 34], [430, 932, 0], [430, 932, 34], [375, 812, 0], [375, 812, 34], [375, 667, 0], [375, 667, 34]].every(([w, h, b]) => B.gGrid1For(w, h, b, false).cells === B.GGRID1);
+        return { out, same4, same1 };
+      }, listsP);
+      const pH = {}; pinned.out.filter(x => x.who === "host" && x.i === 1).forEach(x => { pH[x.size] = (pH[x.size] ? pH[x.size] + " | " : "") + x.kind + " " + x.cellH + (x.tagTop ? " top" : ""); });
+      const PH = { "360x780/0": "g4 149 | g1 304", "390x844/0": "g4 166 | g1 338", "390x844/34": "g4 149 | g1 304", "430x932/0": "g4 185 | g1 376", "430x932/34": "g4 169 | g1 345",
+        "375x812/0": "g4 158 | g1 322", "375x812/34": "g4 140 | g1 286", "375x667/0": "g4 140 top | g1 230", "375x667/34": "g4 140 top | g1 187" };
+      check("D16p. with a product pinned (the host's comments 200 px up, a viewer's 152), Grid with 2 or 3 and with 1 guest are sized so each bottom row ends at least 6 px above both lists at their tallest and no tag is under them (at 140 the tags go on top), at 360 x 780, 390 x 844, 430 x 932, 375 x 812 and 375 x 667 with and without a 34 px home bar; with none pinned, GGRID4 and GGRID1 themselves",
+        J(listsP.host) === J({ bottom: 200, maxH: 200, left: 12, width: 250 }) && J(listsP.viewer) === J({ bottom: 152, maxH: 200, left: 12, width: 170 }) &&
+        pinned.same4 && pinned.same1 && pinned.out.length === 108 && pinned.out.every(x => !x.bad) && J(pH) === J(PH),
+        J([listsP, pinned.same4, pinned.same1, pinned.out.filter(x => x.bad), pH]));
       const fit140 = await host.evaluate(() => { const r = window.BFLive.gGrid4For(360, 600, 34); return [r.cells[2][3], r.tagTop, window.BFLive.gGrid4For(390, 844, 0).cells === window.BFLive.GGRID4]; });
       check("D16. Grid with 2 or 3, sized from the real screen: its bottom row ends at least 6 px above the comment list at its tallest and no name tag (with its muted mic) is under it, on the host's screen (90 px up, 12 to 262 px across) and a viewer's (80 px up, 12 to 182 px), at most 200 px tall, at 360 x 780, 390 x 844, 430 x 932, 375 x 812 and 375 x 667 with and without a 34 px home bar (no bar at 360); 208 tall where it was, never under 140 (tags on top there)",
         J(lists.host) === J({ bottom: 90, maxH: 200, left: 12, width: 250 }) && J(lists.viewer) === J({ bottom: 80, maxH: 200, left: 12, width: 170 }) && g4.length === 72 && g4.every(x => !x.under) &&
@@ -691,6 +741,32 @@ async function browserChecks() {
           function J2(x) { return JSON.stringify(x); }
         }, [[G1, G2, G3], w, h, bar]));
       }
+      // NAMED (Dec 15 2026, FX3): the same live host with a product pinned (has-prod on its #bflv, as prodShow sets it): the 2 x 2 drawn is
+      // gGrid4For's pinned cells, the bottom row 6 px above the raised list (tags on top at 140); and its tiles for 1 guest (gTiles with one
+      // seated, taken in the same moment) are gGrid1For's. BEFORE (none)
+      const SIZES17P = [[360, 780, 0], [390, 844, 0], [430, 932, 0], [390, 844, 34], [430, 932, 34], [375, 812, 0], [375, 812, 34], [375, 667, 0], [375, 667, 34]], fittedP = [];
+      await host.evaluate(() => { document.getElementById("bflv").classList.add("has-prod"); });
+      for (const [w, h, bar] of SIZES17P) {
+        await host.setViewportSize({ width: w, height: h });
+        await host.evaluate(b => { const p = document.getElementById("bflvGsafe"); if (p) p.style.height = b + "px"; }, bar);
+        await sleep(800);
+        fittedP.push(await host.evaluate(([ids, w, h, bar]) => {
+          const B = window.BFLive, st = B.state(), hh = st.host, m = hh.map(), k = m.V.w / 390, R = hh.gRects || {}, fit = B.gGrid4For(w, h, bar, true), fit1 = B.gGrid1For(w, h, bar, true);
+          const sc = r => r ? [m.ox + r[0] * m.s, m.oy + r[1] * m.s, r[2] * m.s, r[3] * m.s].map(v => +v.toFixed(2)) : null;
+          const want = fit.cells.slice(1).map(c => sc(B.gFrame(m.V, c))), got = ids.map(id => sc(R[id])), tags = ids.map(id => sc(R[id] && R[id].tag));
+          const tagOk = ids.map((id, i) => { const r = got[i], t = tags[i]; if (!r || !t) return false; const top = fit.tagTop && i >= 1; return Math.abs(t[1] - (top ? r[1] + 6 * k * m.s : r[1] + r[3] - 6 * k * m.s - t[3])) < 0.05; });
+          const listTop = h - 200 - bar - 200, ends = got.slice(1).map(r => r && +(r[1] + r[3]).toFixed(1)), tagEnds = tags.slice(1).map(t => t && +(t[1] + t[3]).toFixed(1));
+          const all = st.g.snap.on; st.g.snap.on = all.slice(0, 1); let one; try { one = B.gTiles(hh); } finally { st.g.snap.on = all; }
+          const oneOk = JSON.stringify(one.map(t => t.r)) === JSON.stringify(fit1.cells) && one.every(t => !!t.tagTop === fit1.tagTop);
+          return { size: w + "x" + h + "/" + bar, root: st.root && st.root.id, same: JSON.stringify(got) === JSON.stringify(want), tagOk, tagTop: fit.tagTop, cellH: fit.cells[2][3], cellH1: fit1.cells[1][3], oneOk, ends, tagEnds, listTop };
+        }, [[G1, G2, G3], w, h, bar]));
+      }
+      await host.evaluate(() => { document.getElementById("bflv").classList.remove("has-prod"); });
+      check("D17p. the live host with a product pinned: the 2 x 2 drawn is fitted to the raised comment list (bottom row 6 px above it, or its tags on top at 140) and Grid with 1 guest takes gGrid1For's tiles, at all nine sizes",
+        fittedP.length === 9 && fittedP.every(x => x.root === "bflv" && x.same && x.tagOk.every(Boolean) && x.oneOk) &&
+        fittedP.filter(x => !x.tagTop).every(x => x.ends.every(e => e <= x.listTop - 6)) && fittedP.filter(x => x.tagTop).every(x => x.tagEnds.every(e => e <= x.listTop)) &&
+        J(fittedP.map(x => x.cellH + (x.tagTop ? " top" : "") + "/" + x.cellH1)) === J(["149/304", "166/338", "185/376", "149/304", "169/345", "158/322", "140/286", "140 top/230", "140 top/187"]),
+        J(fittedP));
       await host.setViewportSize({ width: 390, height: 844 }); await host.evaluate(() => { const p = document.getElementById("bflvGsafe"); if (p) p.style.height = ""; }); await sleep(800);
       const f17 = s => fitted.find(x => x.size === s);
       check("D17. the live host's Grid at each size: the tiles drawn are the ones fitted to its screen and home bar; the bottom row ends at least 6 px above the host's comment list (tags too), except at 140 px where its tags and mic go on top; at 360 x 780, 390 x 844 and 430 x 932 (no home bar) the 208 px GGRID4 itself",
@@ -742,7 +818,8 @@ async function browserChecks() {
       if (!P[G1]) {   // B on its own: three guests ask and are taken
         for (const g of [G1, G2, G3]) { const p = await open(g); await p.evaluate(id => window.BFLive.watch(id), S1); await p.waitForSelector(".bflv-hpill", { timeout: 20000 }); }
         await sleep(800);
-        for (const g of [G1, G2, G3]) { await P[g].click("#bflvJoin"); await sleep(300); await G.accept(W.deps, W.hub, HOST, S1, { user_id: g }); }
+        // NAMED (Dec 15 2026, FX3): accept only once the ask has landed. BEFORE await sleep(300) then G.accept, its answer unread
+        for (const g of [G1, G2, G3]) { await P[g].click("#bflvJoin"); await waitRow(g, ["requested"]); await G.accept(W.deps, W.hub, HOST, S1, { user_id: g }); }
       }
       const ok3 = await P[HOST].waitForFunction(() => { const g = window.BFLive.state().g; return g && Object.keys(g.peers).length === 3 && Object.keys(g.peers).every(k => g.peers[k].state === "connected" && g.peers[k].video && g.peers[k].video.videoWidth > 0); }, null, { timeout: 30000 }).then(() => true, () => false);
       const rets = [];
@@ -795,7 +872,7 @@ async function browserChecks() {
       // cannot connect: V4's network passes no path (no relay at launch)
       const v4 = await open(V4, { noPath: true });
       await v4.evaluate(id => window.BFLive.watch(id), S1); await v4.waitForSelector(".bflv-hpill", { timeout: 20000 }); await sleep(600);
-      await v4.click("#bflvJoin"); await sleep(400);
+      await v4.click("#bflvJoin"); await waitRow(V4, ["requested"]);   // NAMED (Dec 15 2026, FX3): BEFORE await sleep(400)
       const acc4 = await G.accept(W.deps, W.hub, HOST, S1, { user_id: V4 });
       const failed = await v4.waitForFunction(() => (document.getElementById("bflvRefused") || {}).textContent === "Can't connect right now", null, { timeout: 30000 }).then(() => true, () => false);
       await sleep(800);

@@ -76,7 +76,8 @@ const MUTATIONS = {
   // NAMED (Dec 14 2026, FXB): BEFORE "rv"; AFTER "fx" (FX's fixes: 44 px tap areas in the comments sheet, storefront Support on slow loads)
   // NAMED (Dec 14 2026, MGC): the mutation anchor follows sw.js. BEFORE "fx"; AFTER "mg"
   // NAMED (Dec 15 2026, FX2): BEFORE "mg"; AFTER "f2" (the live guest Grid sized to the real screen in bf-live.js)
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"f2\";", "var SHELL_REV = \"lg\";"]]
+  // NAMED (Dec 15 2026, FX3): BEFORE "f2"; AFTER "f3" (the live guest Grid sized around a pinned product card in bf-live.js)
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"f3\";", "var SHELL_REV = \"lg\";"]]
 };
 
 const T = H.setup(__filename, MUTATIONS, [POSTS, GIFS, SERVER, MIG, BACKUP, YOURDATA, SCHEMA, POSTMEDIA, FEED, INBOX, MSGS, SW, HOME]);
@@ -132,7 +133,8 @@ function statics() {
   // NAMED (Dec 14 2026, FXB): BEFORE "rv"; AFTER "fx" (FX's fixes: 44 px tap areas in the comments sheet, storefront Support on slow loads)
   // NAMED (Dec 14 2026, MGC): BEFORE "fx"; AFTER "mg" (Live guests in bf-live.js, Talk's photo tap beside GIF in bf-feed.js)
   // NAMED (Dec 15 2026, FX2): BEFORE "mg"; AFTER "f2" (the live guest Grid sized to the real screen in bf-live.js)
-  check("S12. sw.js SHELL_REV is \"ms\"", /var SHELL_REV = "f2";/.test(FILES[SW] || ""));
+  // NAMED (Dec 15 2026, FX3): BEFORE "f2"; AFTER "f3" (the live guest Grid sized around a pinned product card in bf-live.js)
+  check("S12. sw.js SHELL_REV is \"ms\"", /var SHELL_REV = "f3";/.test(FILES[SW] || ""));
   const css = [msBlock(feed, "Talk in the cosmic sheet's black glass", "/* a small dialog (edit, delete) and the photo viewer */"), msBlock(FILES[INBOX] || "", "NAMED (Dec 12 2026, MS, board ms-1 left phone)", "</style>"), msBlock(FILES[MSGS] || "", "NAMED (Dec 12 2026, MS, board ms-1 left phone)", "</style>")];
   const fonts = css.join("\n").match(/font-family:[^;"}]*/g) || [];
   check("S13. NO FONT ADDED: the MS style blocks set font-family only to inherit and use no font shorthand", css.every(x => x.length > 500) && fonts.every(f => f === "font-family:inherit") && !/[{;]font:/.test(css.join("\n")), J(fonts));
