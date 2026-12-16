@@ -72,7 +72,8 @@ const MUTATIONS = {
   "pill-squeezes-end": [[LIVE, "\".bflv-gpill{position:relative;flex:0 1000 auto;min-width:0;", "\".bflv-gpill{position:relative;flex:none;"]],
   "boxes-on-left": [[LIVE, "    for (var i = 0; i < n; i++) out.push([GREF.w - GBOX.right - w,", "    for (var i = 0; i < n; i++) out.push([GBOX.right,"]],
   "corner-overlap": [[LIVE, "    if (cam === \"right\") { top = 265;", "    if (false) { top = 265;"]],
-  "drag-over-comments": [[LIVE, "    if (x < GCLEAR.leftX && y + h > GCLEAR.leftBottom) y = Math.max(GCLEAR.top, GCLEAR.leftBottom - h);\n", ""]],
+  // NAMED (Dec 15 2026, FX4): the anchor follows gClamp's real leftBottom. BEFORE "    if (x < GCLEAR.leftX && y + h > GCLEAR.leftBottom) y = Math.max(GCLEAR.top, GCLEAR.leftBottom - h);\n"
+  "drag-over-comments": [[LIVE, "    if (x < GCLEAR.leftX && y + h > leftBottom) y = Math.max(GCLEAR.top, leftBottom - h);\n", ""]],
   "grid-keeps-photo": [[LIVE, "    var p = gGrid(h) ? null : h.lay.photo; if (!p) { ph.hidden = true;", "    var p = h.lay.photo; if (!p) { ph.hidden = true;"]],
   // NAMED (Dec 15 2026, FX3): the anchor follows the host tag's added t.tagTop. BEFORE "r.tag = gTag(g, r, k, me.name || TEXT.gYou, true, false);"
   "no-host-tag": [[LIVE, "r.tag = gTag(g, r, k, me.name || TEXT.gYou, true, false, t.tagTop);", "r.tag = gTag(g, r, k, me.name || TEXT.gYou, false, false, t.tagTop);"]],
@@ -88,8 +89,17 @@ const MUTATIONS = {
   // NAMED (Dec 15 2026, FX3): the anchor follows gTiles' new line. BEFORE "var fit = on.length === 1 ? null : gFitGrid(h), cells" -> GGRID4
   "grid-fixed-208": [[LIVE, "var one = on.length === 1, fit = gFitGrid(h, one), cells", "var one = on.length === 1, fit = { cells: one ? GGRID1 : GGRID4, tagTop: false }, cells"]],
   // NAMED (Dec 15 2026, FX3): a pinned product ignored; Grid with 1 guest never sized. BEFORE (none)
-  "ignores-has-prod": [[LIVE, "var root = S.root, prod = !!(root && root.classList.contains(\"has-prod\"));", "var root = S.root, prod = false;"]],
-  "prod-1guest-unsized": [[LIVE, "    if (!prod || !(sw > 0) || !(sh > 0)) return { cells: GGRID1, tagTop: false };", "    return { cells: GGRID1, tagTop: false };"]],
+  // NAMED (Dec 15 2026, FX4): the anchor takes gFitGrid's next lines (gBoxLim reads has-prod the same way). BEFORE its first line alone
+  "ignores-has-prod": [[LIVE, "var root = S.root, prod = !!(root && root.classList.contains(\"has-prod\"));\n    if (!c || c.sw !== sw || c.sh !== sh || c.prod !== prod || now - c.at > 500) {\n      var bar = gBar();", "var root = S.root, prod = false;\n    if (!c || c.sw !== sw || c.sh !== sh || c.prod !== prod || now - c.at > 500) {\n      var bar = gBar();"]],
+  // NAMED (Dec 15 2026, FX4): the 1-guest tiles ignore the pinned product (gGrid1For's end as if none). BEFORE the anchor
+  // "    if (!prod || !(sw > 0) || !(sh > 0)) return { cells: GGRID1, tagTop: false };" -> "    return { cells: GGRID1, tagTop: false };" (now grid1-always)
+  "prod-1guest-unsized": [[LIVE, "Math.floor(gGridEnd(sh, bar, prod) - GGRID1[0][1])", "Math.floor(gGridEnd(sh, bar, false) - GGRID1[0][1])"]],
+  // NAMED (Dec 15 2026, FX4): Grid with 1 guest is GGRID1 always; sized only with a product (FX3); the boxes' fixed 648 (and 484) limits; a stack that never shrinks
+  "grid1-always": [[LIVE, "    if (!(sw > 0) || !(sh > 0)) return { cells: GGRID1, tagTop: false };", "    return { cells: GGRID1, tagTop: false };"]],
+  "grid1-only-with-prod": [[LIVE, "    if (!(sw > 0) || !(sh > 0)) return { cells: GGRID1, tagTop: false };", "    if (!prod || !(sw > 0) || !(sh > 0)) return { cells: GGRID1, tagTop: false };"]],
+  "boxes-fixed-648": [[LIVE, "    return { bottom: Math.min(GCLEAR.bottom, Math.floor(GREF.h * (edge - GGRID_LIST.gap) / sh)), leftBottom:", "    return { bottom: GCLEAR.bottom, leftBottom:"]],
+  "boxes-left-fixed-484": [[LIVE, "leftBottom: Math.min(GCLEAR.leftBottom, Math.floor(GREF.h * (listTop - GGRID_LIST.gap) / sh)) };", "leftBottom: GCLEAR.leftBottom };"]],
+  "stack-never-shrinks": [[LIVE, "    if (n > 0 && top + n * h + (n - 1) * GBOX.gap > bottom) {", "    if (false) {"]],
   "fit-ignores-bar": [[LIVE, "(bar > 0 ? bar : 0)", "0"]],
   "tags-not-top": [[LIVE, "y = top ? r[1] + 6 * k : r[1] + r[3] - 6 * k - th;", "y = r[1] + r[3] - 6 * k - th;"]],
   "no-140-floor": [[LIVE, "    if (tagTop) h = GGRID_MIN;\n", ""]],
@@ -638,6 +648,41 @@ async function browserChecks() {
       check("D8. the host drags a box with one finger (no menu after a drag); dropped low on the left it stays above the comments",
         dragged && dragged[0] >= 12 && dragged[0] < 270 && dragged[1] + 150 <= 484 && !menuAfterDrag, J([dragged, menuAfterDrag]));
       await host.evaluate(id => { delete window.BFLive.state().g.boxes[id]; }, G1);
+      // NAMED (Dec 15 2026, FX4): the live host in Boxes with a product pinned and its card shown, at the nine sizes; the home bar emulated on the probe and on
+      // the card's and Tools' CSS bottoms (as env(safe-area-inset-bottom) moves them on an iPhone). The limits are gBoxLimFor's from the
+      // card's and Tools' real tops; the three boxes drawn are the stack at those limits, each ending 6 px above the card and Tools; boxes
+      // dragged far down end 6 px above the card (right) and above the raised comment list (left). BEFORE (none)
+      const SIZES8P = [[360, 780, 0], [390, 844, 0], [390, 844, 34], [430, 932, 0], [430, 932, 34], [375, 812, 0], [375, 812, 34], [375, 667, 0], [375, 667, 34]], boxP = [];
+      await host.evaluate(() => { document.getElementById("bflv").classList.add("has-prod"); const p = document.getElementById("bflvProd"); p.hidden = false; p.classList.remove("is-off");
+        const s = document.createElement("style"); s.id = "fx4Bar"; document.head.appendChild(s); });
+      for (const [w, h, bar] of SIZES8P) {
+        await host.setViewportSize({ width: w, height: h });
+        await host.evaluate(b => { const p = document.getElementById("bflvGsafe"); if (p) p.style.height = b + "px";
+          document.getElementById("fx4Bar").textContent = "#bflv .bflv-prod.is-host{bottom:" + (108 + b) + "px !important}#bflv .bflv-tbtn{bottom:" + (30 + b) + "px !important}"; }, bar);
+        await sleep(800);
+        boxP.push(await host.evaluate(async ([ids, w, h, bar]) => {
+          const B = window.BFLive, st = B.state(), hh = st.host, m = hh.map(), top0 = hh.stage.getBoundingClientRect().top;
+          const cardTop = document.getElementById("bflvProd").getBoundingClientRect().top - top0, toolsTop = document.querySelector("#bflv .bflv-tbtn").getBoundingClientRect().top - top0;
+          const lim = B.gBoxLim(hh), want = B.gBoxLimFor(w, h, bar, true, cardTop, toolsTop);
+          const sc = r => r ? [m.ox + r[0] * m.s, m.oy + r[1] * m.s, r[2] * m.s, r[3] * m.s] : null, end = r => r ? +(r[1] + r[3]).toFixed(2) : null;
+          const stack = B.gStack(3, hh.lay ? hh.lay.cam : "full", lim).map(r => sc(B.gFrame(m.V, r))), got = ids.map(id => sc((hh.gRects || {})[id]));
+          const same = got.every((r, i) => r && r.every((v, j) => Math.abs(v - stack[i][j]) < 0.05));
+          st.g.boxes[ids[0]] = { x: 20, y: 9999 }; st.g.boxes[ids[1]] = { x: 300, y: 9999 };
+          await new Promise(r => setTimeout(r, 400));
+          const dl = sc((hh.gRects || {})[ids[0]]), dr = sc((hh.gRects || {})[ids[1]]);
+          delete st.g.boxes[ids[0]]; delete st.g.boxes[ids[1]];
+          return { size: w + "x" + h + "/" + bar, cardTop: +cardTop.toFixed(2), toolsTop: +toolsTop.toFixed(2), lim, limOk: JSON.stringify(lim) === JSON.stringify(want), same,
+            ends: got.map(end), box: got[0] && [Math.round(got[0][2] * 390 / w), Math.round(got[0][3] * 844 / h)], dl: end(dl), dlx: dl && +dl[0].toFixed(1), dr: end(dr), listTop: h - 200 - bar - 200 };
+        }, [[G1, G2, G3], w, h, bar]));
+      }
+      await host.evaluate(() => { document.getElementById("bflv").classList.remove("has-prod"); document.getElementById("bflvProd").hidden = true; document.getElementById("fx4Bar").remove();
+        const p = document.getElementById("bflvGsafe"); if (p) p.style.height = ""; });
+      await host.setViewportSize({ width: 390, height: 844 }); await sleep(800);
+      const e6 = (v, t) => v !== null && v <= t - 6 + 0.01;   // 0.01 px: float rounding on an exact 6 px
+      check("D8p. the live host in Boxes with a product pinned (its card shown): the limits come from the card's and Tools' real tops, the three boxes drawn end 6 px above them, and boxes dragged down end 6 px above the card (right) and the raised comment list (left), at all nine sizes",
+        boxP.length === 9 && boxP.every(x => x.limOk && x.same && x.ends.every(e => e6(e, x.cardTop) && e6(e, x.toolsTop)) && e6(x.dr, x.cardTop) && e6(x.dl, x.listTop) && x.dlx < 250) &&
+        J(boxP.map(x => x.lim.bottom + "/" + x.lim.leftBottom + " " + x.box.join("x"))) === J(["634/404 104x150", "648/438 104x150", "616/404 104x150", "648/476 104x150", "637/445 104x150", "642/422 104x150", "607/386 104x150", "598/330 104x150", "555/287 98x142"]),
+        J(boxP));
       // NAMED (Dec 14 2026, MGCB): the 2 x 2 tiles 208 tall (rows 100 and 314). BEFORE 296 tall (rows 100 and 402)
       check("D9. Grid cells: 1 guest side by side (two 185 x 427, unchanged), 2 or 3 a 2 x 2 grid (185 x 208), 8 px in from each side",
         J(lay.G1) === J([[8, 100, 185, 427], [197, 100, 185, 427]]) && J(lay.G4) === J([[8, 100, 185, 208], [197, 100, 185, 208], [8, 314, 185, 208], [197, 314, 185, 208]]), J([lay.G1, lay.G4]));
@@ -689,7 +734,8 @@ async function browserChecks() {
           }));
         }));
         const same4 = [[360, 780], [390, 844], [430, 932]].every(([w, h]) => B.gGrid4For(w, h, 0, false).cells === B.GGRID4 && B.gGrid4For(w, h, 0).cells === B.GGRID4);
-        const same1 = [[360, 780, 0], [390, 844, 0], [390, 844, 34], [430, 932, 0], [430, 932, 34], [375, 812, 0], [375, 812, 34], [375, 667, 0], [375, 667, 34]].every(([w, h, b]) => B.gGrid1For(w, h, b, false).cells === B.GGRID1);
+        // NAMED (Dec 15 2026, FX4): with none pinned, GGRID1 itself where it clears (FX4 sizes it elsewhere; D16b). BEFORE at all nine sizes
+        const same1 = [[390, 844, 0], [430, 932, 0], [430, 932, 34], [375, 812, 0]].every(([w, h, b]) => B.gGrid1For(w, h, b, false).cells === B.GGRID1);
         return { out, same4, same1 };
       }, listsP);
       const pH = {}; pinned.out.filter(x => x.who === "host" && x.i === 1).forEach(x => { pH[x.size] = (pH[x.size] ? pH[x.size] + " | " : "") + x.kind + " " + x.cellH + (x.tagTop ? " top" : ""); });
@@ -699,11 +745,67 @@ async function browserChecks() {
         J(listsP.host) === J({ bottom: 200, maxH: 200, left: 12, width: 250 }) && J(listsP.viewer) === J({ bottom: 152, maxH: 200, left: 12, width: 170 }) &&
         pinned.same4 && pinned.same1 && pinned.out.length === 108 && pinned.out.every(x => !x.bad) && J(pH) === J(PH),
         J([listsP, pinned.same4, pinned.same1, pinned.out.filter(x => x.bad), pH]));
+      // NAMED (Dec 15 2026, FX4): the boxes' limits and stack at the nine sizes, a product pinned and not. The card's and Tools' CSS (read with has-prod set) give
+      // their tops on each screen (plus the home bar); every stack (1 to 3 boxes, the camera full or in Corner right) is at least 72 x 104 and
+      // ends 6 px above the card and Tools; a box dragged down ends 6 px above them (right) and the comment list at its tallest (left). With
+      // no product, the limits and stacks are the FX3 ones (648 and 484) except the left limit on the SE. The one stack that cannot fit is
+      // listed: Corner right with 3 guests on the SE with the home bar (three 72 x 104 boxes under the camera reach 593). BEFORE (none)
+      const css7 = await host.evaluate(() => { const r = document.getElementById("bflv"), had = r.classList.contains("has-prod"); r.classList.add("has-prod");
+        const cs = getComputedStyle(document.getElementById("bflvProd")), t = document.querySelector("#bflv .bflv-tbtn");
+        const o = { card: { bottom: parseFloat(cs.bottom), height: parseFloat(cs.height) }, tools: { bottom: parseFloat(getComputedStyle(t).bottom), height: Math.round(t.getBoundingClientRect().height) } };
+        if (!had) r.classList.remove("has-prod"); return o; });
+      const lim7 = await host.evaluate(([C, LS, LP]) => {
+        const B = window.BFLive, rows = {}, bad = [], over = [];
+        [[360, 780, 0], [390, 844, 0], [390, 844, 34], [430, 932, 0], [430, 932, 34], [375, 812, 0], [375, 812, 34], [375, 667, 0], [375, 667, 34]].forEach(([w, h, bar]) => [false, true].forEach(prod => {
+          const size = w + "x" + h + "/" + bar, toolsTop = h - C.tools.bottom - bar - C.tools.height, cardTop = h - C.card.bottom - bar - C.card.height;
+          const edge = prod ? Math.min(cardTop, toolsTop) : toolsTop, L = B.gBoxLimFor(w, h, bar, prod, -1, toolsTop), list = prod ? LP.host : LS.host, listTop = h - list.bottom - bar - list.maxH;
+          const px = y => h * y / 844;
+          let row = (prod ? "P " : "N ") + L.bottom + "/" + L.leftBottom;
+          ["full", "right"].forEach(cam => [1, 2, 3].forEach(n => {
+            const st = B.gStack(n, cam, L);
+            if (n === 3) row += " " + cam[0] + st[0][2] + "x" + st[0][3];
+            if (!prod && JSON.stringify(st) !== JSON.stringify(B.gStack(n, cam))) bad.push(size + " N changed " + cam + " " + n);
+            st.forEach(r => { if (r[2] < 72 || r[3] < 104) bad.push(size + " small " + cam + " " + n); });
+            const e = px(st[n - 1][1] + st[n - 1][3]); if (e > edge - 6 + 0.01) over.push(size + (prod ? " P " : " N ") + cam + " " + n + " by " + (e - edge).toFixed(1));
+            const dr = B.gClamp(300, 9999, st[0][2], st[0][3], L), dl = B.gClamp(20, 9999, st[0][2], st[0][3], L);
+            if (px(dr[1] + st[0][3]) > edge - 6 + 0.01 || px(dl[1] + st[0][3]) > Math.min(edge, listTop) - 6 + 0.01) bad.push(size + " drag " + cam + " " + n);
+          }));
+          rows[size] = (rows[size] ? rows[size] + " | " : "") + row;
+        }));
+        return { rows, bad, over };
+      }, [css7, lists, listsP]);
+      check("D7p. the guest boxes keep to the real layout: their limits come from the pinned card's and Tools' tops (6 px above) and the comment list's, every stack is at least 72 x 104 and ends above the card and Tools, dragged boxes too, at the nine sizes with a product pinned and not; with none pinned nothing changes but the SE's left limit",
+        J(css7) === J({ card: { bottom: 108, height: 80 }, tools: { bottom: 30, height: css7.tools.height } }) && lim7.bad.length === 0 && J(lim7.over) === J(["375x667/34 P right 3 by 23.6"]) &&
+        J(lim7.rows) === J({ "360x780/0": "N 648/484 f104x150 r85x122 | P 634/404 f104x150 r81x117", "390x844/0": "N 648/484 f104x150 r85x122 | P 648/438 f104x150 r85x122",
+          "390x844/34": "N 648/484 f104x150 r85x122 | P 616/404 f104x150 r77x111", "430x932/0": "N 648/484 f104x150 r85x122 | P 648/476 f104x150 r85x122",
+          "430x932/34": "N 648/484 f104x150 r85x122 | P 637/445 f104x150 r82x118", "375x812/0": "N 648/484 f104x150 r85x122 | P 642/422 f104x150 r83x120",
+          "375x812/34": "N 648/484 f104x150 r85x122 | P 607/386 f104x150 r75x108", "375x667/0": "N 648/469 f104x150 r85x122 | P 598/330 f104x150 r73x105",
+          "375x667/34": "N 648/426 f104x150 r85x122 | P 555/287 f98x142 r72x104" }),
+        J([css7, lim7]));
       const fit140 = await host.evaluate(() => { const r = window.BFLive.gGrid4For(360, 600, 34); return [r.cells[2][3], r.tagTop, window.BFLive.gGrid4For(390, 844, 0).cells === window.BFLive.GGRID4]; });
       check("D16. Grid with 2 or 3, sized from the real screen: its bottom row ends at least 6 px above the comment list at its tallest and no name tag (with its muted mic) is under it, on the host's screen (90 px up, 12 to 262 px across) and a viewer's (80 px up, 12 to 182 px), at most 200 px tall, at 360 x 780, 390 x 844, 430 x 932, 375 x 812 and 375 x 667 with and without a 34 px home bar (no bar at 360); 208 tall where it was, never under 140 (tags on top there)",
         J(lists.host) === J({ bottom: 90, maxH: 200, left: 12, width: 250 }) && J(lists.viewer) === J({ bottom: 80, maxH: 200, left: 12, width: 170 }) && g4.length === 72 && g4.every(x => !x.under) &&
         J(heights) === J(HEIGHTS) && J(fit140) === J([140, true, true]),
         J([lists, g4.filter(x => x.under), heights, fit140]));
+      // NAMED (Dec 15 2026, FX4): Grid with 1 guest and no product, sized from the real screen (gGrid1For): its tiles end 6 px above both lists at their tallest
+      // and no tag is under them, at the nine sizes; GGRID1 itself where it already clears. BEFORE (none: D16 drew GGRID1 at every size, unchecked)
+      const one0 = await host.evaluate(LS => {
+        const B = window.BFLive, out = [], hts = {};
+        [[360, 780, 0], [390, 844, 0], [390, 844, 34], [430, 932, 0], [430, 932, 34], [375, 812, 0], [375, 812, 34], [375, 667, 0], [375, 667, 34]].forEach(([w, h, bar]) => {
+          const m = B.viewOf(w, h), k = m.V.w / 390, fit = B.gGrid1For(w, h, bar, false);
+          hts[w + "x" + h + "/" + bar] = (fit.cells === B.GGRID1 ? "GGRID1" : String(fit.cells[0][3])) + (fit.tagTop ? " top" : "");
+          fit.cells.forEach((cell, i) => {
+            const f = B.gFrame(m.V, cell), sx = m.ox + f[0] * m.s, tileBottom = m.oy + (f[1] + f[3]) * m.s, tagBottom = m.oy + (fit.tagTop ? f[1] + 26 * k : f[1] + f[3] - 6 * k) * m.s;
+            ["host", "viewer"].forEach(who => { const L = LS[who], listTop = h - L.bottom - bar - L.maxH, under = sx < L.left + L.width;
+              out.push({ who, size: w + "x" + h + "/" + bar, i, bad: under && (tagBottom > listTop + 0.01 || (!fit.tagTop && tileBottom > listTop - 6 + 0.01)), tileBottom: +tileBottom.toFixed(1), listTop }); });
+          });
+        });
+        return { out, hts };
+      }, lists);
+      check("D16b. Grid with 1 guest and no product, sized from the real screen: its tiles end at least 6 px above the host's and a viewer's comment list at their tallest and no tag is under them, at the nine sizes; GGRID1 itself where it already clears (390 x 844, 430 x 932 with and without the home bar, 375 x 812)",
+        one0.out.length === 36 && one0.out.every(x => !x.bad) &&
+        J(one0.hts) === J({ "360x780/0": "423", "390x844/0": "GGRID1", "390x844/34": "414", "430x932/0": "GGRID1", "430x932/34": "GGRID1", "375x812/0": "GGRID1", "375x812/34": "400", "375x667/0": "369", "375x667/34": "326" }),
+        J([one0.out.filter(x => x.bad), one0.hts]));
       // a photo, then Grid: the photo goes; the composite's tags
       await host.evaluate(() => { const h = window.BFLive.state().host, c = document.createElement("canvas"); c.width = 200; c.height = 200; c.getContext("2d").fillRect(0, 0, 200, 200);
         if (!document.getElementById("bflvPh")) { const d = document.createElement("div"); d.id = "bflvPh"; d.className = "bflv-ph"; d.innerHTML = '<button class="bflv-rm"></button><span class="bflv-hint"></span>'; window.BFLive.state().root.appendChild(d); }
@@ -736,7 +838,10 @@ async function browserChecks() {
           const want = fit.cells.slice(1).map(c => sc(B.gFrame(m.V, c))), got = ids.map(id => sc(R[id])), tags = ids.map(id => sc(R[id] && R[id].tag));
           const tagOk = ids.map((id, i) => { const r = got[i], t = tags[i]; if (!r || !t) return false; const top = fit.tagTop && i >= 1; return Math.abs(t[1] - (top ? r[1] + 6 * k * m.s : r[1] + r[3] - 6 * k * m.s - t[3])) < 0.05; });
           const listTop = h - 90 - bar - 200, ends = got.slice(1).map(r => r && +(r[1] + r[3]).toFixed(1)), tagEnds = tags.slice(1).map(t => t && +(t[1] + t[3]).toFixed(1));
-          return { size: w + "x" + h + "/" + bar, stage: [hh.stage.clientWidth, hh.stage.clientHeight], same: J2(got) === J2(want), tagOk, tagTop: fit.tagTop, cellH: fit.cells[2][3], ends, tagEnds, listTop,
+          // NAMED (Dec 15 2026, FX4): and its 1-guest tiles (gTiles with one seated, in the same moment) are gGrid1For's with no product. BEFORE (none)
+          const st1 = B.state(), all = st1.g.snap.on; st1.g.snap.on = all.slice(0, 1); let one; try { one = B.gTiles(hh); } finally { st1.g.snap.on = all; }
+          const fit1 = B.gGrid1For(w, h, bar, false), oneOk = J2(one.map(t => t.r)) === J2(fit1.cells) && one.every(t => !!t.tagTop === fit1.tagTop), cellH1 = fit1.cells[0][3];
+          return { size: w + "x" + h + "/" + bar, stage: [hh.stage.clientWidth, hh.stage.clientHeight], same: J2(got) === J2(want), tagOk, tagTop: fit.tagTop, cellH: fit.cells[2][3], ends, tagEnds, listTop, oneOk, cellH1,
             g4: fit.cells === B.GGRID4, raw: ids.map(id => R[id] ? Array.from(R[id]).concat(Array.from(R[id].tag || [])).map(v => +v.toFixed(3)) : null) };
           function J2(x) { return JSON.stringify(x); }
         }, [[G1, G2, G3], w, h, bar]));
@@ -773,7 +878,9 @@ async function browserChecks() {
         fitted.length === 9 && fitted.every(x => x.same && x.tagOk.every(Boolean) && x.stage[0] === +x.size.split("x")[0]) &&
         fitted.filter(x => !x.tagTop).every(x => x.ends.every(e => e <= x.listTop - 6)) && fitted.filter(x => x.tagTop).every(x => x.tagEnds.every(e => e <= x.listTop)) &&
         J(fitted.map(x => x.cellH + (x.tagTop ? " top" : ""))) === J(["208", "208", "208", "204", "208", "197", "181", "160", "140 top"]) &&
-        ["360x780/0", "390x844/0", "430x932/0"].every(s => f17(s).g4),
+        ["360x780/0", "390x844/0", "430x932/0"].every(s => f17(s).g4) &&
+        // NAMED (Dec 15 2026, FX4): 1 guest, no product. BEFORE (none)
+        fitted.every(x => x.oneOk) && J(fitted.map(x => x.cellH1)) === J([423, 427, 427, 414, 427, 400, 369, 326, 279]),
         J(fitted.map(x => { const y = Object.assign({}, x); delete y.raw; return y; })));
       // the tap menu
       const s3 = await host.evaluate(id => { const B = window.BFLive, h = B.state().host, m = h.map(), t = B.gTiles(h).find(x => x.id === id), f = B.gFrame(m.V, t.r); return [m.ox + (f[0] + f[2] / 2) * m.s, m.oy + (f[1] + f[3] / 2) * m.s]; }, G3);

@@ -375,7 +375,8 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
   // NAMED (Dec 14 2026, MGC): BEFORE "fx"; AFTER "mg" (Live guests in bf-live.js, Talk's photo tap beside GIF in bf-feed.js)
   // NAMED (Dec 15 2026, FX2): BEFORE "mg"; AFTER "f2" (the live guest Grid sized to the real screen in bf-live.js)
   // NAMED (Dec 15 2026, FX3): BEFORE "f2"; AFTER "f3" (the live guest Grid sized around a pinned product card in bf-live.js)
-  check("S4. sw.js SHELL_REV \"f3\" and the shell precaches every coin file", /\nvar SHELL_REV = "f3";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
+  // NAMED (Dec 15 2026, FX4): BEFORE "f3"; AFTER "f4" (live guest boxes clear of the pinned card, 1-guest Grid sized, in bf-live.js)
+  check("S4. sw.js SHELL_REV \"f4\" and the shell precaches every coin file", /\nvar SHELL_REV = "f4";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
 
   /* ── T ── */
   console.log("\n══ T. the temporary folders ══");
