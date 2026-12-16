@@ -73,7 +73,14 @@ const MUTATIONS = {
   "boxes-on-left": [[LIVE, "    for (var i = 0; i < n; i++) out.push([GREF.w - GBOX.right - w,", "    for (var i = 0; i < n; i++) out.push([GBOX.right,"]],
   "corner-overlap": [[LIVE, "    if (cam === \"right\") { top = 265;", "    if (false) { top = 265;"]],
   // NAMED (Dec 15 2026, FX4): the anchor follows gClamp's real leftBottom. BEFORE "    if (x < GCLEAR.leftX && y + h > GCLEAR.leftBottom) y = Math.max(GCLEAR.top, GCLEAR.leftBottom - h);\n"
-  "drag-over-comments": [[LIVE, "    if (x < GCLEAR.leftX && y + h > leftBottom) y = Math.max(GCLEAR.top, leftBottom - h);\n", ""]],
+  // NAMED (Dec 16 2026, FX5): the anchor follows gClamp's leftX. BEFORE "    if (x < GCLEAR.leftX && y + h > leftBottom) y = Math.max(GCLEAR.top, leftBottom - h);\n"
+  "drag-over-comments": [[LIVE, "    if (x < leftX && y + h > leftBottom) y = Math.max(GCLEAR.top, leftBottom - h);\n", ""]],
+  // NAMED (Dec 16 2026, FX5): the owner's two decisions undone: the Corner right SE stack kept at 72 x 104 (or at 64 x 92 with the 8 gaps); the stack never
+  // narrowed beside the comment list; the left-side drag line fixed at 270. BEFORE (none)
+  "se-stack-72-floor": [[LIVE, "    if (lim && cam === \"right\" && n === GMAX && top + n * h + (n - 1) * gap > bottom) {", "    if (false) {"]],
+  "se-stack-gap-8": [[LIVE, "      if (h < GBOX_SE.h) { gap = GBOX_SE.gap;", "      if (h < GBOX_SE.h) { gap = GBOX.gap;"]],
+  "stack-over-comments": [[LIVE, "    if (n > 0 && w > wMax && top + n * h + (n - 1) * gap > (lim ? lim.leftBottom : GCLEAR.leftBottom)) {", "    if (false) {"]],
+  "drag-line-fixed-270": [[LIVE, "    var leftX = lim && lim.leftX > GCLEAR.leftX ? lim.leftX : GCLEAR.leftX;\n", "    var leftX = GCLEAR.leftX;\n"]],
   "grid-keeps-photo": [[LIVE, "    var p = gGrid(h) ? null : h.lay.photo; if (!p) { ph.hidden = true;", "    var p = h.lay.photo; if (!p) { ph.hidden = true;"]],
   // NAMED (Dec 15 2026, FX3): the anchor follows the host tag's added t.tagTop. BEFORE "r.tag = gTag(g, r, k, me.name || TEXT.gYou, true, false);"
   "no-host-tag": [[LIVE, "r.tag = gTag(g, r, k, me.name || TEXT.gYou, true, false, t.tagTop);", "r.tag = gTag(g, r, k, me.name || TEXT.gYou, false, false, t.tagTop);"]],
@@ -667,21 +674,32 @@ async function browserChecks() {
           const sc = r => r ? [m.ox + r[0] * m.s, m.oy + r[1] * m.s, r[2] * m.s, r[3] * m.s] : null, end = r => r ? +(r[1] + r[3]).toFixed(2) : null;
           const stack = B.gStack(3, hh.lay ? hh.lay.cam : "full", lim).map(r => sc(B.gFrame(m.V, r))), got = ids.map(id => sc((hh.gRects || {})[id]));
           const same = got.every((r, i) => r && r.every((v, j) => Math.abs(v - stack[i][j]) < 0.05));
-          st.g.boxes[ids[0]] = { x: 20, y: 9999 }; st.g.boxes[ids[1]] = { x: 300, y: 9999 };
+          // NAMED (Dec 16 2026, FX5): a third box dragged down just left of the drag line (lim.leftX - 1); the drawn boxes' left edges; the host's list's
+          // real right edge (its CSS left + width at this size); the Corner right stack of 3 at these limits, on screen. BEFORE only the boxes at x 20 and 300
+          st.g.boxes[ids[0]] = { x: 20, y: 9999 }; st.g.boxes[ids[1]] = { x: 300, y: 9999 }; st.g.boxes[ids[2]] = { x: lim.leftX - 1, y: 9999 };
           await new Promise(r => setTimeout(r, 400));
-          const dl = sc((hh.gRects || {})[ids[0]]), dr = sc((hh.gRects || {})[ids[1]]);
-          delete st.g.boxes[ids[0]]; delete st.g.boxes[ids[1]];
+          const dl = sc((hh.gRects || {})[ids[0]]), dr = sc((hh.gRects || {})[ids[1]]), dm = sc((hh.gRects || {})[ids[2]]);
+          delete st.g.boxes[ids[0]]; delete st.g.boxes[ids[1]]; delete st.g.boxes[ids[2]];
+          const cm = getComputedStyle(document.getElementById("bflvCmts")), listRight = parseFloat(cm.left) + parseFloat(cm.width);
+          const right = B.gStack(3, "right", lim).map(r => sc(B.gFrame(m.V, r)));
           return { size: w + "x" + h + "/" + bar, cardTop: +cardTop.toFixed(2), toolsTop: +toolsTop.toFixed(2), lim, limOk: JSON.stringify(lim) === JSON.stringify(want), same,
-            ends: got.map(end), box: got[0] && [Math.round(got[0][2] * 390 / w), Math.round(got[0][3] * 844 / h)], dl: end(dl), dlx: dl && +dl[0].toFixed(1), dr: end(dr), listTop: h - 200 - bar - 200 };
+            ends: got.map(end), box: got[0] && [Math.round(got[0][2] * 390 / w), Math.round(got[0][3] * 844 / h)], dl: end(dl), dlx: dl && +dl[0].toFixed(1), dr: end(dr), listTop: h - 200 - bar - 200,
+            listRight, lefts: got.map(r => r && +r[0].toFixed(2)), dm: end(dm), dmx: dm && +dm[0].toFixed(2), rightEnd: end(right[2]), rightBox: [Math.round(right[0][2] * 390 / w), Math.round(right[0][3] * 844 / h)] };
         }, [[G1, G2, G3], w, h, bar]));
       }
       await host.evaluate(() => { document.getElementById("bflv").classList.remove("has-prod"); document.getElementById("bflvProd").hidden = true; document.getElementById("fx4Bar").remove();
         const p = document.getElementById("bflvGsafe"); if (p) p.style.height = ""; });
       await host.setViewportSize({ width: 390, height: 844 }); await sleep(800);
       const e6 = (v, t) => v !== null && v <= t - 6 + 0.01;   // 0.01 px: float rounding on an exact 6 px
-      check("D8p. the live host in Boxes with a product pinned (its card shown): the limits come from the card's and Tools' real tops, the three boxes drawn end 6 px above them, and boxes dragged down end 6 px above the card (right) and the raised comment list (left), at all nine sizes",
-        boxP.length === 9 && boxP.every(x => x.limOk && x.same && x.ends.every(e => e6(e, x.cardTop) && e6(e, x.toolsTop)) && e6(x.dr, x.cardTop) && e6(x.dl, x.listTop) && x.dlx < 250) &&
-        J(boxP.map(x => x.lim.bottom + "/" + x.lim.leftBottom + " " + x.box.join("x"))) === J(["634/404 104x150", "648/438 104x150", "616/404 104x150", "648/476 104x150", "637/445 104x150", "642/422 104x150", "607/386 104x150", "598/330 104x150", "555/287 98x142"]),
+      check("D8p. the live host in Boxes with a product pinned (its card shown): the limits come from the card's and Tools' real tops, the three boxes drawn end 6 px above them, and boxes dragged down end 6 px above the card (right) and the raised comment list (left), at all nine sizes; every drawn box beside the full comment list is 6 px right of it (narrowed at 360 and 375 wide), a box dragged just left of the drag line stays above the list, and the Corner right stack of 3 ends 6 px above the card (64 x 92 on the SE with the home bar)",
+        boxP.length === 9 && boxP.every(x => x.limOk && x.same && x.ends.every(e => e6(e, x.cardTop) && e6(e, x.toolsTop)) && e6(x.dr, x.cardTop) && e6(x.dl, x.listTop) && x.dlx < 250 &&
+          // NAMED (Dec 16 2026, FX5): every drawn box that ends below the list's top - 6 is 6 px right of the list; a box dragged down just left of the drag
+          // line stays 6 px above the list; the Corner right stack of 3 ends 6 px above the card and Tools (the SE with the home bar too, 64 x 92). BEFORE (none)
+          x.ends.every((e, i) => e <= x.listTop - 6 + 0.01 || x.lefts[i] >= x.listRight + 6 - 0.01) && e6(x.dm, x.listTop) && e6(x.dm, x.cardTop) && e6(x.rightEnd, x.cardTop) && e6(x.rightEnd, x.toolsTop)) &&
+        // NAMED (Dec 16 2026, FX5): the limits add leftX and the Corner right box; the 3-box stack narrows at 360 and 375 wide. BEFORE "634/404 104x150", "648/438 104x150",
+        // "616/404 104x150", "648/476 104x150", "637/445 104x150", "642/422 104x150", "607/386 104x150", "598/330 104x150", "555/287 98x142"
+        J(boxP.map(x => x.lim.bottom + "/" + x.lim.leftBottom + "/" + x.lim.leftX + " " + x.box.join("x") + " r" + x.rightBox.join("x"))) === J(["634/404/291 87x126 r81x117", "648/438/270 104x150 r85x122",
+          "616/404/270 104x150 r77x111", "648/476/270 104x150 r85x122", "637/445/270 104x150 r82x118", "642/422/279 99x143 r83x120", "607/386/279 99x143 r75x108", "598/330/279 99x143 r73x105", "555/287/279 98x142 r64x92"]),
         J(boxP));
       // NAMED (Dec 14 2026, MGCB): the 2 x 2 tiles 208 tall (rows 100 and 314). BEFORE 296 tall (rows 100 and 402)
       check("D9. Grid cells: 1 guest side by side (two 185 x 427, unchanged), 2 or 3 a 2 x 2 grid (185 x 208), 8 px in from each side",
@@ -754,34 +772,76 @@ async function browserChecks() {
         const cs = getComputedStyle(document.getElementById("bflvProd")), t = document.querySelector("#bflv .bflv-tbtn");
         const o = { card: { bottom: parseFloat(cs.bottom), height: parseFloat(cs.height) }, tools: { bottom: parseFloat(getComputedStyle(t).bottom), height: Math.round(t.getBoundingClientRect().height) } };
         if (!had) r.classList.remove("has-prod"); return o; });
+      // NAMED (Dec 16 2026, FX5, the owner's two decisions): (1) the Corner right stack of 3 on the SE with the home bar and a product pinned is 64 x 92 with gaps of
+      // 7 and ends 6 px above the card (no stack is over the card now; nothing else is under 72 x 104); (2) every box of every stack that reaches the host's
+      // full comment list's height (within 6 px) has its left edge at least 6 px right of the list (its CSS left + width), and a box dragged anywhere across
+      // that ends below the list's top - 6 has too (the drag line leftX: 291 at 360 wide, 279 at 375, 270 at 390 and 430). Each stack's three sizes are
+      // pinned. BEFORE the row held only the 3-box sizes and the bottom/leftBottom limits, D7p required every stack with no product to equal gStack(n, cam),
+      // allowed 72 x 104 everywhere and expected the one overlap "375x667/34 P right 3 by 23.6"; boxes beside the list were not checked
       const lim7 = await host.evaluate(([C, LS, LP]) => {
-        const B = window.BFLive, rows = {}, bad = [], over = [];
+        const B = window.BFLive, rows = {}, bad = [], over = [], small = [], side = [];
         [[360, 780, 0], [390, 844, 0], [390, 844, 34], [430, 932, 0], [430, 932, 34], [375, 812, 0], [375, 812, 34], [375, 667, 0], [375, 667, 34]].forEach(([w, h, bar]) => [false, true].forEach(prod => {
           const size = w + "x" + h + "/" + bar, toolsTop = h - C.tools.bottom - bar - C.tools.height, cardTop = h - C.card.bottom - bar - C.card.height;
           const edge = prod ? Math.min(cardTop, toolsTop) : toolsTop, L = B.gBoxLimFor(w, h, bar, prod, -1, toolsTop), list = prod ? LP.host : LS.host, listTop = h - list.bottom - bar - list.maxH;
-          const px = y => h * y / 844;
-          let row = (prod ? "P " : "N ") + L.bottom + "/" + L.leftBottom;
-          ["full", "right"].forEach(cam => [1, 2, 3].forEach(n => {
-            const st = B.gStack(n, cam, L);
-            if (n === 3) row += " " + cam[0] + st[0][2] + "x" + st[0][3];
-            if (!prod && JSON.stringify(st) !== JSON.stringify(B.gStack(n, cam))) bad.push(size + " N changed " + cam + " " + n);
-            st.forEach(r => { if (r[2] < 72 || r[3] < 104) bad.push(size + " small " + cam + " " + n); });
-            const e = px(st[n - 1][1] + st[n - 1][3]); if (e > edge - 6 + 0.01) over.push(size + (prod ? " P " : " N ") + cam + " " + n + " by " + (e - edge).toFixed(1));
-            const dr = B.gClamp(300, 9999, st[0][2], st[0][3], L), dl = B.gClamp(20, 9999, st[0][2], st[0][3], L);
-            if (px(dr[1] + st[0][3]) > edge - 6 + 0.01 || px(dl[1] + st[0][3]) > Math.min(edge, listTop) - 6 + 0.01) bad.push(size + " drag " + cam + " " + n);
-          }));
+          const listRight = list.left + Math.min(list.width, w - 90), px = y => h * y / 844, sx = x => w * x / 390;
+          const nearList = (x, y, bh) => px(y + bh) > listTop - 6 + 0.01 && sx(x) < listRight + 6 - 0.01;
+          let row = (prod ? "P " : "N ") + L.bottom + "/" + L.leftBottom + "/" + L.leftX;
+          ["full", "right"].forEach(cam => {
+            row += " " + cam[0];
+            [1, 2, 3].forEach(n => {
+              const st = B.gStack(n, cam, L), gap = n > 1 ? st[1][1] - st[0][1] - st[0][3] : 8;
+              row += " " + st[0][2] + "x" + st[0][3] + (gap !== 8 ? "/" + gap : "");
+              st.forEach(r => { if (r[2] < 72 || r[3] < 104) small.push(size + (prod ? " P " : " N ") + cam + " " + n + " " + r[2] + "x" + r[3]); if (nearList(r[0], r[1], r[3])) side.push(size + (prod ? " P " : " N ") + cam + " " + n); });
+              const e = px(st[n - 1][1] + st[n - 1][3]); if (e > edge - 6 + 0.01) over.push(size + (prod ? " P " : " N ") + cam + " " + n + " by " + (e - edge).toFixed(1));
+              const dr = B.gClamp(300, 9999, st[0][2], st[0][3], L), dl = B.gClamp(20, 9999, st[0][2], st[0][3], L);
+              if (px(dr[1] + st[0][3]) > edge - 6 + 0.01 || px(dl[1] + st[0][3]) > Math.min(edge, listTop) - 6 + 0.01) bad.push(size + " drag " + cam + " " + n);
+              [20, 250, 262, 270, 274, 280, 285, L.leftX - 1, L.leftX, 300, 378].forEach(x => { const c = B.gClamp(x, 9999, st[0][2], st[0][3], L);
+                if (nearList(c[0], c[1], st[0][3]) || px(c[1] + st[0][3]) > edge - 6 + 0.01) bad.push(size + (prod ? " P " : " N ") + "drag x " + x + " " + cam + " " + n); });
+            });
+          });
           rows[size] = (rows[size] ? rows[size] + " | " : "") + row;
         }));
-        return { rows, bad, over };
+        return { rows, bad, over, small, side };
       }, [css7, lists, listsP]);
-      check("D7p. the guest boxes keep to the real layout: their limits come from the pinned card's and Tools' tops (6 px above) and the comment list's, every stack is at least 72 x 104 and ends above the card and Tools, dragged boxes too, at the nine sizes with a product pinned and not; with none pinned nothing changes but the SE's left limit",
-        J(css7) === J({ card: { bottom: 108, height: 80 }, tools: { bottom: 30, height: css7.tools.height } }) && lim7.bad.length === 0 && J(lim7.over) === J(["375x667/34 P right 3 by 23.6"]) &&
-        J(lim7.rows) === J({ "360x780/0": "N 648/484 f104x150 r85x122 | P 634/404 f104x150 r81x117", "390x844/0": "N 648/484 f104x150 r85x122 | P 648/438 f104x150 r85x122",
-          "390x844/34": "N 648/484 f104x150 r85x122 | P 616/404 f104x150 r77x111", "430x932/0": "N 648/484 f104x150 r85x122 | P 648/476 f104x150 r85x122",
-          "430x932/34": "N 648/484 f104x150 r85x122 | P 637/445 f104x150 r82x118", "375x812/0": "N 648/484 f104x150 r85x122 | P 642/422 f104x150 r83x120",
-          "375x812/34": "N 648/484 f104x150 r85x122 | P 607/386 f104x150 r75x108", "375x667/0": "N 648/469 f104x150 r85x122 | P 598/330 f104x150 r73x105",
-          "375x667/34": "N 648/426 f104x150 r85x122 | P 555/287 f98x142 r72x104" }),
+      check("D7p. the guest boxes keep to the real layout: their limits come from the pinned card's and Tools' tops (6 px above) and the comment list's; every stack ends 6 px above the card and Tools (the Corner right SE stack too, 64 x 92 with gaps of 7, the only one under 72 x 104); every box beside the host's full comment list is at least 6 px right of it (stacks narrowed, keeping their shape), dragged boxes too, at the nine sizes with a product pinned and not",
+        J(css7) === J({ card: { bottom: 108, height: 80 }, tools: { bottom: 30, height: css7.tools.height } }) && lim7.bad.length === 0 && lim7.over.length === 0 && lim7.side.length === 0 &&
+        J(lim7.small) === J(["375x667/34 P right 3 64x92", "375x667/34 P right 3 64x92", "375x667/34 P right 3 64x92"]) &&
+        J(lim7.rows) === J({
+          "360x780/0": "N 648/484/291 f 104x150 104x150 87x126 r 85x122 85x122 85x122 | P 634/404/291 f 104x150 87x126 87x126 r 85x122 85x122 81x117",
+          "390x844/0": "N 648/484/270 f 104x150 104x150 104x150 r 85x122 85x122 85x122 | P 648/438/270 f 104x150 104x150 104x150 r 85x122 85x122 85x122",
+          "390x844/34": "N 648/484/270 f 104x150 104x150 104x150 r 85x122 85x122 85x122 | P 616/404/270 f 104x150 104x150 104x150 r 85x122 85x122 77x111",
+          "430x932/0": "N 648/484/270 f 104x150 104x150 104x150 r 85x122 85x122 85x122 | P 648/476/270 f 104x150 104x150 104x150 r 85x122 85x122 85x122",
+          "430x932/34": "N 648/484/270 f 104x150 104x150 104x150 r 85x122 85x122 85x122 | P 637/445/270 f 104x150 104x150 104x150 r 85x122 85x122 82x118",
+          "375x812/0": "N 648/484/279 f 104x150 104x150 99x143 r 85x122 85x122 85x122 | P 642/422/279 f 104x150 104x150 99x143 r 85x122 85x122 83x120",
+          "375x812/34": "N 648/484/279 f 104x150 104x150 99x143 r 85x122 85x122 85x122 | P 607/386/279 f 104x150 99x143 99x143 r 85x122 85x122 75x108",
+          "375x667/0": "N 648/469/279 f 104x150 104x150 99x143 r 85x122 85x122 85x122 | P 598/330/279 f 104x150 99x143 99x143 r 85x122 85x122 73x105",
+          "375x667/34": "N 648/426/279 f 104x150 104x150 99x143 r 85x122 85x122 85x122 | P 555/287/279 f 104x150 99x143 98x142 r 85x122 85x122 64x92/7" }),
         J([css7, lim7]));
+      // NAMED (Dec 16 2026, FX5): where the stack already clears the list by 6 px (390 and 430 wide, with and without the home bar, a product pinned and
+      // not), the same stacks and dragged boxes as FX4 (frontend 2d2e617, its gStack, gClamp and gBoxLimFor run beside today's from the served file):
+      // every stack of 1 to 3, the camera full and Corner right, and gClamp over a grid of 104 x 150, 87 x 126 and 72 x 104 boxes; with no limits
+      // (D6, D7) the same at every size. BEFORE (none)
+      const same7 = (() => {
+        const vm = require("vm"), { execFileSync } = require("child_process");
+        const load = src => { const a = src.indexOf("  var GMAX = 3,"), b = src.indexOf("  /* Every tile in screen-of-the-boards units");
+          return a < 0 || b < a ? null : vm.runInNewContext(src.slice(a, b) + "\n;({ gStack: gStack, gClamp: gClamp, gBoxLimFor: gBoxLimFor });", {}); };
+        let OLD, NEW;
+        try { OLD = load(execFileSync("git", ["-C", FRONT, "show", "2d2e617:" + LIVE], { encoding: "utf8" })); NEW = load(FILES[LIVE]); } catch (e) { return { err: e.message }; }
+        if (!OLD || !NEW) return { err: "slice" };
+        const out = { stacks: 0, drags: 0, diff: [] };
+        [[390, 844, 0], [390, 844, 34], [430, 932, 0], [430, 932, 34]].forEach(([w, h, bar]) => [false, true].forEach(prod => {
+          const tt = h - 30 - bar - 68, Lo = OLD.gBoxLimFor(w, h, bar, prod, -1, tt), Ln = NEW.gBoxLimFor(w, h, bar, prod, -1, tt), size = w + "x" + h + "/" + bar + (prod ? " P" : " N");
+          if (Lo.bottom !== Ln.bottom || Lo.leftBottom !== Ln.leftBottom) out.diff.push(size + " lim");
+          ["full", "right"].forEach(cam => [1, 2, 3].forEach(n => { out.stacks++; if (JSON.stringify(OLD.gStack(n, cam, Lo)) !== JSON.stringify(NEW.gStack(n, cam, Ln))) out.diff.push(size + " " + cam + " " + n); }));
+          for (let x = 0; x <= 390; x += 5) for (let y = 0; y <= 844; y += 20) [[104, 150], [87, 126], [72, 104]].forEach(([bw, bh]) => { out.drags++;
+            if (JSON.stringify(OLD.gClamp(x, y, bw, bh, Lo)) !== JSON.stringify(NEW.gClamp(x, y, bw, bh, Ln))) out.diff.push(size + " drag " + x + "," + y + " " + bw); });
+        }));
+        ["full", "right"].forEach(cam => [1, 2, 3].forEach(n => { if (JSON.stringify(OLD.gStack(n, cam)) !== JSON.stringify(NEW.gStack(n, cam))) out.diff.push("nolim " + cam + " " + n); }));
+        out.diff = out.diff.slice(0, 20);
+        return out;
+      })();
+      check("D7q. at 390 and 430 wide (with and without the home bar, a product pinned and not) the boxes are FX4's (frontend 2d2e617) exactly: 48 stacks and 81,528 dragged positions the same; with no limits, every stack the same",
+        !same7.err && same7.stacks === 48 && same7.drags === 81528 && same7.diff.length === 0, J(same7));
       const fit140 = await host.evaluate(() => { const r = window.BFLive.gGrid4For(360, 600, 34); return [r.cells[2][3], r.tagTop, window.BFLive.gGrid4For(390, 844, 0).cells === window.BFLive.GGRID4]; });
       check("D16. Grid with 2 or 3, sized from the real screen: its bottom row ends at least 6 px above the comment list at its tallest and no name tag (with its muted mic) is under it, on the host's screen (90 px up, 12 to 262 px across) and a viewer's (80 px up, 12 to 182 px), at most 200 px tall, at 360 x 780, 390 x 844, 430 x 932, 375 x 812 and 375 x 667 with and without a 34 px home bar (no bar at 360); 208 tall where it was, never under 140 (tags on top there)",
         J(lists.host) === J({ bottom: 90, maxH: 200, left: 12, width: 250 }) && J(lists.viewer) === J({ bottom: 80, maxH: 200, left: 12, width: 170 }) && g4.length === 72 && g4.every(x => !x.under) &&
