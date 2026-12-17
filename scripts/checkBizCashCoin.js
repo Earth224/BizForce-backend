@@ -60,7 +60,9 @@ const WAL_COIN_DIV = WAL_DIV();
 function WAL_DIV() { return "    <div class=\"balance-coin\" aria-hidden=\"true\"><picture>"; }
 const MUTATIONS = {
   // S
-  "old-coin-back": [[LIVE, "hidden>' + coinImg(22) + '</button>'", "hidden>' + '<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v10M9 9.5c0-1.2 1.3-2 3-2s3 .8 3 2-1.3 1.8-3 2.2-3 1-3 2.3 1.3 2 3 2 3-.8 3-2\"/></svg>' + '</button>'"]],
+  // NAMED (Dec 16 2026, LDV): tied to the phone's own tip-coin line (its "// NAMED (Dec 10 2026, BZC): BEFORE ICON.coin" comment), as desktop Live's chat bar
+  // repeats the same button. BEFORE the anchor "hidden>' + coinImg(22) + '</button>'" alone (now found twice)
+  "old-coin-back": [[LIVE, "hidden>' + coinImg(22) + '</button>' +   // NAMED (Dec 10 2026, BZC): BEFORE ICON.coin", "hidden>' + '<svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v10M9 9.5c0-1.2 1.3-2 3-2s3 .8 3 2-1.3 1.8-3 2.2-3 1-3 2.3 1.3 2 3 2 3-.8 3-2\"/></svg>' + '</button>' +   // NAMED (Dec 10 2026, BZC): BEFORE ICON.coin"]],
   "srcset-no-3x": [[FEED, "+ \" 2x, \" + f(3 * d) + ' 3x\"", "+ ' 2x\""]],
   // NAMED (Dec 10 2026, PB): the rail's coin is pbCoin()'s coinImg(40). BEFORE [[FEED, "coinImg(30) + '<span>Tip BFC</span></button>'\n      : ", ...coinImg(22)], and the disabled one's coinImg(30) -> coinImg(22)
   "file-unused": [[FEED, "'<span class=\"bfpb-coin\" aria-hidden=\"true\">' + coinImg(40)", "'<span class=\"bfpb-coin\" aria-hidden=\"true\">' + coinImg(22)"]],
@@ -346,7 +348,8 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
   // (40 px, the approved coin in a 42 px slot, no effect) and the own note's coinImg(20).
   // NAMED (Dec 11 2026, TP; TPB: coinImg, each exact): BEFORE [FEED]: 2 (pbCoin's 40 and the own note's 20; the note is gone). AFTER 7: pbCoin's 40 and the TP sheets'
   // 72 (the wallet sheet), 18 (each tip row), 20 twice (the amounts and Other), 24 (Send) and 28 (the Sent note)
-  const want = { [FEED]: 7, [LIVE]: 8, [LRP]: 1, [PROF]: 1, [WAL]: 4, [DASH]: 4 };
+  // NAMED (Dec 16 2026, LDV): BEFORE [LIVE]: 8. AFTER 9: the desktop chat panel's Tip BFC (dkChat's coinImg(22), the phone's own button; board live-desktop.png 1)
+  const want = { [FEED]: 7, [LIVE]: 9, [LRP]: 1, [PROF]: 1, [WAL]: 4, [DASH]: 4 };
   const per = Object.fromEntries(Object.keys(want).map(k => [k, markups.filter(m => m.file === k).length]));
   check("S2. every coin is an <img class=\"bf-coin\"> (or a <picture> source, or an image-set background) of exactly D, 2D and 3D px (coin-D 1x, coin-2D 2x, coin-3D 3x), square, decorative: " +
     markups.map(m => m.file.split("/").pop() + " " + m.d + (m.kind === "img" ? "" : " (" + m.kind + ")")).join(", "),
@@ -377,7 +380,8 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
   // NAMED (Dec 15 2026, FX3): BEFORE "f2"; AFTER "f3" (the live guest Grid sized around a pinned product card in bf-live.js)
   // NAMED (Dec 15 2026, FX4): BEFORE "f3"; AFTER "f4" (live guest boxes clear of the pinned card, 1-guest Grid sized, in bf-live.js)
   // NAMED (Dec 16 2026, FX5): BEFORE "f4"; AFTER "f5" (live guest boxes clear the card on the SE and the comments on narrow screens, in bf-live.js)
-  check("S4. sw.js SHELL_REV \"f5\" and the shell precaches every coin file", /\nvar SHELL_REV = "f5";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
+  // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
+  check("S4. sw.js SHELL_REV \"ld\" and the shell precaches every coin file", /\nvar SHELL_REV = "ld";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
 
   /* ── T ── */
   console.log("\n══ T. the temporary folders ══");
@@ -470,7 +474,10 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
       // +11 each, their two gaps -3 each, the slot itself +11) and 61 px tall; the coin 40 px, 10 px in and 1 px down in it (centred in its 42 px box).
       // Every other page-width, and the feed at 1440, exactly as before. BEFORE `const a = before.boxes[k] || {}` for every key.
       const pbFeed = (k, a) => { if (!/^feed@(360|390|430)$/.test(k) || !a || !a.wrap) return a; const w = [a.wrap[0], a.wrap[1] - 27, a.wrap[2], 61]; return Object.assign({}, a, { wrap: w, coin: [w[0] + 10, w[1] + 1, 40, 40] }); };
-      const boxDiff = !before ? ["no " + BEFORE_FILE] : fixedKeys.filter(k => { const a = pbFeed(k, before.boxes[k] || {}), b = now[k] || {}; const P = PAGES.find(x => x.key === k.split("@")[0]); return J(a.wrap) !== J(b.wrap) || (!P.coinGrows && J(a.coin) !== J(b.coin)); })
+      // NAMED (Dec 16 2026, LDV, the owner's board live-desktop.png 1): Live at 1440 is desktop Live (1024 px wide and up); its Tip BFC is the chat panel's
+      // 36 px round button (right of Gifts, under the comments), the 22 px coin centred in it (7 px in each way). BEFORE live@1440 exactly as at ef4e01e.
+      const ldvLive = (k, b) => k === "live@1440" && !!b.wrap && !!b.coin && b.wrap[2] === 36 && b.wrap[3] === 36 && J(b.coin) === J([b.wrap[0] + 7, b.wrap[1] + 7, 22, 22]) && b.wrap[0] > 1080 && b.wrap[0] + 36 <= 1420;
+      const boxDiff = !before ? ["no " + BEFORE_FILE] : fixedKeys.filter(k => { const a = pbFeed(k, before.boxes[k] || {}), b = now[k] || {}; const P = PAGES.find(x => x.key === k.split("@")[0]); if (k === "live@1440") return !ldvLive(k, b); return J(a.wrap) !== J(b.wrap) || (!P.coinGrows && J(a.coin) !== J(b.coin)); })
         .map(k => [k, (before.boxes[k] || {}).wrap, (now[k] || {}).wrap, (before.boxes[k] || {}).coin, (now[k] || {}).coin]);
       check("B2. no box moves: each coin's box and its button's (or tile's) box are exactly the drawn coin's (" + fixedKeys.length + " page-widths: feed, Live, Lead Radar at ef4e01e; the BFC Wallet card at 41e5041; the profile's button box at 41e5041, its coin 32 px by the board, P1) at 360, 390, 430 and 1440",
         fixedKeys.length >= 20 && boxDiff.length === 0, J(boxDiff));

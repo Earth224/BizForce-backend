@@ -289,11 +289,14 @@ async function serverChecks() {
     check("S13. only the host mutes a guest (403); the host's mute holds (the guest's own unmute is 403 host_muted); a guest mutes and unmutes their own mic",
       mNot.status === 403 && m1.status === 200 && g2row.muted === true && un.status === 403 && un.body.reason === "host_muted" && un.body.error === "The host muted your mic." &&
       selfMute.status === 200 && selfUn.status === 200 && W.rows(G1).filter(x => x.stream_id === S1)[0].muted === false, J([mNot.status, m1, un, selfMute.status, selfUn.status]));
+    // NAMED (Dec 16 2026, LDV): one of the 8 desktop layouts (spotlight) accepted first, then grid. BEFORE grid alone
+    const spot = await G.layout(W.deps, W.hub, HOST, S1, { layout: "spotlight" }), spotKept = W.db.t.live_streams.find(s => s.id === S1).guest_layout;
     const lay = await G.layout(W.deps, W.hub, HOST, S1, { layout: "grid" }), bad = await G.layout(W.deps, W.hub, HOST, S1, { layout: "stack" }), notH = await G.layout(W.deps, W.hub, G1, S1, { layout: "boxes" });
     flush(W, S1);
     const vg = v4.of("guests");
-    check("S14. the layout: boxes or grid only (400), the host only (403), kept on live_streams.guest_layout and sent to everyone",
-      lay.status === 200 && bad.status === 400 && notH.status === 403 && W.db.t.live_streams.find(s => s.id === S1).guest_layout === "grid" && vg[vg.length - 1].data.layout === "grid",
+    // NAMED (Dec 16 2026, LDV): the 8 layouts (lib/liveGuests.js LAYOUTS; checkLiveDesktop S1 and S2 take each). BEFORE "boxes or grid only"
+    check("S14. the layout: one of the 8 only (400), the host only (403), kept on live_streams.guest_layout and sent to everyone",
+      spot.status === 200 && spotKept === "spotlight" && lay.status === 200 && bad.status === 400 && notH.status === 403 && W.db.t.live_streams.find(s => s.id === S1).guest_layout === "grid" && vg[vg.length - 1].data.layout === "grid",
       J([lay, bad.status, notH.status]));
     // drop and back
     g1.close(); flush(W, S1);

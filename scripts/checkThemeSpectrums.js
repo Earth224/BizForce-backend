@@ -83,6 +83,8 @@ const MUTATIONS = {
   // motion left running under reduced motion
   "motion-under-reduced": [[THEME, String.raw`"  :root[data-bf-alive=\"1\"][data-bf-motion] body::before { inset: 0; animation: none; will-change: auto; }\n" +` + "\n", ""]],
   // motion animating a layout property
+  // NAMED (Dec 16 2026, LDV): the LDV exemption covers only rules scoped to the desktop: the same rule unscoped is a leftover
+  "ldv-rule-unscoped": [["scripts/bf-live.js", "    \"#bflv.bflv-dk .bfdk-lpic i{position:absolute;", "    \".bfdk-lpic i{position:absolute;"]],
   "motion-layout-property": [[THEME, String.raw`"  50%  { transform: rotate(0deg) scale(`, String.raw`"  50%  { width: 110%; transform: rotate(0deg) scale(`]]
 };
 if (MUTATE === "all") s.runAllMutations(__filename, Object.keys(MUTATIONS));
@@ -500,6 +502,16 @@ function allowedAt(f, t, i) {
     if (msBlock(a8, t.indexOf("\".bflv-gnum[hidden],", a8), /^\s*"\.bflv-(?:g|jpill)/)) return "MGC guests: owner approved Dec 14 2026";
     const a9 = t.indexOf("/* ══ NAMED (Dec 14 2026, MGC): LIVE GUESTS"), b9 = t.indexOf("  /* Watching (LVWatch", a9);
     if (a9 !== -1 && b9 !== -1 && i >= a9 && i < b9) return "MGC guests: owner approved Dec 14 2026"; }
+  /* NAMED (Dec 16 2026, LDV): "LDV desktop Live: owner approved Dec 16 2026". Desktop Live keeps the owner's approved values
+     exactly (the #22D3EE selected view, layout pictures and framing outline, the starry #0B1022 chat panel, see-through in full
+     screen; boards live-desktop.png, live-desktop-2.png and live-framing.png), whatever the member's theme, as the MGC guests do.
+     Limited to exactly two places in scripts/bf-live.js: the DK_CSS block (from "var DK_CSS = [" to its "].join("), only rules
+     scoped to #bflv.bflv-dk or .bflv-sheet.bflv-dksheet; and the desktop composite's drawing (from "function dkCompose(" to
+     "function dkStyle("), which draws into the host's 1280 x 720 stream. No other file or line. BEFORE: no such exception. */
+  if (f === "scripts/bf-live.js") { const a10 = t.indexOf("  var DK_CSS = [");
+    if (msBlock(a10, t.indexOf("].join(", a10), /^\s*"(?:#bflv\.bflv-dk[\s.:#\[{,>]|\.bflv-sheet\.bflv-dksheet[\s.:#\[{,>])/)) return "LDV desktop Live: owner approved Dec 16 2026";
+    const a11 = t.indexOf("  function dkCompose("), b11 = t.indexOf("  function dkStyle(", a11);
+    if (a11 !== -1 && b11 !== -1 && i >= a11 && i < b11) return "LDV desktop Live: owner approved Dec 16 2026"; }
   return null;
 }
 const leftover = [], allowedCount = {};
