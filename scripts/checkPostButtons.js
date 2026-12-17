@@ -38,6 +38,7 @@ const path = require("path");
 const H = require("./_p21Harness");
 
 const FEED = "scripts/bf-feed.js", SW = "sw.js";
+const REFUSED = "Confirm your email to like posts.";   // NAMED (Dec 17 2026, LTB): the refusal's reason A7a expects shown. BEFORE none
 const MUTATIONS = {
   // the shapes and sizes
   "old-small-icon": [[FEED, "act(\"like\", p.like_count, \"Like\", \"Like, \" + n(p.like_count), !!p.liked, pbIcon(\"like\"))", "act(\"like\", p.like_count, \"Like\", \"Like, \" + n(p.like_count), !!p.liked, svg(ICON.like, 22))"]],
@@ -77,7 +78,12 @@ const MUTATIONS = {
   "sunburst-missing": [[FEED, "if (kind === \"like\") pbLike(btn); else if", "if (kind === \"like\") {} else if"]],
   "sunburst-keyframes": [[FEED, "{ transform: \"scale(1.38) rotate(8deg)\", offset: .45 }", "{ transform: \"scale(1.2) rotate(8deg)\", offset: .45 }"]],
   "sunburst-timing": [[FEED, "{ transform: \"scale(1)\" }], { duration: 620, easing: \"ease-out\" });", "{ transform: \"scale(1)\" }], { duration: 700, easing: \"ease-out\" });"]],
-  "burst-on-unlike": [[FEED, "      if (on) pbPlay(btn, kind);", "      pbPlay(btn, kind);"]],
+  // NAMED (Dec 17 2026, LT): the anchor follows toggle (the Sunburst is now bf-feed.js's fallback, played on the tap when scripts/bf-pop.js is absent).
+  // BEFORE [[FEED, "      if (on) pbPlay(btn, kind);", "      pbPlay(btn, kind);"]]
+  "burst-on-unlike": [[FEED, "    else if (on) pbPlay(btn, kind);", "    else pbPlay(btn, kind);"]],
+  // NAMED (Dec 17 2026, LTB): A7a and A7b. BEFORE none
+  "refusal-reason-hidden": [[FEED, "if (!r.ok) { set(!on, was); if (refusal(r)) note(el, r.body.error); return; }", "if (!r.ok) { set(!on, was); return; }"]],
+  "network-shows-note": [[FEED, "    }).catch(function () { btn._ltBusy = false; set(!on, was); });", "    }).catch(function () { btn._ltBusy = false; set(!on, was); note(el, \"That did not work. Check your connection.\"); });"]],
   "save-anim-missing": [[FEED, "else if (kind === \"save\") pbSave(btn); else if", "else if"]],
   "share-anim-missing": [[FEED, "else if (kind === \"share\") { pbPlay(act, \"share\"); if", "else if (kind === \"share\") { if"]],
   "reduced-still-moving": [[FEED, "function pbStill() { return !!(window.matchMedia && window.matchMedia(\"(prefers-reduced-motion: reduce)\").matches); }", "function pbStill() { return false; }"]],
@@ -215,7 +221,8 @@ function statics() {
   // NAMED (Dec 15 2026, FX4): BEFORE "f3"; AFTER "f4" (live guest boxes clear of the pinned card, 1-guest Grid sized, in bf-live.js)
   // NAMED (Dec 16 2026, FX5): BEFORE "f4"; AFTER "f5" (live guest boxes clear the card on the SE and the comments on narrow screens, in bf-live.js)
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
-  check("S7. sw.js SHELL_REV \"ld\" and the rail's coin precached (coin-40, 80, 120)", /\nvar SHELL_REV = "ld";/.test(sw) && ["40", "80", "120"].every(n => has(sw, "\"/images/bizcash/coin-" + n + ".png\"")));
+  // NAMED (Dec 17 2026, LT): BEFORE "ld"; AFTER "lt1" (Like and Save: the instant tap and the Light Thread, scripts/bf-pop.js)
+  check("S7. sw.js SHELL_REV \"lt1\" and the rail's coin precached (coin-40, 80, 120)", /\nvar SHELL_REV = "lt1";/.test(sw) && ["40", "80", "120"].every(n => has(sw, "\"/images/bizcash/coin-" + n + ".png\"")));
   check("S8. the words and counts 13 px, 700, with the reference's text shadow (both layouts); the phone rail's items 61 px (42, 3, 16) and 15 px apart",
     has(F, "\".bfp-act{position:relative;font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.7);font-variant-numeric:tabular-nums}\",") &&
     has(F, "gap:3px;width:60px;min-width:60px;min-height:61px;height:61px;padding:0;border-radius:0;color:#fff;font:700 13px/16px") && has(F, "align-items:center;gap:15px}\","));
@@ -237,7 +244,10 @@ function page(opts) {
     return { set onfinish(f) {}, pause() {}, cancel() {}, finish() {} };
   };
   w.localStorage.setItem("bf_token", "x.eyJpZCI6IjEifQ.y");
-  w.fetch = (url, init) => { posts.push([init && init.method, String(url)]); return Promise.resolve({ ok: !opts.fail, status: opts.fail ? 500 : 200, json: () => Promise.resolve(opts.fail ? { error: "No." } : {}) }); };
+  // NAMED (Dec 17 2026, LTB): opts.fail "refuse" answers a 403 with a reason (REFUSED); "network" gets no answer (the fetch rejects).
+  // BEFORE w.fetch = ... Promise.resolve({ ok: !opts.fail, status: opts.fail ? 500 : 200, json: () => Promise.resolve(opts.fail ? { error: "No." } : {}) })
+  w.fetch = (url, init) => { posts.push([init && init.method, String(url)]); if (opts.fail === "network") return Promise.reject(new TypeError("Failed to fetch"));
+    return Promise.resolve({ ok: !opts.fail, status: opts.fail ? 403 : 200, json: () => Promise.resolve(opts.fail ? { error: REFUSED } : {}) }); };
   w.eval(FILES[FEED]);
   const f = w.document.getElementById("f"); f.classList.add("bfp-feed", "is-full");
   w.BFFeed.addStyle(); w.BFFeed.setMember(true);
@@ -278,9 +288,18 @@ async function inPage() {
   const R = page({ phone: true, reduced: true }), ra = R.add({ id: pid(4) });
   btn(ra, "like").click(); await settle(); btn(ra, "save").click(); await settle(); btn(ra, "share").click(); await settle();
   check("A6. prefers-reduced-motion: the colour changes (liked, saved), with no movement or sparks at all", btn(ra, "like").getAttribute("aria-pressed") === "true" && btn(ra, "save").getAttribute("aria-pressed") === "true" && R.calls.length === 0, J(R.calls.map(c => c.role)));
-  const X = page({ phone: true, fail: true }), xa = X.add({ id: pid(5) });
+  // NAMED (Dec 17 2026, LTB): A7 split. A refusal with a reason (403) puts the like back and shows the reason in the post's note; a network failure
+  // puts it back quietly. BEFORE (LT) check("A7. a refused like: turned at once on the tap, then quietly back (not liked, no note)", ...) over a 500
+  // "No."; BEFORE LT check("A7. a refused like: not liked, nothing plays", ... === "false" && X.calls.length === 0)
+  const X = page({ phone: true, fail: "refuse" }), xa = X.add({ id: pid(5) });
   btn(xa, "like").click(); await settle();
-  check("A7. a refused like: not liked, nothing plays", btn(xa, "like").getAttribute("aria-pressed") === "false" && X.calls.length === 0);
+  const noteOf = el => (el.querySelector(".bfp-note") || {}).textContent || "";
+  check("A7a. a refused like (403 with a reason): turned at once, then back (not liked), and the reason in the post's note", btn(xa, "like").getAttribute("aria-pressed") === "false" &&
+    noteOf(xa) === REFUSED, J({ pressed: btn(xa, "like").getAttribute("aria-pressed"), note: noteOf(xa) }));
+  const XN = page({ phone: true, fail: "network" }), xn = XN.add({ id: pid(8) });
+  btn(xn, "like").click(); await settle();
+  check("A7b. a like with no answer (network failure): turned at once, then quietly back (not liked, no note)", btn(xn, "like").getAttribute("aria-pressed") === "false" &&
+    noteOf(xn) === "", J({ pressed: btn(xn, "like").getAttribute("aria-pressed"), note: noteOf(xn) }));
   const L = page({ phone: true }), l1 = L.add({ id: pid(6), liked: true, saved: true }), l2 = L.add({ id: pid(7), liked: false, saved: false });
   check("A8. after a reload (the server's liked and saved): liked and saved are pressed from the first draw, the rest not; nothing plays",
     btn(l1, "like").getAttribute("aria-pressed") === "true" && btn(l1, "save").getAttribute("aria-pressed") === "true" && btn(l2, "like").getAttribute("aria-pressed") === "false" &&
@@ -459,7 +478,10 @@ async function inBrowser() {
   const fx = all.flatMap(([w, id, m]) => ok(m) ? m.acts.filter(a => a.k === "tip").map(a => [w, id.slice(-2), a.coinFx]) : [[w, id.slice(-2), "none"]]);
   check("B10. the coin has no effect: no filter, shadow, opacity or blend on it or its slot", fx.every(f => Array.isArray(f[2]) && f[2].length === 0), J(fx.filter(f => !Array.isArray(f[2]) || f[2].length)));
   const want = REF.anims.like.map(c => c.options.duration).sort((x, y) => x - y);
-  check("B11. in the real page a like plays the Sunburst's " + REF.counts.like + " animations (their durations the reference's)", J(M.likeAnims) === J(want), J({ ours: M.likeAnims, want }));
+  // NAMED (Dec 17 2026, LT): the real page loads scripts/bf-pop.js, whose pop (280 ms, and the Light Thread on a canvas) replaces the Sunburst on
+  // Like and Save (the Sunburst stays bf-feed.js's fallback, A2). BEFORE check("B11. in the real page a like plays the Sunburst's " + REF.counts.like +
+  // " animations (their durations the reference's)", J(M.likeAnims) === J(want), ...)
+  check("B11. in the real page a like plays LT's pop (one 280 ms animation, scripts/bf-pop.js), not the Sunburst's " + REF.counts.like, J(M.likeAnims) === J([280]), J({ ours: M.likeAnims, sunburst: want }));
   check("B12. reduced motion in the real page: the like turns maroon with no animation", !!M.reduced && M.reduced.anims === 0 && maroon(g(M.reduced.m, "like")), J(M.reduced && { anims: M.reduced.anims, fill: g(M.reduced.m, "like").fill }));
   const d = M["1440:" + B1], dv = ok(d) ? d.acts.filter(a => a.disp !== "none") : [];
   check("B13. the desktop card at 1440: Like, Talk, Save, Share in a row (Tip only on a phone), never over the text or the author's line",

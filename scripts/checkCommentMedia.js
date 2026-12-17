@@ -80,7 +80,8 @@ const MUTATIONS = {
   // NAMED (Dec 15 2026, FX4): BEFORE "f3"; AFTER "f4" (live guest boxes clear of the pinned card, 1-guest Grid sized, in bf-live.js)
   // NAMED (Dec 16 2026, FX5): BEFORE "f4"; AFTER "f5" (live guest boxes clear the card on the SE and the comments on narrow screens, in bf-live.js)
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"ld\";", "var SHELL_REV = \"lg\";"]]
+  // NAMED (Dec 17 2026, LT): BEFORE "ld"; AFTER "lt1" (Like and Save: the instant tap and the Light Thread, scripts/bf-pop.js)
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"lt1\";", "var SHELL_REV = \"lg\";"]]
 };
 
 const T = H.setup(__filename, MUTATIONS, [POSTS, GIFS, SERVER, MIG, BACKUP, YOURDATA, SCHEMA, POSTMEDIA, FEED, INBOX, MSGS, SW, HOME]);
@@ -140,7 +141,8 @@ function statics() {
   // NAMED (Dec 15 2026, FX4): BEFORE "f3"; AFTER "f4" (live guest boxes clear of the pinned card, 1-guest Grid sized, in bf-live.js)
   // NAMED (Dec 16 2026, FX5): BEFORE "f4"; AFTER "f5" (live guest boxes clear the card on the SE and the comments on narrow screens, in bf-live.js)
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
-  check("S12. sw.js SHELL_REV is \"ms\"", /var SHELL_REV = "ld";/.test(FILES[SW] || ""));
+  // NAMED (Dec 17 2026, LT): BEFORE "ld"; AFTER "lt1" (Like and Save: the instant tap and the Light Thread, scripts/bf-pop.js)
+  check("S12. sw.js SHELL_REV is \"ms\"", /var SHELL_REV = "lt1";/.test(FILES[SW] || ""));
   const css = [msBlock(feed, "Talk in the cosmic sheet's black glass", "/* a small dialog (edit, delete) and the photo viewer */"), msBlock(FILES[INBOX] || "", "NAMED (Dec 12 2026, MS, board ms-1 left phone)", "</style>"), msBlock(FILES[MSGS] || "", "NAMED (Dec 12 2026, MS, board ms-1 left phone)", "</style>")];
   const fonts = css.join("\n").match(/font-family:[^;"}]*/g) || [];
   check("S13. NO FONT ADDED: the MS style blocks set font-family only to inherit and use no font shorthand", css.every(x => x.length > 500) && fonts.every(f => f === "font-family:inherit") && !/[{;]font:/.test(css.join("\n")), J(fonts));

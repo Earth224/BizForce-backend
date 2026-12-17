@@ -15,7 +15,7 @@
         unchanged; both rails 15 px apart on a phone; SHELL_REV "scm"
      A. a post in jsdom (scripts/bf-feed.js): Save shows save_count as Like
         shows its count (1,234); a tap moves it by one at once; the server's
-        number wins; a refused or failed save puts it back
+        number wins; a refused or failed save puts it back (NAMED Dec 17 2026, LTB: a refusal's reason is shown)
      B. the page in a real browser (headless Chromium; the check's files
         served, so mutations reach it): Market's rail at 360 (640 tall), 390
         and 430: the seller's picture with its +, Like with its count, Ask
@@ -43,12 +43,21 @@ const MUTATIONS = {
   "listing-save-word-shown": [[HTAB, "'<span data-mcount=\"save\">' + PB.count(l.save_count) + '</span>", "'<span data-mcount=\"save\">' + (l.saved ? \"Saved\" : \"Save\") + '</span>"]],
   // the counts
   "save-count-not-server": [[FEED, "if (typeof b.save_count === \"number\") pbSaveCount(el, b.save_count);", ""]],
-  "save-count-not-moving": [[FEED, "if (kind === \"save\") pbSaveCount(el, Math.max(0, was + (on ? 1 : -1)));", ""]],
-  "save-count-wrong-step": [[FEED, "pbSaveCount(el, Math.max(0, was + (on ? 1 : -1)))", "pbSaveCount(el, Math.max(0, was + (on ? 2 : -2)))"]],
+  // NAMED (Dec 17 2026, LT): the anchor follows toggle and react (the state, the number and the effect on the tap; a refusal puts both back). BEFORE [[FEED, "if (kind === \"save\") pbSaveCount(el, Math.max(0, was + (on ? 1 : -1)));", ""]]
+  "save-count-not-moving": [[FEED, "    set(on, Math.max(0, was + (on ? 1 : -1)));\n", "    btn.setAttribute(\"aria-pressed\", String(on)); if (posts[id]) posts[id][key] = on;\n"]],
+  // NAMED (Dec 17 2026, LT): the anchor follows toggle and react (the state, the number and the effect on the tap; a refusal puts both back). BEFORE [[FEED, "pbSaveCount(el, Math.max(0, was + (on ? 1 : -1)))", "pbSaveCount(el, Math.max(0, was + (on ? 2 : -2)))"]]
+  "save-count-wrong-step": [[FEED, "    set(on, Math.max(0, was + (on ? 1 : -1)));\n", "    set(on, Math.max(0, was + (on ? 2 : -2)));\n"]],
   "save-format-differs": [[FEED, "'<span data-count=\"save\">' + n(p.save_count)", "'<span data-count=\"save\">' + String(p.save_count)"]],
-  "save-not-put-back": [[FEED, "if (!r.ok) { if (kind === \"save\") pbSaveCount(el, was); note(", "if (!r.ok) { note("]],
-  "listing-count-not-server": [[HTAB, "      listingCounts(card, l, r.body);\n", ""]],
-  "listing-count-not-moving": [[HTAB, "if (kind === \"save\") listingCounts(card, l, { save_count: Math.max(0, was + (on ? 1 : -1)) });", ""]],
+  // NAMED (Dec 17 2026, LT): the anchor follows toggle and react (the state, the number and the effect on the tap; a refusal puts both back). BEFORE [[FEED, "if (!r.ok) { if (kind === \"save\") pbSaveCount(el, was); note(", "if (!r.ok) { note("]]
+  // NAMED (Dec 17 2026, LTB): the anchor follows toggle's refusal line (the reason shown). BEFORE [[FEED, "      if (!r.ok) { set(!on, was); return; }", ...]]
+  "save-not-put-back": [[FEED, "      if (!r.ok) { set(!on, was); if (refusal(r)) note(el, r.body.error); return; }", "      if (!r.ok) { btn.setAttribute(\"aria-pressed\", String(!on)); if (posts[id]) posts[id][key] = !on; if (refusal(r)) note(el, r.body.error); return; }"]],
+  // NAMED (Dec 17 2026, LTB): A4's reason. BEFORE none
+  "save-refusal-reason-hidden": [[FEED, "      if (!r.ok) { set(!on, was); if (refusal(r)) note(el, r.body.error); return; }", "      if (!r.ok) { set(!on, was); return; }"]],
+  // NAMED (Dec 17 2026, LT): the anchor takes the line above it too (react's BEFORE comment now quotes the old line). BEFORE [[HTAB, "      listingCounts(card, l, r.body);\n", ""]]
+  // NAMED (Dec 17 2026, LTB): the anchor follows react's refusal line. BEFORE [[HTAB, "      if (!r.ok) { set(!on, was); return; }\n      listingCounts(card, l, r.body);\n", "      if (!r.ok) { set(!on, was); return; }\n"]]
+  "listing-count-not-server": [[HTAB, " cardNote(card, r.body.error); return; }\n      listingCounts(card, l, r.body);\n", " cardNote(card, r.body.error); return; }\n"]],
+  // NAMED (Dec 17 2026, LT): the anchor follows toggle and react (the state, the number and the effect on the tap; a refusal puts both back). BEFORE [[HTAB, "if (kind === \"save\") listingCounts(card, l, { save_count: Math.max(0, was + (on ? 1 : -1)) });", ""]]
+  "listing-count-not-moving": [[HTAB, "    set(on, Math.max(0, was + (on ? 1 : -1)));\n", "    btn.setAttribute(\"aria-pressed\", String(on)); l[key] = on;\n"]],
   "listing-format-differs": [[HTAB, "'<span data-mcount=\"like\">' + PB.count(l.like_count)", "'<span data-mcount=\"like\">' + String(l.like_count)"]],
   "listing-count-wrong": [[HTAB, "'<span data-mcount=\"save\">' + PB.count(l.save_count)", "'<span data-mcount=\"save\">' + PB.count(l.like_count)"]],
   // the shapes and colours
@@ -61,9 +70,11 @@ const MUTATIONS = {
   "listing-save-no-glass": [[FEED, ".bfm-act[aria-pressed=true][data-mact=save] .bfpb-ic .bfpb-gl,", ""]],
   "listing-like-no-edge": [[FEED, ".bfm-act[aria-pressed=true][data-mact=like] .bfpb-ic .bfpb-edge,", ""]],
   "listing-own-glass-copy": [[HTAB, "    var PB = window.BFFeed.pb;\n", "    var PB = window.BFFeed.pb;\n    var GL_COPY = '<g id=\"bfpb-gl-save\"><circle cx=\"13.72\" cy=\"15.34\" r=\"0.17\"/></g>';\n"]],
-  "listing-no-sunburst": [[HTAB, "      if (on) window.BFFeed.pb.play(btn, kind);\n", ""]],
+  // NAMED (Dec 17 2026, LT): the anchor follows toggle and react (the state, the number and the effect on the tap; a refusal puts both back). BEFORE [[HTAB, "      if (on) window.BFFeed.pb.play(btn, kind);\n", ""]]
+  "listing-no-sunburst": [[HTAB, "    if (window.BFPop) window.BFPop.play(btn, on, kind);\n    else if (on) window.BFFeed.pb.play(btn, kind);\n", ""]],
   "listing-share-coloured": [[HTAB, "      \".bfm-word{display:none}\",\n", "      \".bfm-word{display:none}\",\n      \".bfm-act[data-mact=share] .bfpb-ic path{fill:#22d3ee}\",\n"]],
-  "listing-reduced-moving": [[HTAB, "      if (on) window.BFFeed.pb.play(btn, kind);\n", "      if (on) { window.BFFeed.pb.play(btn, kind); btn.animate([{ opacity: .5 }, { opacity: 1 }], { duration: 300 }); }\n"]],
+  // NAMED (Dec 17 2026, LT): the anchor follows toggle and react (the state, the number and the effect on the tap; a refusal puts both back). BEFORE [[HTAB, "      if (on) window.BFFeed.pb.play(btn, kind);\n", "      if (on) { window.BFFeed.pb.play(btn, kind); btn.animate(...) }\n"]]
+  "listing-reduced-moving": [[HTAB, "    if (window.BFPop) window.BFPop.play(btn, on, kind);\n", "    if (window.BFPop) window.BFPop.play(btn, on, kind);\n    btn.animate([{ opacity: .5 }, { opacity: 1 }], { duration: 300 });\n"]],
   // Ask
   "ask-label-changed": [[HTAB, "PB.icon(\"talk\") + '<span>Ask</span>", "PB.icon(\"talk\") + '<span>Message</span>"]],
   "ask-action-changed": [[HTAB, "  function askSeller(card, l, from) { askSheet(card, l, from); }", "  function askSeller(card, l, from) { shareListing(card, l); }"]],
@@ -87,7 +98,8 @@ const MUTATIONS = {
   // NAMED (Dec 15 2026, FX4): BEFORE "f3"; AFTER "f4" (live guest boxes clear of the pinned card, 1-guest Grid sized, in bf-live.js)
   // NAMED (Dec 16 2026, FX5): BEFORE "f4"; AFTER "f5" (live guest boxes clear the card on the SE and the comments on narrow screens, in bf-live.js)
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"ld\";", "var SHELL_REV = \"pb\";"]]
+  // NAMED (Dec 17 2026, LT): BEFORE "ld"; AFTER "lt1" (Like and Save: the instant tap and the Light Thread, scripts/bf-pop.js)
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"lt1\";", "var SHELL_REV = \"pb\";"]]
 };
 const T = H.setup(__filename, MUTATIONS, [FEED, HTAB, SW]);
 const { FILES, check, finish, J, has } = T;
@@ -133,7 +145,8 @@ function statics() {
   // NAMED (Dec 15 2026, FX4): BEFORE "f3"; AFTER "f4" (live guest boxes clear of the pinned card, 1-guest Grid sized, in bf-live.js)
   // NAMED (Dec 16 2026, FX5): BEFORE "f4"; AFTER "f5" (live guest boxes clear the card on the SE and the comments on narrow screens, in bf-live.js)
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
-  check("S6. sw.js SHELL_REV \"ld\"", /\nvar SHELL_REV = "ld";/.test(FILES[SW] || ""));
+  // NAMED (Dec 17 2026, LT): BEFORE "ld"; AFTER "lt1" (Like and Save: the instant tap and the Light Thread, scripts/bf-pop.js)
+  check("S6. sw.js SHELL_REV \"lt1\"", /\nvar SHELL_REV = "lt1";/.test(FILES[SW] || ""));
 }
 
 /* ══ A. a post in jsdom ══ */
@@ -177,11 +190,15 @@ async function inPage() {
   const at2 = shown(btn(a, "save"));
   await P.gate.open();
   check("A3. unsaving: 1,239 at once, then the server's 1,239; not pressed", at2 === "1,239" && shown(btn(a, "save")) === "1,239" && btn(a, "save").getAttribute("aria-pressed") === "false", J([at2, shown(btn(a, "save"))]));
-  answer = () => ({ status: 500, body: { error: "No." } });
+  // NAMED (Dec 17 2026, LTB): a refusal with its reason (403). BEFORE answer = () => ({ status: 500, body: { error: "No." } });
+  answer = () => ({ status: 403, body: { error: "Confirm your email to save posts." } });
   btn(a, "save").click(); await settle();
   const at3 = shown(btn(a, "save"));
   await P.gate.open();
-  check("A4. a refused save: 1,240 at once, then back to 1,239, not pressed", at3 === "1,240" && shown(btn(a, "save")) === "1,239" && btn(a, "save").getAttribute("aria-pressed") === "false", J([at3, shown(btn(a, "save"))]));
+  // NAMED (Dec 17 2026, LTB): + the reason in the post's note. BEFORE check("A4. a refused save: 1,240 at once, then back to 1,239, not pressed", ...)
+  const note4 = (a.querySelector(".bfp-note") || {}).textContent || "";
+  check("A4. a refused save (403 with a reason): 1,240 at once, then back to 1,239, not pressed, and the reason in the post's note", at3 === "1,240" && shown(btn(a, "save")) === "1,239" &&
+    btn(a, "save").getAttribute("aria-pressed") === "false" && note4 === "Confirm your email to save posts.", J([at3, shown(btn(a, "save")), note4]));
   check("A5. no page errors", P.errors.length === 0, J(P.errors));
 }
 
@@ -378,8 +395,10 @@ async function inBrowser() {
       ["like", "ask", "save", "share"].every(k => plain(g(M[ml(w, L1)], k)))),   // NAMED (Dec 11 2026, GL): + no glass layer or edge unpressed. BEFORE .fill === WHITE
     J(phones.concat([1440]).map(w => [w, ["like", "ask", "save", "share"].map(k => g(M[ml(w, L2)], k).fill)])));
   const want = REF.anims.like.map(c => c.options.duration).sort((x, y) => x - y);
-  check("B9. liking a listing plays PB's Sunburst (its " + REF.counts.like + " animations, the reference's durations) and turns it maroon; Share stays white",
-    J(M.likeAnims) === J(want) && maroon(g(M.after, "like")) && g(M.after, "share").fill === WHITE && g(M.after, "share").pressed === null, J({ ours: M.likeAnims, want }));
+  // NAMED (Dec 17 2026, LT): the real page loads scripts/bf-pop.js, whose pop and Light Thread replace the Sunburst on Like and Save. BEFORE "liking a
+  // listing plays PB's Sunburst (its " + REF.counts.like + " animations, the reference's durations) ...", J(M.likeAnims) === J(want)
+  check("B9. liking a listing plays LT's pop (one 280 ms animation, scripts/bf-pop.js; not the Sunburst's " + REF.counts.like + ") and turns it maroon; Share stays white",
+    J(M.likeAnims) === J([280]) && maroon(g(M.after, "like")) && g(M.after, "share").fill === WHITE && g(M.after, "share").pressed === null, J({ ours: M.likeAnims, want }));
   check("B10. Like: the server's count (1,284); Save: 412 at once on the tap, then the server's 415; saved cosmic",
     g(M.after, "like").text === "1,284" && g(M.saveAt, "save").text === "412" && g(M.after, "save").text === "415" && cosmic(g(M.after, "save")) && g(M.after, "save").label === "Save, 415",
     J([g(M.after, "like").text, g(M.saveAt, "save").text, g(M.after, "save").text]));
