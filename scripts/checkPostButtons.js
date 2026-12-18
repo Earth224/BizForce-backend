@@ -221,8 +221,8 @@ function statics() {
   // NAMED (Dec 15 2026, FX4): BEFORE "f3"; AFTER "f4" (live guest boxes clear of the pinned card, 1-guest Grid sized, in bf-live.js)
   // NAMED (Dec 16 2026, FX5): BEFORE "f4"; AFTER "f5" (live guest boxes clear the card on the SE and the comments on narrow screens, in bf-live.js)
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
-  // NAMED (Dec 17 2026, LT): BEFORE "ld"; AFTER "lt1" (Like and Save: the instant tap and the Light Thread, scripts/bf-pop.js)
-  check("S7. sw.js SHELL_REV \"lt1\" and the rail's coin precached (coin-40, 80, 120)", /\nvar SHELL_REV = "lt1";/.test(sw) && ["40", "80", "120"].every(n => has(sw, "\"/images/bizcash/coin-" + n + ".png\"")));
+  // NAMED (Dec 17 2026, OB): BEFORE "lt1"; AFTER "or1" (the Oracle on a phone: the star beside the moon, the two sheets, the page at the top; the desktop profile solid; oracle.html)
+  check("S7. sw.js SHELL_REV \"or1\" and the rail's coin precached (coin-40, 80, 120)", /\nvar SHELL_REV = "or1";/.test(sw) && ["40", "80", "120"].every(n => has(sw, "\"/images/bizcash/coin-" + n + ".png\"")));
   check("S8. the words and counts 13 px, 700, with the reference's text shadow (both layouts); the phone rail's items 61 px (42, 3, 16) and 15 px apart",
     has(F, "\".bfp-act{position:relative;font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.7);font-variant-numeric:tabular-nums}\",") &&
     has(F, "gap:3px;width:60px;min-width:60px;min-height:61px;height:61px;padding:0;border-radius:0;color:#fff;font:700 13px/16px") && has(F, "align-items:center;gap:15px}\","));

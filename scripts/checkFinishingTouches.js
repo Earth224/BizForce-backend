@@ -829,6 +829,8 @@ async function oracleChecks() {
   // NAMED (Nov 19 2026, LOGO2): LOGO1 set aside bf-marks.js and the Agent Network mark on oracle.html here; LOGO2 put oracle.html back to 8d29b93, so every line is held to BEFORE again, as before LOGO1.
   // NAMED (Nov 26 2026, FX4A): the owner asked for the Oracle pages to be fixed on phones. FX4A's own hunks
   // (checkAppShell.fx4a.json, [file, now, was], each found exactly once) are undone first; every other line is held as before.
+  // NAMED (Dec 17 2026, OB): BEFORE no OB hunk; AFTER OB's oracle.html hunks (the phone star and sheets, no focus on load, the solid desktop profile; checkAppShell.ob.json, [file, now, was], each found exactly once) are undone first of all, they being the newest
+  const OB_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.ob.json"), "utf8"));
   const FX4A_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.fx4a.json"), "utf8"));
   // NAMED (Nov 26 2026, FX4B): BEFORE FX4A's hunks alone; AFTER FX4B's (My Chart fits the phone; the Oracle's Profile and Celestial
   // panels solid on a phone; checkAppShell.fx4b.json) are undone first, then FX4A's.
@@ -850,6 +852,7 @@ async function oracleChecks() {
     const was = gitShow(BEFORE, f);
     let now = FILES[f];
     if (was === null || now === null) return true;
+    OB_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " ob hunk missing"; });   // NAMED (Dec 17 2026, OB)
     // NAMED (Nov 27 2026, FX4O4): FX4O4's hunks undone before FX4O's, the same way
     FX4O4_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " fx4o4 hunk missing"; });
     // NAMED (Nov 27 2026, FX4O): FX4O's hunks undone before FX4B4's, the same way

@@ -518,7 +518,12 @@ async function main() {
       !!markupOf(FILES[PRESENCE]) && ATTACH_FACE.test(markupOf(FILES[PRESENCE])) && BASE_FACE.test(markupOf(BASE_PRESENCE) || "") &&
       faceless(markupOf(FILES[PRESENCE]), ATTACH_FACE) === faceless(markupOf(BASE_PRESENCE), BASE_FACE));
     const oracleOf = src => { const a = src.indexOf('app.post("/api/oracle", '); return a === -1 ? null : src.slice(a, s.braceMatch(src, src.indexOf("async function (req, res, next) {", a) + 31)); };
-    check("G6. POST /api/oracle is byte-identical to backend " + BACK_BASE, !!oracleOf(SRC) && oracleOf(SRC) === oracleOf(BASE_SERVER));
+    /* NAMED (Dec 17 2026, OB): BEFORE the whole route had to equal the base. AFTER OB adds the CHART block (one try/catch
+       after the natal chart, its own NAMED comment first); that block is set aside, exactly as written, and every other byte
+       must still match. checkOracleChart holds the block. */
+    const OB_FROM = "\n\n      /* NAMED (Dec 17 2026, OB): THE CHART BLOCK.", OB_TO = " transits or partners.\";\n      }";
+    const obUndo = src => { const i = src ? src.indexOf(OB_FROM) : -1, j = i < 0 ? -1 : src.indexOf(OB_TO, i); return i < 0 || j < 0 ? null : src.slice(0, i) + src.slice(j + OB_TO.length); };
+    check("G6. POST /api/oracle is byte-identical to backend " + BACK_BASE + ", less OB's CHART block", !!obUndo(oracleOf(SRC)) && obUndo(oracleOf(SRC)) === oracleOf(BASE_SERVER));
   }
 
   console.log("\n══ G7. the Privacy page says what Guide sends ══");

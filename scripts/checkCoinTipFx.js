@@ -115,8 +115,8 @@ function statics() {
   // NAMED (Dec 15 2026, FX4): BEFORE "f3"; AFTER "f4" (live guest boxes clear of the pinned card, 1-guest Grid sized, in bf-live.js)
   // NAMED (Dec 16 2026, FX5): BEFORE "f4"; AFTER "f5" (live guest boxes clear the card on the SE and the comments on narrow screens, in bf-live.js)
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
-  // NAMED (Dec 17 2026, LT): BEFORE "ld"; AFTER "lt1" (Like and Save: the instant tap and the Light Thread, scripts/bf-pop.js)
-  check("S5. sw.js SHELL_REV \"lt1\" and every new file precached", /\nvar SHELL_REV = "lt1";/.test(sw) && want.every(f => has(sw, "\"" + f + "\"")), J(want.filter(f => !has(sw, "\"" + f + "\""))));
+  // NAMED (Dec 17 2026, OB): BEFORE "lt1"; AFTER "or1" (the Oracle on a phone: the star beside the moon, the two sheets, the page at the top; the desktop profile solid; oracle.html)
+  check("S5. sw.js SHELL_REV \"or1\" and every new file precached", /\nvar SHELL_REV = "or1";/.test(sw) && want.every(f => has(sw, "\"" + f + "\"")), J(want.filter(f => !has(sw, "\"" + f + "\""))));
   check("S6. the effect's layer: page-only, over the whole Live screen (z-index 19, under the Tools dim's 20 and the sheets), and nothing in it takes a tap",
     has(B, "\"#bflv .bflv-fx{position:absolute;inset:0;z-index:19;pointer-events:none;overflow:hidden}\",") && has(B, "\"#bflv .bflv-fx *{pointer-events:none}\",") &&
     has(B, "if (!layer) { layer = document.createElement(\"div\"); layer.className = \"bflv-fx\"; layer.setAttribute(\"aria-hidden\", \"true\"); r.appendChild(layer); }"));

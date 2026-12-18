@@ -71,6 +71,7 @@ const { CERTIFICATION_PASS_MARK, findCertification, gradeCertification, publicCe
 const { bfcTransferLimits, bfcCountsTowardDailyCap } = require("./lib/bfcTransferLimits");
 const { computePeriodBounds, generateSelfReview } = require("./lib/selfReview");
 const { computeSynastryAspects } = require("./lib/synastry");
+const { buildOracleChartBlock } = require("./lib/oracleChart");   // NAMED (Dec 17 2026, OB): the Oracle's CHART block. BEFORE none
 const { youtubeRetentionEnabled, youtubeRetentionTick, YOUTUBE_RETENTION_JOB_NAME, YOUTUBE_RETENTION_MAX_PER_TICK } = require("./lib/youtubeRetention");
 const { youtubeCaps, youtubeUnitsToday } = require("./lib/youtubeQuota");
 const { isUsefulYoutubeComment } = require("./lib/youtubeFilter");
@@ -22444,6 +22445,49 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
         noteOracleReadFailure("natal chart", natalErr);
         natalContext = "\n\nNATAL CHART: " + ORACLE_UNREADABLE + ". Do not infer, guess or describe planetary positions, angles or houses.";
       }
+
+      /* NAMED (Dec 17 2026, OB): THE CHART BLOCK. BEFORE the prompt ended its chart at NATAL CHART (positions, angles, house
+         signs). AFTER lib/oracleChart.js adds what My Chart shows besides: the Divine Triangle blueprint with My Chart's
+         labels, the simple triangle named apart, planet houses, house rulers, the chart ruler, retrograde flags, aspects,
+         the mean nodes and Lilith, the element and modality balance, the sigil, the Tzolk'in, the Hebrew, Greek and Arabic
+         name values, today's Moon, the slow planets' transits, and the saved partners' tightest synastry aspects. Each part
+         read here fails on its own, said as unread; the reply never breaks for it. */
+      try {
+        var chartNatal = (typeof natalChart !== "undefined" && natalChart && natalChart.available) ? natalChart : null;
+        var chartSystems = (typeof numerologySystemsForChat !== "undefined" && numerologySystemsForChat) ? numerologySystemsForChat : null;
+        var chartNow = new Date(), chartSky = null;
+        try {
+          var skyLongitudes = computeEclipticLongitudes(chartNow), skyRetrograde = computeRetrograde(chartNow), skyMoonAngle = Astronomy.MoonPhase(chartNow);
+          chartSky = {
+            planets: NATAL_PLANET_NAMES.map(function (n) { return { name: n, longitude: skyLongitudes[n], retrograde: skyRetrograde[n] === true }; }),
+            moon: { phaseAngle: skyMoonAngle, phaseName: moonPhaseNameOf(skyMoonAngle), illuminatedFraction: Astronomy.Illumination(Astronomy.Body.Moon, chartNow).phase_fraction }
+          };
+        } catch (skyErr) { noteOracleReadFailure("the sky now", skyErr); }
+        var chartPartners = null, chartPartnersUnreadable = false;
+        if (chartNatal) {
+          var partnerRows = await supabase.from("birth_records").select(BIRTH_RECORD_FIELDS).eq("user_id", req.user.id)
+            .order("created_at", { ascending: false }).limit(BIRTH_RECORDS_MAX_PER_USER);
+          if (partnerRows.error) { chartPartnersUnreadable = true; noteOracleReadFailure("birth_records", partnerRows.error); }
+          else {
+            chartPartners = (partnerRows.data || []).map(function (rec) {
+              var label = rec.label || rec.birth_name || "A saved record";
+              if (rec.place_confidence === "unresolved" || rec.latitude == null || rec.longitude == null || !rec.timezone) return { label: label, synastry: null, reason: "birth place not resolved" };
+              var recDate = parseBirthDate(rec.birth_date);
+              if (!recDate.valid) return { label: label, synastry: null, reason: "birth date unreadable" };
+              var recChart = computeNatalFromResolved(recDate, parseBirthTime(rec.birth_time), {
+                latitude: Number(rec.latitude), longitude: Number(rec.longitude), timezone: rec.timezone, label: rec.place_label || rec.place_query });
+              return { label: label, timeKnown: recChart.timeKnown === true, synastry: computeSynastryAspects(chartNatal, recChart) };
+            });
+          }
+        }
+        natalContext += buildOracleChartBlock({
+          natal: chartNatal, systems: chartSystems, lifePath: chartSystems && chartSystems.pythagorean ? chartSystems.pythagorean.lifePath : null,
+          birthDate: oracleSync.birth_date, sky: chartSky, partners: chartPartners, partnersUnreadable: chartPartnersUnreadable
+        });
+      } catch (chartErr) {
+        noteOracleReadFailure("chart", chartErr);
+        natalContext += "\n\nCHART: " + ORACLE_UNREADABLE + ". Do not infer, guess or describe the blueprint, houses, aspects, nodes, sigil, Tzolk'in, transits or partners.";
+      }
     }
 
     // A failed read is { _unreadable: true }, which formatBusinessProfile says
@@ -23152,6 +23196,19 @@ app.get("/api/oracle/natal", requireAuth, async function (req, res, next) {
 });
 
 // ── Public moon phase — astronomy only, no user data, no auth needed ──
+/* NAMED (Dec 17 2026, OB): the phase's name, shared by GET /api/moon and the Oracle's CHART block (POST /api/oracle), so the
+   two cannot name today's Moon differently. BEFORE these lines were inside GET /api/moon; the words and bounds are unchanged. */
+function moonPhaseNameOf(phaseAngle) {
+  if (phaseAngle <= 8 || phaseAngle >= 352) return "New Moon";
+  if (Math.abs(phaseAngle - 90) <= 8) return "First Quarter";
+  if (Math.abs(phaseAngle - 180) <= 8) return "Full Moon";
+  if (Math.abs(phaseAngle - 270) <= 8) return "Last Quarter";
+  if (phaseAngle < 90) return "Waxing Crescent";
+  if (phaseAngle < 180) return "Waxing Gibbous";
+  if (phaseAngle < 270) return "Waning Gibbous";
+  return "Waning Crescent";
+}
+
 app.get("/api/moon", async function (req, res) {
   var date = new Date();
   try {
@@ -23159,24 +23216,7 @@ app.get("/api/moon", async function (req, res) {
     var illuminatedFraction = Astronomy.Illumination(Astronomy.Body.Moon, date).phase_fraction;
     var waxing = phaseAngle < 180;
 
-    var phaseName;
-    if (phaseAngle <= 8 || phaseAngle >= 352) {
-      phaseName = "New Moon";
-    } else if (Math.abs(phaseAngle - 90) <= 8) {
-      phaseName = "First Quarter";
-    } else if (Math.abs(phaseAngle - 180) <= 8) {
-      phaseName = "Full Moon";
-    } else if (Math.abs(phaseAngle - 270) <= 8) {
-      phaseName = "Last Quarter";
-    } else if (phaseAngle < 90) {
-      phaseName = "Waxing Crescent";
-    } else if (phaseAngle < 180) {
-      phaseName = "Waxing Gibbous";
-    } else if (phaseAngle < 270) {
-      phaseName = "Waning Gibbous";
-    } else {
-      phaseName = "Waning Crescent";
-    }
+    var phaseName = moonPhaseNameOf(phaseAngle);
 
     return res.json({
       phaseAngle: phaseAngle,
@@ -25238,15 +25278,10 @@ function buildEnrichedNumerologyContext(systems, quantum) {
       ", Soul Urge " + c.soulUrge + ", Personality " + c.personality + "."
     );
   }
-  if (systems.divineTriangle) {
-    var dt = systems.divineTriangle;
-    lines.push(
-      "Divine Triangle: base " + (dt.base || []).join("-") + ", apex " + dt.apex +
-      ((dt.karmicLessons && dt.karmicLessons.length)
-        ? ", karmic lessons " + dt.karmicLessons.join(", ")
-        : ", no karmic lessons") + "."
-    );
-  }
+  /* NAMED (Dec 17 2026, OB): BEFORE a line here, "Divine Triangle: base 11-3-5, apex 4, karmic lessons 6, 8, 9.", named the
+     SIMPLE birth-date triangle "Divine Triangle", so its apex (4) read as My Chart's Divine Triangle centre, the Life Lesson
+     (37/1). AFTER the CHART block (lib/oracleChart.js) carries the blueprint with My Chart's labels and the simple triangle
+     whole and named apart (base, second row, apex, inclusion table, karmic lessons). */
   if (systems.kabbalah) {
     var k = systems.kabbalah;
     lines.push(

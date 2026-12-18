@@ -406,7 +406,7 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
     // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet). GL: BEFORE "tp"; AFTER "gl" (the glass finish)
     // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
     // NAMED (Dec 12 2026, LG): BEFORE "au"; AFTER "lg" (Live gifts: the Gifts button, the pinned card, bf-gifts.js)
-    check("I7. the cache is named by the build and the shell's version: bf-shell-<commit>-gl", names.length === 1 && names[0] === "bf-shell-abc1234-lt1" /* NAMED (Dec 17 2026, LT): BEFORE -ld */ /* NAMED (Dec 16 2026, LDV): BEFORE -f5 */ /* NAMED (Dec 16 2026, FX5): BEFORE -f4 */ /* NAMED (Dec 15 2026, FX4): BEFORE -f3 */ /* NAMED (Dec 15 2026, FX3): BEFORE -f2 */ /* NAMED (Dec 15 2026, FX2): BEFORE -mg */ /* NAMED (Dec 14 2026, MGC): BEFORE -fx */ /* NAMED (Dec 14 2026, FXB): BEFORE -rv */ /* NAMED (Dec 13 2026, RV): BEFORE -ms */ /* NAMED (Dec 12 2026, MS): BEFORE -lg */, names.join(","));
+    check("I7. the cache is named by the build and the shell's version: bf-shell-<commit>-gl", names.length === 1 && names[0] === "bf-shell-abc1234-or1" /* NAMED (Dec 17 2026, OB): BEFORE -lt1 */ /* NAMED (Dec 17 2026, LT): BEFORE -ld */ /* NAMED (Dec 16 2026, LDV): BEFORE -f5 */ /* NAMED (Dec 16 2026, FX5): BEFORE -f4 */ /* NAMED (Dec 15 2026, FX4): BEFORE -f3 */ /* NAMED (Dec 15 2026, FX3): BEFORE -f2 */ /* NAMED (Dec 15 2026, FX2): BEFORE -mg */ /* NAMED (Dec 14 2026, MGC): BEFORE -fx */ /* NAMED (Dec 14 2026, FXB): BEFORE -rv */ /* NAMED (Dec 13 2026, RV): BEFORE -ms */ /* NAMED (Dec 12 2026, MS): BEFORE -lg */, names.join(","));
     // NAMED (Nov 20 2026, P2-2): BEFORE at most 600 characters between BUILD and SHELL_REV; AFTER 800, for P2-2's one-line note.
     // NAMED (Nov 20 2026, P2-3): BEFORE 800; AFTER 1000, for P2-3 one-line note (861 today).
     // NAMED (Nov 20 2026, P3-1): BEFORE at most 1000 characters between BUILD and SHELL_REV; AFTER 1400, for P3-1's one-line note.
@@ -443,8 +443,8 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
       // NAMED (Dec 15 2026, FX4): BEFORE "f3"; AFTER "f4" (live guest boxes clear of the pinned card, 1-guest Grid sized, in bf-live.js)
       // NAMED (Dec 16 2026, FX5): BEFORE "f4"; AFTER "f5" (live guest boxes clear the card on the SE and the comments on narrow screens, in bf-live.js)
       // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
-      // NAMED (Dec 17 2026, LT): BEFORE "ld"; AFTER "lt1" (Like and Save: the instant tap and the Light Thread, scripts/bf-pop.js)
-      /var BUILD = "__BF_BUILD__";\n[\s\S]{0,3200}?var SHELL_REV = "lt1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW]));
+      // NAMED (Dec 17 2026, OB): BEFORE "lt1"; AFTER "or1" (the Oracle on a phone: the star beside the moon, the two sheets, the page at the top; the desktop profile solid; oracle.html)
+      /var BUILD = "__BF_BUILD__";\n[\s\S]{0,3200}?var SHELL_REV = "or1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW]));
     const installed = sw.puts.map(p => p.key);
     const allowed = PAGES.map(p => "/" + p).concat(STATIC);
     check("I9. install caches the listed pages and files, and nothing else", installed.length === allowed.length && installed.every(k => allowed.indexOf(k) !== -1),
@@ -471,7 +471,7 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
     // NAMED (Dec 11 2026, SCM-2): BEFORE "pb"; AFTER "scm" (save counts on posts and Market listings, the Market listing rail as PB's buttons)
     // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet). GL: BEFORE "tp"; AFTER "gl" (the glass finish)
     // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
-    check("I10. a new deploy deletes the older bf-shell cache on activate and keeps its own", sw.deleted.join(",") === "bf-shell-old0000" && sw.caches.has("bf-shell-abc1234-lt1" /* NAMED (Dec 17 2026, LT): BEFORE -ld */ /* NAMED (Dec 16 2026, LDV): BEFORE -f5 */ /* NAMED (Dec 16 2026, FX5): BEFORE -f4 */ /* NAMED (Dec 15 2026, FX4): BEFORE -f3 */ /* NAMED (Dec 15 2026, FX3): BEFORE -f2 */ /* NAMED (Dec 15 2026, FX2): BEFORE -mg */) /* NAMED (Dec 14 2026, MGC): BEFORE -fx */ /* NAMED (Dec 14 2026, FXB): BEFORE -rv */ /* NAMED (Dec 13 2026, RV): BEFORE -ms */ /* NAMED (Dec 12 2026, MS): BEFORE -lg */ /* NAMED (Dec 12 2026, LG): BEFORE -au */ /* NAMED (Nov 23 2026, LR-1): BEFORE -p33 */ && sw.caches.has("someone-else"),
+    check("I10. a new deploy deletes the older bf-shell cache on activate and keeps its own", sw.deleted.join(",") === "bf-shell-old0000" && sw.caches.has("bf-shell-abc1234-or1" /* NAMED (Dec 17 2026, OB): BEFORE -lt1 */ /* NAMED (Dec 17 2026, LT): BEFORE -ld */ /* NAMED (Dec 16 2026, LDV): BEFORE -f5 */ /* NAMED (Dec 16 2026, FX5): BEFORE -f4 */ /* NAMED (Dec 15 2026, FX4): BEFORE -f3 */ /* NAMED (Dec 15 2026, FX3): BEFORE -f2 */ /* NAMED (Dec 15 2026, FX2): BEFORE -mg */) /* NAMED (Dec 14 2026, MGC): BEFORE -fx */ /* NAMED (Dec 14 2026, FXB): BEFORE -rv */ /* NAMED (Dec 13 2026, RV): BEFORE -ms */ /* NAMED (Dec 12 2026, MS): BEFORE -lg */ /* NAMED (Dec 12 2026, LG): BEFORE -au */ /* NAMED (Nov 23 2026, LR-1): BEFORE -p33 */ && sw.caches.has("someone-else"),
       sw.deleted.join(","));
 
     // requests it must never handle

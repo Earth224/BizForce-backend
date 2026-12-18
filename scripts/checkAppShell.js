@@ -97,6 +97,10 @@ const FX4O4_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShe
 // NAMED (Dec 10 2026, BZC2): the BFC Wallet card's icon is the approved BizCash coin (dashboard.html, 6 hunks: the card's note and
 // its coin span, the coin's own style element bzc2Coin, and its size rules beside the drawing's in hq1Phone and PH1), [file, now, was]; undone first of all
 // (they are the newest), each found exactly once, they return dashboard.html to frontend 41e5041 exactly.
+// NAMED (Dec 17 2026, OB): the Oracle on a phone (the star beside the moon, the two bottom sheets, no focus on load) and the
+// desktop profile panel solid (oracle.html, 6 hunks, [file, now, was]); undone first of all (they are the newest), each found
+// exactly once, they return oracle.html to frontend f8854e1 exactly. BEFORE no OB hunk.
+const OB_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.ob.json"), "utf8"));
 const BZC2_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.bzc2.json"), "utf8"));
 // NAMED (Dec 11 2026, AU): Your audience has its own Guide entry (scripts/termaximus-guide.js, 1 hunk: the audience.html entry
 // added before My Chart's), [file, now, was]; undone first of all (it is the newest), found exactly once, it returns the Guide
@@ -212,13 +216,15 @@ const MUTATIONS = {
   // NAMED (Dec 15 2026, FX4): BEFORE "f3"; AFTER "f4" (live guest boxes clear of the pinned card, 1-guest Grid sized, in bf-live.js)
   // NAMED (Dec 16 2026, FX5): BEFORE "f4"; AFTER "f5" (live guest boxes clear the card on the SE and the comments on narrow screens, in bf-live.js)
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
-  // NAMED (Dec 17 2026, LT): BEFORE "ld"; AFTER "lt1" (Like and Save: the instant tap and the Light Thread, scripts/bf-pop.js)
-  "sw-old-rev": [[SW, "var SHELL_REV = \"lt1\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
+  // NAMED (Dec 17 2026, OB): BEFORE "lt1"; AFTER "or1" (the Oracle on a phone: the star beside the moon, the two sheets, the page at the top; the desktop profile solid; oracle.html)
+  "sw-old-rev": [[SW, "var SHELL_REV = \"or1\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
     "var SHELL_REV = \"hq1\";"]],
   "sw-no-bar": [[SW, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n", "  \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"]],
   // NAMED (Nov 20 2026, FX1): BEFORE the anchor had no comma after "inbox.html" (P2-2 added one; a MUTATION ANCHOR ERROR since)
   "sw-no-pages": [[SW, "  \"home.html\", \"inbox.html\",   //", "  //"]],
   "oracle-touched": [["oracle.html", "</body>", "<div id=\"x\"></div></body>"]],
+  // NAMED (Dec 17 2026, OB): BEFORE none. An OB hunk changed past what checkAppShell.ob.json allows (the phone load skip widened to desktop) is caught by U1
+  "ob-hunk-changed": [["oracle.html", "if (instant && window.matchMedia && window.matchMedia(\"(max-width: 760px)\").matches) return;", "if (instant) return;"]],
   "music-icon-touched": [["scripts/bf-music.js", "z-index:2147483000;", "z-index:2147483001;"]]
 };
 
@@ -417,8 +423,8 @@ async function page(pathname, opts) {
   // NAMED (Dec 15 2026, FX4): BEFORE "f3"; AFTER "f4" (live guest boxes clear of the pinned card, 1-guest Grid sized, in bf-live.js)
   // NAMED (Dec 16 2026, FX5): BEFORE "f4"; AFTER "f5" (live guest boxes clear the card on the SE and the comments on narrow screens, in bf-live.js)
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
-  // NAMED (Dec 17 2026, LT): BEFORE "ld"; AFTER "lt1" (Like and Save: the instant tap and the Light Thread, scripts/bf-pop.js)
-  check("W1. SHELL_REV \"lt1\" in the cache's name", /var SHELL_REV = "lt1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
+  // NAMED (Dec 17 2026, OB): BEFORE "lt1"; AFTER "or1" (the Oracle on a phone: the star beside the moon, the two sheets, the page at the top; the desktop profile solid; oracle.html)
+  check("W1. SHELL_REV \"or1\" in the cache's name", /var SHELL_REV = "or1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
   check("W2. the bar, the profile header and Settings, Local are in the shell", has(sw, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"));
   // NAMED (Nov 20 2026, P2-2): BEFORE the line ended the list; AFTER a comma follows it, and P2-2's two pages come next.
   check("W3. Home and the Inbox are offline pages", has(sw, "  \"home.html\", \"inbox.html\",   // NAMED (Nov 19 2026, P2-1)"));
@@ -434,6 +440,7 @@ async function page(pathname, opts) {
     if (f === "dashboard.html") P22_DASH_LINES.forEach(function (l) { now = now.split(l + "\n").length === 2 ? now.replace(l + "\n", "") : now + "\u0000missing"; });
     // NAMED (Nov 26 2026, FX4B): FX4B's hunks undone first of all, the same way
     // NAMED (Dec 10 2026, BZC2): BZC2's hunks undone before all the others, the same way
+    OB_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " ob hunk missing"; });   // NAMED (Dec 17 2026, OB)
     AU_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " au hunk missing"; });   // NAMED (Dec 11 2026, AU)
     BZC2_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " bzc2 hunk missing"; });
     // NAMED (Nov 28 2026, CB1): CB1's hunk undone before FX4O4's, the same way
