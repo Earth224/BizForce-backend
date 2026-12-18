@@ -115,8 +115,8 @@ const MUTATIONS = {
   // NAMED (Dec 15 2026, FX4): BEFORE "f3"; AFTER "f4" (live guest boxes clear of the pinned card, 1-guest Grid sized, in bf-live.js)
   // NAMED (Dec 16 2026, FX5): BEFORE "f4"; AFTER "f5" (live guest boxes clear the card on the SE and the comments on narrow screens, in bf-live.js)
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
-  // NAMED (Dec 17 2026, OB): BEFORE "lt1"; AFTER "or1" (the Oracle on a phone: the star beside the moon, the two sheets, the page at the top; the desktop profile solid; oracle.html)
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"or1\";", "var SHELL_REV = \"scm\";"]]
+  // NAMED (Dec 18 2026, OM): BEFORE "or1"; AFTER "om1" (the Celestial panel moon-phase tracker draws the realistic moon; oracle.html)
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"om1\";", "var SHELL_REV = \"scm\";"]]
 };
 const T = H.setup(__filename, MUTATIONS, [FEED, LIVE, SW, TIPS, SERVER]);
 const { FILES, check, finish, J, has } = T;
@@ -192,8 +192,8 @@ function statics() {
   // NAMED (Dec 15 2026, FX4): BEFORE "f3"; AFTER "f4" (live guest boxes clear of the pinned card, 1-guest Grid sized, in bf-live.js)
   // NAMED (Dec 16 2026, FX5): BEFORE "f4"; AFTER "f5" (live guest boxes clear the card on the SE and the comments on narrow screens, in bf-live.js)
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
-  // NAMED (Dec 17 2026, OB): BEFORE "lt1"; AFTER "or1" (the Oracle on a phone: the star beside the moon, the two sheets, the page at the top; the desktop profile solid; oracle.html)
-  check("S10. sw.js SHELL_REV \"or1\"", /var SHELL_REV = "or1";/.test(FILES[SW] || ""));
+  // NAMED (Dec 18 2026, OM): BEFORE "or1"; AFTER "om1" (the Celestial panel moon-phase tracker draws the realistic moon; oracle.html)
+  check("S10. sw.js SHELL_REV \"om1\"", /var SHELL_REV = "om1";/.test(FILES[SW] || ""));
   // NAMED (Dec 11 2026, TPB, Fix A): every sheet coin exact. BEFORE (TP) 72, 24 and 18 were drawn from the nearest larger existing files
   const sizes = [...new Set([...c.matchAll(/coinImg\((\d+)\)/g)].map(m => +m[1]))].sort((x, y) => x - y);
   const files = sizes.flatMap(d => [d, 2 * d, 3 * d]), shipped = fs.readdirSync(path.join(FE, "images", "bizcash"));

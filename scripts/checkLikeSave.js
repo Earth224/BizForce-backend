@@ -7,7 +7,7 @@
    NAMED (Dec 17 2026, LT). BEFORE: none (a new check).
 
      S. the files: bf-pop.js loaded just before bf-feed.js on home.html,
-        profile.html and audience.html; precached; SHELL_REV "or1" (OB; BEFORE "lt1"); the
+        profile.html and audience.html; precached; SHELL_REV "om1" (OM; BEFORE "or1"); the
         effect's and the sound's numbers as specified
      B. the page in headless Chromium (Playwright's; the check's files served,
         so mutations reach it; the API host answered here, never the network):
@@ -85,7 +85,7 @@ const MUTATIONS = {
   // S
   "not-loaded-on-profile": [[PROFILE, "<script src=\"/scripts/bf-pop.js\"></script>", ""]],
   "not-precached": [[SW, "  \"/scripts/bf-pop.js\",", ""]],
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"or1\";", "var SHELL_REV = \"ld\";"]],
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"om1\";", "var SHELL_REV = \"ld\";"]],
   "reverb-shorter": [[POP, "Math.round(ctx.sampleRate * 2.4)", "Math.round(ctx.sampleRate * 1.2)"]]
 };
 const T = H.setup(__filename, MUTATIONS, [POP, FEED, HTAB, HOME, PROFILE, AUD, SW]);
@@ -99,8 +99,8 @@ function statics() {
   const pop = FILES[POP] || "", sw = FILES[SW] || "";
   const before = f => /<script src="\/scripts\/bf-pop\.js"><\/script>[^\n]*\n<script src="\/scripts\/bf-feed\.js"><\/script>/.test(FILES[f] || "");
   check("S1. bf-pop.js is loaded just before bf-feed.js on home.html, profile.html and audience.html", [HOME, PROFILE, AUD].every(before), J([HOME, PROFILE, AUD].map(before)));
-  // NAMED (Dec 17 2026, OB): BEFORE "lt1"; AFTER "or1" (the Oracle on a phone, oracle.html)
-  check("S2. sw.js SHELL_REV \"or1\" and bf-pop.js precached", /\nvar SHELL_REV = "or1";/.test(sw) && has(sw, "  \"/scripts/bf-pop.js\","));
+  // NAMED (Dec 18 2026, OM): BEFORE "or1"; AFTER "om1" (the Celestial panel moon-phase tracker draws the realistic moon; oracle.html)
+  check("S2. sw.js SHELL_REV \"om1\" and bf-pop.js precached", /\nvar SHELL_REV = "om1";/.test(sw) && has(sw, "  \"/scripts/bf-pop.js\","));
   const want = ["MOVE = 10, LONG = 600, EAT = 700, TOTAL = 900, SPLIT = .55, SEGS = 40, DOTS = 28, BOX = 240", "EASE = \"cubic-bezier(.3,.7,.4,1)\"",
     "C1 = [0x22, 0xD3, 0xEE], C2 = [0x4F, 0x7B, 0xFF], C3 = [0x7C, 0x5C, 0xFF]", "Math.min(2, window.devicePixelRatio || 1)", "R = 32 * (Math.max(r.width, r.height) / 52)",
     "g.lineWidth = 1.2;", "d = out3(q) * 28, al = .9 * (1 - q)", "1.1, 0, 2 * Math.PI", "mix-blend-mode:screen", "pointer-events:none",

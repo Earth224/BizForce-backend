@@ -8,6 +8,8 @@
    it), the API answered here from a test seeker's fixtures, never the network.
 
    NAMED (Dec 17 2026, OB). BEFORE: none (a new check).
+   NAMED (Dec 18 2026, OM): T added, and the photo's stand-in drawn with craters (BEFORE one flat #ccc disc) so T can tell a
+   photo from a flat shape. BEFORE: no T.
 
      P. 360, 390, 430: the star visible and tappable (it is the element at its
         centre), its top on the moon's top, in the space right of the moon
@@ -34,6 +36,15 @@
      B. every other element of the page keeps its box (animations off, page
         coordinates): this page against f8854e1's at 360, 390, 430 and 1440,
         less the star and the two panels; no page errors
+     T. OM (Dec 18 2026): the Celestial panel's moon-phase tracker at 360, 390,
+        430 and 1440 draws the abyss moon's realistic moon: the same photo
+        (MOON_IMG_URL, an <image> in the tracker, its ids its own), the photo's
+        texture there (the lit pixels vary as a photo's do; the flat disc of
+        cbd3ba0 did not), the same phase (the tracker's terminator is the
+        abyss moon's, its lit part on the side and about the amount /api/moon
+        gives), and with the panel open every element of the page and the
+        panel keeps its box against cbd3ba0 (the clock fixed), less the
+        tracker's own drawing
 
    MUTATE=<name> applies one mutation in memory; MUTATE=all runs each.
    No model call, no sign-in, never the network.
@@ -56,6 +67,14 @@ const MUTATIONS = {
   "star-700-on-label": [[OR, "        top: 8% !important;\n", "        top: 40px !important;\n"]],
   "star-drags-on-phone": [[OR, "      if (obPhone.matches) { dragging = false; dragMoved = false; return; }\n", ""]],
   "phone-focuses-chat": [[OR, "if (instant && window.matchMedia && window.matchMedia(\"(max-width: 760px)\").matches) return; ", ""]],
+  // T (Dec 18 2026, OM): the Celestial tracker
+  "tracker-flat-disc": [[OR, "        smallMoonEl.innerHTML = realisticMoonSvg(smSize, smR, smSize / 2, smSize / 2, smImgR, buildMoonTerminatorPath(smSize / 2, smSize / 2, smR, phaseAngleDeg, waxing), \"Cel\");", "        drawSmallMoonSVG(smallMoonEl, phaseAngleDeg, illumPercent / 100, waxing);"]],
+  "tracker-phase-off": [[OR, "buildMoonTerminatorPath(smSize / 2, smSize / 2, smR, phaseAngleDeg, waxing), \"Cel\");", "buildMoonTerminatorPath(smSize / 2, smSize / 2, smR, phaseAngleDeg + 60, waxing), \"Cel\");"]],
+  "tracker-wrong-side": [[OR, "buildMoonTerminatorPath(smSize / 2, smSize / 2, smR, phaseAngleDeg, waxing), \"Cel\");", "buildMoonTerminatorPath(smSize / 2, smSize / 2, smR, phaseAngleDeg, !waxing), \"Cel\");"]],
+  "tracker-ids-shared": [[OR, "buildMoonTerminatorPath(smSize / 2, smSize / 2, smR, phaseAngleDeg, waxing), \"Cel\");", "buildMoonTerminatorPath(smSize / 2, smSize / 2, smR, phaseAngleDeg, waxing), \"\");"]],
+  "tracker-ignores-api": [[OR, "        phaseAngleDeg = cachedRealMoonPhase.phaseAngle;\n        illumPercent = Math.round(", "        phaseAngleDeg = moon.phaseFraction * 360;\n        illumPercent = Math.round("]],
+  "tracker-other-scale": [[OR, "        var smSize = 200, smR = smSize / 2 - 10, smImgR = smR * 1.18;", "        var smSize = 200, smR = smSize / 2 - 30, smImgR = smR * 1.18;"]],
+  "tracker-box-grows": [[OR, "    .cel-moon-svg {\n      width: 72px;\n      height: 72px;", "    .cel-moon-svg {\n      width: 80px;\n      height: 80px;"]],
   // S: the profile sheet
   "sheet-floats": [[OR, "        left: 0; right: 0; top: auto; bottom: 0; width: auto; box-sizing: border-box;\n", ""]],
   "sheet-too-tall": [[OR, "max-height: 80vh; max-height: 80dvh;", "max-height: 96vh; max-height: 96dvh;"]],
@@ -91,7 +110,10 @@ const T = H.setup(__filename, MUTATIONS, [OR, PH]);
 const { FILES, check, finish, J } = T;
 const FE = H.FRONTEND;
 
-let BEFORE = null;
+let BEFORE = null, BEFORE_OM = null;
+// NAMED (Dec 18 2026, OM): the page before OM, for T's box comparison with the Celestial panel open. BEFORE: none.
+const OM_REV = "cbd3ba0";
+try { BEFORE_OM = execFileSync("git", ["-C", FE, "show", OM_REV + ":" + OR], { encoding: "utf8", maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "ignore"] }).replace(/\r\n/g, "\n"); } catch (e) { BEFORE_OM = null; }
 try { BEFORE = execFileSync("git", ["-C", FE, "show", BEFORE_REV + ":" + OR], { encoding: "utf8", maxBuffer: 1 << 26, stdio: ["ignore", "pipe", "ignore"] }).replace(/\r\n/g, "\n"); } catch (e) { BEFORE = null; }
 
 /* ══ the world: the test seeker (ORX's fixtures: the lifted routes' own output for her) ══ */
@@ -99,7 +121,10 @@ const API = "https://dynamic-prosperity-production-5382.up.railway.app", MOONIMG
 const ME = { id: "aaaaaaaa-0000-4000-8000-000000000001", email: "ada@example.test", full_name: "Ada Wynn Lunt", username: "ada", role: "user", created_at: "2026-01-01T00:00:00.000Z" };
 const TOKEN = "x." + Buffer.from(JSON.stringify({ id: ME.id, exp: 4102444800 })).toString("base64").replace(/=+$/, "") + ".y";
 const FIX = {"/api/oracle/sync":{"synced":true,"data":{"user_id":"aaaaaaaa-0000-4000-8000-000000000001","birth_name":"Ada Wynn Lunt","birth_date":"1940-11-12","birth_time":"14:30","birth_place":"Paris, France","current_location":"Leeds","path_focus":"Build","life_details":null}},"/api/oracle/numerology":{"birth_date":"1940-11-12","birth_name":"Ada Wynn Lunt","birth_name_arabic":null,"birth_name_greek":null,"birth_name_hebrew":null,"life_path":1,"expression":5,"soul_urge":5,"birthday":12,"systems":{"pythagorean":{"lifePath":1,"expression":5,"soulUrge":3,"personality":11,"birthday":12},"chaldean":{"lifePath":1,"expression":5,"soulUrge":9,"personality":5},"divineTriangle":{"base":[11,3,5],"secondRow":[5,8],"apex":4,"inclusionTable":{"1":2,"2":1,"3":2,"4":1,"5":4,"6":0,"7":1,"8":0,"9":0},"karmicLessons":[6,8,9]},"divineTriangleBlueprint":{"lines":[{"id":"AB","ageRange":"0-9","letter":"a","ordinal":0,"reduced":0},{"id":"BC","ageRange":"9-18","letter":"d","ordinal":0,"reduced":0},{"id":"CD","ageRange":"18-27","letter":"a","ordinal":0,"reduced":0},{"id":"DE","ageRange":"27-36","letter":"w","ordinal":0,"reduced":0},{"id":"EF","ageRange":"36-45","letter":"y","ordinal":0,"reduced":0},{"id":"FG","ageRange":"45-54","letter":"n","ordinal":0,"reduced":0},{"id":"GH","ageRange":"54-63","letter":"n","ordinal":0,"reduced":0},{"id":"HI","ageRange":"63-72","letter":"a","ordinal":0,"reduced":0},{"id":"IA","ageRange":"72-81","letter":"d","ordinal":0,"reduced":0}],"xMarkers":{"firstNameEnd":"D","middleNameEnd":"H"},"interior":{"AD":{"label":"Month","unreduced":11,"reduced":2},"DG":{"label":"Day","unreduced":12,"reduced":3},"AG":{"label":"Year","unreduced":14,"reduced":5}},"centers":{"youth":{"sides":[0,0,0,11],"unreduced":11,"reduced":11},"power":{"sides":[0,0,0,12],"unreduced":12,"reduced":3},"wisdom":{"sides":[0,0,0,14],"unreduced":14,"reduced":5},"triangle":{"sides":[11,12,14],"unreduced":37,"reduced":1}},"processes":{"major":[{"lineId":"AB","ageRange":"0-9","square":"youth","results":[{"age":2,"type":{"unreduced":11,"reduced":11},"step":"squareCenter"},{"age":7,"type":{"unreduced":11,"reduced":11},"step":"squareCenter"},{"age":2,"type":{"unreduced":11,"reduced":2},"step":"triangleSide"},{"age":7,"type":{"unreduced":11,"reduced":2},"step":"triangleSide"},{"age":1,"type":{"unreduced":37,"reduced":1},"step":"lifeLesson"},{"age":8,"type":{"unreduced":37,"reduced":1},"step":"lifeLesson"}]},{"lineId":"BC","ageRange":"9-18","square":"youth","results":[{"age":11,"type":{"unreduced":11,"reduced":11},"step":"squareCenter"},{"age":16,"type":{"unreduced":11,"reduced":11},"step":"squareCenter"},{"age":11,"type":{"unreduced":11,"reduced":2},"step":"triangleSide"},{"age":16,"type":{"unreduced":11,"reduced":2},"step":"triangleSide"},{"age":10,"type":{"unreduced":37,"reduced":1},"step":"lifeLesson"},{"age":17,"type":{"unreduced":37,"reduced":1},"step":"lifeLesson"}]},{"lineId":"CD","ageRange":"18-27","square":"youth","results":[{"age":20,"type":{"unreduced":11,"reduced":11},"step":"squareCenter"},{"age":25,"type":{"unreduced":11,"reduced":11},"step":"squareCenter"},{"age":20,"type":{"unreduced":11,"reduced":2},"step":"triangleSide"},{"age":25,"type":{"unreduced":11,"reduced":2},"step":"triangleSide"},{"age":19,"type":{"unreduced":37,"reduced":1},"step":"lifeLesson"},{"age":26,"type":{"unreduced":37,"reduced":1},"step":"lifeLesson"}]},{"lineId":"DE","ageRange":"27-36","square":"power","results":[{"age":30,"type":{"unreduced":12,"reduced":3},"step":"squareCenter"},{"age":33,"type":{"unreduced":12,"reduced":3},"step":"squareCenter"},{"age":30,"type":{"unreduced":12,"reduced":3},"step":"triangleSide"},{"age":33,"type":{"unreduced":12,"reduced":3},"step":"triangleSide"},{"age":28,"type":{"unreduced":37,"reduced":1},"step":"lifeLesson"},{"age":35,"type":{"unreduced":37,"reduced":1},"step":"lifeLesson"}]},{"lineId":"EF","ageRange":"36-45","square":"power","results":[{"age":39,"type":{"unreduced":12,"reduced":3},"step":"squareCenter"},{"age":42,"type":{"unreduced":12,"reduced":3},"step":"squareCenter"},{"age":39,"type":{"unreduced":12,"reduced":3},"step":"triangleSide"},{"age":42,"type":{"unreduced":12,"reduced":3},"step":"triangleSide"},{"age":37,"type":{"unreduced":37,"reduced":1},"step":"lifeLesson"},{"age":44,"type":{"unreduced":37,"reduced":1},"step":"lifeLesson"}]},{"lineId":"FG","ageRange":"45-54","square":"power","results":[{"age":48,"type":{"unreduced":12,"reduced":3},"step":"squareCenter"},{"age":51,"type":{"unreduced":12,"reduced":3},"step":"squareCenter"},{"age":48,"type":{"unreduced":12,"reduced":3},"step":"triangleSide"},{"age":51,"type":{"unreduced":12,"reduced":3},"step":"triangleSide"},{"age":46,"type":{"unreduced":37,"reduced":1},"step":"lifeLesson"},{"age":53,"type":{"unreduced":37,"reduced":1},"step":"lifeLesson"}]},{"lineId":"GH","ageRange":"54-63","square":"wisdom","results":[{"age":59,"type":{"unreduced":14,"reduced":5},"step":"squareCenter"},{"age":58,"type":{"unreduced":14,"reduced":5},"step":"squareCenter"},{"age":59,"type":{"unreduced":14,"reduced":5},"step":"triangleSide"},{"age":58,"type":{"unreduced":14,"reduced":5},"step":"triangleSide"},{"age":55,"type":{"unreduced":37,"reduced":1},"step":"lifeLesson"},{"age":62,"type":{"unreduced":37,"reduced":1},"step":"lifeLesson"}]},{"lineId":"HI","ageRange":"63-72","square":"wisdom","results":[{"age":68,"type":{"unreduced":14,"reduced":5},"step":"squareCenter"},{"age":67,"type":{"unreduced":14,"reduced":5},"step":"squareCenter"},{"age":68,"type":{"unreduced":14,"reduced":5},"step":"triangleSide"},{"age":67,"type":{"unreduced":14,"reduced":5},"step":"triangleSide"},{"age":64,"type":{"unreduced":37,"reduced":1},"step":"lifeLesson"},{"age":71,"type":{"unreduced":37,"reduced":1},"step":"lifeLesson"}]},{"lineId":"IA","ageRange":"72-81","square":"wisdom","results":[{"age":77,"type":{"unreduced":14,"reduced":5},"step":"squareCenter"},{"age":76,"type":{"unreduced":14,"reduced":5},"step":"squareCenter"},{"age":77,"type":{"unreduced":14,"reduced":5},"step":"triangleSide"},{"age":76,"type":{"unreduced":14,"reduced":5},"step":"triangleSide"},{"age":73,"type":{"unreduced":37,"reduced":1},"step":"lifeLesson"},{"age":80,"type":{"unreduced":37,"reduced":1},"step":"lifeLesson"}]}],"minor":[{"lineId":"AB","results":[{"age":0,"type":{"unreduced":11,"reduced":11},"position":"younger"},{"age":9,"type":{"unreduced":11,"reduced":11},"position":"older"}]},{"lineId":"BC","results":[{"age":9,"type":{"unreduced":11,"reduced":11},"position":"younger"},{"age":18,"type":{"unreduced":11,"reduced":11},"position":"older"}]},{"lineId":"CD","results":[{"age":18,"type":{"unreduced":11,"reduced":11},"position":"younger"},{"age":27,"type":{"unreduced":11,"reduced":11},"position":"older"}]},{"lineId":"DE","results":[{"age":27,"type":{"unreduced":12,"reduced":3},"position":"younger"},{"age":36,"type":{"unreduced":12,"reduced":3},"position":"older"}]},{"lineId":"EF","results":[{"age":36,"type":{"unreduced":12,"reduced":3},"position":"younger"},{"age":45,"type":{"unreduced":12,"reduced":3},"position":"older"}]},{"lineId":"FG","results":[{"age":45,"type":{"unreduced":12,"reduced":3},"position":"younger"},{"age":54,"type":{"unreduced":12,"reduced":3},"position":"older"}]},{"lineId":"GH","results":[{"age":54,"type":{"unreduced":14,"reduced":5},"position":"younger"},{"age":63,"type":{"unreduced":14,"reduced":5},"position":"older"}]},{"lineId":"HI","results":[{"age":63,"type":{"unreduced":14,"reduced":5},"position":"younger"},{"age":72,"type":{"unreduced":14,"reduced":5},"position":"older"}]},{"lineId":"IA","results":[{"age":72,"type":{"unreduced":14,"reduced":5},"position":"younger"},{"age":81,"type":{"unreduced":14,"reduced":5},"position":"older"}]}]}},"kabbalah":{"gematriaTotal":608,"reduced":5,"heart":9,"foundation":5},"hebrewGematria":{"total":null,"reduced":null,"available":false,"source":"no_hebrew_name"},"misparGadol":{"total":null,"reduced":null,"available":false,"source":"no_hebrew_name"},"abjad":{"total":null,"reduced":null,"available":false,"source":"no_arabic_name"},"isopsephy":{"total":null,"reduced":null,"available":false,"source":"no_greek_name"},"vedic":{"psychicNumber":3,"destinyNumber":1,"nameNumber":5,"planetaryRuler":"Jupiter"},"chinese":{"grid":{"1":4,"2":1,"3":0,"4":1,"5":0,"6":0,"7":0,"8":0,"9":1},"presentNumbers":[1,2,4,9],"missingNumbers":[3,5,6,7,8],"arrowsOfStrength":["Arrow (4-9-2)"],"arrowsOfWeakness":["Arrow of Compassion (3-5-7)"]}},"quantum":{"convergences":[{"number":5,"count":3,"systems":["pythagorean","chaldean","kabbalah"]},{"number":1,"count":2,"systems":["pythagorean","vedic"]},{"number":3,"count":2,"systems":["pythagorean","vedic"]}],"masterNumbers":[{"number":11,"system":"pythagorean","field":"personality"},{"number":11,"system":"divineTriangle","field":"base[month]"}],"karmicDebt":{"found":[{"number":14,"source":"kabbalah gematria total (raw, pre-reduction)"}],"karmicLessons":[6,8,9],"note":"Best-effort: karmic debt (13/14/16/19) can only be reliably detected from a pre-reduction raw total. Of the systems here, only the transliterated Kabbalah system's gematriaTotal retains that raw value, so only it is walked for a karmic debt in transit."},"soulThread":"Core Soul Frequency: 5 (converges across pythagorean, chaldean, kabbalah). Life-Purpose Apex: 4"}},"/api/moon":{"phaseAngle":98.69747680032634,"illuminatedFraction":0.5767498904857792,"waxing":true,"phaseName":"Waxing Gibbous","date":"2026-12-17T23:22:44.460Z"}};
-const STANDIN = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"512\" height=\"512\"><circle cx=\"256\" cy=\"256\" r=\"256\" fill=\"#ccc\"/></svg>";
+// NAMED (Dec 18 2026, OM): the photo's stand-in has craters (a grey disc with 24 darker and lighter circles), so a test can tell
+// the photo from a flat shape. BEFORE one flat #ccc disc.
+const STANDIN = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"512\" height=\"512\"><circle cx=\"256\" cy=\"256\" r=\"256\" fill=\"#c8c8c8\"/>" +
+  Array.from({ length: 24 }, (_, i) => { const a = i * 2.399, d = 40 + (i * 37) % 190; return "<circle cx=\"" + Math.round(256 + d * Math.cos(a)) + "\" cy=\"" + Math.round(256 + d * Math.sin(a)) + "\" r=\"" + (12 + (i * 13) % 40) + "\" fill=\"" + ["#8a8a8a", "#e8e8e8", "#6f6f6f", "#b0b0b0"][i % 4] + "\"/>"; }).join("") + "</svg>";
 function answer(W, method, p, body) {
   if (FIX[p] && method === "GET") return [200, FIX[p]];
   if (p === "/api/oracle" && method === "GET") return [200, { messages: [] }];
@@ -114,7 +139,7 @@ function serve(before) {
   const root = path.resolve(FE);
   const s = http.createServer((req, res) => {
     let p; try { p = decodeURIComponent(new URL(req.url, "http://x").pathname); } catch (e) { res.writeHead(400); res.end(); return; }
-    if (before && p === "/" + OR) { res.writeHead(200, { "Content-Type": "text/html", "Cache-Control": "no-store" }); res.end(BEFORE || ""); return; }
+    if (before && p === "/" + OR) { res.writeHead(200, { "Content-Type": "text/html", "Cache-Control": "no-store" }); res.end((typeof before === "string" ? before : BEFORE) || ""); return; }   // NAMED (Dec 18 2026, OM): a string is served as the page (BEFORE: only f8854e1's)
     if (p.endsWith("/")) p += "index.html";
     const rel = p.replace(/^\/+/, "");
     if (typeof FILES[rel] === "string") { res.writeHead(200, { "Content-Type": TYPES[path.extname(rel)] || "text/plain", "Cache-Control": "no-store" }); res.end(FILES[rel]); return; }
@@ -136,7 +161,8 @@ async function browserLaunch() {
   return { err: "no headless Chromium could start: " + last };
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-let srvB = null, STEP = "";   // the BEFORE server; the last step taken (for a failure's detail)
+let srvB = null, srvC = null, STEP = "";   // NAMED (Dec 18 2026, OM): srvC serves cbd3ba0's page (BEFORE: srvB only)
+//   // the BEFORE server; the last step taken (for a failure's detail)
 
 // the page, signed in as the test seeker with her name and date saved (so it opens on the chat, openChat(true))
 async function open(browser, W, srv, w, h, o) {
@@ -158,8 +184,9 @@ async function open(browser, W, srv, w, h, o) {
   await ctx.addInitScript(([me, t]) => { try { localStorage.setItem("bf_token", t); localStorage.setItem("bf_user", JSON.stringify(me)); localStorage.setItem("bf_oracle_name", "Ada Wynn Lunt"); localStorage.setItem("bf_oracle_date", "1940-11-12"); } catch (e) { /* none */ }
     let x = 7; Math.random = function () { x = (x * 16807) % 2147483647; return (x - 1) / 2147483646; }; }, [ME, TOKEN]);
   const page = await ctx.newPage(), errors = [];
+  if (o.clock) await page.clock.setFixedTime(new Date("2026-12-18T10:00:00Z"));   // NAMED (Dec 18 2026, OM): T fixes the panel's clock. BEFORE: none
   page.on("pageerror", e => errors.push(w + (o.before ? " before" : "") + ": " + String(e.message).slice(0, 200)));
-  await page.goto("http://127.0.0.1:" + (o.before ? srvB : srv).address().port + "/oracle.html", { waitUntil: "load", timeout: 90000 });
+  await page.goto("http://127.0.0.1:" + (o.om ? srvC : o.before ? srvB : srv).address().port + "/oracle.html", { waitUntil: "load", timeout: 90000 });   // NAMED (Dec 18 2026, OM): o.om opens cbd3ba0's page
   await page.waitForFunction(() => { const c = document.getElementById("chatScreen"); return c && !c.classList.contains("hidden") && document.querySelector("#abyssMoon svg"); }, null, { timeout: 15000 }).catch(() => {});
   await sleep(1400);   // the chat field's focus comes 900 ms after the chat shows
   return { ctx, page, errors };
@@ -207,6 +234,75 @@ function boxDiff(a, b) {
   if (a.length !== b.length) d.push("count " + a.length + " vs " + b.length);
   for (let i = 0; i < Math.min(a.length, b.length) && d.length < 6; i++) if (a[i] !== b[i]) d.push(a[i] + "  ->  " + b[i]);
   return d;
+}
+
+/* NAMED (Dec 18 2026, OM): T. The Celestial panel opened by the moon's own click handler (as its tap does), then: what the
+   tracker draws (its image and ids against the abyss moon's), its pixels (a screenshot of its box read back through a canvas:
+   the disc's lit part, its side and how much its brightness varies), and every box of the page and the panel. */
+const TRACK = () => {
+  const t = document.getElementById("celMoonSvg"), a = document.getElementById("abyssMoon");
+  const ti = t.querySelector("image"), ai = a.querySelector("image");
+  const tp = t.querySelector("svg mask path"), ap = a.querySelector("svg mask path");
+  const tIds = [...t.querySelectorAll("[id]")].map(e => e.id), others = [...document.querySelectorAll("[id]")].filter(e => !t.contains(e)).map(e => e.id);
+  const b = t.getBoundingClientRect();
+  return { open: document.getElementById("celestialPanel").classList.contains("is-open"), src: ti ? ti.getAttribute("href") : null, abyssSrc: ai ? ai.getAttribute("href") : null,
+    d: tp ? tp.getAttribute("d") : null, abyssD: ap ? ap.getAttribute("d") : null, shared: tIds.filter(id => others.indexOf(id) >= 0), nIds: tIds.length,
+    box: { x: b.left, y: b.top, w: b.width, h: b.height } };
+};
+const PIXELS = async (b64) => {
+  const img = new Image(); img.src = "data:image/png;base64," + b64; await img.decode();
+  const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, c.width, c.height).data, cx = c.width / 2, cy = c.height / 2, rad = c.width / 2 * 0.9 * 0.97;
+  let n = 0, lit = 0, sx = 0, s = 0, s2 = 0;
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+    const dx = x + 0.5 - cx, dy = y + 0.5 - cy; if (dx * dx + dy * dy > rad * rad) continue;
+    const i = (y * c.width + x) * 4, L = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; n++;
+    if (L > 70) { lit++; sx += dx; s += L; s2 += L * L; }
+  }
+  const mean = lit ? s / lit : 0;
+  // texture: in the lit inside of the disc (a pixel whose 5 x 5 square is all bright), how far each pixel is from the mean of
+  // its 3 x 3 square; smooth shading and the blurred edge and terminator give about 0, a photo's craters do not
+  const Lum = (x, y) => { const i = (y * c.width + x) * 4; return 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; };
+  let tn = 0, ts = 0;
+  for (let y = 2; y < c.height - 2; y++) for (let x = 2; x < c.width - 2; x++) {
+    const dx = x + 0.5 - cx, dy = y + 0.5 - cy; if (dx * dx + dy * dy > rad * rad * 0.8) continue;
+    let ok = true; for (let v = -2; v <= 2 && ok; v++) for (let u = -2; u <= 2; u++) if (Lum(x + u, y + v) <= 110) { ok = false; break; }
+    if (!ok) continue;
+    let m = 0; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) m += Lum(x + u, y + v);
+    ts += Math.abs(Lum(x, y) - m / 9); tn++;
+  }
+  return { n, litFrac: n ? lit / n : 0, side: lit ? sx / lit / rad : 0, sd: lit ? Math.sqrt(Math.max(0, s2 / lit - mean * mean)) : 0, mean, tex: tn ? ts / tn : 0, texN: tn };
+};
+const PANEL_BOXES = () => {
+  const st = document.createElement("style"); st.textContent = "*,*::before,*::after{animation:none!important;transition:none!important}"; document.head.appendChild(st);
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  const tsvg = document.querySelector("#celMoonSvg svg"), star = document.getElementById("oracleCornerStar"), out = [];
+  for (const e of document.querySelectorAll("body *")) {
+    if (tsvg && tsvg.contains(e) && e !== tsvg) continue;   // the tracker's own drawing (its svg's box is kept)
+    if (star.contains(e) || e.tagName === "STYLE" || e.tagName === "SCRIPT" || e.closest(".shoot-star")) continue;
+    const b = e.getBoundingClientRect(), cls = typeof e.className === "string" ? e.className : (e.className && e.className.baseVal) || "";
+    out.push(e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (cls ? "." + cls.split(/\s+/)[0] : "") + " " + [b.left, b.top + scrollY, b.width, b.height].map(v => Math.round(v * 10) / 10).join(","));
+  }
+  st.remove();
+  return out.sort();
+};
+async function trackerAt(browser, W, srv, w, h, om) {
+  STEP = "tracker " + w + (om ? " cbd3ba0" : "");
+  const A = await open(browser, W, srv, w, h, { clock: true, om });
+  await settled(A.page);
+  await A.page.waitForFunction(() => { const m = document.querySelector("#abyssMoon svg mask path"); return m && /^M /.test(m.getAttribute("d") || ""); }, null, { timeout: 10000 }).catch(() => {});
+  await A.page.evaluate(() => { document.getElementById("abyssMoon").click(); });
+  await A.page.waitForFunction(() => document.querySelector("#celMoonSvg svg"), null, { timeout: 10000 }).catch(() => {});
+  await sleep(1500);   // the photo decodes
+  await A.page.evaluate(() => document.getElementById("celMoon").scrollIntoView({ block: "center" }));
+  await sleep(400);
+  const r = { errors: A.errors, t: await A.page.evaluate(TRACK) };
+  const shot = await A.page.screenshot({ clip: { x: r.t.box.x, y: r.t.box.y, width: r.t.box.w, height: r.t.box.h } });
+  r.px = await A.page.evaluate(PIXELS, shot.toString("base64"));
+  await A.page.evaluate(() => { document.getElementById("celestialPanel").scrollTop = 0; window.scrollTo(0, 0); });
+  r.boxes = await A.page.evaluate(PANEL_BOXES);
+  await A.ctx.close();
+  return r;
 }
 
 async function phoneWidth(browser, W, srv, w, h, R) {
@@ -375,12 +471,15 @@ async function inBrowser() {
   if (L.err) { check("a headless browser starts", false, L.err); return; }
   const srv = await serve(false), W = { writes: [], modelCalls: 0 }, R = {};
   srvB = await serve(true);
+  srvC = await serve(BEFORE_OM || "");   // NAMED (Dec 18 2026, OM)
   try {
     for (const [w, h] of [[360, 740], [390, 844], [430, 932], [700, 900]]) await phoneWidth(L.browser, W, srv, w, h, R);
     await sheets390(L.browser, W, srv, R);
     await desktop(L.browser, W, srv, R);
+    // NAMED (Dec 18 2026, OM): T, this page and cbd3ba0's, at each width. BEFORE: none
+    for (const [w, h] of [[360, 740], [390, 844], [430, 932], [1440, 900]]) { R["t" + w] = await trackerAt(L.browser, W, srv, w, h, false); if (BEFORE_OM) R["c" + w] = await trackerAt(L.browser, W, srv, w, h, true); }
   } catch (e) { check("B. the page runs to the end", false, "after " + STEP + ": " + (e && e.stack)); }
-  await L.browser.close().catch(() => {}); srv.close(); srvB.close();
+  await L.browser.close().catch(() => {}); srv.close(); srvB.close(); srvC.close();
 
   console.log("\n══ P. the star on a phone ══");
   const SC = 1.06;   // the breathing's largest scale
@@ -444,7 +543,24 @@ async function inBrowser() {
   }
   const dd = boxDiff(d.bBoxes, d.boxes);
   check("B2.1440 every other element keeps its box (" + (d.boxes ? d.boxes.length : 0) + " elements, against " + BEFORE_REV + ")", dd.length === 0, J(dd));
-  const errs = [].concat(...[360, 390, 430, 700].map(w => (R["w" + w] || {}).errors || []), s.errors || [], d.errors || []);
+  /* NAMED (Dec 18 2026, OM): T. BEFORE: none */
+  console.log("\n══ T. the Celestial tracker draws the realistic moon (360, 390, 430, 1440) ══");
+  check("T0. the page before OM (" + OM_REV + ":oracle.html) can be read for the comparison", !!BEFORE_OM);
+  const MOONFIX = FIX["/api/moon"], TEX_MIN = 1;
+  for (const w of [360, 390, 430, 1440]) {
+    const r = R["t" + w], c = R["c" + w] || {};
+    if (!r) { check("T." + w + " the tracker was measured", false, "no run"); continue; }
+    const t = r.t, px = r.px, cpx = c.px || {};
+    check("T1." + w + " the open panel's tracker draws the abyss moon's photo: an <image> of " + MOONIMG.split("/").pop() + ", the abyss moon's own source, with its own ids (" + t.nIds + ", none shared)",
+      t.open && t.src === MOONIMG && t.abyssSrc === MOONIMG && t.nIds > 0 && t.shared.length === 0, J({ open: t.open, src: t.src, abyss: t.abyssSrc, shared: t.shared }));
+    check("T2." + w + " the photo is there: inside the lit disc each pixel differs from its neighbours (texture " + (px.tex || 0).toFixed(2) + ", at least " + TEX_MIN + ") as a photo's craters do, where cbd3ba0's flat disc did not (" + (cpx.tex === undefined ? "?" : cpx.tex.toFixed(2)) + ")",
+      px.litFrac > 0.2 && px.texN >= 100 && px.tex >= TEX_MIN && cpx.tex !== undefined && cpx.tex < TEX_MIN, J({ px, before: cpx }));
+    check("T3." + w + " the same phase as the abyss moon and /api/moon (" + MOONFIX.phaseName + ", " + Math.round(MOONFIX.illuminatedFraction * 100) + "% lit, waxing): the same terminator, the lit part on the right, " + Math.round(px.litFrac * 100) + "% of the disc lit",
+      !!t.d && t.d === t.abyssD && (MOONFIX.waxing ? px.side > 0.15 : px.side < -0.15) && Math.abs(px.litFrac - MOONFIX.illuminatedFraction) <= 0.12, J({ d: t.d, abyssD: t.abyssD, side: px.side, litFrac: px.litFrac }));
+    const df = boxDiff(c.boxes, r.boxes);
+    check("T4." + w + " with the panel open every element of the page and the panel keeps its box (" + (r.boxes || []).length + " elements, against " + OM_REV + ", the tracker's own drawing aside)", !!c.boxes && df.length === 0, J(df));
+  }
+  const errs = [].concat(...[360, 390, 430, 700].map(w => (R["w" + w] || {}).errors || []), s.errors || [], d.errors || [], ...[360, 390, 430, 1440].map(w => ((R["t" + w] || {}).errors || []).concat((R["c" + w] || {}).errors || [])));   // NAMED (Dec 18 2026, OM): T's pages too
   check("B3. no page errors", errs.length === 0, J(errs));
   check("B4. no question is sent (POST /api/oracle never called)", W.modelCalls === 0, W.modelCalls);
 }
