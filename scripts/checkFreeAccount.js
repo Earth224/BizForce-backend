@@ -143,7 +143,7 @@ const MEMBER_ROUTES = {
   "text-only posts, commenting on members' posts and starting conversations": [],
   "showing your posts in Google, with your own search title and description": [],
   "the 18 AI agents and every agent page, HQ and the orbit, and the Oracle": ["get /api/agents", "get /api/agents/:type", "put /api/agents/:id", "get /api/agents/live",
-    "get /api/command-center", "get /api/agents/network", "get /api/agents/live/calendar", "get /api/oracle", "post /api/oracle/sync", "get /api/oracle/natal", "get /api/oracle/numerology"],
+    "get /api/command-center", "get /api/agents/network", "get /api/agents/live/calendar", "get /api/oracle", "post /api/oracle/sync", "get /api/oracle/natal", "get /api/oracle/numerology", "get /api/oracle/sky" /* NAMED (Dec 19 2026, MC): BEFORE it ended at numerology */],
   "social publishing and auto-posting, store connections and analytics": ["post /api/social/connect/:platform", "post /api/social/mastodon/propose-post", "post /api/social-drafts", "get /api/social/accounts",
     "get /api/store/connections", "post /api/store/connections", "get /api/analytics/summary", "get /api/dashboard/pulse"],
   "the business tools: CRM, prospects, ICP, inventory, calendar, BizDoc, BizBook, cover wraps, certifications, Inner IQ and the Guide": [

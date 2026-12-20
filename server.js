@@ -22492,9 +22492,26 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
             });
           }
         }
+        /* NAMED (Dec 19 2026, MC): CHIRON AND THE NEXT 30 DAYS. BEFORE the block had no Chiron and no sky ahead. AFTER Chiron (sign,
+           degree, house, retrograde, aspects, Chiron now, the return) from lib/chiron.js, the same object GET /api/oracle/natal
+           carries, and the next 30 days of stations, retrograde periods, new and full Moons, seasons, eclipses and number portals
+           from lib/skyCalendar.js, the same source as My Chart's Cosmic Calendar (dates UTC). Each fails on its own, said as unread. */
+        var chartChiron = null, chartAhead = null;
+        if (chartNatal) {
+          try { chartChiron = require("./lib/chiron").chironForChart(chartNatal, chartNow); }
+          catch (chironErr) { chartChiron = { available: false, reason: "unreadable" }; noteOracleReadFailure("chiron", chironErr); }
+        }
+        /* NAMED (Dec 19 2026, MCB): THE MEMBER'S TIME ZONE. BEFORE the next 30 days were built in "UTC" always. AFTER oracle.html sends
+           the device's IANA zone (tz, with the question); it is checked as GET /api/oracle/sky checks it (a zone luxon knows, at most
+           64 characters, else UTC), used only to build this line (dates and portals by the member's calendar day, the zone named),
+           and never stored. */
+        var chartZone = (typeof req.body.tz === "string" && req.body.tz.length <= 64 && DateTime.now().setZone(req.body.tz).isValid) ? req.body.tz : "UTC";
+        try { chartAhead = require("./lib/skyCalendar").skyCalendar(chartNow.getTime(), 30, chartZone); }
+        catch (aheadErr) { chartAhead = { unreadable: true }; noteOracleReadFailure("the sky ahead", aheadErr); }
         natalContext += buildOracleChartBlock({
           natal: chartNatal, systems: chartSystems, lifePath: chartSystems && chartSystems.pythagorean ? chartSystems.pythagorean.lifePath : null,
-          birthDate: oracleSync.birth_date, sky: chartSky, partners: chartPartners, partnersUnreadable: chartPartnersUnreadable
+          birthDate: oracleSync.birth_date, sky: chartSky, partners: chartPartners, partnersUnreadable: chartPartnersUnreadable,
+          chiron: chartChiron, ahead: chartAhead
         });
       } catch (chartErr) {
         noteOracleReadFailure("chart", chartErr);
@@ -23201,9 +23218,41 @@ app.get("/api/oracle/natal", requireAuth, async function (req, res, next) {
       result.data.birth_time,
       result.data.birth_place
     );
+    /* NAMED (Dec 19 2026, MC): CHIRON, FROM NASA JPL DATA. BEFORE the body had no Chiron (no ephemeris for it). AFTER an
+       available chart carries `chiron` (lib/chiron.js on lib/data/chiron.json, the Horizons table): sign, degree, whole-sign
+       house (null with no birth time, as for the planets), retrograde, aspects with lib/synastry's orbs, Chiron now and the
+       return; { available: false, reason: "outside_table" } outside 1900-2100. Every key before it is unchanged. */
+    if (chart && chart.available) {
+      try { chart.chiron = require("./lib/chiron").chironForChart(chart, new Date()); }
+      catch (chironErr) { chart.chiron = { available: false, reason: "unreadable" }; }
+    }
     return res.json(chart);
   } catch (error) {
     next(error);
+  }
+});
+
+/* NAMED (Dec 19 2026, MC): THE COSMIC CALENDAR. BEFORE none. AFTER My Chart's Cosmic Calendar reads the real sky for the
+   next 12 months from lib/skyCalendar.js (astronomy-engine, no network, no user data): every planet's stations and
+   retrograde periods, every new and full Moon, the equinoxes and solstices, solar and lunar eclipses, and the number
+   portals by the member's own calendar date (?tz=, an IANA zone the device reports; UTC when it is missing or not a
+   zone). The same hour and zone give the same answer, so it is kept for the hour (at most 64 kept). */
+var ORACLE_SKY_CACHE = new Map();
+app.get("/api/oracle/sky", requireAuth, async function (req, res, next) {
+  var zone = (typeof req.query.tz === "string" && req.query.tz.length <= 64 && DateTime.now().setZone(req.query.tz).isValid) ? req.query.tz : "UTC";
+  var hourMs = Math.floor(Date.now() / 3600000) * 3600000;
+  var key = zone + "|" + hourMs;
+  try {
+    var body = ORACLE_SKY_CACHE.get(key);
+    if (!body) {
+      body = Object.assign({ available: true }, require("./lib/skyCalendar").skyCalendar(hourMs, 366, zone));
+      if (ORACLE_SKY_CACHE.size >= 64) ORACLE_SKY_CACHE.delete(ORACLE_SKY_CACHE.keys().next().value);
+      ORACLE_SKY_CACHE.set(key, body);
+    }
+    return res.json(body);
+  } catch (skyErr) {
+    console.error("[oracle/sky] Error:", skyErr.message || skyErr);
+    return res.json({ available: false, reason: "unreadable" });
   }
 });
 
@@ -24379,17 +24428,28 @@ function calculatePersonalDay(birthDateStr) {
   // requireEphemerisRange: false — this sums calendar digits and touches no
   // ephemeris, so the 1700-2200 accuracy band that computeNatalChart needs must
   // not reach it. Impossible dates are still rejected.
+  //
+  // NAMED (Dec 19 2026, MCB): ONE PERSONAL DAY FORMULA, the standard one My Chart's Cosmic Calendar uses (mychart.html
+  // mcpPersonalYear / mcpPersonalDay), so the daily invocation and My Chart always agree:
+  //   personal year = birth month + birth day + the year, each reduced to one digit, then reduced to one digit
+  //   personal day  = (personal year + the month, reduced) + the day, reduced; 11 and 22 kept at the end
+  // BEFORE: today's month + today's day + birth month + birth day, reduced with 11, 22 and 33 kept (no year at all).
+  // `today` (optional, a Date) is the date to read; by default now, by the server's clock as before.
   var parsed = parseBirthDate(birthDateStr, { requireEphemerisRange: false });
   if (!parsed.valid) return null;
   var birthMonth = parsed.month;
   var birthDay   = parsed.day;
 
-  var today = new Date();
+  var today = (arguments.length > 1 && arguments[1] instanceof Date && !isNaN(arguments[1].getTime())) ? arguments[1] : new Date();
+  var todayYear  = today.getFullYear();
   var todayMonth = today.getMonth() + 1;
   var todayDay   = today.getDate();
 
-  var total = todayMonth + todayDay + birthMonth + birthDay;
-  return reduceNumber(total);
+  var single = function (n) { n = Math.abs(n); while (n > 9) n = sumDigits(n); return n; };
+  var personalYear = single(single(birthMonth) + single(birthDay) + single(todayYear));
+  var total = single(personalYear + single(todayMonth)) + single(todayDay);
+  while (total > 9 && total !== 11 && total !== 22) total = sumDigits(total);
+  return total;
 }
 
 // Computes Expression/Destiny (all letters), Soul Urge (vowels — A E I O U Y),

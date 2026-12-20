@@ -831,6 +831,8 @@ async function oracleChecks() {
   // (checkAppShell.fx4a.json, [file, now, was], each found exactly once) are undone first; every other line is held as before.
   // NAMED (Dec 17 2026, OB): BEFORE no OB hunk; AFTER OB's oracle.html hunks (the phone star and sheets, no focus on load, the solid desktop profile; checkAppShell.ob.json, [file, now, was], each found exactly once) are undone first of all, they being the newest
   // NAMED (Dec 18 2026, OM): the Celestial tracker draws the abyss moon's realistic moon (oracle.html 3 hunks and its moon block's copy scripts/bf-oracle-moon.js 4 hunks, checkAppShell.om.json, [file, now, was]); undone first of all (the newest), each found exactly once, they return both files to frontend cbd3ba0 exactly. BEFORE no OM hunk.
+  // NAMED (Dec 19 2026, MC): My Chart's Chiron card, living sigil and Cosmic Calendar (mychart.html 8 hunks) and the Oracle's ?ask= prefill and, NAMED (Dec 19 2026, MCB), the time zone sent with each question (oracle.html 2 hunks; BEFORE 1), checkAppShell.mc.json, [file, now, was]; undone first of all (the newest), each found exactly once, they return both files to frontend dbfaedb exactly. BEFORE no MC hunk.
+  const MC_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.mc.json"), "utf8"));
   const OM_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.om.json"), "utf8"));
   const OB_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.ob.json"), "utf8"));
   const FX4A_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.fx4a.json"), "utf8"));
@@ -854,6 +856,7 @@ async function oracleChecks() {
     const was = gitShow(BEFORE, f);
     let now = FILES[f];
     if (was === null || now === null) return true;
+    MC_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " mc hunk missing"; });   // NAMED (Dec 19 2026, MC): BEFORE OM's came first
     OM_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " om hunk missing"; });   // NAMED (Dec 18 2026, OM)
     OB_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " ob hunk missing"; });   // NAMED (Dec 17 2026, OB)
     // NAMED (Nov 27 2026, FX4O4): FX4O4's hunks undone before FX4O's, the same way

@@ -222,7 +222,8 @@ function statics() {
   // NAMED (Dec 16 2026, FX5): BEFORE "f4"; AFTER "f5" (live guest boxes clear the card on the SE and the comments on narrow screens, in bf-live.js)
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
   // NAMED (Dec 19 2026, LX): BEFORE "om1"; AFTER "lx1" (Share your Live, the Full camera zoom, 4,000-character descriptions, the Live title and cover; bf-live.js, bf-composer.js, bf-feed.js, bf-post-page.js, inbox.html)
-  check("S7. sw.js SHELL_REV \"lx1\" and the rail's coin precached (coin-40, 80, 120)", /\nvar SHELL_REV = "lx1";/.test(sw) && ["40", "80", "120"].every(n => has(sw, "\"/images/bizcash/coin-" + n + ".png\"")));
+  // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
+  check("S7. sw.js SHELL_REV \"mc1\" and the rail's coin precached (coin-40, 80, 120)", /\nvar SHELL_REV = "mc1";/.test(sw) && ["40", "80", "120"].every(n => has(sw, "\"/images/bizcash/coin-" + n + ".png\"")));
   check("S8. the words and counts 13 px, 700, with the reference's text shadow (both layouts); the phone rail's items 61 px (42, 3, 16) and 15 px apart",
     has(F, "\".bfp-act{position:relative;font-size:13px;text-shadow:0 1px 3px rgba(0,0,0,.7);font-variant-numeric:tabular-nums}\",") &&
     has(F, "gap:3px;width:60px;min-width:60px;min-height:61px;height:61px;padding:0;border-radius:0;color:#fff;font:700 13px/16px") && has(F, "align-items:center;gap:15px}\","));

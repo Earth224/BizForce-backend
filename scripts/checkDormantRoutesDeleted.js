@@ -600,7 +600,9 @@ const ADDED = [
   ["post", "/api/live/:id/guests/mic"],                        // login-only, behind Live's switch: a guest's own mic (never past the host's mute) (659 -> 660)
   ["post", "/api/live/:id/guests/layout"],                     // login-only, behind Live's switch: the host's Boxes or Grid (660 -> 661)
   ["post", "/api/live/:id/guests/failed"],                     // login-only, behind Live's switch: a join that could not connect (counted, no member id) (661 -> 662)
-  ["post", "/api/live/:id/signal"]                             // login-only, behind Live's switch: WebRTC set-up between the host and a seated guest, never kept (662 -> 663)
+  ["post", "/api/live/:id/signal"],                            // login-only, behind Live's switch: WebRTC set-up between the host and a seated guest, never kept (662 -> 663)
+  // NAMED (Dec 19 2026, MC): BEFORE the signal route above ended the list. AFTER My Chart's Cosmic Calendar.
+  ["get", "/api/oracle/sky"]                                    // login-only: My Chart's Cosmic Calendar, the real sky ahead (astronomy-engine), read-only, no table (663 -> 664)
 ];
 /* Routes removed since, each on purpose, by a later change. */
 const REMOVED = new Set([

@@ -26,7 +26,14 @@
          lib/synastry.js's orbs
      C7  the mean nodes and Lilith: as computed, and the node within 2 degrees
          of the Moon at its next ascending crossing (astronomy-engine), Lilith
-         within 35 of the Moon at its next apogee; Chiron is not given
+         within 35 of the Moon at its next apogee; Chiron from NASA JPL data
+         (NAMED (Dec 19 2026, MC): BEFORE "Chiron is not given"), within 0.01 of
+         the Horizons value at the seeker's birth, and unavailable before 1900
+     C17 the next 30 days (NAMED (Dec 19 2026, MC), new): stations, retrograde
+         periods, new and full Moons with houses, seasons, eclipses, portals;
+         NAMED (Dec 19 2026, MCB): C17c a valid IANA zone sent with the question
+         (tz) dates the line by the member's calendar day and names the zone,
+         C17d an invalid or missing one is UTC. BEFORE always UTC
      C8  the element and modality balance
      C9  the sigil equals My Chart's buildSigilSvg (trace, axes, figure) for
          the seeker's Life Path and for every Life Path 1-9, 11, 22, 33
@@ -104,7 +111,22 @@ const MUTATIONS = {
   "houses-without-time": [[LIB, "const timeKnown = !!(natal && natal.timeKnown && natal.houses);", "const timeKnown = !!(natal && natal.houses);"], [LIB, "    if (timeKnown) {\n      L.push(\"Planet houses (whole sign): \"", "    if (true) {\n      L.push(\"Planet houses (whole sign): \""]],
   "moon-uncertain-unmarked": [[LIB, " + (!timeKnown && (pts[i].name === \"Moon\" || pts[j].name === \"Moon\") ? \" (Moon uncertain)\" : \"\"));", ");"]],
   // C15
-  "chart-failure-unsaid": [[SERVER, "        natalContext += \"\\n\\nCHART: \" + ORACLE_UNREADABLE + \". Do not infer,", "        natalContext += \"\" && (\"\\n\\nCHART: \" + ORACLE_UNREADABLE + \". Do not infer,"], [SERVER, " transits or partners.\";\n      }\n    }\n", " transits or partners.\");\n      }\n    }\n"]]
+  // NAMED (Dec 19 2026, MC): C7c/C7d (Chiron) and C17 (the next 30 days). BEFORE none.
+  "chiron-not-passed": [[SERVER, "          chiron: chartChiron, ahead: chartAhead", "          chiron: null, ahead: chartAhead"]],
+  "no-chiron-line": [[LIB, "  if (natal && ch) {", "  if (false) {"]],
+  "chiron-outside-guessed": [[LIB, "    if (!ch.available) L.push(\"Chiron: \" +", "    if (false) L.push(\"Chiron: \" +"]],
+  "chiron-aspects-dropped": [[LIB, "(ch.aspects && ch.aspects.length ? ch.aspects.map(", "(false ? ch.aspects.map("]],
+  "chiron-return-dropped": [[LIB, " + \"; \" + nw + \"; \" + rt + \".\");", " + \"; \" + nw + \".\");"]],
+  "ahead-not-passed": [[SERVER, "          chiron: chartChiron, ahead: chartAhead", "          chiron: chartChiron, ahead: null"]],
+  "ahead-moons-dropped": [[LIB, "\"; moons \" + (mo.length ? mo.join(\", \") : \"none\")", "\"; moons none\""]],
+  "ahead-houses-unmarked": [[LIB, "hm = lon => (natal && timeKnown ? \" H\" + houseForLongitude(natal.houses, lon) : \"\");", "hm = lon => \"\";"]],
+  "ahead-portals-dropped": [[LIB, "\"; portals \" + (po.length ? po.join(\", \") : \"none\")", "\"; portals none\""]],
+  // NAMED (Dec 19 2026, MCB): the member's time zone (C17c, C17d). BEFORE none.
+  "zone-not-read": [[SERVER, "DateTime.now().setZone(req.body.tz).isValid) ? req.body.tz : \"UTC\";", "DateTime.now().setZone(req.body.tz).isValid) ? \"UTC\" : \"UTC\";"]],
+  "zone-unchecked": [[SERVER, "(typeof req.body.tz === \"string\" && req.body.tz.length <= 64 && DateTime.now().setZone(req.body.tz).isValid) ? req.body.tz", "(typeof req.body.tz === \"string\") ? req.body.tz"]],
+  "zone-not-named": [[LIB, "L.push(\"Next 30 days (\" + zone + \"): stations", "L.push(\"Next 30 days (UTC): stations"]],
+  "zone-dates-utc": [[LIB, "return t.isValid ? t.toISODate() : String(s).slice(0, 10); }", "return String(s).slice(0, 10); }"]],
+  "chart-failure-unsaid": [[SERVER,"        natalContext += \"\\n\\nCHART: \" + ORACLE_UNREADABLE + \". Do not infer,", "        natalContext += \"\" && (\"\\n\\nCHART: \" + ORACLE_UNREADABLE + \". Do not infer,"], [SERVER, " transits or partners.\";\n      }\n    }\n", " transits or partners.\");\n      }\n    }\n"]]
 };
 const T = H.setup(__filename, MUTATIONS, [SERVER, LIB, BRAIN, MC]);
 const { FILES, check, finish, J, libRequire } = T;
@@ -268,7 +290,7 @@ async function ask(code, seed, o) {
   };
   vm.createContext(ctx);
   vm.runInContext(code, ctx);
-  const req = { user: { id: OWNER, role: "user" }, body: { message: "What does my chart say about this year?" }, files: [], headers: {} };
+  const req = { user: { id: OWNER, role: "user" }, body: Object.assign({ message: "What does my chart say about this year?" }, o.tz !== undefined ? { tz: o.tz } : {}) /* NAMED (Dec 19 2026, MCB): o.tz, the device's zone. BEFORE the message only */, files: [], headers: {} };
   const res = { statusCode: 200, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
   let error = null;
   await handlers["/api/oracle"](req, res, e => { error = e; });
@@ -410,7 +432,55 @@ function readSigilSvg(svg) {
   } catch (e) { nodeGap = "error " + e.message; }
   check("C7b. the mean node is within 2 degrees of the Moon at its next ascending crossing (astronomy-engine: " + (typeof nodeGap === "number" ? nodeGap.toFixed(2) : nodeGap) + "); mean Lilith within 35 of the Moon at its next apogee (" + (typeof lilGap === "number" ? lilGap.toFixed(1) : lilGap) + ")",
     typeof nodeGap === "number" && nodeGap <= 2 && typeof lilGap === "number" && lilGap <= 35);
-  check("C7c. Chiron is not given (the code has no ephemeris for it)", A.system.indexOf("Chiron") === -1);
+  /* NAMED (Dec 19 2026, MC): BEFORE check("C7c. Chiron is not given (the code has no ephemeris for it)", A.system.indexOf("Chiron") === -1);
+     AFTER Chiron is given from NASA JPL data (lib/chiron.js on lib/data/chiron.json): the line is rebuilt here from the table and
+     this check's own aspect search, and the table's value at the seeker's birth is held to the Horizons value (a fixture,
+     scripts/checkMyChartPlus.jpl.json, fetched once; no network here). */
+  const JPL = JSON.parse(fs.readFileSync(path.join(__dirname, "checkMyChartPlus.jpl.json"), "utf8"));
+  const CHI = rq("./lib/chiron");
+  const birthIso = natal ? new Date(natal.utc).toISOString() : "";
+  const jplA = JPL.seekers.filter(x => x.utc === birthIso)[0];
+  const posA = natal ? CHI.chironPosition(birthIso) : null;
+  let wantCh = null;
+  if (posA) {
+    const chAsp = ptsA.map(t => { const a = firstAspect(posA.longitude, t[1]); return a ? [a[1], a[0] + " " + t[0] + " " + (Math.round(a[1] * 100) / 100).toFixed(2)] : null; }).filter(Boolean).sort((x, y) => x[0] - y[0]);
+    const nowP = CHI.chironPosition(NOW), ret = CHI.chironForChart(natal, NOW).return;
+    wantCh = "Chiron (NASA JPL Horizons): " + sd(posA.longitude) + hh(posA.longitude) + (CHI.chironRetrograde(birthIso) ? " R" : "") + "; aspects " + (chAsp.length ? chAsp.map(x => x[1]).join(", ") : "none") +
+      "; Chiron now " + sd(nowP.longitude) + (CHI.chironRetrograde(NOW) ? " R" : "") + ", transiting" + hh(nowP.longitude) + "; return " + ret.passes.map(x => x.slice(0, 10)).join(", ") + " (age " + ret.age + ").";
+  }
+  check("C7c. Chiron from NASA JPL data: the table at the seeker's birth is within 0.01 degree of Horizons (" + (posA && jplA ? Math.abs(posA.longitude - jplA.lon).toFixed(5) : "?") + "), and the line gives its sign, degree, house, aspects (lib/synastry's orbs), Chiron now and the return",
+    !!posA && !!jplA && Math.abs(posA.longitude - jplA.lon) < 0.01 && lineOf(block, "Chiron (NASA JPL Horizons): ") === wantCh, J([lineOf(block, "Chiron"), wantCh]));
+  const OLD = await ask(LIFTED, world(Object.assign({}, ADA, { birth_date: "1899-06-01" })));
+  check("C7d. born before 1900 (outside the JPL table), Chiron is said unavailable, never guessed", lineOf(blockOf(OLD.system), "Chiron") === "Chiron: unavailable (the NASA JPL table covers 1900-2100). Do not guess it.", lineOf(blockOf(OLD.system), "Chiron"));
+
+  /* NAMED (Dec 19 2026, MC): C17, the next 30 days. BEFORE none. The moons and the solstice are found here with astronomy-engine's
+     own searches; the line must name each, with the seeker's house. */
+  console.log("\n══ C17. the next 30 days ══");
+  const SC = rq("./lib/skyCalendar"), ah = SC.skyCalendar(NOW, 30, "UTC"), aheadLine = lineOf(block, "Next 30 days (UTC): ");
+  const ownMoons = [];
+  [[0, "New"], [180, "Full"]].forEach(([deg, nm]) => { let t = new Date(NOW); for (;;) { const ev = Astronomy.SearchMoonPhase(deg, t, 40); if (!ev || ev.date.getTime() >= NOW + 30 * 86400000) break;
+    const lon = Astronomy.Ecliptic(Astronomy.GeoVector(Astronomy.Body.Moon, ev.date, true)).elon; ownMoons.push([ev.date.getTime(), nm + " " + ev.date.toISOString().slice(0, 10) + " " + sd(lon) + hh(lon)]); t = new Date(ev.date.getTime() + 86400000); } });
+  ownMoons.sort((x, y) => x[0] - y[0]);
+  const sol = Astronomy.Seasons(2026).dec_solstice.date.toISOString().slice(0, 10);
+  check("C17a. the moons in the next 30 days, as astronomy-engine finds them, each with sign, degree and the seeker's house (" + ownMoons.map(x => x[1]).join(", ") + ")",
+    ownMoons.length >= 2 && aheadLine.indexOf("; moons " + ownMoons.map(x => x[1]).join(", ") + "; ") > 0, aheadLine.slice(0, 400));
+  check("C17b. the December solstice (" + sol + "), every station and retrograde period, and the number portals (1/1, 1/11) are named",
+    aheadLine.indexOf("; seasons December solstice " + sol + ";") > 0 && ah.stations.every(x => aheadLine.indexOf(x.body + " " + (x.kind === "retrograde" ? "R" : "D") + " " + x.at.slice(0, 10)) > 0) &&
+    ah.retrogrades.length > 0 && ah.retrogrades.every(p => aheadLine.indexOf(p.body + " " + p.start.slice(0, 10) + " to " + p.end.slice(0, 10)) > 0) &&
+    aheadLine.indexOf("1/1 portal 2027-01-01 (universal 4)") > 0 && aheadLine.indexOf("1/11 portal 2027-01-11 (universal 5)") > 0, aheadLine.slice(0, 500));
+
+  /* NAMED (Dec 19 2026, MCB): C17c and C17d, the member's time zone. BEFORE none. Pacific/Kiritimati (UTC+14) moves an evening (UTC)
+     event to the next calendar day, so the zone's dates differ from the UTC ones. */
+  const KZ = "Pacific/Kiritimati", KA = await ask(LIFTED, world(ADA), { tz: KZ }), kLine = lineOf(blockOf(KA.system), "Next 30 days (" + KZ + "): ");
+  const kAhead = SC.skyCalendar(NOW, 30, KZ), kDay = iso => rq("luxon").DateTime.fromISO(iso, { zone: KZ }).toISODate();
+  const kMoons = kAhead.moons.map(m => (m.kind === "full" ? "Full " : "New ") + kDay(m.at) + " " + m.sign);
+  const kShifted = kAhead.moons.concat(kAhead.stations).filter(x => kDay(x.at) !== x.at.slice(0, 10)).length;
+  check("C17c. a valid zone sent with the question (" + KZ + ") names the line and dates it by the member's calendar day (" + kMoons.join(", ") + "; " + kShifted + " event(s) on another day than in UTC), the portals by that day",
+    !!kLine && kShifted > 0 && kMoons.every(m => kLine.indexOf(m) > 0) && kAhead.stations.every(x => kLine.indexOf(x.body + " " + (x.kind === "retrograde" ? "R" : "D") + " " + kDay(x.at)) > 0) &&
+    kAhead.portals.every(p => kLine.indexOf(p.name + " " + p.date) > 0), (lineOf(blockOf(KA.system), "Next 30 days") || "").slice(0, 300));
+  const BAD = await ask(LIFTED, world(ADA), { tz: "Mars/Olympus_Mons" }), LONG = await ask(LIFTED, world(ADA), { tz: "Europe/London" + "x".repeat(60) });
+  check("C17d. an invalid zone, one over 64 characters, or none at all is UTC (as GET /api/oracle/sky): the line says (UTC)",
+    !!lineOf(blockOf(BAD.system), "Next 30 days (UTC): ") && !!lineOf(blockOf(LONG.system), "Next 30 days (UTC): ") && !!aheadLine, J([lineOf(blockOf(BAD.system), "Next 30 days").slice(0, 60), lineOf(blockOf(LONG.system), "Next 30 days").slice(0, 60)]));
 
   console.log("\n══ C8. balance ══");
   const el = [0, 0, 0, 0], mo = [0, 0, 0];
@@ -502,7 +572,11 @@ function readSigilSvg(svg) {
     const add = A.system.length - B.system.length;
     console.log("    info  the test seeker's system prompt: before " + B.system.length + " characters, after " + A.system.length + " (+" + add + "); the CHART block " + block.length +
       "; at 4 characters a token about " + Math.round(add / 4) + " tokens added (about " + Math.round(add / 3) + " at 3, for figure-dense text)");
-    check("C16b. the CHART block stays compact (under 4,500 characters for the test seeker, " + block.length + ")", block.length > 0 && block.length < 4500);
+    // NAMED (Dec 19 2026, MC): the Chiron and next-30-days lines, measured for the report
+    const mcAdd = lineOf(block, "Chiron").length + lineOf(block, "Next 30 days").length + 2;
+    console.log("    info  MC adds " + mcAdd + " characters for the test seeker (Chiron " + lineOf(block, "Chiron").length + ", next 30 days " + lineOf(block, "Next 30 days").length + ", 2 newlines); the block without them " + (block.length - mcAdd));
+    // NAMED (Dec 19 2026, MC): BEFORE "under 4,500 characters" (block.length < 4500); AFTER under 5,200 (Chiron and the next 30 days add about 560)
+    check("C16b. the CHART block stays compact (under 5,200 characters for the test seeker, " + block.length + ")", block.length > 0 && block.length < 5200);
   } else check("C16b. the prompt before OB (" + BEFORE_REV + ":server.js) can be read for its size", false);
   finish();
 })().catch(e => { check("the check ran to the end", false, e && e.stack); finish(); });

@@ -164,7 +164,8 @@ const MUTATIONS = {
   // NAMED (Dec 16 2026, FX5): BEFORE "f4"; AFTER "f5" (live guest boxes clear the card on the SE and the comments on narrow screens, in bf-live.js)
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
   // NAMED (Dec 19 2026, LX): BEFORE "om1"; AFTER "lx1" (Share your Live, the Full camera zoom, 4,000-character descriptions, the Live title and cover; bf-live.js, bf-composer.js, bf-feed.js, bf-post-page.js, inbox.html)
-  "sw-not-bumped": [[SW, "var SHELL_REV = \"lx1\";", "var SHELL_REV = \"ph1\";"]],   // NAMED (Nov 22 2026, FX3): the anchor was still p31b (already stale at HEAD, where sw.js said p31c)
+  // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
+  "sw-not-bumped": [[SW, "var SHELL_REV = \"mc1\";", "var SHELL_REV = \"ph1\";"]],   // NAMED (Nov 22 2026, FX3): the anchor was still p31b (already stale at HEAD, where sw.js said p31c)
   // FX3B (Nov 22 2026): a moon whose photo failed shows again (drawn whole) at every repaint, until the error hides it
   "fx3b-moon-reveal": [[MOON, "    el.hidden = failed;\n", "    el.hidden = false;\n"]],
   // FX3B: no probe, so a moon whose photo failed never shows again
@@ -185,6 +186,8 @@ const MAP = JSON.parse(fs.readFileSync(path.join(REPO, "lib", "appMap.json"), "u
 // NAMED (Nov 26 2026, FX4A): FX4A's hunks in the Oracle pages (see U1)
 // NAMED (Dec 17 2026, OB): BEFORE no OB hunk; AFTER OB's oracle.html hunks (the phone star and sheets, no focus on load, the solid desktop profile; checkAppShell.ob.json, [file, now, was], each found exactly once) are undone first of all, they being the newest
 // NAMED (Dec 18 2026, OM): the Celestial tracker draws the abyss moon's realistic moon (oracle.html 3 hunks and its moon block's copy scripts/bf-oracle-moon.js 4 hunks, checkAppShell.om.json, [file, now, was]); undone first of all (the newest), each found exactly once, they return both files to frontend cbd3ba0 exactly. BEFORE no OM hunk.
+// NAMED (Dec 19 2026, MC): My Chart's Chiron card, living sigil and Cosmic Calendar (mychart.html 8 hunks) and the Oracle's ?ask= prefill and, NAMED (Dec 19 2026, MCB), the time zone sent with each question (oracle.html 2 hunks; BEFORE 1), checkAppShell.mc.json, [file, now, was]; undone first of all (the newest), each found exactly once, they return both files to frontend dbfaedb exactly. BEFORE no MC hunk.
+const MC_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.mc.json"), "utf8"));
 const OM_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.om.json"), "utf8"));
 const OB_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.ob.json"), "utf8"));
 const FX4A_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.fx4a.json"), "utf8"));
@@ -678,6 +681,7 @@ function blockAt(t, head) {   // the text from head's "{" to its matching "}", b
     // as it stood; AFTER FX4A's own hunks (checkAppShell.fx4a.json, [file, now, was], each found exactly once) are undone first, so
     // oracle.html, mychart.html and calendar.html differ from PH1_COMMIT by those hunks alone, and synastry and the-third by nothing.
     let now = FILES[f];
+    MC_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " mc hunk missing"; });   // NAMED (Dec 19 2026, MC): BEFORE OM's came first
     OM_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " om hunk missing"; });   // NAMED (Dec 18 2026, OM)
     OB_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " ob hunk missing"; });   // NAMED (Dec 17 2026, OB)
     // NAMED (Nov 26 2026, FX4B): BEFORE FX4A's hunks alone; AFTER FX4B's (the newest) are undone first, then FX4A's
@@ -763,7 +767,8 @@ function blockAt(t, head) {   // the text from head's "{" to its matching "}", b
   // NAMED (Dec 16 2026, FX5): BEFORE "f4"; AFTER "f5" (live guest boxes clear the card on the SE and the comments on narrow screens, in bf-live.js)
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
   // NAMED (Dec 19 2026, LX): BEFORE "om1"; AFTER "lx1" (Share your Live, the Full camera zoom, 4,000-character descriptions, the Live title and cover; bf-live.js, bf-composer.js, bf-feed.js, bf-post-page.js, inbox.html)
-  check("W1. SHELL_REV \"lx1\" (bumped past HQ1's \"hq1\") in the cache's name, and the two new scripts cached", /var SHELL_REV = "lx1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW]) &&
+  // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
+  check("W1. SHELL_REV \"mc1\" (bumped past HQ1's \"hq1\") in the cache's name, and the two new scripts cached", /var SHELL_REV = "mc1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW]) &&
     has(FILES[SW], "\"/scripts/bf-oracle-moon.js\", \"/scripts/bf-hq-views.js\","));
   check("W2. the dashboard loads both, after bf-orbit.js (NAMED, Nov 22 2026, FX3: bf-abyss.js, the abyss sun's stars, just before bf-oracle-moon.js)", /<script src="\/scripts\/bf-orbit\.js"><\/script>\n[\s\S]*?<script src="\/scripts\/bf-abyss\.js"><\/script>\n<script src="\/scripts\/bf-oracle-moon\.js"><\/script>\n<script src="\/scripts\/bf-hq-views\.js"><\/script>/.test(FILES[DASH]));
 
