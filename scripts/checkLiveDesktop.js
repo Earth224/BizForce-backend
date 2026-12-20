@@ -314,7 +314,7 @@ async function deskChecks(browser) {
     await v.evaluate(() => window.BFLive.open());
     await v.waitForSelector("#bfdkNow .bfdk-nw", { timeout: 15000 });
     const list = await v.evaluate(() => ({ cls: document.getElementById("bflv").className, nav: Array.from(document.querySelectorAll(".bfdk-nav .bfdk-nl")).map(a => [a.textContent, a.getAttribute("href")]),
-      now: Array.from(document.querySelectorAll("#bfdkNow .bfdk-nw")).map(b => b.textContent), rows: document.querySelectorAll(".bfdk-main .bflv-row").length,
+      now: Array.from(document.querySelectorAll("#bfdkNow .bfdk-nw")).map(b => b.textContent), rows: document.querySelectorAll(".bfdk-main .bflv-tile").length /* NAMED (Dec 19 2026, LX): the LIVE grid's tiles. BEFORE ".bfdk-main .bflv-row" */,
       search: (document.querySelector(".bfdk-search") || {}).textContent, logo: (document.querySelector(".bfdk-logo") || {}).textContent }));
     check("D1. Live now on desktop: the site's shell (BizForceAI, the search, Home, Live, Market, Following, Inbox, Profile) and LIVE NOW beside today's list",
       /bflv-dk/.test(list.cls) && J(list.nav) === J([["Home", "/home.html"], ["Live", null], ["Market", "/marketplace.html"], ["Following", "/home.html?tab=following"] /* NAMED (Dec 17 2026, LDVF) (fix 7): BEFORE "/home.html" */, ["Inbox", "/inbox.html"], ["Profile", "/profile.html"]]) &&
@@ -436,7 +436,7 @@ async function deskChecks(browser) {
       /bflv-dksheet/.test(card.cls) && card.mid[0] === 720 && card.mid[1] === 440, J([hs, iw, ih, card, init ? init.length : null, Object.keys(W.puts)]));
     if (!(hs.wide === true && hs.cv[0] === 1280)) throw new Error("the host is not sending 1280 x 720: " + J(hs));
     check("D10. the host's bar (board 3): LIVE and the time, the watching count, Pin product, Camera layout, End live; the panel's Chat and Guests tabs; the Guests pill on the stream",
-      J(hs.bar) === J(["Pin product", "Camera layout", "End live"]) && J(hs.pop) === J(["Adjust camera", "Photo"]) && hs.popHidden && /^LIVE\d\d:\d\d$/.test(hs.live) && J(hs.tabs) === J(["Chat", "Guests"]) && hs.gpill && hs.say === "Say something...", J(hs));
+      J(hs.bar) === J(["Share", "Pin product", "Camera layout", "End live"]) /* NAMED (Dec 19 2026, LX): + Share (the Share your Live mock-up). BEFORE ["Pin product", "Camera layout", "End live"] */ && J(hs.pop) === J(["Adjust camera", "Photo"]) && hs.popHidden && /^LIVE\d\d:\d\d$/.test(hs.live) && J(hs.tabs) === J(["Chat", "Guests"]) && hs.gpill && hs.say === "Say something...", J(hs));
     // the Guests tab and its 8 layouts
     await h.click("[data-lv=dk-tab-guests]");
     await h.waitForSelector("#bfdkGbody .bfdk-lay", { timeout: 10000 });
@@ -771,7 +771,8 @@ async function phoneChecks(browser) {
     // the watching count and the clock set again just before each shot: the room's own count (0) may arrive at any moment in either run
     const out = {}, snap = async (page, k) => { await sleep(900);
       // and the text caret hidden in both runs (it blinks on its own clock)
-      await page.evaluate(() => { const c = document.getElementById("bflvClock"); if (c) c.textContent = "42:18";
+      // NAMED (Dec 19 2026, LX): LX's Share button (bottom row, left of Tools) hidden in the shots, so the rest of the host's screen is still compared pixel for pixel. BEFORE nothing hidden
+      await page.evaluate(() => { const c = document.getElementById("bflvClock"); if (c) c.textContent = "42:18"; const xs = document.querySelector(".bflv-xsw"); if (xs) xs.style.visibility = "hidden";
         if (!document.getElementById("ldvNoCaret")) { const s = document.createElement("style"); s.id = "ldvNoCaret"; s.textContent = "*{caret-color:transparent !important}"; document.head.appendChild(s); } });
       // a settled screen: two shots 250 ms apart the same (a transition still running under load is waited out), at most 10 tries
       await sleep(120); let s0 = await page.screenshot();
@@ -780,7 +781,7 @@ async function phoneChecks(browser) {
     try {
       const h = await ctx.newPage(); h.on("pageerror", e => errs.push(String(e.message || e).split("\n")[0]));
       await h.goto(base + "/stage.html?v=phone&as=" + HOST, { waitUntil: "load" });
-      await h.evaluate(() => window.BFLive.open()); await h.waitForSelector(".bflv-row", { timeout: 15000 }); await snap(h, "now");
+      await h.evaluate(() => window.BFLive.open()); await h.waitForSelector(".bflv-row, .bflv-tile", { timeout: 15000 }) /* NAMED (Dec 19 2026, LX): the page before LDV has rows, the page now the LIVE grid's tiles. BEFORE ".bflv-row" */; await snap(h, "now");
       await h.click("[data-lv=golive]"); await h.waitForFunction(() => { const v = document.getElementById("bflvPrev"); return v && v.readyState >= 2; }, null, { timeout: 20000 }); await snap(h, "golive");
       await h.evaluate(() => document.querySelector('[data-lv="start"]').click()); await h.waitForSelector("#bflvClock", { timeout: 20000 });
       await h.evaluate(() => { const S = window.BFLive.state(); clearInterval(S.clock); document.getElementById("bflvClock").textContent = "42:18"; });
@@ -811,7 +812,10 @@ async function phoneChecks(browser) {
     const WIDTHS = (process.env.DESK_B_WIDTHS || "360,390,430").split(",").map(Number);
     for (const vp of [{ width: 360, height: 780 }, { width: 390, height: 844 }, { width: 430, height: 932 }].filter(v => WIDTHS.indexOf(v.width) !== -1)) {
       const wide = [], a = await run(vp, old), b = await run(vp, now, wide), keys = ["now", "golive", "host", "host-boxes", "host-grid", "guests-sheet", "viewer", "viewer-upright"];
-      const diff = keys.filter(k => !a[k] || !b[k] || !a[k].equals(b[k]));
+      // NAMED (Dec 19 2026, LX): Live now (the LIVE grid) and Go live (the cover and the 32-character title) change by design and are left out; both must
+      // still be there and differ. BEFORE every key had to be identical
+      const LX_CHANGED = ["now", "golive"], lxOk = LX_CHANGED.every(k => a[k] && b[k] && !a[k].equals(b[k]));
+      const diff = keys.filter(k => LX_CHANGED.indexOf(k) === -1 && (!a[k] || !b[k] || !a[k].equals(b[k]))).concat(lxOk ? [] : ["lx-not-changed"]);
       if (SHOTS && diff.length) { fs.mkdirSync(SHOTS, { recursive: true }); diff.forEach(k => { if (a[k]) fs.writeFileSync(path.join(SHOTS, "b" + vp.width + "-" + k + "-before.png"), a[k]); if (b[k]) fs.writeFileSync(path.join(SHOTS, "b" + vp.width + "-" + k + "-now.png"), b[k]); }); }
       check("B" + (vp.width === 360 ? 1 : vp.width === 390 ? 2 : 3) + ". " + vp.width + " wide: Live now, Go live, the host's live (alone, Boxes and Grid with guests), the Guests sheet, the viewer with a pinned product and the viewer of a playing upright stream are pixel-identical before LDV and now",
         diff.length === 0 && keys.every(k => a[k] && a[k].length > 1000), J(await Promise.all(diff.map(async k => [k, a[k] && b[k] ? await pdiff(a[k], b[k]) : "missing"]))));

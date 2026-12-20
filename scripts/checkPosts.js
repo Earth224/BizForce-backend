@@ -142,8 +142,9 @@ const pid = n => "aaaaaaaa-0000-4000-8000-" + String(n).padStart(12, "0");
     v({ kind: "video", body: "x" }).field === "video" && v({ kind: "video", video_link: "https://youtu.be/dQw4w9WgXcQ" }).kind === "video");
   check("A2. public or followers; public when not given", v({ body: "x" }).audience === "public" && v({ body: "x", audience: "followers" }).audience === "followers" &&
     v({ body: "x", audience: "friends" }).field === "audience");
-  const wide = String.fromCodePoint(0x20000).repeat(2200);   // a CJK ideograph: one character, two UTF-16 units, four bytes
-  check("A3. 2200 characters at most, counted as characters: 2200 four-byte characters pass, 2201 letters do not", !v({ body: wide }).error && v({ body: "a".repeat(2201) }).error === P.MESSAGES.bodyLong);
+  // NAMED (Dec 19 2026, LX, migration 227b): 4000. BEFORE repeat(2200) and "a".repeat(2201), "2200 characters at most"
+  const wide = String.fromCodePoint(0x20000).repeat(4000);   // a CJK ideograph: one character, two UTF-16 units, four bytes
+  check("A3. 4000 characters at most, counted as characters: 4000 four-byte characters pass, 4001 letters do not", !v({ body: wide }).error && v({ body: "a".repeat(4001) }).error === P.MESSAGES.bodyLong && P.BODY_MAX === 4000);
   check("A4. a text post needs text and has no photos", v({ body: "   " }).error === P.MESSAGES.textEmpty && v({ body: "x", media: [{ media_id: pid(1) }] }).error === P.MESSAGES.textPhotos);
   check("A5. a photo post has 1 to 4 photos", v({ kind: "photo", media: [] }).error === P.MESSAGES.photosNone &&
     v({ kind: "photo", media: [1, 2, 3, 4, 5].map(n => ({ media_id: pid(n) })) }).error === P.MESSAGES.photosMany && !v({ kind: "photo", media: [{ media_id: pid(1) }] }).error);

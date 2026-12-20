@@ -8729,6 +8729,8 @@ app.get("/api/messages/:userId", requireAuth, async function (req, res, next) {
     const threadAnswer = IN.threadPage((data || []).filter(function (m) { return !hiddenMessages.has(m.id); }), limit);
     // NAMED (Nov 28 2026, CB1B): the first page also says which listing the conversation is about (null when none was named)
     if (!cursor.before) threadAnswer.about = await require("./lib/sellerMessage").aboutFor(supabase, req.user.id, otherUserId);
+    // NAMED (Dec 19 2026, LX): a message that shares a Live carries its card (lib/liveShare.js cardsFor). BEFORE messages came back as read
+    await require("./lib/liveShare").cardsFor(supabase, threadAnswer.messages);
     return res.json(threadAnswer);
   } catch (error) {
     next(error);
@@ -8772,6 +8774,10 @@ app.post("/api/messages", requireAuth, async function (req, res, next) {
        BEFORE only blocks stopped a message. */
     const messagesOff = await require("./lib/audience").messagesOffRefusal(supabase, req.user.id, receiverId);
     if (messagesOff) return res.status(messagesOff.status).json(messagesOff.body);
+    /* NAMED (Dec 19 2026, LX, migration 227d): Share your Live: live_id, when given, must name the sender's own Live (lib/liveShare.js);
+       otherwise a 400 and nothing is sent. Every other rule of a message still applies. BEFORE no live_id was read. */
+    const liveShare = await require("./lib/liveShare").checkShare(supabase, req.user.id, req.body.live_id);
+    if (!liveShare.ok) return res.status(liveShare.status).json(liveShare.body);
     /* NAMED (Nov 21 2026, P3-1B, the owner's rule): a free account replies only; it cannot start a conversation. Allowed
        when the receiver has messaged the sender before; otherwise 403 with the members panel. Read fresh; a read error
        refuses (500), nothing is sent. */
@@ -8828,14 +8834,17 @@ app.post("/api/messages", requireAuth, async function (req, res, next) {
       }
     }
 
-    const { data, error } = await supabase
-      .from("messages")
-      .insert({
+    // NAMED (Dec 19 2026, LX): + live_id when the message shares the sender's Live. BEFORE the row was always the four fields below
+    const messageRow = {
         sender_id: req.user.id,
         receiver_id: receiverId,
         content,
         created_at: nowIso()
-      })
+      };
+    if (liveShare.id) messageRow.live_id = liveShare.id;
+    const { data, error } = await supabase
+      .from("messages")
+      .insert(messageRow)
       .select("*")
       .single();
 
@@ -12709,7 +12718,9 @@ const PROPOSAL_EXECUTORS = {
       throw new Error("publish_listing: payload.price_bfc must be a whole number of BizCash above 0. " + LISTING_BFC_ONLY_MESSAGE);
     }
 
-    const description = safeText(payload.description, 2000) || "";
+    // NAMED (Dec 19 2026, LXB): an agent-written listing's description is cut at LISTING_DESCRIPTION_MAX (4,000), the member listing's limit
+    // (migration 227c). BEFORE safeText(payload.description, 2000)
+    const description = safeText(payload.description, LISTING_DESCRIPTION_MAX) || "";
     const tags = Array.isArray(payload.tags)
       ? payload.tags.map(function (t) { return safeText(t, 40); }).filter(Boolean).slice(0, 10)
       : [];
@@ -12810,7 +12821,8 @@ const PROPOSAL_EXECUTORS = {
     }
 
     if (payload.description !== undefined) {
-      updates.description = safeText(payload.description, 2000) || "";
+      // NAMED (Dec 19 2026, LXB): cut at LISTING_DESCRIPTION_MAX (4,000). BEFORE safeText(payload.description, 2000)
+      updates.description = safeText(payload.description, LISTING_DESCRIPTION_MAX) || "";
     }
 
     if (payload.price_bfc !== undefined) {
@@ -14092,7 +14104,7 @@ async function generateStoreProposalsForUser(userId) {
       candidates.push({
         kind: "publish_listing",
         title,
-        description: safeText(item.description, 2000) || "",
+        description: safeText(item.description, LISTING_DESCRIPTION_MAX) || "",   // NAMED (Dec 19 2026, LXB): 4,000. BEFORE safeText(item.description, 2000)
         category,
         price_bfc: priceBfc,
         reasoning: safeText(item.reasoning, 2000)
@@ -14119,7 +14131,7 @@ async function generateStoreProposalsForUser(userId) {
       }
 
       if (item.description !== undefined) {
-        changes.description = safeText(item.description, 2000) || "";
+        changes.description = safeText(item.description, LISTING_DESCRIPTION_MAX) || "";   // NAMED (Dec 19 2026, LXB): 4,000. BEFORE safeText(item.description, 2000)
       }
 
       if (item.category !== undefined) {
@@ -50398,10 +50410,21 @@ app.get("/api/marketplace/my-listings", requireAuth, async function (req, res, n
 
 /* NAMED (Nov 20 2026, P3-1): BEFORE publishing a listing needed a subscription (requireActiveSubscription). AFTER selling and
    listing are free (group F, lib/routeAccess.js), and need a confirmed email (requireVerifiedEmail, lib/emailVerification.js). */
+/* NAMED (Dec 19 2026, LX, migration 227c): a listing's description is at most LISTING_DESCRIPTION_MAX (4,000) characters; a longer one
+   is refused (400, field description) and nothing is saved. BEFORE safeText(req.body.description, 2000) cut it at 2,000 without a word. */
+const LISTING_DESCRIPTION_MAX = 4000;
+function listingDescriptionOf(raw) {
+  if (raw === undefined || raw === null) return { value: null };
+  const text = String(raw).trim();
+  if (Array.from(text).length > LISTING_DESCRIPTION_MAX) return { error: "A listing's description is at most 4,000 characters.", field: "description" };
+  return { value: text };
+}
 app.post("/api/marketplace/listings", requireAuth, requireVerifiedEmail, async function (req, res, next) {
   try {
     const title       = safeText(req.body.title, 150);
-    const description = safeText(req.body.description, 2000);
+    const createDescription = listingDescriptionOf(req.body.description);   // NAMED (Dec 19 2026, LX). BEFORE safeText(req.body.description, 2000)
+    if (createDescription.error) return res.status(400).json({ error: createDescription.error, field: createDescription.field });
+    const description = createDescription.value;
     const category    = safeText(req.body.category, 40);
     const priceBfc    = Math.max(0, Math.round(Number(req.body.price_bfc) || 0));
     /* NAMED (Nov 30 2026, CB4): BEFORE every dollar price was refused. AFTER the same while MARKET_DOLLARS_ENABLED is off (and a Hybrid
@@ -50639,7 +50662,12 @@ app.put("/api/marketplace/listings/:id", requireAuth, async function (req, res, 
 
     const updates = { updated_at: nowIso() };
     if (req.body.title       !== undefined) updates.title       = safeText(req.body.title, 150);
-    if (req.body.description !== undefined) updates.description = safeText(req.body.description, 2000);
+    // NAMED (Dec 19 2026, LX): at most 4,000 characters, a longer one refused. BEFORE updates.description = safeText(req.body.description, 2000)
+    if (req.body.description !== undefined) {
+      const editDescription = listingDescriptionOf(req.body.description);
+      if (editDescription.error) return res.status(400).json({ error: editDescription.error, field: editDescription.field });
+      updates.description = editDescription.value;
+    }
     if (req.body.price_bfc   !== undefined) updates.price_bfc   = Math.max(0, Math.round(Number(req.body.price_bfc) || 0));
     // NAMED (Nov 30 2026, CB4): BEFORE always as below. AFTER as below while MARKET_DOLLARS_ENABLED is off (a Hybrid price refused too);
     // on, a seller with a connected payout account may set dollars and Hybrid (lib/offerListing.js readPrices)

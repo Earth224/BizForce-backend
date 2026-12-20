@@ -71,7 +71,8 @@ const MUTATIONS = {
   "banned-can-host": [[LIVE, "  if (deps.banned && await deps.banned(userId)) return fail(403, MESSAGES.banned, { reason: \"banned\" });\n", ""]],
   "test-can-host": [[LIVE, "  if (!deps.allowTest && deps.isTest && await deps.isTest(userId)) return fail(403, MESSAGES.testAccount, { reason: \"test_account\" });\n", ""]],
   "two-at-once": [[LIVE, "    if ((mine.data || []).length) return fail(409, MESSAGES.already, { reason: \"already_live\", id: mine.data[0].id });\n", ""]],
-  "title-100": [[LIVE, "const TITLE_MAX = 80;", "const TITLE_MAX = 100;"]],
+  // NAMED (Dec 19 2026, LX, migration 227a): the title is at most 32. BEFORE "title-100": [[LIVE, "const TITLE_MAX = 80;", "const TITLE_MAX = 100;"]]
+  "title-33": [[LIVE, "const TITLE_MAX = 32;", "const TITLE_MAX = 33;"]],
   "title-adult": [[LIVE, "  if (title && HT.adultText([title])) return { error: MESSAGES.titleAdult, field: \"title\" };", "  if (false) return { error: MESSAGES.titleAdult, field: \"title\" };"]],
   "seq-skip-ahead": [[LIVE, "from < 0 || from > s.next_seq || from > MAX_SEQ", "from < 0 || from > MAX_SEQ"]],
   "not-deleted-on-end": [[LIVE, "  var del = deletePieces(deps, row);\n  if (deps.later) deps.later(del); else await del;\n", ""]],
@@ -315,10 +316,11 @@ const usageOf = W => W.db.t.live_usage[0] || { class_a: 0, class_b: 0 };
     check("D1. members only (403 members_only), never a banned account (banned), never a test account outside checks (test_account)",
       f.status === 403 && f.body.reason === "members_only" && b.status === 403 && b.body.reason === "banned" && t.status === 403 && t.body.reason === "test_account" && tAllowed.status === 201,
       J([f.body, b.body, t.body]));
-    const long = await L.start(W.deps, HOST, { title: "x".repeat(81) }), adult = await L.start(W.deps, HOST, { title: "Free porn here" }), aud = await L.start(W.deps, HOST, { audience: "friends" });
-    const ok80 = await L.start(W.deps, HOST, { title: "y".repeat(80), audience: "followers" });
+    // NAMED (Dec 19 2026, LX, migration 227a): 33 refused and 32 kept. BEFORE "x".repeat(81) refused and "y".repeat(80) kept ("at most 80")
+    const long = await L.start(W.deps, HOST, { title: "x".repeat(33) }), adult = await L.start(W.deps, HOST, { title: "Free porn here" }), aud = await L.start(W.deps, HOST, { audience: "friends" });
+    const ok80 = await L.start(W.deps, HOST, { title: "y".repeat(32), audience: "followers" });
     const again = await L.start(W.deps, HOST, { title: "Again" });
-    check("D2. a title of at most 80 characters, Home's adult-text rule, Everyone or Followers; one stream at a time (409)",
+    check("D2. a title of at most 32 characters, Home's adult-text rule, Everyone or Followers; one stream at a time (409)",
       long.status === 400 && adult.status === 400 && adult.body.error === L.MESSAGES.titleAdult && aud.status === 400 && ok80.status === 201 && again.status === 409 && again.body.reason === "already_live",
       J([long.status, adult.status, aud.status, ok80.status, again.status]));
     const id = ok80.body.id;
@@ -502,7 +504,7 @@ const usageOf = W => W.db.t.live_usage[0] || { class_a: 0, class_b: 0 };
     // NAMED (Dec 11 2026, AU, migration 219): 219_au_audience.sql (member_leads for BizForce members, audience_drafts, user_preferences au_hint_seen_at and accept_messages, messages indexes, au_audience) is allowed too and is the highest. BEFORE 218 was the highest.
     // NAMED (Dec 14 2026, MGC, migrations 223 and 224): 223_mgc_live_guests.sql (live_guests, guest_layout, live_guest_seat) and 224_mgc_live_guest_failures.sql (live_guest_failures) are allowed too; 224 is the highest. BEFORE 222 was the highest.
     // NAMED (Dec 16 2026, LDV, migration 225): 225_ldv_live_layouts.sql (live_streams.guest_layout's rule widened to the 8 guest layouts) is allowed too; 225 is the highest. BEFORE 224 was the highest.
-    check("I10. the migration is 216, after 215, and only 217 (MG-A) follows it", /216_live\.sql$/.test(M216) && require("fs").readdirSync(path.join(__dirname, "..", "supabase", "migrations")).filter(f => /^\d{3}_.*\.sql$/.test(f)).map(f => +f.slice(0, 3)).sort((a, b) => b - a)[0] === 225 /* NAMED (Dec 16 2026, LDV): BEFORE 224 */ /* NAMED (Dec 14 2026, MGC): BEFORE 222 */ /* NAMED (Dec 13 2026, RV, migration 222): BEFORE 221 */ /* NAMED (Dec 12 2026, MS, migration 221): BEFORE 220 */ /* NAMED (Dec 12 2026, LG, migration 220): BEFORE 219 */ /* NAMED (Dec 11 2026, AU): BEFORE 218 */ /* NAMED (Dec 11 2026, SCM-2): BEFORE 217 */);
+    check("I10. the migration is 216, after 215, and only 217 (MG-A) follows it", /216_live\.sql$/.test(M216) && require("fs").readdirSync(path.join(__dirname, "..", "supabase", "migrations")).filter(f => /^\d{3}_.*\.sql$/.test(f)).map(f => +f.slice(0, 3)).sort((a, b) => b - a)[0] === 227 /* NAMED (Dec 19 2026, LX, migration 227_live_extras.sql): BEFORE 225 */ /* NAMED (Dec 16 2026, LDV): BEFORE 224 */ /* NAMED (Dec 14 2026, MGC): BEFORE 222 */ /* NAMED (Dec 13 2026, RV, migration 222): BEFORE 221 */ /* NAMED (Dec 12 2026, MS, migration 221): BEFORE 220 */ /* NAMED (Dec 12 2026, LG, migration 220): BEFORE 219 */ /* NAMED (Dec 11 2026, AU): BEFORE 218 */ /* NAMED (Dec 11 2026, SCM-2): BEFORE 217 */);
   }
 
   /* ── J ── */
@@ -624,8 +626,10 @@ async function frontend() {
     await w.BFLive.open(w.document.getElementById("feedLive"));
     const row = w.document.querySelector("[data-lvwatch]");
     const tag = row && row.querySelector(".bflv-tag");
-    check("L7. Live now's row (LVNow): avatar, name, the LIVE tag, the title, \"18 watching · started 12 min ago\"", row && /Black Sun Circle/.test(row.textContent) && tag && tag.textContent === "LIVE" &&
-      /Reading from Quantum Jumping, chapter 3/.test(row.textContent) && /18 watching · started 12 min ago/.test(row.textContent), row && row.textContent);
+    // NAMED (Dec 19 2026, LX): Live now is the LIVE grid's tile (cover or profile photo, the LIVE tag, "18 watching", the title, the host).
+    // BEFORE the row's "avatar, name, the LIVE tag, the title, \"18 watching · started 12 min ago\"" (/18 watching · started 12 min ago/)
+    check("L7. Live now's tile (LVNow, LX): the host, the LIVE tag, the title and \"18 watching\"", row && row.classList.contains("bflv-tile") && /Black Sun Circle/.test(row.textContent) && tag && tag.textContent === "LIVE" &&
+      /Reading from Quantum Jumping, chapter 3/.test(row.textContent) && /18 watching/.test(row.textContent), row && row.textContent);
     check("L8. the red LIVE tag: #E11D48, white, 800 11px, letter-spacing 1px, radius 6px; End live and End stream #7F1D1D border, #FCA5A5 text",
       has(B, ".bflv-tag{display:inline-block;font:800 11px/1.2 Inter,sans-serif;letter-spacing:1px;background:#E11D48;color:#fff;padding:3px 7px;border-radius:6px;") &&
       has(B, ".bflv-end{height:36px;padding:0 14px;border-radius:18px;border:1px solid #7F1D1D;background:rgba(0,0,0,.55);color:#FCA5A5;"));
