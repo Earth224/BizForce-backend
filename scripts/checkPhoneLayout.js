@@ -143,7 +143,8 @@ const MUTATIONS = {
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
   // NAMED (Dec 19 2026, LX): BEFORE "om1"; AFTER "lx1" (Share your Live, the Full camera zoom, 4,000-character descriptions, the Live title and cover; bf-live.js, bf-composer.js, bf-feed.js, bf-post-page.js, inbox.html)
   // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
-  "sw-not-bumped": [[SW, "var SHELL_REV = \"mc1\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
+  // TF 2026-12-20: SHELL_REV "tf1" (the floating Termaximus sends the time zone). BEFORE: "mc1"
+  "sw-not-bumped": [[SW, "var SHELL_REV = \"tf1\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
     "var SHELL_REV = \"\";"]],
   // bf-phone.css is not cached for offline (S)
   "sw-without-phone-css": [[SW, "  \"/css/bf-phone.css\",", ""]],
@@ -352,7 +353,8 @@ const W = FILES[SW] || "";
 // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
 // NAMED (Dec 19 2026, LX): BEFORE "om1"; AFTER "lx1" (Share your Live, the Full camera zoom, 4,000-character descriptions, the Live title and cover; bf-live.js, bf-composer.js, bf-feed.js, bf-post-page.js, inbox.html)
 // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
-check("S1. the shell's cache version is bumped: SHELL_REV \"mc1\" (PH1's \"ph1\", bumped by HQ1, P2-1, P2-2, P2-3, FX1 and LR-1) in the cache's name", /var SHELL_REV = "mc1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(W));
+// TF 2026-12-20: SHELL_REV "tf1" (the floating Termaximus sends the time zone). BEFORE: "mc1"
+check("S1. the shell's cache version is bumped: SHELL_REV \"tf1\" (PH1's \"ph1\", bumped by HQ1, P2-1, P2-2, P2-3, FX1 and LR-1) in the cache's name", /var SHELL_REV = "tf1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(W));
 check("S2. css/bf-phone.css is cached with the shell, for a page opened offline", /\n  "\/css\/bf-phone\.css",/.test(W));
 
 /* ── N. no emoji ── */

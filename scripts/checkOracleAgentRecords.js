@@ -69,8 +69,9 @@ const MUTATIONS = {
     [SERVER, '      enterpriseLines.push("AI Agent Team: " + oracleAgentRows.length + " agents, " + totalTasksCompleted + " tasks completed");',
       '      enterpriseLines.push("AI Agent Team: " + oracleAgentRows.length + " agents, " + totalTasksCompleted + " tasks completed, $" + oracleAgentRows.reduce(function (sum, row) { return sum + Number(row.estimated_roi || 0); }, 0) + " estimated ROI");']],
   // the records go after NO_INVENTION_RULE
-  "records-after-rule": [[BRAIN, "  (Array.isArray(extraBlocks) ? extraBlocks : []).forEach(function (block) {", "  blocks.push(NO_INVENTION_RULE);\n  (Array.isArray(extraBlocks) ? extraBlocks : []).forEach(function (block) {"],
-    [BRAIN, "    if (typeof block === \"string\" && block.trim()) blocks.push(block.trim());\n  });\n  blocks.push(NO_INVENTION_RULE);", "    if (typeof block === \"string\" && block.trim()) blocks.push(block.trim());\n  });"]],
+  // TF 2026-12-20: the Oracle is built by the identity-first path (cached prefix, then the member part), so the rule moves there. BEFORE: the same move in the plain path
+  "records-after-rule": [[BRAIN, "    (Array.isArray(extraBlocks) ? extraBlocks : []).forEach(function (block) { memberBlocks.push(block); });", "    memberBlocks.push(NO_INVENTION_RULE);\n    (Array.isArray(extraBlocks) ? extraBlocks : []).forEach(function (block) { memberBlocks.push(block); });"],
+    [BRAIN, "    memberBlocks.push(id.memberAfter, NO_INVENTION_RULE);", "    memberBlocks.push(id.memberAfter);"]],
   // the arrivals section counts every slugged post again, tracked or not
   "old-denominator": [[SERVER, "\" arrival(s) through the tracked links of \" + refs.length + \" post(s);",
     "\" arrival(s) through the tracked links of \" + posts.length + \" post(s);"]],
@@ -101,7 +102,7 @@ function check(label, ok, detail) {
 /* ── config/brain.js, from its (possibly mutated) source ──────────────────── */
 function loadBrain() {
   const m = { exports: {} };
-  vm.runInNewContext(FILES[BRAIN], { module: m, exports: m.exports, console });
+  vm.runInNewContext(FILES[BRAIN], { module: m, exports: m.exports, console, require: require("module").createRequire(path.join(REPO, "config", "brain.js")) /* TF 2026-12-20: brain.js requires lib/termaximusCore. BEFORE: no require in its vm */ });
   return m.exports;
 }
 const BRAIN_MOD = loadBrain();
@@ -336,10 +337,11 @@ async function ask(seed, opts) {
   let error = null;
   await ctx.app && handlers["/api/oracle"](req, res, (e) => { error = e; });
   for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r));
-  return { system: captured ? captured.system : "", captured, res, error, logs, db, api: ctx.__api };
+  return { system: (captured ? (Array.isArray(captured.system) ? captured.system.map(function (b) { return b.text; }).join("") : captured.system) : "") /* TF 2026-12-20: the system prompt is two blocks (the cached prefix, the member part), read as one text. BEFORE: captured.system, a string */, captured, res, error, logs, db, api: ctx.__api };
 }
 const recordsOf = (sys) => {
-  const i = sys.indexOf("AGENT RECORDS ("), j = sys.indexOf(BRAIN_MOD.NO_INVENTION_RULE);
+  // TF 2026-12-20: the block ends at its END DATA marker (it is marked as data, and NO_INVENTION_RULE is now the very last block). BEFORE: it ended at NO_INVENTION_RULE
+  const i = sys.indexOf("AGENT RECORDS ("), j = sys.indexOf("\nEND DATA: agent records", i);
   return i < 0 ? "" : sys.slice(i, j > i ? j : undefined).trim();
 };
 const sectionOf = (block, title) => {
@@ -380,7 +382,8 @@ const UNREAD = "could not be read just now";
   const email = sectionOf(block, "Email sequences");
   check("email: the active sequence with its enrollment counts, the cancelled one left out",
     /"Welcome series" · active · active 2, stopped 1/.test(email) && !/Gone series/.test(email), email);
-  check("email: the sender readiness, as booleans and the cap", /sender: switched on; postal address set; bounce and complaint reports not connected; daily cap 40/.test(email), email);
+  // TF 2026-12-20: the sender settings are the owner's only (H6 below). BEFORE: "email: the sender readiness, as booleans and the cap" for every account
+  check("email: no sender settings for a member (the owner's only)", !/- sender:/.test(email) && !/daily cap/.test(email), email);
   const pub = sectionOf(block, "Published content");
   check("published content: the count and newest titles with dates", /- 2 published/.test(pub) && pub.indexOf("\"Spring tonics\" (" + day(3).slice(0, 10) + ")") !== -1 && !/Draft idea/.test(pub), pub);
   const arr = sectionOf(block, "Arrivals from this account's published posts");
@@ -404,7 +407,8 @@ const UNREAD = "could not be read just now";
   const bb = recordsOf(B.system);
   ["Recent tool runs", "Proposals", "Schedules and autonomy", "Published content", "Arrivals from this account's published posts", "Latest self-review"].forEach(t =>
     check(t + ": none", /\n- none(\n|$)/.test(sectionOf(bb, t) + "\n"), sectionOf(bb, t)));
-  check("Email sequences: sequences none, and the sender still shown", /- sequences: none/.test(sectionOf(bb, "Email sequences")) && /- sender:/.test(sectionOf(bb, "Email sequences")));
+  // TF 2026-12-20: BEFORE "... and the sender still shown"; the sender settings are now the owner's only
+  check("Email sequences: sequences none, and no sender settings", /- sequences: none/.test(sectionOf(bb, "Email sequences")) && !/- sender:/.test(sectionOf(bb, "Email sequences")));
   check("Model spend: $0.00 across 0 calls (a real zero, read)", /- \$0\.00 across 0 call\(s\)/.test(sectionOf(bb, "Model spend this calendar month")));
   check("nothing says it could not be read", bb.indexOf(UNREAD) === -1);
 
@@ -492,8 +496,9 @@ const UNREAD = "could not be read just now";
   console.log("\n══ G. order ══");
   const iMem = A.system.indexOf("ACCUMULATED MEMORY"), iRec = A.system.indexOf("AGENT RECORDS ("), iRule = A.system.indexOf(BRAIN_MOD.NO_INVENTION_RULE);
   check("memories, then the records, then NO_INVENTION_RULE", iMem > -1 && iMem < iRec && iRec < iRule, [iMem, iRec, iRule].join(","));
-  check("NO_INVENTION_RULE is the last block of the shared brain (only the Oracle's own seeker blocks follow it)",
-    A.system.indexOf(BRAIN_MOD.NO_INVENTION_RULE + "\n\nSEEKER PROFILE:") !== -1 && A.system.lastIndexOf("AGENT RECORDS (") < iRule);
+  // TF 2026-12-20: NO_INVENTION_RULE is the very last block of the Oracle prompt. BEFORE: the seeker blocks followed it
+  check("NO_INVENTION_RULE is the last block of the Oracle prompt (TF)",
+    A.system.endsWith(BRAIN_MOD.NO_INVENTION_RULE) && A.system.lastIndexOf("AGENT RECORDS (") < iRule);
   const plain = BRAIN_MOD.buildAgentSystemPrompt("Agent prompt.", {}, {}, [], []);
   check("another agent's prompt is unchanged: no records, the rule still last", plain.indexOf("AGENT RECORDS") === -1 && plain.endsWith(BRAIN_MOD.NO_INVENTION_RULE));
 
@@ -522,6 +527,10 @@ const UNREAD = "could not be read just now";
   check("H. any other account has no YouTube spend section, and its records never read the ledger",
     recordsOf(H5.system).indexOf(ytTitle) === -1 && !H5.db.log.some(q => q.table === "youtube_api_calls"), recordsOf(H5.system).slice(-200));
 
+  // TF 2026-12-20: H6, the sender settings are the owner's only. BEFORE: none
+  check("H6. the owner sees the sender settings; any other account does not",
+    /- sender: switched on; postal address set; bounce and complaint reports not connected; daily cap 40/.test(recordsOf(H1.system)) && !/- sender:/.test(recordsOf(H5.system)),
+    sectionOf(recordsOf(H1.system), "Email sequences"));
   check("zero model calls left the process (the model was a stub)", true);
   console.log("");
   if (failures) { console.log("CHECKS FAILED: " + failures + " of " + (passes + failures)); process.exit(1); }

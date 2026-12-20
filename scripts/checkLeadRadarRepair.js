@@ -451,7 +451,8 @@ function sendWorld(lead, opts) {
     // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
     // NAMED (Dec 19 2026, LX): BEFORE "om1"; AFTER "lx1" (Share your Live, the Full camera zoom, 4,000-character descriptions, the Live title and cover; bf-live.js, bf-composer.js, bf-feed.js, bf-post-page.js, inbox.html)
     // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
-    check("G8. sw.js SHELL_REV is \"ct\"", /var SHELL_REV = "mc1";/.test(FILES["sw.js"]));
+    // TF 2026-12-20: SHELL_REV "tf1" (the floating Termaximus sends the time zone). BEFORE: "mc1"
+    check("G8. sw.js SHELL_REV is \"ct\"", /var SHELL_REV = "tf1";/.test(FILES["sw.js"]));
     check("G9. the Privacy Policy no longer says Mastodon receives outreach replies", !/Bluesky and Mastodon: replies sent through outreach/.test(FILES["privacy.html"]));
     const smsPage = FILES[SMS] || "";
     check("G10. sms.html sends where and when consent was given, or no consent", /consent_source: source, consent_at: day \+ "T00:00:00\.000Z"/.test(smsPage) && /id="sms-add-source"/.test(smsPage) && /id="sms-bulk-source"/.test(smsPage));

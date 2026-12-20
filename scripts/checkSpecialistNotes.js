@@ -255,9 +255,21 @@ async function pages(table, cols, filter) {
       if (out.split(before).length !== 2) return null;
       out = out.slice(0, out.indexOf(before)) + after + out.slice(out.indexOf(before) + before.length);
     }
+    /* TF 2026-12-20: then TF's own changes, each once and word for word, from scripts/checkSpecialistNotes.tf.json (before -> after,
+       generated between backend 23bb169's brain and TF's, one list per case below): the Charter first, the memory marked as data,
+       and Platform Knowledge with no table names. BEFORE: the swaps above were the whole difference */
+    const tfList = TF_PROMPT_HUNKS[TF_CASE_KEYS.indexOf(JSON.stringify(a))];
+    if (!tfList) return null;
+    for (const [before, after] of tfList) {
+      if (out.split(before).length !== 2) return null;
+      out = out.slice(0, out.indexOf(before)) + after + out.slice(out.indexOf(before) + before.length);
+    }
     return out;
   }
-  const same = [[{}, {}, []], [profile, {}, memories], [profile, { tasksRun: 3 }, []]].every(a => baselinePrompt(a) !== null &&
+  const TF_CASES = [[{}, {}, []], [profile, {}, memories], [profile, { tasksRun: 3 }, []]];   // TF 2026-12-20: named, for the TF hunks. BEFORE: inline
+  const TF_CASE_KEYS = TF_CASES.map(a => JSON.stringify(a));
+  const TF_PROMPT_HUNKS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkSpecialistNotes.tf.json"), "utf8"));
+  const same = TF_CASES.every(a => baselinePrompt(a) !== null &&
     brainNow.buildAgentSystemPrompt("AGENT", a[0], a[1], a[2]) === baselinePrompt(a) &&
     brainNow.buildAgentSystemPrompt("AGENT", a[0], a[1], a[2], []) === baselinePrompt(a));
   check("4. with no notes (absent or empty), every prompt is byte-identical to " + BASELINE + " but for the roster lines, each swapped for the same agent's current line, and the three social-publishing sentences", same);

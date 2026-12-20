@@ -111,7 +111,8 @@ const MUTATIONS = {
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
   // NAMED (Dec 19 2026, LX): BEFORE "om1"; AFTER "lx1" (Share your Live, the Full camera zoom, 4,000-character descriptions, the Live title and cover; bf-live.js, bf-composer.js, bf-feed.js, bf-post-page.js, inbox.html)
   // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"mc1\";", "var SHELL_REV = \"ms\";"]]
+  // TF 2026-12-20: SHELL_REV "tf1" (the floating Termaximus sends the time zone). BEFORE: "mc1"
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"tf1\";", "var SHELL_REV = \"ms\";"]]
 };
 
 const T = H.setup(__filename, MUTATIONS, [REV, SAFETY, MOD, SERVER, MIG, BACKUP, YOURDATA, SCHEMA, THEMECHK, RVJS, FEED, BFSAFE, SHELL, SW, LISTING, SELLER, PROFILE, ORDER, PURCH]);
@@ -165,7 +166,8 @@ function statics() {
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
   // NAMED (Dec 19 2026, LX): BEFORE "om1"; AFTER "lx1" (Share your Live, the Full camera zoom, 4,000-character descriptions, the Live title and cover; bf-live.js, bf-composer.js, bf-feed.js, bf-post-page.js, inbox.html)
   // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
-  check("S9. sw.js SHELL_REV is \"fx\" and the shell keeps bf-reviews.js", /var SHELL_REV = "mc1";/.test(FILES[SW] || "") && /"\/scripts\/bf-reviews\.js",/.test(FILES[SW] || ""));
+  // TF 2026-12-20: SHELL_REV "tf1" (the floating Termaximus sends the time zone). BEFORE: "mc1"
+  check("S9. sw.js SHELL_REV is \"fx\" and the shell keeps bf-reviews.js", /var SHELL_REV = "tf1";/.test(FILES[SW] || "") && /"\/scripts\/bf-reviews\.js",/.test(FILES[SW] || ""));
   const tags = [LISTING, SELLER, PROFILE, ORDER, PURCH].filter(f => (FILES[f] || "").indexOf("<script src=\"/scripts/bf-reviews.js\"></script>") === -1);
   check("S10. the listing, the storefront, the profile, the order page and My Purchases load bf-reviews.js", tags.length === 0, J(tags));
   const css = block(js, "var RV_CSS = [", "].join(");

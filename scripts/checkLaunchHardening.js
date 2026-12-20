@@ -712,7 +712,8 @@ async function platformCeiling() {
     return !sp || SRC.slice(sp[0], i).indexOf("await enforceDailyModelCallLimit(") === -1;
   });
   check("5. every one of the " + sites.length + " Anthropic call sites in server.js calls enforceDailyModelCallLimit before it",
-    sites.length >= 6 && unguarded.length === 0, unguarded.map(i => SRC.slice(0, i).split("\n").length).join(","));
+    // TF 2026-12-20: 4 sites. The Oracle's Sonnet and Haiku calls are one helper (oracleModelCall), and /api/oracle/chat is retired (410, no model call). BEFORE: at least 6
+    sites.length >= 4 && unguarded.length === 0, unguarded.map(i => SRC.slice(0, i).split("\n").length).join(","));
   check("5. the alert sink is opsAlerts.raise, set by assignment in server.js",
     /^PLATFORM_SPEND_STATE\.raise = function \(key, info\) \{ return opsAlerts\.raise\(key, info\); \};$/m.test(SRC));
 }

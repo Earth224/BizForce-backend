@@ -706,7 +706,8 @@ const FIRE_CLAIMS = /next check is at|it fires|cooldown holds it/;
       !/\.(insert|update|upsert|delete)\(/.test(routeText(SV, 'app.get("/api/guide/suggestions", ') || "x.insert("));
     const before = execFileSync("git", ["show", PRE_RECORDS + ":server.js"], { cwd: REPO, maxBuffer: 64 << 20 }).toString("utf8").replace(/\r\n/g, "\n");
     check("W4. callGuideModel and POST /api/guide/ask are byte-identical to " + PRE_RECORDS, fnText(before, "callGuideModel") === fnText(SV, "callGuideModel") &&
-      routeText(before, 'app.post("/api/guide/ask", ', "})));\n") === routeText(SV, 'app.post("/api/guide/ask", ', "})));\n"));
+      // TF 2026-12-20: the route's handler is also wrapped by guardedGuideAsk (the extraction log); that wrapper is read away word for word. BEFORE: compared as is
+      routeText(before, 'app.post("/api/guide/ask", ', "})));\n") === (routeText(SV, 'app.post("/api/guide/ask", ', "}))));\n") || "").replace("guardedGuideAsk(guideAsk.createGuideAskHandler({", "guideAsk.createGuideAskHandler({").replace(/\}\)\)\)\);\n$/, "})));\n"));
     check("W5. the records lib makes no model call and touches no network itself", !/messages\.create|Anthropic|fetch\(|callAnthropicText/.test(FILES.lib));
     check("W6. the guide tip names \"Ask Termaximus\" and checkGuideTipClaims proves it (row executive 20)",
       FILES.guide.indexOf("\\\"Ask Termaximus\\\" by a decision, trigger or link answers from its record alone.") !== -1 && FILES.tipClaims.indexOf('["executive 20", exTips,') !== -1);

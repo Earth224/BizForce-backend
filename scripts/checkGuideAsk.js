@@ -193,7 +193,8 @@ const routeAt = SRC.indexOf(ROUTE_SIG);
 // NAMED (B2, Nov 1 2026): BEFORE the statement ended "}));" (the handler passed straight to app.post). AFTER the handler
 // is wrapped by guideAskRecorded, which records its G25 decision and changes no answer (checkGates J7), so it ends
 // "})));". The wrapper is lifted with the route; its record is stubbed below (recordGateDecision).
-const ROUTE_SRC = routeAt === -1 ? null : SRC.slice(routeAt, SRC.indexOf("})));\n", routeAt) + 5);
+// TF 2026-12-20: the handler is also wrapped by guardedGuideAsk (the extraction log), so the statement ends "}))));". BEFORE "})));"
+const ROUTE_SRC = routeAt === -1 ? null : SRC.slice(routeAt, SRC.indexOf("}))));\n", routeAt) + 6);
 const STUBS = new Set(["supabase", "console", "process", "require", "module", "app", "Buffer", "URL", "setTimeout", "setImmediate", "fetch",
   "requireAuth", "requireActiveSubscription", "aiLimiter", "Date", "Math", "JSON", "Object", "Number", "String", "Array", "Promise", "Error",
   "OWNER_ACCOUNT_ID", "isTestAccount", "Anthropic", "resolveAnthropicKey", "guideAsk", "APP_MAP", "getUserPlan", "recordGateDecision"]);
@@ -268,6 +269,7 @@ function wired(rows, script, dbOpts) {
     this.messages = { create: async req => { calls.push(clone(req)); return script(req); } };
   }
   const ctx = {
+    require: rq,   // TF 2026-12-20: the lifted code requires lib/termaximusCore (the guide's extraction log). BEFORE: no require here
     supabase: db.client, process: { env: {} }, OWNER_ACCOUNT_ID: OWNER_ID, isTestAccount: rq("./lib/testAccounts").isTestAccount,
     console: { log() {}, warn(m) { logs.push(String(m)); }, error(m) { logs.push(String(m)); } },
     Anthropic, resolveAnthropicKey: { withSource: async () => ({ key: "stub-key", source: "platform", reason: "no_stored_key" }) },
@@ -504,7 +506,13 @@ async function main() {
       }
       return x;
     };
-    const differ = names.filter(n => { const a = fx3Undo(n, fnOf(require("./_unthemed").unthemed(FILES[PRESENCE]), n)), b = fnOf(BASE_PRESENCE, n); return !a || a !== b; });
+    /* TF 2026-12-20: sendMsg sends the device's time zone (tz), and POST /api/oracle has TF's changes (identity first and cached,
+       uploads marked and capped, the seal, the retry, the guard log). Each is read away word for word from
+       scripts/checkGuideAsk.tf.json (after -> before, generated against backend 23bb169 and frontend 39a5f8e), so every other byte
+       must still match. BEFORE: no TF hunks. */
+    const TF_HUNKS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkGuideAsk.tf.json"), "utf8"));
+    const tfUndo = (x, list) => { if (x === null) return null; for (const [after, before] of list) { if (x.split(after).length !== 2) return null; x = x.split(after).join(before); } return x; };
+    const differ = names.filter(n => { const raw = fnOf(require("./_unthemed").unthemed(FILES[PRESENCE]), n); const a = fx3Undo(n, n === "sendMsg" ? tfUndo(raw, TF_HUNKS.sendMsg) : raw), b = fnOf(BASE_PRESENCE, n); return !a || a !== b; });
     check("G6. the Oracle's " + names.length + " functions in the mist are byte-identical to frontend " + FRONT_BASE, differ.length === 0, differ.join(","));
     const markupOf = src => { const a = src.indexOf("  chat.innerHTML =\n"); return a === -1 ? null : src.slice(a, src.indexOf("</div>';\n", a)); };
     /* NAMED BEFORE → AFTER (Oct 30 2026, no emojis): the attach button's face was the paperclip emoji, as a hex
@@ -523,7 +531,7 @@ async function main() {
        must still match. checkOracleChart holds the block. */
     const OB_FROM = "\n\n      /* NAMED (Dec 17 2026, OB): THE CHART BLOCK.", OB_TO = " transits or partners.\";\n      }";
     const obUndo = src => { const i = src ? src.indexOf(OB_FROM) : -1, j = i < 0 ? -1 : src.indexOf(OB_TO, i); return i < 0 || j < 0 ? null : src.slice(0, i) + src.slice(j + OB_TO.length); };
-    check("G6. POST /api/oracle is byte-identical to backend " + BACK_BASE + ", less OB's CHART block", !!obUndo(oracleOf(SRC)) && obUndo(oracleOf(SRC)) === oracleOf(BASE_SERVER));
+    check("G6. POST /api/oracle is byte-identical to backend " + BACK_BASE + ", less OB's CHART block and TF's hunks", !!obUndo(tfUndo(oracleOf(SRC), TF_HUNKS.oracle)) && obUndo(tfUndo(oracleOf(SRC), TF_HUNKS.oracle)) === oracleOf(BASE_SERVER));
   }
 
   console.log("\n══ G7. the Privacy page says what Guide sends ══");

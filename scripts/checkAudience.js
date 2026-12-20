@@ -67,7 +67,8 @@ const MUTATIONS = {
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
   // NAMED (Dec 19 2026, LX): BEFORE "om1"; AFTER "lx1" (Share your Live, the Full camera zoom, 4,000-character descriptions, the Live title and cover; bf-live.js, bf-composer.js, bf-feed.js, bf-post-page.js, inbox.html)
   // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
-  "shell-not-bumped": [[SW, 'var SHELL_REV = "mc1";', 'var SHELL_REV = "gl";']],
+  // TF 2026-12-20: SHELL_REV "tf1" (the floating Termaximus sends the time zone). BEFORE: "mc1"
+  "shell-not-bumped": [[SW, 'var SHELL_REV = "tf1";', 'var SHELL_REV = "gl";']],
   "no-settings-entry": [[SETTINGS, '          <a class="sidebar-item" href="/audience.html">', '          <a class="sidebar-item" href="/settings.html">']],
   "lead-view-no-member": [[LR, '    member_id: l.source === "member" ? (l.member_id || l.external_id) : null,', "    member_id: null,"]],
   "chips-order": [[AUJS, '["not_contacted", "Not contacted"], ["contacted", "Contacted"], ["replied", "Replied"]]', '["contacted", "Contacted"], ["not_contacted", "Not contacted"], ["replied", "Replied"]]']]
@@ -129,7 +130,8 @@ function statics() {
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
   // NAMED (Dec 19 2026, LX): BEFORE "om1"; AFTER "lx1" (Share your Live, the Full camera zoom, 4,000-character descriptions, the Live title and cover; bf-live.js, bf-composer.js, bf-feed.js, bf-post-page.js, inbox.html)
   // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
-  check("S11. sw.js SHELL_REV \"mc1\"", /\nvar SHELL_REV = "mc1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW] || ""));
+  // TF 2026-12-20: SHELL_REV "tf1" (the floating Termaximus sends the time zone). BEFORE: "mc1"
+  check("S11. sw.js SHELL_REV \"tf1\"", /\nvar SHELL_REV = "tf1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW] || ""));
   check("S12. Settings: \"Your audience\" opens audience.html (last, every item above where it was); Privacy has \"Let members message me\" on /api/audience/messages-setting",
     /<a class="sidebar-item" href="\/audience\.html">\s*<span>Your audience<\/span>/.test(set) && set.indexOf('data-target="privacy"') < set.indexOf('href="/audience.html"') &&
     /id="acceptToggle"/.test(set) && /Let members message me/.test(set) && /\/api\/audience\/messages-setting", \{ method: "PUT"/.test(set) && /if \(!this\.getAttribute\("data-target"\)\) return;/.test(set));

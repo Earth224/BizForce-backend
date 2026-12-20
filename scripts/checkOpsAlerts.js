@@ -488,7 +488,8 @@ async function call(route, req) {
   const failLoud = await harness({ opsUnreadable: true }).alerts.openAlerts().then(() => "returned", e => "threw: " + e.message);
   check("T2. ops_alerts unreadable: throws (fail-loud), never \"0 open\"", /^threw: public\.ops_alerts could not be read/.test(failLoud), failLoud);
   const records = s.definitionOf(SRC.server, "buildOracleAgentRecords");
-  const ownerAt = records.indexOf("if (userId === OUTREACH_CREDENTIAL_OWNER_ID) {");
+  // TF 2026-12-20: the last owner-only block (TF added an earlier one, the email sender settings). BEFORE: indexOf, the only one
+  const ownerAt = records.lastIndexOf("if (userId === OUTREACH_CREDENTIAL_OWNER_ID) {");
   const opsAt = records.indexOf('await section("Ops alerts", async function () {');
   check("T3. the line is in Agent records, inside the owner-only block, through section() (unreadable is reported as unreadable)",
     ownerAt !== -1 && opsAt > ownerAt && s.braceMatch(records, records.indexOf("{", ownerAt)) > opsAt);

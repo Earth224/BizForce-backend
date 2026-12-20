@@ -202,6 +202,7 @@ const THEMES_REPLY = [
 async function realResponse(opts) {
   opts = opts || {};
   const ctx = {
+    TERMAXIMUS_CORE: require(path.join(REPO, "lib", "termaximusCore.js")),   // TF 2026-12-20: the sample is marked as data (markData). BEFORE: not needed
     supabase: fakeDb(rows()), JSON, Math, Promise, Number, Object, Array, String, Date,
     nowIso: () => new Date().toISOString(), process: { env: {} }, console: { log() {}, error() {}, warn() {} }, OWNER_ACCOUNT_ID: "owner",
     // NAMED (Nov 23 2026, LR-2): the route reads the member's Fingerprint (lib/leadFingerprint.js); nothing else is required

@@ -1234,7 +1234,9 @@ function compare(section, label, oldRun, newRun, expect) {
   {
     const reg = s => { const i = s.indexOf("app.post(\"/api/guide/ask\""); return i < 0 ? "" : s.slice(i, s.indexOf(");\n", i) + 2); };
     check("J7. the guide route is " + B1_HEAD + "'s, with the handler wrapped by guideAskRecorded and nothing else changed",
-      reg(B1_SRC).length > 0 && reg(NEW).replace("guideAskRecorded(guideAsk.createGuideAskHandler({", "guideAsk.createGuideAskHandler({").replace("})));", "}));") === reg(B1_SRC), reg(NEW).slice(0, 200));
+      // TF 2026-12-20: and by guardedGuideAsk (the extraction log), inside guideAskRecorded. BEFORE: guideAskRecorded only
+      reg(B1_SRC).length > 0 && reg(NEW).replace("guardedGuideAsk(guideAsk.createGuideAskHandler({", "guideAsk.createGuideAskHandler({").replace("}))));", "})));")
+        .replace("guideAskRecorded(guideAsk.createGuideAskHandler({", "guideAsk.createGuideAskHandler({").replace("})));", "}));") === reg(B1_SRC), reg(NEW).slice(0, 200));
     const T = "route:post /api/guide/ask";
     const HANDLERS = [
       { label: "the guide's daily limit (429)", fn: (req, res) => { res.status(429).json({ error: "You have asked the guide enough today.", reason: "guide_daily_limit" }); }, rec: [["G25", "fail", "guide_daily_limit"]] },

@@ -137,7 +137,7 @@ const Astronomy = rq("astronomy-engine");
 const { ASPECTS } = rq("./lib/synastry");
 
 /* ── config/brain.js and the lib, from their (possibly mutated) text ── */
-const BRAIN_MOD = (() => { const m = { exports: {} }; vm.runInNewContext(FILES[BRAIN], { module: m, exports: m.exports, console }); return m.exports; })();
+const BRAIN_MOD = (() => { const m = { exports: {} }; vm.runInNewContext(FILES[BRAIN], { module: m, exports: m.exports, console, require: require("module").createRequire(path.join(REPO, "config", "brain.js")) /* TF 2026-12-20: brain.js requires lib/termaximusCore. BEFORE: no require in its vm */ }); return m.exports; })();
 const CHART = libRequire("./lib/oracleChart");
 
 /* ── the route, lifted (checkOracleAgentRecords' lifter) ── */
@@ -295,7 +295,7 @@ async function ask(code, seed, o) {
   let error = null;
   await handlers["/api/oracle"](req, res, e => { error = e; });
   for (let i = 0; i < 20; i++) await new Promise(r => setImmediate(r));
-  return { system: captured ? captured.system : "", modelCalls, chartArg, res, error, logs, db };
+  return { system: (captured ? (Array.isArray(captured.system) ? captured.system.map(function (b) { return b.text; }).join("") : captured.system) : "") /* TF 2026-12-20: the system prompt is two blocks (the cached prefix, the member part), read as one text. BEFORE: captured.system, a string */, modelCalls, chartArg, res, error, logs, db };
 }
 const blockOf = sys => { const i = sys.indexOf("\nCHART ("); if (i < 0) return ""; const j = sys.indexOf("\n\n", i + 1); return sys.slice(i + 1, j < 0 ? undefined : j); };
 const lineOf = (b, start) => (b.split("\n").filter(l => l.indexOf(start) === 0)[0]) || "";

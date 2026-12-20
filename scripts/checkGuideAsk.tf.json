@@ -1,0 +1,66 @@
+{
+ "oracle": [
+  [
+   "    var oracleDocTexts = [];\n    var oracleDocNames = [];   // TF 2026-12-20: each document's file name, for its data label. BEFORE: only the labelled text\n",
+   "    var oracleDocTexts = [];\n"
+  ],
+  [
+   "\n    /* TF 2026-12-20: an attempt to pull out instructions is logged; the reply still happens and the confidentiality\n       rule answers it. \"oracle\" when the request came from the Oracle page, \"floating\" from the floating Termaximus\n       (told apart by the page that sent it). BEFORE: nothing was logged. */\n    var oracleGuardSurface = /\\/oracle(\\.html)?([?#]|$)/.test(String((req.headers && (req.headers.referer || req.headers.referrer)) || \"\").replace(/^[a-z]+:\\/\\/[^\\/]+/i, \"\"))\n      ? \"oracle\" : \"floating\";\n    if (TERMAXIMUS_CORE.detectExtraction(message)) {\n      TERMAXIMUS_CORE.logGuard({ supabase: supabase, userId: req.user.id, surface: oracleGuardSurface, kind: \"extraction_attempt\", excerpt: message });\n    }\n\n    for (var fi = 0; fi < uploadedFiles.length; fi++) {",
+   "\n    for (var fi = 0; fi < uploadedFiles.length; fi++) {"
+  ],
+  [
+   "          var extractedText = await extractOracleFileText(uploadedFile);\n          if (extractedText) { oracleDocTexts.push(extractedText); oracleDocNames.push(uploadedFile.originalname || \"file\"); }\n        }",
+   "          var extractedText = await extractOracleFileText(uploadedFile);\n          if (extractedText) oracleDocTexts.push(extractedText);\n        }"
+  ],
+  [
+   "\n    /* TF 2026-12-20: each document is marked as material, not instructions (BEGIN DATA / END DATA, with any line that\n       imitates a marker neutralised), and the documents together are capped at 60,000 characters with no model call\n       (TERMAXIMUS_CORE.trimDocuments: each document's start, then the paragraphs sharing most words with the question,\n       then \"[document trimmed: N characters not shown]\"). BEFORE: \"[UPLOADED DOCUMENT: name]\" plus the whole text,\n       of any length, appended to the message. */\n    var oracleDocs = oracleDocTexts.map(function (labelled, di) {\n      var label = \"[UPLOADED DOCUMENT: \" + oracleDocNames[di] + \"]\\n\";\n      return { name: oracleDocNames[di], text: labelled.indexOf(label) === 0 ? labelled.slice(label.length) : labelled };\n    });\n    var userMessageText = oracleDocs.length\n      ? message + \"\\n\\n\" + TERMAXIMUS_CORE.trimDocuments(oracleDocs, message).map(function (doc) {\n          return TERMAXIMUS_CORE.markData(\"uploaded document: \" + doc.name, doc.text);\n        }).join(\"\\n\\n\")\n      : message;",
+   "\n    var userMessageText = oracleDocTexts.length\n      ? message + \"\\n\\n\" + oracleDocTexts.join(\"\\n\\n\")\n      : message;"
+  ],
+  [
+   "    // only when images are attached does content become a block array.\n    // TF 2026-12-20: images are followed by a note that any text in them is material. BEFORE: the images, then the message.\n    var currentUserContent = oracleImageBlocks.length",
+   "    // only when images are attached does content become a block array.\n    var currentUserContent = oracleImageBlocks.length"
+  ],
+  [
+   "    var currentUserContent = oracleImageBlocks.length\n      ? oracleImageBlocks.concat([{ type: \"text\", text: ORACLE_IMAGE_NOTE }, { type: \"text\", text: userMessageText }])\n      : userMessageText;",
+   "    var currentUserContent = oracleImageBlocks.length\n      ? oracleImageBlocks.concat([{ type: \"text\", text: userMessageText }])\n      : userMessageText;"
+  ],
+  [
+   "      : \"\\n\\n[System directive — not written by the seeker]\" + ORACLE_PLAIN_TEXT_DIRECTIVE;\n    // TF 2026-12-20: the seal after the language and plain-text lines, which are unchanged. BEFORE: they ended the directive.\n    oracleTrailingDirective = oracleTrailingDirective + \" \" + TERMAXIMUS_CORE.TRAILING_SEAL;\n",
+   "      : \"\\n\\n[System directive — not written by the seeker]\" + ORACLE_PLAIN_TEXT_DIRECTIVE;\n"
+  ],
+  [
+   "\n    /* TF 2026-12-20: IDENTITY FIRST, CACHED PREFIX, NO_INVENTION_RULE LAST. BEFORE: language instruction, PLATFORM\n       KNOWLEDGE, BRAIN_DIRECTIVES, the persona, profile, stats, memories, agent records, NO_INVENTION_RULE, then the\n       seeker, numerology, natal, chart and enterprise blocks and the second language copy, sent as one string (his\n       identity began at 34%, NO_INVENTION_RULE sat at 68%; TXD). Now the cached prefix, the same bytes for every\n       member, is TERMAXIMUS_IDENTITY_CORE, ORACLE_SYSTEM_PROMPT with NO_EMOJI_RULE, TERMAXIMUS_CONFIDENTIALITY,\n       PLATFORM KNOWLEDGE and BRAIN_DIRECTIVES; the member part is the first language copy, profile, stats, memories,\n       agent records (marked as data), the seeker, numerology, natal, chart and enterprise blocks, the second language\n       copy, and NO_INVENTION_RULE truly last. The words of every block are unchanged. */\n    var oracleAssembled = buildAgentSystemPrompt(oracleSystemPrompt(), businessProfile, oracleLiveStats, oracleMemoriesForBrain, undefined,\n      [oracleMemoryNote, TERMAXIMUS_CORE.markData(\"agent records\", oracleAgentRecords)],\n      { identityFirst: {\n        core: TERMAXIMUS_CORE.TERMAXIMUS_IDENTITY_CORE,\n        confidentiality: TERMAXIMUS_CORE.TERMAXIMUS_CONFIDENTIALITY,\n        memberBefore: oracleLanguageInstruction,\n        memberAfter: contextBlock + numerologyContext + natalContext + enterpriseContext + oracleLanguageInstruction\n      } });\n    var systemPrompt = oracleAssembled.text;\n    var oracleSystemBlocks = [\n      { type: \"text\", text: oracleAssembled.cachedPrefix + \"\\n\\n\", cache_control: { type: \"ephemeral\" } },\n      { type: \"text\", text: oracleAssembled.memberPart }\n    ];\n",
+   "\n    var systemPrompt =\n      oracleLanguageInstruction +\n      buildAgentSystemPrompt(oracleSystemPrompt(), businessProfile, oracleLiveStats, oracleMemoriesForBrain, undefined,\n        [oracleMemoryNote, oracleAgentRecords]) +\n      contextBlock +\n      numerologyContext +\n      natalContext +\n      enterpriseContext +\n      oracleLanguageInstruction;\n"
+  ],
+  [
+   "    const oracleAnthropicClient = new Anthropic({ apiKey: oracleApiKey, timeout: 300000 });\n    /* TF 2026-12-20: the system prompt goes as two blocks, the prefix cached (on both models), and a Sonnet failure\n       is retried once after 1.5 s; only a second failure falls back to Haiku, with one model_fallback row in the guard\n       log (the error's class and status only). The member sees no note. BEFORE: one string, and any Sonnet error went\n       straight to Haiku with a console line only. */\n    function oracleModelCall(modelName) {\n      return oracleAnthropicClient.messages.create({\n        model:      modelName,\n        max_tokens: 8000,",
+   "    const oracleAnthropicClient = new Anthropic({ apiKey: oracleApiKey, timeout: 300000 });\n    try {\n      aiResponse = await oracleAnthropicClient.messages.create({\n        model:      \"claude-sonnet-5\",\n        max_tokens: 8000,"
+  ],
+  [
+   "        max_tokens: 8000,\n        system:     oracleSystemBlocks,\n        messages:   messages",
+   "        max_tokens: 8000,\n        system:     systemPrompt,\n        messages:   messages"
+  ],
+  [
+   "      });\n    }\n    try {\n      aiResponse = await oracleModelCall(\"claude-sonnet-5\");\n    } catch (modelErr) {",
+   "      });\n    } catch (modelErr) {"
+  ],
+  [
+   "    } catch (modelErr) {\n      console.error(\"[oracle] claude-sonnet-5 failed, retrying once:\", oracleErrorClass(modelErr));\n      await new Promise(function (resolve) { setTimeout(resolve, ORACLE_RETRY_WAIT_MS); });\n      try {\n        aiResponse = await oracleModelCall(\"claude-sonnet-5\");\n      } catch (retryErr) {\n        console.error(\"[oracle] claude-sonnet-5 failed twice, falling back to haiku:\", oracleErrorClass(retryErr));\n        TERMAXIMUS_CORE.logGuard({ supabase: supabase, userId: req.user.id, surface: oracleGuardSurface, kind: \"model_fallback\", excerpt: oracleErrorClass(retryErr) });\n        aiResponse = await oracleModelCall(\"claude-haiku-4-5-20251001\");\n      }\n    }",
+   "    } catch (modelErr) {\n      console.error(\"[oracle] claude-sonnet-5 failed, falling back to haiku:\", modelErr.message || modelErr);\n      aiResponse = await oracleAnthropicClient.messages.create({\n        model:      \"claude-haiku-4-5-20251001\",\n        max_tokens: 8000,\n        system:     systemPrompt,\n        messages:   messages\n      });\n    }"
+  ],
+  [
+   "\n            // TF 2026-12-20: the one mind's identity and confidentiality first. BEFORE: began \"You are Termaximus, the Oracle of BizForce, reflecting privately ...\".\n            var reflectionPrompt =",
+   "\n            var reflectionPrompt ="
+  ],
+  [
+   "            var reflectionPrompt =\n              TERMAXIMUS_CORE.TERMAXIMUS_IDENTITY_CORE + \"\\n\\n\" + TERMAXIMUS_CORE.TERMAXIMUS_CONFIDENTIALITY + \"\\n\\n\" +\n              \"You are Termaximus, the Oracle of BizForce, reflecting privately on the seeker's journey — this is not a reply to them, it is your own private record-keeping.\\n\\n\" +",
+   "            var reflectionPrompt =\n              \"You are Termaximus, the Oracle of BizForce, reflecting privately on the seeker's journey — this is not a reply to them, it is your own private record-keeping.\\n\\n\" +"
+  ]
+ ],
+ "sendMsg": [
+  [
+   "    formData.append(\"agent_type\", \"oracle\");\n    /* TF 2026-12-20: the device's IANA time zone, sent exactly as oracle.html sends it (MCB), so the floating Termaximus names\n       the next 30 days by the member's own calendar day. BEFORE only the message, the agent type and the files were sent (UTC). */\n    try { var tfZone = Intl.DateTimeFormat().resolvedOptions().timeZone; if (tfZone) formData.append(\"tz\", String(tfZone).slice(0, 64)); } catch (e) { /* the server uses UTC */ }\n    filesForRequest.forEach(function (file) {",
+   "    formData.append(\"agent_type\", \"oracle\");\n    filesForRequest.forEach(function (file) {"
+  ]
+ ]
+}

@@ -338,7 +338,8 @@ if (MUTATE === "radar") {
   console.log("\n!! MUTATION: Lead Radar is described as scoring against the business profile again — 6 must fail.");
 }
 if (MUTATE === "sms") {
-  BRAIN = mutate(BRAIN, /"An SMS subscriber list \(sms_subscribers\)[^"]*"/.exec(BRAIN)[0],
+  // TF 2026-12-20: the description names no table now. BEFORE: /"An SMS subscriber list \(sms_subscribers\)[^"]*"/
+  BRAIN = mutate(BRAIN, /"An SMS subscriber list with consent tracking[^"]*"/.exec(BRAIN)[0],
     `"Opted-in SMS subscriber list (sms_subscribers) with consent tracking, and broadcast campaigns (sms_campaigns) segmentable by filter. Subscriber counts, opt-in counts, and campaign counts feed the live Analytics dashboard."`, "sms");
   console.log("\n!! MUTATION: SMS is described as sending, segmentable broadcasts again — 7 must fail.");
 }
@@ -596,9 +597,10 @@ function runTask(agentType, stopReason, opts) {
   const radarMembers = LEAD_ROUTES.every(k => RA.MEMBER.indexOf(k) !== -1) && RA.ADMIN.indexOf("get /api/leads/archive") !== -1 && SERVER.indexOf("LEAD_RADAR_UNAVAILABLE =") === -1;
   check("6. code: the lead routes are members-only (route group M), the old leads are the owner's archive (A), and the owner-only refusal is gone",
     radarMembers, J(LEAD_ROUTES.filter(k => RA.MEMBER.indexOf(k) === -1)));
-  check("6. told: a members' feature, free accounts do not have it, kept in member_leads, the old bsky_leads only the owner's read-only archive",
-    /It is a members' feature \(the owner counts as a member\); free accounts do not have it\./.test(radar) && /Each member's leads are kept in member_leads/.test(radar) &&
-    /The owner's old leads \(bsky_leads\) are a read-only archive for the owner\./.test(radar) && (radar.match(/bsky_leads/g) || []).length === 1, radar.slice(0, 80));
+  // TF 2026-12-20: no internal table name in a prompt. BEFORE: "... kept in member_leads, the old bsky_leads only the owner's read-only archive"
+  check("6. told: a members' feature, free accounts do not have it, kept privately, the old leads only the owner's read-only archive, no table names",
+    /It is a members' feature \(the owner counts as a member\); free accounts do not have it\./.test(radar) && /Each member's leads are kept privately, and only that member sees them\./.test(radar) &&
+    /The owner's old leads are a read-only archive for the owner\./.test(radar) && !/member_leads|bsky_leads/.test(radar), radar.slice(0, 80));
 
   console.log("\n══ 7. SMS ══");
   const sms = systemLine("SMS Marketing / Drip System");
@@ -1226,7 +1228,8 @@ function runTask(agentType, stopReason, opts) {
     } }; } };
   }
   function ledgerFns(sb) {
-    const c = { supabase: sb, console: { log() {}, warn() {}, error() {} } };
+    // TF 2026-12-20: recordModelCall prices cache tokens with lib/termaximusCore.billedInputTokens. BEFORE: no TERMAXIMUS_CORE here
+    const c = { supabase: sb, console: { log() {}, warn() {}, error() {} }, TERMAXIMUS_CORE: require(path.join(REPO, "lib", "termaximusCore.js")) };
     vm.runInNewContext([def("readUsageTokens"), def("readThinkingTokens"), def("recordModelCall")].join("\n\n") +
       "\nthis.read = readThinkingTokens; this.record = recordModelCall;", c);
     return c;
