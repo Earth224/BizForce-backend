@@ -73,6 +73,7 @@ A **gate** that says "exactly `true`" is off for `True`, `1`, `yes` or anything 
 | `RESEND_WEBHOOK_SECRET` | none | Verifies Resend's bounce and complaint webhooks. Without it, marketing email is not sent, because a bounce could not be recorded. |
 | `EMAIL_MARKETING_DAILY_CAP` | `50` | Marketing emails one account may send per UTC day. |
 | `ENABLE_EMAIL_SEQUENCES` | off | Exactly `true` starts the hourly email-sequence job. |
+| `ENABLE_ORACLE_WEB_SEARCH` | off | Exactly `true` lets the Oracle search the web (at most 2 searches a question, 10 a member a day, $0.01 each counted in the spend caps). |
 | `EMAIL_SEQUENCE_MAX_PER_TICK` | `25` | Sequence steps sent per hourly run. |
 | `OPS_ALERT_EMAIL` | `BACKUP_EMAIL_TO` | Where ops alerts go. |
 | `ENABLE_OPS_ALERTS` | on | On unless exactly `false`: the 30-minute alert scan and every alert email. |

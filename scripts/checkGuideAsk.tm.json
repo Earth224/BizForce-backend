@@ -1,0 +1,50 @@
+{
+ "oracle": [
+  [
+   "       copy, and NO_INVENTION_RULE truly last. The words of every block are unchanged. */\n    /* TM 2026-12-20: RECALL (the whole history by search), LEDGER (the member's own money), the screen they are on,\n       STREAM (the other screens) and COUNCIL (the agents' week) join the member part, each marked as data and each\n       left out if its read fails; the slim app map ends the cached prefix; and the web search plan (switched off\n       unless ENABLE_ORACLE_WEB_SEARCH is \"true\"). BEFORE: none of these blocks, no map and no tool. */\n    var oracleTmZone = TERMAXIMUS_MEMORY.zoneOf(req.body && req.body.tz);\n    var oracleTmNow = Date.now();\n    var oraclePageCtx = TERMAXIMUS_MEMORY.oraclePageContext(req.body && req.body.page_context, APP_MAP);\n    var oracleTmReads = await Promise.all([\n      TERMAXIMUS_MEMORY.recallBlock({ supabase: supabase, userId: req.user.id, question: message, tz: oracleTmZone, now: oracleTmNow }),\n      TERMAXIMUS_MEMORY.ledgerBlock({ supabase: supabase, userId: req.user.id, map: APP_MAP, tz: oracleTmZone, now: oracleTmNow }),\n      TERMAXIMUS_MEMORY.streamBlock({ supabase: supabase, userId: req.user.id, tz: oracleTmZone }),\n      TERMAXIMUS_MEMORY.councilBlock({ supabase: supabase, userId: req.user.id, tz: oracleTmZone, now: oracleTmNow }),\n      TERMAXIMUS_MEMORY.webSearchPlan({ env: process.env, owner: isOwnerAccount(req.user.id), supabase: supabase, userId: req.user.id, tz: oracleTmZone, now: oracleTmNow })\n    ]);\n    var oracleWebPlan = oracleTmReads[4];\n    var oracleAwareness = [\n      oracleTmReads[0].block, TERMAXIMUS_MEMORY.RECALL_RULE,\n      oracleTmReads[1].block,\n      TERMAXIMUS_MEMORY.screenBlock(oraclePageCtx, APP_MAP), TERMAXIMUS_MEMORY.STEPS_RULE,\n      oracleTmReads[2],\n      oracleTmReads[3], TERMAXIMUS_MEMORY.COUNCIL_RULE,\n      oracleWebPlan.usedUp ? TERMAXIMUS_MEMORY.WEB_SEARCH_USED_UP_LINE : \"\"\n    ];\n    var oracleAssembled = buildAgentSystemPrompt(oracleSystemPrompt(), businessProfile, oracleLiveStats, oracleMemoriesForBrain, undefined,",
+   "       copy, and NO_INVENTION_RULE truly last. The words of every block are unchanged. */\n    var oracleAssembled = buildAgentSystemPrompt(oracleSystemPrompt(), businessProfile, oracleLiveStats, oracleMemoriesForBrain, undefined,"
+  ],
+  [
+   "    var oracleAssembled = buildAgentSystemPrompt(oracleSystemPrompt(), businessProfile, oracleLiveStats, oracleMemoriesForBrain, undefined,\n      [oracleMemoryNote, TERMAXIMUS_CORE.markData(\"agent records\", oracleAgentRecords)].concat(oracleAwareness),\n      { identityFirst: {",
+   "    var oracleAssembled = buildAgentSystemPrompt(oracleSystemPrompt(), businessProfile, oracleLiveStats, oracleMemoriesForBrain, undefined,\n      [oracleMemoryNote, TERMAXIMUS_CORE.markData(\"agent records\", oracleAgentRecords)],\n      { identityFirst: {"
+  ],
+  [
+   "      { identityFirst: {\n        cachedTail: ORACLE_SLIM_APP_MAP,\n        core: TERMAXIMUS_CORE.TERMAXIMUS_IDENTITY_CORE,",
+   "      { identityFirst: {\n        core: TERMAXIMUS_CORE.TERMAXIMUS_IDENTITY_CORE,"
+  ],
+  [
+   "    function oracleModelCall(modelName) {\n      var oracleRequest = {\n        model:      modelName,",
+   "    function oracleModelCall(modelName) {\n      return oracleAnthropicClient.messages.create({\n        model:      modelName,"
+  ],
+  [
+   "        messages:   messages\n      };\n      // TM 2026-12-20: the web search tool only when the plan allows it (switched on and under the daily cap). BEFORE: never a tool.\n      if (oracleWebPlan.tool) oracleRequest.tools = [TERMAXIMUS_MEMORY.webSearchTool(modelName)];\n      return oracleAnthropicClient.messages.create(oracleRequest);\n    }",
+   "        messages:   messages\n      });\n    }"
+  ],
+  [
+   "    }\n    /* TM 2026-12-20: when the web was searched, the cited sites' names (domains, at most 4) end the reply, and one\n       termaximus_web_searches row counts the searches for the daily cap. BEFORE: no search, no line, no row. */\n    var oracleSearches = oracleWebPlan.on ? TERMAXIMUS_MEMORY.webSearchesUsed(aiResponse.usage) : 0;\n    if (oracleSearches > 0) {\n      var oracleSources = TERMAXIMUS_MEMORY.sourcesLine(aiResponse.content);\n      if (oracleSources) aiText += \"\\n\\n\" + oracleSources;\n      await TERMAXIMUS_MEMORY.recordWebSearches({ supabase: supabase, userId: req.user.id, searches: oracleSearches });\n    }\n",
+   "    }\n"
+  ],
+  [
+   "        }\n        // TM 2026-12-20: keep the newest 200 oracle_message_ rows. BEFORE: they grew without end.\n        await TERMAXIMUS_MEMORY.capMemory({ supabase: supabase, userId: req.user.id, prefix: \"oracle_message_\" });\n      } catch (oracleMemoryWriteErr) {",
+   "        }\n      } catch (oracleMemoryWriteErr) {"
+  ],
+  [
+   "\n        /* TM 2026-12-20: reflect when 6 or more user turns have passed since the marker row (oracle_reflection_marker),\n           so a skipped turn catches up on the next; a marker that cannot be read skips this turn only.\n           BEFORE: only on a count that was an exact multiple of 6, so a missed count skipped six more turns. */\n        var oracleReflectMarker = await TERMAXIMUS_MEMORY.readReflectionMarker({ supabase: supabase, userId: req.user.id });\n        if (TERMAXIMUS_MEMORY.reflectionDue(oracleTurnCount, oracleReflectMarker)) {\n          try {",
+   "\n        if (oracleTurnCount % 6 === 0) {\n          try {"
+  ],
+  [
+   "                }\n                // TM 2026-12-20: keep the newest 200 oracle_distilled_ rows. BEFORE: they grew without end.\n                await TERMAXIMUS_MEMORY.capMemory({ supabase: supabase, userId: req.user.id, prefix: \"oracle_distilled_\" });\n              }",
+   "                }\n              }"
+  ],
+  [
+   "            console.error(\"[oracle] reflection pass error:\", reflectionErr.message || reflectionErr);\n          } finally {\n            // TM 2026-12-20: the marker moves to this count once the reflection has been tried. BEFORE: there was no marker.\n            await TERMAXIMUS_MEMORY.writeReflectionMarker({ supabase: supabase, userId: req.user.id, count: oracleTurnCount });\n          }",
+   "            console.error(\"[oracle] reflection pass error:\", reflectionErr.message || reflectionErr);\n          }"
+  ]
+ ],
+ "sendMsg": [
+  [
+   "    try { var tfZone = Intl.DateTimeFormat().resolvedOptions().timeZone; if (tfZone) formData.append(\"tz\", String(tfZone).slice(0, 64)); } catch (e) { /* the server uses UTC */ }\n    /* TM 2026-12-20: the same page context the Guide tab sends (page, what is open, the last pages), so Termaximus\n       knows the screen; the server checks it with the Guide's validator and drops anything else. BEFORE: not sent. */\n    try { formData.append(\"page_context\", JSON.stringify({ page: tmxPageKey(), visible: tmxVisibleState(), trail: tmxTrailForRequest() })); } catch (e) { /* sent without it */ }\n    filesForRequest.forEach(function (file) {",
+   "    try { var tfZone = Intl.DateTimeFormat().resolvedOptions().timeZone; if (tfZone) formData.append(\"tz\", String(tfZone).slice(0, 64)); } catch (e) { /* the server uses UTC */ }\n    filesForRequest.forEach(function (file) {"
+  ]
+ ]
+}

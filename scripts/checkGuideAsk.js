@@ -412,13 +412,21 @@ async function main() {
     check("G3. the user message carries the question, the subscription flag and the whitelisted context, and nothing else",
       JSON.stringify(user) === JSON.stringify({ question: Q_ADD, member_has_active_subscription: false, on_page: "crm.html", visible: CONTEXT.visible, trail: CONTEXT.trail }), JSON.stringify(user));
     const tables = [...new Set(w.db.writes.map(x => x.table + ":" + x.op))];
-    check("G3. exactly one row is written, an insert into model_calls", w.db.writes.length === 1 && tables.join(",") === "model_calls:insert", JSON.stringify(w.db.writes));
-    const row = (w.db.writes[0] || { rows: [{}] }).rows[0];
+    /* TM 2026-12-20: after the answer the Guide writes one line to the shared memory stream (agent_memory, oracle_stream_<ms>:
+       the question and the titles of the pages its steps point to), and the stream's cap reads its old rows.
+       BEFORE: exactly one row, the model_calls insert. */
+    const ledgerWrites = w.db.writes.filter(x => x.table === "model_calls"), streamWrites = w.db.writes.filter(x => x.table === "agent_memory" && x.op === "insert");
+    check("G3. two rows are written: the model_calls insert and one stream line", w.db.writes.filter(x => x.op === "insert").length === 2 && ledgerWrites.length === 1 &&
+      ledgerWrites[0].op === "insert" && streamWrites.length === 1 && /^oracle_stream_\d+/.test(String(((streamWrites[0].rows || [])[0] || {}).memory_key)), JSON.stringify(w.db.writes));
+    const row = (ledgerWrites[0] || { rows: [{}] }).rows[0];
     check("G3. ... route \"guide\", the member's id, the Haiku model, and every token counted (16,000 cached read as input)",
       row.route === "guide" && row.user_id === MEMBER && row.model === "claude-haiku-4-5-20251001" && row.input_tokens === 16120 && row.output_tokens === 90, JSON.stringify(row));
-    const written = JSON.stringify(w.db.writes);
+    const written = JSON.stringify(ledgerWrites), streamed = JSON.stringify(streamWrites);
     const leaked = ["dashboard.html", "wallet.html", "customerModal", "emptyState", "add a customer", "ago_s", "trail"].filter(x => written.indexOf(x) !== -1);
-    check("G3. no row holds the trail, the visible state or the question", leaked.length === 0, leaked.join(","));
+    const streamLeaked = ["dashboard.html", "wallet.html", "customerModal", "emptyState", "ago_s", "trail"].filter(x => streamed.indexOf(x) !== -1);
+    check("G3. no ledger row holds the trail, the visible state or the question", leaked.length === 0, leaked.join(","));
+    // TM 2026-12-20: the stream line holds the question by design (its first 160 characters), never the trail or the visible state. BEFORE: no stream line
+    check("G3. the stream line holds the question, never the trail or the visible state", streamLeaked.length === 0 && streamed.indexOf("add a customer") !== -1, streamLeaked.join(","));
     check("G3. no cache-token undercount is logged for the guide's row", !w.logs.some(l => /CACHE TOKENS NOT RECORDED/.test(l)), w.logs.join(" | "));
   }
 
@@ -511,8 +519,13 @@ async function main() {
        scripts/checkGuideAsk.tf.json (after -> before, generated against backend 23bb169 and frontend 39a5f8e), so every other byte
        must still match. BEFORE: no TF hunks. */
     const TF_HUNKS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkGuideAsk.tf.json"), "utf8"));
+    /* TM 2026-12-20: sendMsg sends the page context, and POST /api/oracle reads recall, the ledger, the screen, the stream and
+       the council, plans web search (off), and moves the reflection to a marker with the memory caps. Read away first, word for
+       word, from scripts/checkGuideAsk.tm.json (after -> before, generated against backend 3c316df and frontend cb7d175).
+       BEFORE: TF's hunks only. */
+    const TM_HUNKS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkGuideAsk.tm.json"), "utf8"));
     const tfUndo = (x, list) => { if (x === null) return null; for (const [after, before] of list) { if (x.split(after).length !== 2) return null; x = x.split(after).join(before); } return x; };
-    const differ = names.filter(n => { const raw = fnOf(require("./_unthemed").unthemed(FILES[PRESENCE]), n); const a = fx3Undo(n, n === "sendMsg" ? tfUndo(raw, TF_HUNKS.sendMsg) : raw), b = fnOf(BASE_PRESENCE, n); return !a || a !== b; });
+    const differ = names.filter(n => { const raw = fnOf(require("./_unthemed").unthemed(FILES[PRESENCE]), n); const a = fx3Undo(n, n === "sendMsg" ? tfUndo(tfUndo(raw, TM_HUNKS.sendMsg), TF_HUNKS.sendMsg) : raw), b = fnOf(BASE_PRESENCE, n); return !a || a !== b; });
     check("G6. the Oracle's " + names.length + " functions in the mist are byte-identical to frontend " + FRONT_BASE, differ.length === 0, differ.join(","));
     const markupOf = src => { const a = src.indexOf("  chat.innerHTML =\n"); return a === -1 ? null : src.slice(a, src.indexOf("</div>';\n", a)); };
     /* NAMED BEFORE → AFTER (Oct 30 2026, no emojis): the attach button's face was the paperclip emoji, as a hex
@@ -531,7 +544,7 @@ async function main() {
        must still match. checkOracleChart holds the block. */
     const OB_FROM = "\n\n      /* NAMED (Dec 17 2026, OB): THE CHART BLOCK.", OB_TO = " transits or partners.\";\n      }";
     const obUndo = src => { const i = src ? src.indexOf(OB_FROM) : -1, j = i < 0 ? -1 : src.indexOf(OB_TO, i); return i < 0 || j < 0 ? null : src.slice(0, i) + src.slice(j + OB_TO.length); };
-    check("G6. POST /api/oracle is byte-identical to backend " + BACK_BASE + ", less OB's CHART block and TF's hunks", !!obUndo(tfUndo(oracleOf(SRC), TF_HUNKS.oracle)) && obUndo(tfUndo(oracleOf(SRC), TF_HUNKS.oracle)) === oracleOf(BASE_SERVER));
+    check("G6. POST /api/oracle is byte-identical to backend " + BACK_BASE + ", less OB's CHART block and TF's and TM's hunks", !!obUndo(tfUndo(tfUndo(oracleOf(SRC), TM_HUNKS.oracle), TF_HUNKS.oracle)) && obUndo(tfUndo(tfUndo(oracleOf(SRC), TM_HUNKS.oracle), TF_HUNKS.oracle)) === oracleOf(BASE_SERVER));
   }
 
   console.log("\n══ G7. the Privacy page says what Guide sends ══");

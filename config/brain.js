@@ -580,7 +580,9 @@ function buildAgentSystemPrompt(agentSpecificPrompt, businessProfile, liveStats,
   var opts = options || {};
   if (opts.identityFirst) {
     var id = opts.identityFirst;
-    var cachedPrefix = joinBlocks([id.core, String(agentSpecificPrompt || ""), id.confidentiality, formatPlatformKnowledge(), BRAIN_DIRECTIVES]);
+    /* TM 2026-12-20: identityFirst.cachedTail (the slim app map, the same for every member) ends the cached prefix.
+       BEFORE: the cached prefix ended with the brain directives. */
+    var cachedPrefix = joinBlocks([id.core, String(agentSpecificPrompt || ""), id.confidentiality, formatPlatformKnowledge(), BRAIN_DIRECTIVES, id.cachedTail]);
     var memberBlocks = [id.memberBefore, formatBusinessProfile(businessProfile), formatLiveStats(liveStats), formatMemories(memories)];
     if (Array.isArray(specialistNotes) && specialistNotes.length) memberBlocks.push(formatSpecialistNotes(specialistNotes));
     (Array.isArray(extraBlocks) ? extraBlocks : []).forEach(function (block) { memberBlocks.push(block); });

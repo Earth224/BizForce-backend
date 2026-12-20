@@ -1,0 +1,7 @@
+[
+ [
+  "oracle.html",
+  "      // TM 2026-12-20: the page context, so Termaximus knows the member is on this page. BEFORE: not sent.\n      formData.append(\"page_context\", JSON.stringify({ page: \"oracle\" }));\n",
+  ""
+ ]
+]

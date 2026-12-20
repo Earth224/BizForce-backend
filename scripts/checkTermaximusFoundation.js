@@ -36,7 +36,7 @@
         bytes unchanged; Lead Radar's prompt; six tool routes run (D1-D4)
      E  outside text marked: strangers' posts (R&D and Lead Radar), the
         fetched page, the customer review, the stored agent output (E1-E5)
-     F  the floating Termaximus sends tz as oracle.html does; SHELL_REV tf1;
+     F  the floating Termaximus sends tz as oracle.html does; SHELL_REV tf1 (TM 2026-12-20: now tm1, BEFORE tf1);
         zero network and zero real model calls (F1-F5)
 
    MUTATE=<name> applies one mutation in memory; MUTATE=all runs each.
@@ -59,8 +59,9 @@ const MUTATIONS = {
   "cache-read-full-price": [[CORE, "const CACHE_READ_FACTOR = 0.1;", "const CACHE_READ_FACTOR = 1;"]],
   "guard-throws": [[CORE, "    if (result && result.error) { warnOnce(result.error.message || result.error.code || \"insert refused\"); return false; }",
     "    if (result && result.error) throw new Error(\"guard insert failed\");"], [CORE, "  } catch (err) {\n    warnOnce((err && err.message) || String(err));\n    return false;\n  }", "  } finally {}"]],
-  "identity-not-first": [[BRAIN, "    var cachedPrefix = joinBlocks([id.core, String(agentSpecificPrompt || \"\"), id.confidentiality, formatPlatformKnowledge(), BRAIN_DIRECTIVES]);",
-    "    var cachedPrefix = joinBlocks([formatPlatformKnowledge(), id.core, String(agentSpecificPrompt || \"\"), id.confidentiality, BRAIN_DIRECTIVES]);"]],
+  // TM 2026-12-20: the line ends with id.cachedTail (the slim app map). BEFORE: it ended with BRAIN_DIRECTIVES
+  "identity-not-first": [[BRAIN, "    var cachedPrefix = joinBlocks([id.core, String(agentSpecificPrompt || \"\"), id.confidentiality, formatPlatformKnowledge(), BRAIN_DIRECTIVES, id.cachedTail]);",
+    "    var cachedPrefix = joinBlocks([formatPlatformKnowledge(), id.core, String(agentSpecificPrompt || \"\"), id.confidentiality, BRAIN_DIRECTIVES, id.cachedTail]);"]],
   "rule-not-last": [[BRAIN, "    memberBlocks.push(id.memberAfter, NO_INVENTION_RULE);", "    memberBlocks.push(NO_INVENTION_RULE, id.memberAfter);"]],
   "member-in-prefix": [[SERVER, "        core: TERMAXIMUS_CORE.TERMAXIMUS_IDENTITY_CORE,", "        core: TERMAXIMUS_CORE.TERMAXIMUS_IDENTITY_CORE + \" Seeker: \" + req.user.id,"]],
   "no-cache-control": [[SERVER, "      { type: \"text\", text: oracleAssembled.cachedPrefix + \"\\n\\n\", cache_control: { type: \"ephemeral\" } },", "      { type: \"text\", text: oracleAssembled.cachedPrefix + \"\\n\\n\" },"]],
@@ -597,7 +598,7 @@ const firstText = (c) => {
   const presSend = pres.slice(pres.indexOf("formData.append(\"agent_type\", \"oracle\");"), pres.indexOf("filesForRequest.forEach(", pres.indexOf("formData.append(\"agent_type\", \"oracle\");")));
   check("F1. oracle.html sends tz with its zone line", zoneLine.test(page));
   check("F2. the floating Termaximus sends tz exactly as oracle.html does, before its files", zoneLine.test(presSend), presSend.slice(0, 300));
-  check("F3. sw.js SHELL_REV \"tf1\"", /\nvar SHELL_REV = "tf1";/.test(FILES[SW] || ""));
+  check("F3. sw.js SHELL_REV \"tm1\"", /\nvar SHELL_REV = "tm1";/.test(FILES[SW] || ""));
   check("F4. no fetch was made", FETCHES === 0, FETCHES);
   const realModel = (() => { try { return require.cache[rq.resolve("@anthropic-ai/sdk")] ? 1 : 0; } catch (e) { return 0; } })();
   check("F5. every model call was a stub's (" + STUB_CALLS.anthropic + "), and the real SDK was never loaded", STUB_CALLS.anthropic > 20 && realModel === 0, STUB_CALLS.anthropic + " " + realModel);

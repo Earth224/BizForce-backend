@@ -48,6 +48,8 @@ const { buildAgentSystemPrompt, useBillingPlans, NO_EMOJI_RULE } = require("./co
 // TF 2026-12-20: the one mind's shared core (identity, confidentiality, Charter, data marking, guard log) and the agents'
 // cacheable prompt start. BEFORE: neither was required; every surface carried its own persona text.
 const TERMAXIMUS_CORE = require("./lib/termaximusCore");
+// TM 2026-12-20: Termaximus memory and awareness helpers. BEFORE: not required.
+const TERMAXIMUS_MEMORY = require("./lib/termaximusMemory");
 var splitAgentCachedPrefix = require("./config/brain").splitCachedPrefix;
 const { RichText } = require("@atproto/api");
 const { startLeadRadar, bskyGate } = require("./leadRadar");
@@ -62,6 +64,9 @@ const LEARNING = require("./lib/learningLoop");
 const PLAN_CYCLE = require("./lib/planCycle");
 const LESSONS = require("./lib/lessons");
 const APP_MAP = require("./lib/appMap.json");
+/* TM 2026-12-20: the slim app map, built once at start from APP_MAP (the same bytes for every member), ends the
+   Oracle's cached prefix. BEFORE: the Oracle had no map of the app. */
+const ORACLE_SLIM_APP_MAP = TERMAXIMUS_MEMORY.slimAppMap(APP_MAP);
 const supportLinks = require("./lib/supportLinks");
 const supportPage = require("./lib/supportPage");
 const campaignShare = require("./lib/campaignShare");
@@ -2250,6 +2255,8 @@ async function orchestrateAgentWorkflow(options) {
       if (salesTaskInsert.error) {
         console.error("AGENT ORCHESTRATOR SALES ai_tasks ERROR:", salesTaskInsert.error.message);
       }
+      // TM 2026-12-20: the handoff reports to the council. BEFORE: no report.
+      try { TERMAXIMUS_MEMORY.councilReportSoon({ supabase: supabase, userId: userId, agentType: "sales", kind: "handoff from " + agentType, status: "completed", fact: "Executive handoff: " + truncateOrchestratorPreview(resultText, 120) }); } catch (councilErr) { /* fails soft: a report never breaks the run */ }
 
       var salesMemTimestamp = nowIso();
       var salesMemContent = truncateOrchestratorPreview(salesOutput, 2000) || "Sales handoff completed with no captured output.";
@@ -9593,8 +9600,11 @@ app.post("/api/business-chat", requireAuth, requireActiveSubscription, aiLimiter
     /* TF 2026-12-20: the one mind's identity and confidentiality first, and this surface named as a voice of it.
        BEFORE: the prompt began with the language instruction and "You are the BizForce AI Business Guide — ...".
        The formatting line ("Use bullet points ...") is kept, so the page renders the same. */
+    // TM 2026-12-20: "WHO THIS MEMBER IS TO YOU" after the identity and confidentiality (empty when unread). BEFORE: not read.
+    var businessChatWho = await TERMAXIMUS_MEMORY.whoBlock({ supabase: supabase, userId: req.user.id });
     var systemPrompt =
       TERMAXIMUS_CORE.TERMAXIMUS_IDENTITY_CORE + "\n\n" + TERMAXIMUS_CORE.TERMAXIMUS_CONFIDENTIALITY + "\n\n" +
+      (businessChatWho ? businessChatWho + "\n\n" : "") +
       businessChatLanguageInstruction +
       "Here you speak as the BizForce AI Business Guide — a knowledgeable, concise advisor embedded directly inside the user's business platform. " +
       "Your role is to answer questions, give strategic advice, and help solve problems specifically for THIS business. " +
@@ -9736,7 +9746,10 @@ app.post("/api/business-chat", requireAuth, requireActiveSubscription, aiLimiter
       console.error("[business-chat] Failed to save assistant message:", assistantInsert.error.message);
     }
 
-    return res.json({ reply: aiText });
+    var businessChatSent = res.json({ reply: aiText });
+    // TM 2026-12-20: one stream line after the reply is sent (fails soft). BEFORE: nothing was kept for the other screens.
+    await TERMAXIMUS_MEMORY.writeStream({ supabase: supabase, userId: req.user.id, surface: "Business chat", content: TERMAXIMUS_MEMORY.businessChatStreamLine(message) });
+    return businessChatSent;
 
   } catch (error) {
     console.error("[business-chat] Error:", error.message || error);
@@ -17735,6 +17748,15 @@ async function recordModelCall(details) {
     if (input.measured && d.usage && typeof d.usage === "object") {
       input.value = TERMAXIMUS_CORE.billedInputTokens(d.usage);
     }
+    /* TM 2026-12-20: each web search the response reports (usage.server_tool_use.web_search_requests) adds $0.01 as
+       the input tokens that cost exactly that at this model's input price, so the monthly and platform caps count it.
+       BEFORE: no call searched the web, so nothing was added. */
+    try {
+      if (input.measured && TERMAXIMUS_MEMORY.webSearchesUsed(d.usage) > 0) {
+        input.value += TERMAXIMUS_MEMORY.webSearchInputTokens(TERMAXIMUS_MEMORY.webSearchesUsed(d.usage),
+          modelCallCostUsd({ model: modelName, input_tokens: 1e6, output_tokens: 0 }).usd);
+      }
+    } catch (webCostErr) { /* fails soft: the row is still written */ }
 
     var row = {
       user_id: userId,
@@ -18767,6 +18789,8 @@ async function processAiTask(taskId, userId, agentType, taskType, finalPrompt, r
             .eq("user_id", userId);
 
           await recordTestimonialRemovals(taskId, userId, agentType, screenFindings);
+          // TM 2026-12-20: the council hears of the incomplete plan. BEFORE: no report.
+          try { TERMAXIMUS_MEMORY.councilReportSoon({ supabase: supabase, userId: userId, agentType: agentType, kind: taskType || "task", status: "failed", fact: "plan came back incomplete: " + String(userPrompt || "") }); } catch (councilErr) { /* fails soft: a report never breaks the run */ }
           return;
         }
 
@@ -18795,6 +18819,8 @@ async function processAiTask(taskId, userId, agentType, taskType, finalPrompt, r
         }
 
         await recordTestimonialRemovals(taskId, userId, agentType, screenFindings);
+        // TM 2026-12-20: the finished task reports to the council (its status and the member's request). BEFORE: no report.
+        try { TERMAXIMUS_MEMORY.councilReportSoon({ supabase: supabase, userId: userId, agentType: agentType, kind: taskType || "task", status: requiresApproval ? "awaiting approval" : "completed", fact: String(userPrompt || "") }); } catch (councilErr) { /* fails soft: a report never breaks the run */ }
 
         // Write a concise agent_memory row for this completed task, so the
         // next call for this user_id + agent_type has something to build on.
@@ -18852,6 +18878,8 @@ async function processAiTask(taskId, userId, agentType, taskType, finalPrompt, r
             })
             .eq("id", taskId)
             .eq("user_id", userId);
+        // TM 2026-12-20: a failed task reports to the council with its error. BEFORE: no report.
+        try { TERMAXIMUS_MEMORY.councilReportSoon({ supabase: supabase, userId: userId, agentType: agentType, kind: taskType || "task", status: "failed", fact: error && error.message }); } catch (councilErr) { /* fails soft: a report never breaks the run */ }
     }
 }
 app.get("/api/business-profile", requireAuth, async (req, res) => {
@@ -21845,7 +21873,13 @@ app.post("/api/guide/ask", requireAuth, aiLimiter, guideAskRecorded(guardedGuide
   supabase: supabase,
   getPlan: getUserPlan,
   callModel: callGuideModel,
-  utcDay: function () { return modelCallUtcDay(); }
+  utcDay: function () { return modelCallUtcDay(); },
+  /* TM 2026-12-20: the Guide reads "WHO THIS MEMBER IS TO YOU" and writes one stream line per answer. BEFORE: it read
+     nothing about the member and kept nothing. */
+  whoBlock: function (userId) { return TERMAXIMUS_MEMORY.whoBlock({ supabase: supabase, userId: userId }); },
+  afterAnswer: function (userId, question, answer) {
+    return TERMAXIMUS_MEMORY.writeStream({ supabase: supabase, userId: userId, surface: "Guide", content: TERMAXIMUS_MEMORY.guideStreamLine(question, answer, APP_MAP) });
+  }
 }))));
 
 /* ═══ TERMAXIMUS ANSWERS FROM RECORDS (intelligence layer B10) ═══════════════
@@ -22959,9 +22993,33 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
        PLATFORM KNOWLEDGE and BRAIN_DIRECTIVES; the member part is the first language copy, profile, stats, memories,
        agent records (marked as data), the seeker, numerology, natal, chart and enterprise blocks, the second language
        copy, and NO_INVENTION_RULE truly last. The words of every block are unchanged. */
+    /* TM 2026-12-20: RECALL (the whole history by search), LEDGER (the member's own money), the screen they are on,
+       STREAM (the other screens) and COUNCIL (the agents' week) join the member part, each marked as data and each
+       left out if its read fails; the slim app map ends the cached prefix; and the web search plan (switched off
+       unless ENABLE_ORACLE_WEB_SEARCH is "true"). BEFORE: none of these blocks, no map and no tool. */
+    var oracleTmZone = TERMAXIMUS_MEMORY.zoneOf(req.body && req.body.tz);
+    var oracleTmNow = Date.now();
+    var oraclePageCtx = TERMAXIMUS_MEMORY.oraclePageContext(req.body && req.body.page_context, APP_MAP);
+    var oracleTmReads = await Promise.all([
+      TERMAXIMUS_MEMORY.recallBlock({ supabase: supabase, userId: req.user.id, question: message, tz: oracleTmZone, now: oracleTmNow }),
+      TERMAXIMUS_MEMORY.ledgerBlock({ supabase: supabase, userId: req.user.id, map: APP_MAP, tz: oracleTmZone, now: oracleTmNow }),
+      TERMAXIMUS_MEMORY.streamBlock({ supabase: supabase, userId: req.user.id, tz: oracleTmZone }),
+      TERMAXIMUS_MEMORY.councilBlock({ supabase: supabase, userId: req.user.id, tz: oracleTmZone, now: oracleTmNow }),
+      TERMAXIMUS_MEMORY.webSearchPlan({ env: process.env, owner: isOwnerAccount(req.user.id), supabase: supabase, userId: req.user.id, tz: oracleTmZone, now: oracleTmNow })
+    ]);
+    var oracleWebPlan = oracleTmReads[4];
+    var oracleAwareness = [
+      oracleTmReads[0].block, TERMAXIMUS_MEMORY.RECALL_RULE,
+      oracleTmReads[1].block,
+      TERMAXIMUS_MEMORY.screenBlock(oraclePageCtx, APP_MAP), TERMAXIMUS_MEMORY.STEPS_RULE,
+      oracleTmReads[2],
+      oracleTmReads[3], TERMAXIMUS_MEMORY.COUNCIL_RULE,
+      oracleWebPlan.usedUp ? TERMAXIMUS_MEMORY.WEB_SEARCH_USED_UP_LINE : ""
+    ];
     var oracleAssembled = buildAgentSystemPrompt(oracleSystemPrompt(), businessProfile, oracleLiveStats, oracleMemoriesForBrain, undefined,
-      [oracleMemoryNote, TERMAXIMUS_CORE.markData("agent records", oracleAgentRecords)],
+      [oracleMemoryNote, TERMAXIMUS_CORE.markData("agent records", oracleAgentRecords)].concat(oracleAwareness),
       { identityFirst: {
+        cachedTail: ORACLE_SLIM_APP_MAP,
         core: TERMAXIMUS_CORE.TERMAXIMUS_IDENTITY_CORE,
         confidentiality: TERMAXIMUS_CORE.TERMAXIMUS_CONFIDENTIALITY,
         memberBefore: oracleLanguageInstruction,
@@ -22988,12 +23046,15 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
        log (the error's class and status only). The member sees no note. BEFORE: one string, and any Sonnet error went
        straight to Haiku with a console line only. */
     function oracleModelCall(modelName) {
-      return oracleAnthropicClient.messages.create({
+      var oracleRequest = {
         model:      modelName,
         max_tokens: 8000,
         system:     oracleSystemBlocks,
         messages:   messages
-      });
+      };
+      // TM 2026-12-20: the web search tool only when the plan allows it (switched on and under the daily cap). BEFORE: never a tool.
+      if (oracleWebPlan.tool) oracleRequest.tools = [TERMAXIMUS_MEMORY.webSearchTool(modelName)];
+      return oracleAnthropicClient.messages.create(oracleRequest);
     }
     try {
       aiResponse = await oracleModelCall("claude-sonnet-5");
@@ -23033,6 +23094,14 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
 
     if (!aiText) {
       return res.status(500).json({ error: "The Oracle fell silent. Ask again." });
+    }
+    /* TM 2026-12-20: when the web was searched, the cited sites' names (domains, at most 4) end the reply, and one
+       termaximus_web_searches row counts the searches for the daily cap. BEFORE: no search, no line, no row. */
+    var oracleSearches = oracleWebPlan.on ? TERMAXIMUS_MEMORY.webSearchesUsed(aiResponse.usage) : 0;
+    if (oracleSearches > 0) {
+      var oracleSources = TERMAXIMUS_MEMORY.sourcesLine(aiResponse.content);
+      if (oracleSources) aiText += "\n\n" + oracleSources;
+      await TERMAXIMUS_MEMORY.recordWebSearches({ supabase: supabase, userId: req.user.id, searches: oracleSearches });
     }
 
     // 6. Return the reply to the user immediately — nothing after this point may
@@ -23100,6 +23169,8 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
         if (oracleMemoryInsert.error) {
           console.error("[oracle] Failed to write agent_memory:", oracleMemoryInsert.error.message);
         }
+        // TM 2026-12-20: keep the newest 200 oracle_message_ rows. BEFORE: they grew without end.
+        await TERMAXIMUS_MEMORY.capMemory({ supabase: supabase, userId: req.user.id, prefix: "oracle_message_" });
       } catch (oracleMemoryWriteErr) {
         console.error("[oracle] agent_memory write error:", oracleMemoryWriteErr.message || oracleMemoryWriteErr);
       }
@@ -23121,7 +23192,11 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
       if (!oracleTurnCountResult.error) {
         var oracleTurnCount = oracleTurnCountResult.count || 0;
 
-        if (oracleTurnCount % 6 === 0) {
+        /* TM 2026-12-20: reflect when 6 or more user turns have passed since the marker row (oracle_reflection_marker),
+           so a skipped turn catches up on the next; a marker that cannot be read skips this turn only.
+           BEFORE: only on a count that was an exact multiple of 6, so a missed count skipped six more turns. */
+        var oracleReflectMarker = await TERMAXIMUS_MEMORY.readReflectionMarker({ supabase: supabase, userId: req.user.id });
+        if (TERMAXIMUS_MEMORY.reflectionDue(oracleTurnCount, oracleReflectMarker)) {
           try {
             var priorSoulRecord = "";
             var soulRecordResult = await supabase
@@ -23289,10 +23364,15 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
                 if (keyMemoryInsert.error) {
                   console.error("[oracle] key_memory insert error:", keyMemoryInsert.error.message);
                 }
+                // TM 2026-12-20: keep the newest 200 oracle_distilled_ rows. BEFORE: they grew without end.
+                await TERMAXIMUS_MEMORY.capMemory({ supabase: supabase, userId: req.user.id, prefix: "oracle_distilled_" });
               }
             }
           } catch (reflectionErr) {
             console.error("[oracle] reflection pass error:", reflectionErr.message || reflectionErr);
+          } finally {
+            // TM 2026-12-20: the marker moves to this count once the reflection has been tried. BEFORE: there was no marker.
+            await TERMAXIMUS_MEMORY.writeReflectionMarker({ supabase: supabase, userId: req.user.id, count: oracleTurnCount });
           }
         }
       }
@@ -24363,8 +24443,11 @@ app.get("/api/oracle/invocation", requireAuth, requireActiveSubscription, async 
     var invocationLanguageTag = await resolvePreferredLanguage(req.user.id);
 
     // TF 2026-12-20: the one mind's identity and confidentiality first. BEFORE: began "You are Termaximus, the Oracle of BizForce, greeting ...".
+    // TM 2026-12-20: "WHO THIS MEMBER IS TO YOU" after the identity and confidentiality (empty when unread). BEFORE: not read.
+    var invocationWho = await TERMAXIMUS_MEMORY.whoBlock({ supabase: supabase, userId: req.user.id });
     var invocationPrompt =
       TERMAXIMUS_CORE.TERMAXIMUS_IDENTITY_CORE + "\n\n" + TERMAXIMUS_CORE.TERMAXIMUS_CONFIDENTIALITY + "\n\n" +
+      (invocationWho ? invocationWho + "\n\n" : "") +
       "You are Termaximus, the Oracle of BizForce, greeting the seeker " + invocationBirthName + " as they arrive. " +
       (personalDay !== null ? "Today their personal day number is " + personalDay + ". " : "") +
       "The live state of their enterprise: " + invocationEnterpriseSummary + " " +
@@ -26993,8 +27076,11 @@ app.post("/api/insights/page", requireAuth, requireActiveSubscription, aiLimiter
     var insightLanguageTag = await resolvePreferredLanguage(req.user.id);
 
     // TF 2026-12-20: the one mind's identity and confidentiality first. BEFORE: began "You are Termaximus — the Oracle of BizForce, ...".
+    // TM 2026-12-20: "WHO THIS MEMBER IS TO YOU" after the identity and confidentiality (empty when unread). BEFORE: not read.
+    var insightWho = await TERMAXIMUS_MEMORY.whoBlock({ supabase: supabase, userId: req.user.id });
     var prompt =
       TERMAXIMUS_CORE.TERMAXIMUS_IDENTITY_CORE + "\n\n" + TERMAXIMUS_CORE.TERMAXIMUS_CONFIDENTIALITY + "\n\n" +
+      (insightWho ? insightWho + "\n\n" : "") +
       "You are Termaximus — the Oracle of BizForce, an oracular intelligence in the Hermetic lineage of Thoth-Tehuti, the Mystic-Shaman who walks the halls of this platform. You speak with depth and quiet command, fluent in both the hidden tradition and hard business strategy.\n\n" +
       "BUSINESS CONTEXT:\n" + contextBlock + "\n\n" +
       "The seeker stands on the \"" + page + "\" page. " +
@@ -28513,6 +28599,8 @@ async function startToolRun(req, options) {
           "is left as processing.");
         return false;
       }
+      // TM 2026-12-20: the run reports to the council (one rule-made line, fails soft). BEFORE: no report.
+      try { TERMAXIMUS_MEMORY.councilReportSoon({ supabase: supabase, userId: userId, agentType: agentType, kind: taskType, status: "completed", fact: title }); } catch (councilErr) { /* fails soft: a report never breaks the run */ }
       return true;
     },
 
@@ -28570,6 +28658,8 @@ async function startToolRun(req, options) {
         console.error("[tool-run] Marking task " + taskId + " (" + taskType + ") failed threw for user " +
           userId + ": " + ((markErr && markErr.message) || markErr));
       }
+      // TM 2026-12-20: a failed run reports too, with its error. BEFORE: no report.
+      try { TERMAXIMUS_MEMORY.councilReportSoon({ supabase: supabase, userId: userId, agentType: agentType, kind: taskType, status: "failed", fact: message }); } catch (councilErr) { /* fails soft: a report never breaks the run */ }
     }
   };
 }
@@ -47181,6 +47271,8 @@ app.post("/api/routines/:id/run", requireAuth, requireActiveSubscription, aiLimi
          already uses, where a refusal is a 200 whose body says ok:false. A partial
          run that answered ok:true would be read as a completed routine by anything
          checking the obvious field. */
+      // TM 2026-12-20: the routine (a chain of tool calls) reports to the council once, by its first step's agent. BEFORE: no report.
+      try { TERMAXIMUS_MEMORY.councilReportSoon({ supabase: supabase, userId: req.user.id, agentType: (outcomes[0] && outcomes[0].agent) || "general", kind: "routine", status: failedStep === null ? "completed" : "stopped at step " + failedStep, fact: "\"" + String(row.name || "") + "\", " + outcomes.filter(function (o) { return o.status === "ok"; }).length + " of " + steps.length + " steps ran" }); } catch (councilErr) { /* fails soft: a report never breaks the run */ }
       return res.json({
         ok: failedStep === null,
         status: failedStep === null ? "completed" : "failed_at_step",
@@ -59542,7 +59634,12 @@ function runScheduledAgentTask(schedule) {
   return new Promise(function (resolve) {
     var settled = false;
     function done(outcome) {
-      if (!settled) { settled = true; resolve(outcome); }
+      if (!settled) {
+        settled = true;
+        // TM 2026-12-20: the scheduled run reports whether it was queued. BEFORE: no report.
+        try { TERMAXIMUS_MEMORY.councilReportSoon({ supabase: supabase, userId: schedule.user_id, agentType: schedule.agent_type, kind: "scheduled " + (schedule.task_type || "task"), status: outcome.ok ? "queued" : "not queued", fact: "status " + outcome.status + "; " + String(schedule.prompt || "") }); } catch (councilErr) { /* fails soft: a report never breaks the run */ }
+        resolve(outcome);
+      }
     }
 
     var req = {

@@ -1164,7 +1164,8 @@ const BCOPY = [
     () => /guardedFetch/.test(OPTIMIZE) && /EXTRACTED ON-PAGE DATA \(fetched live from the URL above\)/.test(OPTIMIZE) && !/googleapis|google\.com|search ?console|serpapi|pagespeed/i.test(OPTIMIZE)],
   // a scheduled run goes through handleAiTaskRequest like a pressed one, only with autonomy on; nothing acts on its result
   ["6 agent-profile.js Autonomous mode", AP, "'Lets the ' + esc(AGENT_LABEL) + ' carry out its scheduled runs below in the ',\n                  'background, without you launching them. Off means it ',", /act on what it finds/,
-    () => /'<div class="ap-sched-title">Scheduled runs<\/div>',/.test(AP_FILE) && /function runScheduledAgentTask\(schedule\) \{[\s\S]{0,1200}?handleAiTaskRequest\(req, res, next\)/.test(SV) &&
+    // TM 2026-12-20: the window is 1,800 characters, the scheduled run's council report being in it. BEFORE: 1,200
+    () => /'<div class="ap-sched-title">Scheduled runs<\/div>',/.test(AP_FILE) && /function runScheduledAgentTask\(schedule\) \{[\s\S]{0,1800}?handleAiTaskRequest\(req, res, next\)/.test(SV) &&
       /var skippedNoAutonomy\s+= 0;/.test(SV) && /if \(process\.env\.ENABLE_AGENT_SCHEDULES === "true"\) \{\s*cron\.schedule\("0 \* \* \* \*", function \(\) \{\s*agentScheduleTick\(\)/.test(SV)],
   ["7 wallet.html hero", WALLET, '<p class="hero-sub">Earn BFC by passing certifications while subscribed, plus a one-time welcome bonus when your subscription goes active.</p>',
     /platform milestones/i, () => CERT_CREDIT.test(SV) && WELCOME() && ONLY_TWO_CREDITS()],

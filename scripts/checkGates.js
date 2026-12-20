@@ -1233,9 +1233,12 @@ function compare(section, label, oldRun, newRun, expect) {
   /* J7. G25: the guide's own refusals, recorded around its unchanged handler. */
   {
     const reg = s => { const i = s.indexOf("app.post(\"/api/guide/ask\""); return i < 0 ? "" : s.slice(i, s.indexOf(");\n", i) + 2); };
+    // TM 2026-12-20: the registration now holds a ");" inside afterAnswer, so today's is read to its own close. BEFORE: reg for both
+    const regTm = s => { const i = s.indexOf("app.post(\"/api/guide/ask\""); return i < 0 ? "" : s.slice(i, s.indexOf("}))));\n", i) + 6); };
     check("J7. the guide route is " + B1_HEAD + "'s, with the handler wrapped by guideAskRecorded and nothing else changed",
       // TF 2026-12-20: and by guardedGuideAsk (the extraction log), inside guideAskRecorded. BEFORE: guideAskRecorded only
-      reg(B1_SRC).length > 0 && reg(NEW).replace("guardedGuideAsk(guideAsk.createGuideAskHandler({", "guideAsk.createGuideAskHandler({").replace("}))));", "})));")
+      // TM 2026-12-20: and its deps gain whoBlock and afterAnswer (the shared memory stream), read away word for word. BEFORE: not there
+      reg(B1_SRC).length > 0 && regTm(NEW).replace(",\n  /* TM 2026-12-20: the Guide reads \"WHO THIS MEMBER IS TO YOU\" and writes one stream line per answer. BEFORE: it read\n     nothing about the member and kept nothing. */\n  whoBlock: function (userId) { return TERMAXIMUS_MEMORY.whoBlock({ supabase: supabase, userId: userId }); },\n  afterAnswer: function (userId, question, answer) {\n    return TERMAXIMUS_MEMORY.writeStream({ supabase: supabase, userId: userId, surface: \"Guide\", content: TERMAXIMUS_MEMORY.guideStreamLine(question, answer, APP_MAP) });\n  }", "").replace("guardedGuideAsk(guideAsk.createGuideAskHandler({", "guideAsk.createGuideAskHandler({").replace("}))));", "})));")
         .replace("guideAskRecorded(guideAsk.createGuideAskHandler({", "guideAsk.createGuideAskHandler({").replace("})));", "}));") === reg(B1_SRC), reg(NEW).slice(0, 200));
     const T = "route:post /api/guide/ask";
     const HANDLERS = [

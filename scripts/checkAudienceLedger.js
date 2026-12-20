@@ -361,8 +361,10 @@ function withoutRunId(body) { const c = JSON.parse(JSON.stringify(body || {})); 
   // NAMED (Oct 31 2026, gates B1). BEFORE: every write was the tool run's own ai_tasks row. AFTER: the real
   // requireActiveSubscription also files its one G12 decision in gate_decisions (lib/gates.js, migration 158);
   // that one route_access record is allowed, and nothing else.
-  check("A. nothing was written but the tool run's own ai_tasks row and the route's one gate record",
-    r.h.db.log.filter(q => q.op !== "select").every(q => q.table === "ai_tasks" ||
+  // TM 2026-12-20: the tool run's one council line (termaximus_council) is allowed too. BEFORE: the ai_tasks row and the gate record only
+  check("A. nothing was written but the tool run's own ai_tasks row, its one council line and the route's one gate record",
+    r.h.db.log.filter(q => q.table === "termaximus_council").length <= 1 &&
+    r.h.db.log.filter(q => q.op !== "select").every(q => q.table === "ai_tasks" || (q.table === "termaximus_council" && q.op === "insert") ||
       (q.table === "gate_decisions" && q.op === "insert" && [].concat(q.payload)[0].action === "route_access")) &&
     r.h.db.log.filter(q => q.table === "gate_decisions").length === 1 &&
     r.h.db.log.some(q => q.table === "ai_tasks" && q.op === "insert"));

@@ -291,7 +291,10 @@ const GOOD = "POINT: Keep the title as it is. | CITES: title\nPOINT: Shorten the
     "not_measured", "provenance", "task_id", "persisted"]);
   same("1. one model call, default model, 2000 tokens, the seo ledger", [clean.prompts.length, clean.prompts[0].model, clean.prompts[0].maxTokens, clean.prompts[0].ledger],
     [1, undefined, 2000, { user_id: "00000000-0000-0000-0000-0000000000aa", agent_type: "seo", route: "POST /api/agents/seo/audit" }]);
-  const ins = clean.writes.filter(w => w.op === "insert"), upd = clean.writes.filter(w => w.op === "update");
+  // TM 2026-12-20: the finished tool run also reports one line to termaximus_council; it is counted on its own. BEFORE: every insert counted
+  const council = clean.writes.filter(w => w.op === "insert" && w.table === "termaximus_council");
+  same("1. ... and one council line for the run", [council.length, council.length && council[0].payload.agent_type], [1, "seo"]);
+  const ins = clean.writes.filter(w => w.op === "insert" && w.table !== "termaximus_council"), upd = clean.writes.filter(w => w.op === "update");
   same("1. one ai_tasks row: seo / seo/audit, completed with the response", [ins.length, ins[0].table, ins[0].payload.agent_type, ins[0].payload.task_type, ins[0].payload.prompt,
     upd.length, upd[0].payload.status, JSON.stringify(upd[0].payload.output.measured) === JSON.stringify(m)],
     [1, "ai_tasks", "seo", "seo/audit", "SEO · Audit: https://clean.test/", 1, "completed", true]);
