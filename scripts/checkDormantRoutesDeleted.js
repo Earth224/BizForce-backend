@@ -617,7 +617,18 @@ const ADDED = [
   ["delete", "/api/id/me/signature"],                           // sign-in: remove it (672 -> 673)
   ["get", "/api/id/signature/:userId"],                         // sign-in, the owner alone: the vector itself (673 -> 674)
   ["get", "/api/id/sigimg/:userId"],                            // public route, rate-limited; signed-in members only inside: the protected picture (674 -> 675)
-  ["get", "/api/owner/signature-events"]                        // sign-in, the platform owner alone inside: the signature audit log (675 -> 676)
+  ["get", "/api/owner/signature-events"],                       // sign-in, the platform owner alone inside: the signature audit log (675 -> 676)
+  // PIFX 2026-12-21: BEFORE the signature audit log above ended the list. AFTER the ID scan, support, gift, shape and Live bag routes.
+  ["get", "/api/id/me/scan"],                                   // sign-in: the owner's scan-to-connect settings (676 -> 677)
+  ["put", "/api/id/me/scan"],                                   // sign-in: save them (677 -> 678)
+  ["get", "/api/id/scan/:number"],                              // public, rate-limited: where an ID's code opens (678 -> 679)
+  ["post", "/api/id/swap/:number"],                             // public, its own rate limit: send a contact to the ID's owner (679 -> 680)
+  ["get", "/api/support/of/:userId"],                           // public, rate-limited: a member's shown support links for the bag (680 -> 681)
+  ["post", "/api/gifts/report"],                                // sign-in, rate-limited: "Did you send it?" for a USD gift (681 -> 682)
+  ["get", "/api/gifts/recent"],                                 // sign-in: the gifts a member was sent, for the toast (682 -> 683)
+  ["get", "/api/avatars"],                                      // public, rate-limited: photo shapes and live rings for a list of members (683 -> 684)
+  ["put", "/api/bfp/profile/shape"],                            // sign-in: save one's photo shape (684 -> 685)
+  ["post", "/api/live/:id/bag"]                                 // sign-in, the host alone inside: show or hide the bag on screen (685 -> 686)
 ];
 /* Routes removed since, each on purpose, by a later change. */
 const REMOVED = new Set([

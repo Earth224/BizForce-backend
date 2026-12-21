@@ -46,13 +46,30 @@ const outside = [];
 
 /* ── the six intended removals of the brief (Part 0.4 a to f) ── */
 const ALLOWED = [
-  ["a", "the profile page's Shareable Card box", c => /^profile-owner/.test(c.scene) && c.sec === "sec-card"],
-  ["b", "the ID signature Draw yours mode", c => /^id-owner/.test(c.scene) && (c.id === "idcTabDraw" || c.sec === "idcPaneDraw")],
+  /* PIFX 2026-12-21 (after the first compare): (a) covers the box on every scene of the profile page (the ID viewer scenes open there too); (b) covers the
+     whole "id-owner/draw" scene, which is the Draw yours mode itself and cannot be opened any more; (f) covers the visitor's old
+     support links and BizCash form (in every scene of the visitor's profile page), replaced by the bag. BEFORE: (a) owner scenes only, (b) the tab and its pane, (f) owner only */
+  ["a", "the profile page's Shareable Card box", c => /^(profile-|id-visitor)/.test(c.scene) && c.sec === "sec-card"],
+  ["b", "the ID signature Draw yours mode", c => /^id-owner/.test(c.scene) && (c.id === "idcTabDraw" || c.sec === "idcPaneDraw" || c.scene === "id-owner/draw")],
   ["c", "the Show my handwritten signature to others switch", c => /^id-owner/.test(c.scene) && c.id === "idcSigPublic"],
   ["d", "dragging the signature on the ID (Reset position)", c => /^id-owner/.test(c.scene) && c.id === "idcResetPos"],
   ["e", "the old Live top pills (LIVE timer, Guests, End live)", c => /^live-host/.test(c.scene) && (c.sec === "bflvLpill" || c.id === "bflvGpill" || c.lv === "g-sheet" || c.lv === "endlive")],
-  ["f", "the old outlined support-link inputs and plain purple buttons", c => /^profile-owner/.test(c.scene) && (c.sec === "supportSettings" || c.sec === "supportOwnLink")]
+  ["f", "the old outlined support-link inputs and plain purple buttons", c => (/^profile-owner/.test(c.scene) && (c.sec === "supportSettings" || c.sec === "supportOwnLink")) ||
+    (/^(profile|id)-visitor/.test(c.scene) && c.sec === "supportPublic")]
 ];
+/* PIFX 2026-12-21: a control the brief changes but keeps counts as present when its stand-in is in the same scene: one with the
+   same id (a new label from the spec), or the named stand-in below. BEFORE: a changed label counted as a missing control */
+const KEPT = [
+  ["B.2", "Adjust shows only with an ID photo (no default photo now); without one the card offers ADD PHOTO", c => c.id === "idcAdjust", c => c.id === "idcAdjust" || /add photo/i.test(c.label)],
+  ["E", "the panel's Close is now Cancel, at the top", c => c.sec === "pdEditor" && c.label === "Close", c => c.sec === "pdEditor" && c.id === "pdeCancel"],
+  ["E", "each section's Show tick is now a switch, same label", c => c.sec === "pdEditor" && c.role === "checkbox" && /^Show /.test(c.label), (c, g) => c.sec === "pdEditor" && c.role === "switch" && c.label === g.label]
+];
+const keptBy = (g, all) => {
+  if (g.id && !/~/.test(g.id) && all.some(c => c.scene === g.scene && c.id === g.id && c.role === g.role)) return ["same id", "the same control, relabelled"];
+  if (!g.id && all.some(c => c.scene === g.scene && c.id && c.role === g.role && c.label === g.label && c.sec === g.sec)) return ["given an id", "the same control, now with an id"];
+  const k = KEPT.find(x => x[2](g) && all.some(c => c.scene === g.scene && x[3](c, g)));
+  return k ? [k[0], k[1]] : null;
+};
 /* what must stand in for a replaced control after the build */
 const EQUIVALENTS = [
   ["e", "live-host", "Guests", c => /guests/i.test(c.label)],
@@ -62,6 +79,8 @@ const EQUIVALENTS = [
   ["f", "profile-owner", "Add a payment link", c => /add a payment link/i.test(c.label)],
   ["f", "profile-owner", "the headline", c => c.id === "supHeadline"],
   ["f", "profile-owner", "Save", c => /^save/i.test(c.label) && /^support/i.test(c.sec || "")],
+  ["f", "profile-visitor", "the donation bag", c => /^support /i.test(c.label) && c.sec === "supportPublic"],   // PIFX 2026-12-21. BEFORE: none
+  ["f", "profile-visitor/bag", "BizCash and USD in the bag's sheet", c => /^bizcash$/i.test(c.label) && c.role === "tab"],
   ["d", "id-owner", "Size", c => c.id === "idcSize"],
   ["d", "id-owner", "Angle", c => c.id === "idcAngle"]
 ];
@@ -148,6 +167,10 @@ function serve(W) {
     ["GET", /^\/api\/bfp\/profile\/([0-9a-f-]{36})\/stats$/, () => ({ status: 200, body: { sales: 4 } })],
     ["GET", /^\/api\/bfp\/(pproducts|pportfolio|videos|music)(\/public\/.*)?$/, (who, m) => ({ status: 200, body: { products: [], items: [], videos: [], tracks: [] } })],
     ["GET", /^\/api\/support\/me$/, () => ({ status: 200, body: JSON.parse(J(SUPPORT_ME)) })],
+    /* PIFX 2026-12-21: the visitor's bag reads the member's support settings here. BEFORE: none */
+    ["GET", /^\/api\/support\/of\/([0-9a-f-]{36})$/, (who, m) => ({ status: 200, body: { on: true, headline: "Help me fire the next kiln", accept_bizcash: true, name: NAMES[m[1]], username: "lee",
+      links: [{ provider: "cashapp", label: "Cash App", url: "https://cash.app/$leeceramics" }, { provider: "zelle", label: "Zelle", url: null, handle: "lee@example.com", name: "Lee Ceramics" }] } })],
+    ["GET", /^\/api\/(avatars|gifts\/recent)(\?.*)?$/, () => ({ status: 200, body: { people: {}, gifts: [], sounds: true } })],
     ["GET", /^\/api\/id\/me$/, () => ({ status: 200, body: idAnswer(ME, true) })],
     ["GET", /^\/api\/id\/of\/([0-9a-f-]{36})$/, (who, m) => ({ status: 200, body: idAnswer(m[1], m[1] === who) })],
     ["GET", /^\/api\/id\/signature\/me$/, () => ({ status: 404, body: { error: "none" } })],
@@ -231,7 +254,8 @@ async function launch() {
     await page.goto(base + "/" + file, { waitUntil: "load", timeout: 60000 }).catch(() => page.goto(base + "/" + file, { waitUntil: "load", timeout: 60000 }));
     return page;
   }
-  const take = async (page, scene) => { await sleep(350); const got = await page.evaluate(RECORDER, scene); all.push(...got); ran.push([scene, got.length]);
+  const take = async (page, scene) => { await sleep(350);
+    const got = await page.evaluate(RECORDER, scene); all.push(...got); ran.push([scene, got.length]);
     if (process.env.PIFX_DEBUG) console.log("DEBUG", scene, await page.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 260)));
     return got; };
   const step = async (name, fn) => { try { await fn(); } catch (e) { errs.push("scene " + name + ": " + String(e.message || e).split("\n")[0]); } };
@@ -254,8 +278,12 @@ async function launch() {
     /* ── the profile, a visitor: the support box, the ID viewer, compatibility ── */
     await step("profile-visitor", async () => {
       const p = await open(ME, PROFILE + "?id=" + OTHER);
+      /* PIFX 2026-12-21: wait for the storefront link and the bag (each drawn after a fetch) instead of trusting the sleep alone,
+         which a loaded machine outran. BEFORE: the sleep only */
+      for (const sel of ["a.pfs-store", "#supBagBtn"]) await p.waitForSelector(sel, { timeout: 15000 }).catch(() => null);
       await sleep(2500);
       await take(p, "profile-visitor");
+      if (await p.$("#supBagBtn")) { await click(p, "#supBagBtn"); await sleep(500); await take(p, "profile-visitor/bag"); await esc(p); }   // PIFX 2026-12-21. BEFORE: none
       await click(p, ".bfid-chip"); await sleep(600); await take(p, "id-visitor/viewer");
       await click(p, "#bfidCompat"); await sleep(800); await take(p, "id-visitor/compat"); await esc(p); await esc(p);
     });
@@ -318,7 +346,9 @@ async function launch() {
   check("I1 the before list is there (scripts/pifx-inventory-before.json)", Array.isArray(before) && before.length > 100, before ? before.length : "missing");
   if (!before) return finish();
   const now = new Set(all.map(keyOf)), gone = before.filter(c => !now.has(keyOf(c)));
-  const unexplained = gone.filter(c => !ALLOWED.some(a => a[2](c)));
+  const unexplained = gone.filter(c => !ALLOWED.some(a => a[2](c)) && !keptBy(c, all));
+  const kept = {}; gone.forEach(c => { if (ALLOWED.some(a => a[2](c))) return; const k = keptBy(c, all); if (k) (kept[k[0]] = kept[k[0]] || []).push(c.label + " -> " + k[1]); });
+  console.log("kept, changed by the brief:", J(kept));
   check("I2 nothing recorded before the build is missing, except the brief's six intended removals (a to f)", unexplained.length === 0, J(unexplained.slice(0, 12)) + (unexplained.length > 12 ? " ... " + unexplained.length : ""));
   const byLetter = {}; gone.forEach(c => { const a = ALLOWED.find(x => x[2](c)); if (a) (byLetter[a[0]] = byLetter[a[0]] || []).push(c.label || c.id); });
   console.log("intended removals:", J(byLetter));

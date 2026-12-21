@@ -106,7 +106,8 @@ const MUTATIONS = {
   // the preview frame of your own profile counts as the owner's page (F)
   "preview-is-owner": [[PROFILE, "  isOwner = (myUserId === viewUserId) && !bfPreview;", "  isOwner = (myUserId === viewUserId);"]],
   // Reset profile design resets on the first press (F)
-  "reset-one-press": [[ED, "    if (b.getAttribute(\"data-confirm\") !== \"1\") { b.setAttribute(\"data-confirm\", \"1\"); b.textContent = MSG.confirmReset; return Promise.resolve(false); }\n", ""]],
+  // PIFX 2026-12-21 (Part E): Reset asks in a sheet; the mutation resets without asking. BEFORE: it removed the old double-press guard
+  "reset-one-press": [[ED, "    ask(\"Reset profile design?\", \"Everything in this panel goes back to the BizForce default. You can still Discard before you Save.\", \"Keep my design\", \"Reset\", function () {", "    (function (a, b, c, d, f) { f(); })(\"\", \"\", \"\", \"\", function () {"]],
   // the arrow keys do not move a row (F)
   "arrow-keys-dead": [[ED, "        if (move(li, e.key === \"ArrowUp\" ? -1 : 1)) handle.focus();", "        handle.focus();"]],
   // the support page's JSON can close its script tag (G)
@@ -478,20 +479,22 @@ function rendererSection() {
     /html\[data-pd-layout=magazine\] \.pf-header\{margin-top:-80px\}/.test(sheet));
   check("D5. the grid falls to two columns and the photo and banner shrink on phones", /@media \(max-width:680px\)\{html\[data-pd-grid-cols="3"\] #portfolioGrid/.test(sheet) &&
     /@media \(max-width:680px\)\{html\[data-pd=on\] \.pd-ring\{width:calc\(var\(--pd-photo\) \* \.75\)/.test(sheet));
-  check("D6. the business card keeps its look: the renderer's stylesheet never touches it, and it stays last",
-    !/sec-card|pf-card|share-card|bizcard/i.test(sheet) && doc.querySelector(".pf-sections").lastElementChild.id === "sec-card");
+  // PIFX 2026-12-21 (Part C.4): the Shareable Card box is gone from the profile. BEFORE: it kept its look and stayed last
+  check("D6. the Shareable Card box is gone, and the renderer's stylesheet never styles it",
+    !/sec-card|pf-card|share-card|bizcard/i.test(sheet) && !doc.getElementById("sec-card"));
 
   // the sections
   const order = ["music", "videos", "grid", "listings", "support", "about", "links"];
   P.apply(Object.assign(clone(D), { sections: order.map(k => ({ key: k, show: k !== "support" })) }), { page: "profile", name: "Alice" });
   const ids = Array.prototype.map.call(doc.querySelector(".pf-sections").children, el => el.id).filter(Boolean);
-  check("D7. the sections follow the design's order, the business card last", JSON.stringify(ids) === JSON.stringify(order.map(k => P.SECTION_IDS[k]).concat(["sec-card"])), ids.join(","));
+  // PIFX 2026-12-21 (Part C.4): no Shareable Card at the end. BEFORE: the design's order, then the business card
+  check("D7. the sections follow the design's order", JSON.stringify(ids) === JSON.stringify(order.map(k => P.SECTION_IDS[k])), ids.join(","));
   check("D7. a section shown off is hidden (data-pd-hidden), the others shown", doc.getElementById("sec-support").getAttribute("data-pd-hidden") === "true" &&
     order.filter(k => k !== "support").every(k => !doc.getElementById(P.SECTION_IDS[k]).hasAttribute("data-pd-hidden")) && /\[data-pd-hidden=true\]\{display:none!important\}/.test(sheet));
   P.apply(null, { page: "profile" });
   const back = Array.prototype.map.call(doc.querySelector(".pf-sections").children, el => el.id).filter(Boolean);
   check("D7. no design: the page's own order, nothing hidden, no attributes or tokens",
-    JSON.stringify(back) === JSON.stringify(L.SECTIONS.map(k => P.SECTION_IDS[k]).concat(["sec-card"])) && !doc.querySelector("[data-pd-hidden]") && !root.hasAttribute("data-pd") &&
+    JSON.stringify(back) === JSON.stringify(L.SECTIONS.map(k => P.SECTION_IDS[k])) && !doc.querySelector("[data-pd-hidden]")   /* PIFX 2026-12-21: no business card after them. BEFORE: then the business card */ && !root.hasAttribute("data-pd") &&
     Object.keys(rootTokens(w)).length === 0, back.join(","));
 
   // the grid and videos
@@ -593,16 +596,19 @@ async function editorSection(routes) {
   check("F1. mounted for the owner: the button stays hidden (the sheet's More design options opens the panel)", btn.hidden === true && typeof E.open === "function");
   E.open();
   const panel = doc.getElementById("pdEditor");
-  const frame = panel && panel.querySelector("iframe.pde-preview");
+  const frame = panel && panel.querySelector(".pde-preview");   // PIFX 2026-12-21 (Part E): drawn in the page. BEFORE: an iframe of the profile
   const posts = [];
   if (frame && frame.contentWindow) { try { frame.contentWindow.postMessage = (m, o) => posts.push({ m: JSON.parse(JSON.stringify(m)), o }); } catch (e) { /* read below */ } }
-  check("F2. the side panel opens, titled \"Customise profile\"", !!panel && panel.hidden === false && doc.getElementById("pdeTitle").textContent === "Customise profile");
+  // PIFX 2026-12-21 (Part E, spec-03): the panel is "More design options". BEFORE: titled with the old button's words
+  check("F2. the panel opens, titled \"More design options\"", !!panel && panel.hidden === false && doc.getElementById("pdeTitle").textContent === "More design options");
   const tabs = Array.prototype.map.call(panel.querySelectorAll("[role=tab]"), b => b.textContent);
   check("F2. six sections: Theme · Banner · Photo · Layout · Sections · Grid & Videos", JSON.stringify(tabs) === JSON.stringify(["Theme", "Banner", "Photo", "Layout", "Sections", "Grid & Videos"]), tabs.join(" · "));
   const foot = Array.prototype.map.call(panel.querySelectorAll(".pde-foot button"), b => b.textContent);
-  check("F2. \"Save\", \"Discard\" and \"Reset profile design\"", JSON.stringify(foot) === JSON.stringify(["Save", "Discard", "Reset profile design"]), foot.join(","));
-  check("F3. the live preview is the public view of your own profile (profile.html?id=<you>&bf_preview=1)", !!frame && frame.getAttribute("src") === "/profile.html?id=" + UID + "&bf_preview=1" &&
-    /Live preview of your public profile/.test(frame.getAttribute("title")));
+  // PIFX 2026-12-21 (Part E): Cancel and Save at the top, Discard and Reset at the foot. BEFORE: Save, Discard and Reset at the foot
+  const headBtns = Array.prototype.map.call(panel.querySelectorAll(".pde-head button"), b => b.textContent);
+  check("F2. Cancel and Save at the top; Discard and Reset profile design at the foot", JSON.stringify(headBtns) === '["Cancel","Save"]' && JSON.stringify(foot) === JSON.stringify(["Discard", "Reset profile design"]), headBtns.concat(foot).join(","));
+  // PIFX 2026-12-21 (Part E): the preview is drawn in the panel from the draft (the profile refuses to be framed). BEFORE: an iframe of the public profile
+  check("F3. the live preview is drawn in the panel, no frame", !!frame && frame.tagName === "DIV" && frame.getAttribute("role") === "img" && /Live preview of your public profile/.test(frame.getAttribute("aria-label")) && !panel.querySelector("iframe"));
   const viewBtns = Array.prototype.map.call(panel.querySelectorAll(".pde-views button"), b => b.textContent);
   panel.querySelector(".pde-views button[data-view=phone]").click();
   const phone = panel.getAttribute("data-view");
@@ -615,8 +621,8 @@ async function editorSection(routes) {
   const split = panel.querySelector("#pde-layout-split"); split.checked = true; split.dispatchEvent(new w.Event("change"));
   check("F4. Layout: the five layouts, and choosing one changes the draft", JSON.stringify(layouts) === JSON.stringify(L.LAYOUTS) && E.draft().layout === "split");
   const lastPost = () => posts.length ? posts[posts.length - 1] : null;
-  check("F4. every change is posted to the preview, same origin only", !!lastPost() && lastPost().m.type === "bf-profile-preview" && lastPost().m.design.layout === "split" && lastPost().o === ORIGIN,
-    JSON.stringify(lastPost()).slice(0, 200));
+  // PIFX 2026-12-21 (Part E): the preview redraws from the draft. BEFORE: each change was posted to the framed profile
+  check("F4. every change is drawn in the preview (the layout)", frame.getAttribute("data-layout") === "split" && posts.length === 0, String(frame.getAttribute("data-layout")));
   // Photo
   panel.querySelector("#pde-tab-photo").click();
   const shapes = Array.prototype.map.call(panel.querySelectorAll(".pde-shape"), b => b.getAttribute("data-shape"));
@@ -687,19 +693,27 @@ async function editorSection(routes) {
   const changedTo = E.draft().layout;
   panel.querySelector("[data-act=discard]").click();
   check("F11. \"Discard\" goes back to what is saved", changedTo === "minimal" && E.draft().layout === "split" && /Changes discarded/.test(panel.querySelector(".pde-status").textContent));
-  // Reset, asked twice
+  // PIFX 2026-12-21 (Part E): Reset asks in a sheet, puts the default in the draft, and Save resets. BEFORE: a second press reset at once
   const reset = panel.querySelector("[data-act=reset]");
   const before = calls.length;
   reset.click();
   await new Promise(r => setTimeout(r, 0));
-  check("F12. \"Reset profile design\" asks first: one press resets nothing", calls.length === before && reset.textContent === "Confirm: back to the default design" && fake.db.bf_profiles[0].profile_design !== null);
-  reset.click();
+  const cf = panel.querySelector(".pde-cf");
+  check("F12. \"Reset profile design\" asks first (\"Reset profile design?\"): nothing is sent", calls.length === before && !!cf && /Reset profile design\?/.test(cf.textContent) && fake.db.bf_profiles[0].profile_design !== null);
+  if (cf) cf.querySelector(".pde-dan").click();
+  await new Promise(r => setTimeout(r, 0));
+  const draftReset = JSON.stringify(E.draft()) === JSON.stringify(L.DEFAULT_DESIGN), sentYet = calls.length !== before;
+  panel.querySelector("#pdeSave").click();
   await new Promise(r => setTimeout(r, 20));
-  check("F12. ... the second press resets (DELETE), and the draft is the default design", calls[calls.length - 1] === "DELETE /api/bfp/profile/design" && fake.db.bf_profiles[0].profile_design === null &&
-    JSON.stringify(E.draft()) === JSON.stringify(L.DEFAULT_DESIGN) && reset.textContent === "Reset profile design");
+  check("F12. ... Reset puts the default in the draft, nothing sent; Save then resets (DELETE)", draftReset && !sentYet && calls[calls.length - 1] === "DELETE /api/bfp/profile/design" &&
+    fake.db.bf_profiles[0].profile_design === null && JSON.stringify(E.draft()) === JSON.stringify(L.DEFAULT_DESIGN), calls.slice(-2).join(" | "));
+  if (panel.hidden) E.open();   // Save closes the panel; it is opened again for the Escape check below
   check("F12. every request went to the API's one base, signed in as the member", stray.length === 0 && calls[0] === "GET /api/themes", stray.concat(calls.slice(0, 1)).join(" | "));
   doc.getElementById("pdEditor").dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-  check("F13. Escape closes the panel and hands focus back to \"Customise profile\"", panel.hidden === true && doc.activeElement === btn);
+  // PIFX 2026-12-21 (Part E): focus goes back to what opened the panel, else the profile's Edit button (PID hid the Customise
+  // button). BEFORE: always to the Customise button
+  const editB = doc.getElementById("pfsEdit") || doc.getElementById("editBtn");
+  check("F13. Escape closes the panel and hands focus back to the profile's Edit button", panel.hidden === true && !!editB && doc.activeElement === editB, doc.activeElement && (doc.activeElement.id || doc.activeElement.tagName));
   w.close();
 
   // the preview's side

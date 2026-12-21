@@ -31,7 +31,8 @@ const MUTATIONS = {
   "gold-wrong": [[LIB, "gold: [\"#F2C46B\", \"#E08A4C\", \"#B04CE0\"],", "gold: [\"#F2C46B\", \"#E08A4C\", \"#B04CE1\"],"]],
   // PIDB 2026-12-20: the font list is the brief's 24. BEFORE: the mutation dropped "permanentmarker" from the editor's list.
   "font-missing": [[LIB, "\"sassyfrass\", ", ""]],
-  "angle-wide": [[LIB, "out.angle = clamp(v, -15, 10)", "out.angle = clamp(v, -30, 30)"]],
+  // PIFX 2026-12-21: the two angle mutations follow the new range, -8 to 6. BEFORE: they widened -15 to 10
+  "angle-wide": [[LIB, "out.angle = clamp(v, -8, 6)", "out.angle = clamp(v, -30, 30)"]],
   "numerology-allowed": [[LIB, "var NEVER_WORDS = /\\blife\\s*path\\b|\\bnumerolog/i;", "var NEVER_WORDS = /^$x/;"]],
   "photo-any-url": [[LIB, "(o.lenient || (o.photoPrefix && v.indexOf(o.photoPrefix) === 0))", "true"]],
   "unknown-key-kept": [[LIB, "if (CARD_KEYS.indexOf(k) === -1) { refusal = bad(\"Unknown card setting: \" + k + \".\"); }", "if (CARD_KEYS.indexOf(k) === -1) { out[k] = v; }"]],
@@ -56,7 +57,7 @@ const MUTATIONS = {
   "fe-font-dropped": [["scripts/bf-bizforce-id.js", "[\"greatvibes\", \"Great Vibes\", \"SCRIPT\"], ", ""]],
   "fe-button-always": [["scripts/bf-bizforce-id.js", "var bc = o.businessCard && d.business_card ?", "var bc = true ?"]],
   "fe-verify-weights": [["scripts/bf-id-verify.js", "WEIGHTS = [1, 3, 5, 7, 9, 11, 13]", "WEIGHTS = [1, 2, 3, 4, 5, 6, 7]"]],
-  "fe-angle-wide": [["bizforce-id.html", "id=\"idcAngle\" min=\"-15\" max=\"10\"", "id=\"idcAngle\" min=\"-30\" max=\"30\""]]
+  "fe-angle-wide": [["bizforce-id.html", "id=\"idcAngle\" min=\"-8\" max=\"6\"", "id=\"idcAngle\" min=\"-30\" max=\"30\""]]
 };
 const T = H.setup(__filename, MUTATIONS, [SERVER, LIB, MIG, CARDS, FE_ID, FE_VERIFY, FE_PAGE]);
 const { FILES, check, finish, J, libRequire } = T;
@@ -117,8 +118,10 @@ const SRC = FILES[SERVER], MIGT = FILES[MIG];
   check("2.3b a font outside the 24 is refused, unless it is the card's saved font", !!M.checkCard({ font: "cinzel" }).error && !!M.checkCard({ font: "cinzel" }, { storedFont: "cinzel" }).value);
   const good = M.checkCard({ colour: "gold", imagery: "constellation", finish: "matte", ink: "gold", font: "parisienne", angle: -40, x: 140, y: -3, size: 9,
     show: { sun: false }, business: "Acme", title: "Founder", city: "Austin", signature: "A. Member", business_button: false, compat: false });
-  check("2.4 a good card passes; angle clamps to -15..+10, placement to 0..100 percent, size to 0.6..1.8",
-    good.value && good.value.angle === -15 && good.value.x === 100 && good.value.y === 0 && good.value.size === 1.8 && good.value.show.sun === false && good.value.show.city === true, J(good));
+  // PIFX 2026-12-21 (Part B.3): the signature is anchored, so a sent x and y are dropped; angle -8 to 6, size 0.8 to 1.15.
+  // BEFORE: angle -15 to 10, x and y clamped to 0 to 100 percent, size 0.6 to 1.8
+  check("2.4 a good card passes; angle clamps to -8..+6, size to 0.8..1.15, and a sent placement is dropped",
+    good.value && good.value.angle === -8 && !("x" in good.value) && !("y" in good.value) && good.value.size === 1.15 && good.value.show.sun === false && good.value.show.city === true, J(good));
   check("2.5 an unknown key is refused", M.checkCard({ address: "1 Main St" }).key === "address");
   check("2.6 Life Path and numerology are refused in every text", M.checkCard({ title: "Life Path 7" }).error && M.checkCard({ business: "Numerology Co" }).error);
   const prefix = "https://x.supabase.co/storage/v1/object/public/bf-public/avatars/u1/";
@@ -316,13 +319,17 @@ const SRC = FILES[SERVER], MIGT = FILES[MIG];
     check("6.8 the back: a real QR of https://bizforceai.net/id/<ID> (every dark module drawn)", !!qr && qr.getAttribute("aria-label") === "QR code: https://bizforceai.net/id/" + data.id_number &&
       (qr.innerHTML.match(/h1v1h-1z/g) || []).length === dark && dark > 100, dark);
     const bt2 = w.document.querySelector("#h .bfid-back").textContent;
-    check("6.9 the back's words: VERIFIED MEMBER, Scan to verify <ID> and open @handle, Issued MM / YYYY, Renews monthly, not a government ID",
-      /VERIFIED MEMBER/.test(bt2) && bt2.indexOf("Scan to verify " + data.id_number + " and open @" + data.holder.handle + " on BizForce.") !== -1 && /Issued \d\d \/ \d{4}/.test(bt2) &&
+    // PIFX 2026-12-21 (Part B.5): SCAN ME over the code, and the line names where the code opens, then the number and @handle.
+    // BEFORE: a line naming the number to verify and the handle to open
+    check("6.9 the back's words: SCAN ME, VERIFIED MEMBER, Scan with any phone camera to open <whose> <what>, <ID> and @handle, Issued MM / YYYY, Renews monthly, not a government ID",
+      /SCAN ME/.test(bt2) && /VERIFIED MEMBER/.test(bt2) && /Scan with any phone camera to open \S+ [^.]+\./.test(bt2) && bt2.indexOf(data.id_number + " \u00b7 @" + data.holder.handle) !== -1 && /Issued \d\d \/ \d{4}/.test(bt2) &&
       /Renews monthly/.test(bt2) && bt2.indexOf("This card shows BizForce membership only. It is not a government ID.") !== -1, bt2.slice(0, 300));
     check("6.10 the signature fonts are EXACTLY the server's list (the card editor's), in order", J(B.FONTS.map(f => f[0])) === J(M.FONTS), J(B.FONTS.map(f => f[0])));
     check("6.11 the five colours match the server's exactly", Object.keys(M.COLOURS).every(k => J(B.COLOURS[k].c) === J(M.COLOURS[k])), J(B.COLOURS));
     check("6.12 the ink is a screen blend with SVG turbulence and displacement", /mix-blend-mode:screen/.test(IDJS) && /<feTurbulence type="fractalNoise"/.test(IDJS) && /<feDisplacementMap /.test(IDJS));
-    check("6.13 dragging the signature never flips the card (its pointer events stop at the signature)", /function dragSig\(/.test(IDJS) && /e\.stopPropagation\(\)/.test(IDJS.slice(IDJS.indexOf("function dragSig("), IDJS.indexOf("function dragSig(") + 1500)));
+    // PIFX 2026-12-21 (Part B.3, allow-list d): the signature is never dragged, so nothing on the card handles a drag.
+    // BEFORE: dragging the signature, which never flipped the card
+    check("6.13 the signature is not draggable (no drag code, no pointerdown on the card)", !/function dragSig\(/.test(IDJS) && !/addEventListener\("pointerdown"/.test(IDJS));
     const good = M.generate(crypto.randomBytes), typo = good.slice(0, 11) + (good[11] === "0" ? "1" : "0");
     check("6.14 Verify as you type: the page's rule is the server's (a whole number reads whole, a typo is caught, I is named)",
       V.read(good).state === "whole" && V.read(typo).state === "bad" && /never use the letter I/.test(V.read("BF-I000").text) && V.shape("bf0000aaaa") === "BF-0000-AAAA");
@@ -333,7 +340,10 @@ const SRC = FILES[SERVER], MIGT = FILES[MIG];
     check("6.15 ... the two switches and the note", /"Business card button on my ID"/.test(PAGE) && /"Let members check compatibility with me"/.test(PAGE) && PAGE.indexOf("Home address and full birth date are never on the card.") !== -1);
     check("6.16 a free account sees the membership words and See membership", PAGE.indexOf("Member ID cards are part of the BizForce membership. Join to see member IDs and get your own.") !== -1 &&
       /<a href="\/billing\.html">See membership<\/a>/.test(PAGE) && IDJS.indexOf("Member ID cards are part of the BizForce membership. Join to see member IDs and get your own.") !== -1);
-    check("6.17 the angle slider is -15 to +10 and Reset position puts the signature back", /id="idcAngle" min="-15" max="10"/.test(PAGE) && /draft\.x = 50; draft\.y = 86;/.test(PAGE));
+    // PIFX 2026-12-21 (Part B.3): Size 80 to 115 percent, Angle -8 to 6; "Reset size and angle" sets 100 percent and -6 degrees.
+    // BEFORE: Angle -15 to 10, and Reset position put the signature back at 50 and 86 percent
+    check("6.17 Size is 80 to 115, Angle is -8 to 6, and Reset size and angle sets 100% and -6", /id="idcSize" min="80" max="115"/.test(PAGE) && /id="idcAngle" min="-8" max="6"/.test(PAGE) &&
+      />Reset size and angle<\/button>/.test(PAGE) && /draft\.size = 1; draft\.angle = -6;/.test(PAGE));
   }
 
   finish();

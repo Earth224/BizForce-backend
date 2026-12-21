@@ -408,8 +408,10 @@ function bfProfileColumns() {
   // private like the place itself; Local reads it on the server only (lib/homeTabs.js) and shows a distance, never the point.
   // PID 2026-12-20, migration 230c: BEFORE 12 private columns. AFTER 14: the original photos (avatar_original_url, banner_original_url)
   // are kept only so the member can re-crop them; the public profile carries the cropped avatar_url and banner_url only.
+  // PIFX 2026-12-21, migration 232: BEFORE 14 columns the profile never sends. AFTER 15: photo_shape is not in the profile's
+  // allow-list; GET /api/avatars (lib/avatars.js) alone sends it, and only once it is one of the 12 shapes.
   const PRIVATE_COLS = ["id", "user_id", "created_at", "updated_at", "place_city", "place_region", "place_country", "local_opt_in", "verified_reason", "verified_at", "place_lat", "place_lng",
-    "avatar_original_url", "banner_original_url"];
+    "avatar_original_url", "banner_original_url", "photo_shape"];
   const migCols = bfProfileColumns();
   check("P1. every bf_profiles column of the migrations is classified, public or private (" + migCols.length + " columns)",
     migCols.length === PUBLIC.length + PRIVATE_COLS.length && migCols.every(c => PUBLIC.indexOf(c) !== -1 || PRIVATE_COLS.indexOf(c) !== -1), migCols.join(","));

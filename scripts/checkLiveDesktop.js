@@ -733,6 +733,8 @@ async function deskChecks(browser) {
     await p1024.evaluate(id => window.BFLive.watch(id), S1); await p1024.waitForSelector(".bflv-hpill", { timeout: 15000 });
     const dk1024 = await p1024.evaluate(() => document.getElementById("bflv").className);
     check("D21. desktop Live starts at 1024 px wide; at 1023 the screen is today's (no desktop class, element or style)", ph.cls === "bflv-cover" && !ph.dk && ph.x && !ph.style && /bflv-dk/.test(dk1024), J([ph, dk1024]));
+    // PIFX 2026-12-21 (Part G): End asks first ("End your Live?" with the stats), then End Live ends it. BEFORE: End live ended at once
+    await h.evaluate(() => document.querySelector("[data-lv=endask]").click()); await sleep(600);
     await h.evaluate(() => document.querySelector("[data-lv=endlive]").click()); await sleep(1200);
     const end = await h.evaluate(() => ({ cls: document.getElementById("bflv").className, card: !!document.querySelector(".bfdk-main .bflv-card"), fs: !!document.fullscreenElement }));
     check("D22. End live: the phone's end card inside the desktop shell", /bflv-dk/.test(end.cls) && end.card && !end.fs, J(end));
@@ -774,6 +776,9 @@ async function phoneChecks(browser) {
     const out = {}, snap = async (page, k) => { await sleep(900);
       // and the text caret hidden in both runs (it blinks on its own clock)
       // NAMED (Dec 19 2026, LX): LX's Share button (bottom row, left of Tools) hidden in the shots, so the rest of the host's screen is still compared pixel for pixel. BEFORE nothing hidden
+      // PIFX 2026-12-21 (Part G, spec-06): the host's top bar (the LIVE pill's row before, the new top bar now) hidden in both runs too, so the
+      // rest of each screen is still compared pixel for pixel; checkLiveTopBar proves the bar. BEFORE the bar was in the shots
+      await page.evaluate(() => { const tb = document.querySelector("#bflv .bflv-bar"); if (tb) tb.style.visibility = "hidden"; });
       await page.evaluate(() => { const c = document.getElementById("bflvClock"); if (c) c.textContent = "42:18"; const xs = document.querySelector(".bflv-xsw"); if (xs) xs.style.visibility = "hidden";
         if (!document.getElementById("ldvNoCaret")) { const s = document.createElement("style"); s.id = "ldvNoCaret"; s.textContent = "*{caret-color:transparent !important}"; document.head.appendChild(s); } });
       // a settled screen: two shots 250 ms apart the same (a transition still running under load is waited out), at most 10 tries

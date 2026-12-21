@@ -55,8 +55,9 @@ const MUTATIONS = {
   "prod-no-event": [[ROOM, "{ r.product = data; publish(hub, r, { type: \"product\", data: { product: data } }); }", "{ r.product = data; }"]],
   "prod-unpin-silent": [[ROOM, "if (r.product) { r.product = null; publish(hub, r, { type: \"product\", data: { product: null } }); }", "if (r.product) { r.product = null; }"]],
   "prod-two-kept": [[ROOM, "if (!r.product || r.product.id !== data.id) { r.product = data;", "if (!r.product) { r.product = data;"]],
-  "prod-not-in-hello": [[ROOM, "resumed: !!resumable, product: r.product }, flags);", "resumed: !!resumable }, flags);"]],
-  "prod-not-in-poll": [[ROOM, "flags: await flagsFor(deps, userId, s, r), product: r.product };", "flags: await flagsFor(deps, userId, s, r) };"]],
+  // PIFX 2026-12-21: the hello and the poll carry the bag after the product, so both mutations keep it. BEFORE: the product ended each
+  "prod-not-in-hello": [[ROOM, "resumed: !!resumable, product: r.product, bag: r.bag }, flags);", "resumed: !!resumable, bag: r.bag }, flags);"]],
+  "prod-not-in-poll": [[ROOM, "flags: await flagsFor(deps, userId, s, r), product: r.product, bag: r.bag };", "flags: await flagsFor(deps, userId, s, r), bag: r.bag };"]],
   // B
   "prod-route-no-auth": [[SERVER, "app.post(\"/api/live/:id/product\", requireAuth, postRoute(", "app.post(\"/api/live/:id/product\", postRoute("]],
   // C
@@ -542,9 +543,11 @@ async function frontend() {
     w.BFLive.state().cm = { id: S1, host: true };
     root.querySelector('[data-lv="product"]').click(); await settle(6);
     const sh = () => S.sheet && S.sheet[1];
-    const rows = () => Array.prototype.map.call(sh().querySelectorAll(".bflv-lrow"), r => [r.querySelector("b").textContent, r.querySelector(".bflv-muted").textContent.replace(/\u00a0/g, " "), r.querySelector(".bflv-pin").textContent, r.querySelector(".bflv-pin").className, !!r.querySelector("img.bflv-limg")]);
+    // PIFX 2026-12-21 (Part G, spec-05): the sheet opens with "On screen" (the bag switch row), then "Pin a product" and its rows
+    // in #bflvPins. BEFORE: the sheet opened with "Pin a product", and every row of the sheet was a listing
+    const rows = () => Array.prototype.map.call(sh().querySelectorAll("#bflvPins .bflv-lrow"), r => [r.querySelector("b").textContent, r.querySelector(".bflv-muted").textContent.replace(/\u00a0/g, " "), r.querySelector(".bflv-pin").textContent, r.querySelector(".bflv-pin").className, !!r.querySelector("img.bflv-limg")]);
     check("E1. Product opens \"Pin a product\" with the host's own active listings that have a BizCash price: picture, title, price, Pin (from GET /api/marketplace/my-listings)",
-      sh() && sh().querySelector("h2").textContent === "Pin a product" && sh().querySelector(".bflv-tsub").textContent === "Viewers see it on screen with a Buy button. One at a time." &&
+      sh() && J(Array.prototype.map.call(sh().querySelectorAll("h2"), x => x.textContent)) === J(["On screen", "Pin a product"]) && sh().querySelector(".bflv-tsub").textContent === "Viewers see it on screen with a Buy button. One at a time." &&
       J(rows()) === J([["Quantum Jumping For The Chosen Ones", "120 BFC", "Pin", "bflv-pin", true], ["War Horse Xtreme oil blend", "90 BFC", "Pin", "bflv-pin", false]]) &&
       w.calls.some(c => c[0] === "GET" && /\/api\/marketplace\/my-listings$/.test(c[1])), J(sh() ? rows() : null));
     sh().querySelector('[data-lvpin="' + L1 + '"]').click(); await settle(6);
@@ -571,7 +574,8 @@ async function frontend() {
     root.querySelector('[data-lv="product"]').click(); await settle(6);
     const empty = sh().querySelector(".bflv-pempty");
     check("E6. MBPickerEmpty: with no active listings, \"You have no active listings\" and \"Add one from Create, then Product.\", no row",
-      empty && empty.querySelector("b").textContent === "You have no active listings" && empty.querySelector(".bflv-muted").textContent === "Add one from Create, then Product." && !sh().querySelector(".bflv-lrow"), sh().innerHTML.slice(0, 300));
+      empty && empty.querySelector("b").textContent === "You have no active listings" && empty.querySelector(".bflv-muted").textContent === "Add one from Create, then Product." && !sh().querySelector("#bflvPins .bflv-lrow"),   // PIFX 2026-12-21: the listing rows only (the On screen row stays). BEFORE: no row at all
+ sh().innerHTML.slice(0, 300));
   }
 
   /* ── F ── */

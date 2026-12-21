@@ -383,8 +383,8 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
   // NAMED (Dec 19 2026, LX): BEFORE "om1"; AFTER "lx1" (Share your Live, the Full camera zoom, 4,000-character descriptions, the Live title and cover; bf-live.js, bf-composer.js, bf-feed.js, bf-post-page.js, inbox.html)
   // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
-  // PIDB 2026-12-20: SHELL_REV "id2" (the BizForce ID card and its customizer: the ghost, the signatures, Astrology). BEFORE: PID's revision
-  check("S4. sw.js SHELL_REV \"id2\" and the shell precaches every coin file", /\nvar SHELL_REV = "id2";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
+  // PIFX 2026-12-21: SHELL_REV "id3" (the ID card, the support box and donation bag, the Live top bar and bag, photo shapes and rings, the design panel). BEFORE: PIDB's "id2"
+  check("S4. sw.js SHELL_REV \"id3\" and the shell precaches every coin file", /\nvar SHELL_REV = "id3";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
 
   /* ── T ── */
   console.log("\n══ T. the temporary folders ══");

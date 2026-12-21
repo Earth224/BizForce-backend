@@ -694,7 +694,10 @@ async function frontend() {
     C.root.innerHTML = '<div class="bflv-stage" id="bflvStage"></div><div class="bflv-bar"><span class="bflv-tag" id="bflvClock">LIVE 0:00</span><span class="bflv-eye"><span id="bflvEye">0</span></span></div><div class="bflv-cmts is-host" id="bflvCmts"></div><div class="bflv-keep">Keep BizForce open while you are live.</div>';
     // NAMED (Dec 19 2026, LX): + lxZoomHtml() (the Full camera zoom's readout and chip) between the bar and the comment layer.
     // BEFORE has(B, "TEXT.endLive + '</button></div>' + cmLayer(true) + '<div class=\"bflv-keep\">'")
-    check("K12. the host's screen gets the comment layer above its controls (startLive adds it and opens the stream)", has(B, "TEXT.endLive + '</button></div>' + lxZoomHtml() + cmLayer(true) + '<div class=\"bflv-keep\">'") && has(B, "      cmStart(h.id, true);"));
+    // PIFX 2026-12-21 (Part G): the top bar (tbHtml) now holds End, so the zoom and the comment layer follow it straight away.
+    // BEFORE has(B, "TEXT.endLive + '</button></div>' + lxZoomHtml() + cmLayer(true) + '<div class=\"bflv-keep\">'")
+    check("K12. the host's screen gets the comment layer above its controls (startLive adds it and opens the stream)", has(B, "'<div class=\"bflv-stage\" id=\"bflvStage\"></div>' + tbHtml() +") &&
+      has(B, "        lxZoomHtml() + cmLayer(true) + '<div class=\"bflv-keep\">'") && has(B, "      cmStart(h.id, true);"));
     w.eval("void 0");
     // open the stream as the host would
     const room = new w.BFLive.Room(S1, function () {});

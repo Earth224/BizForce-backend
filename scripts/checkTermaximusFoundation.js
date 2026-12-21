@@ -599,7 +599,7 @@ const firstText = (c) => {
   check("F1. oracle.html sends tz with its zone line", zoneLine.test(page));
   check("F2. the floating Termaximus sends tz exactly as oracle.html does, before its files", zoneLine.test(presSend), presSend.slice(0, 300));
   // PIDB 2026-12-20: the revision follows the PIDB frontend (the BizForce ID card and its customizer). BEFORE: PID's revision
-  check("F3. sw.js SHELL_REV \"id2\"", /\nvar SHELL_REV = "id2";/.test(FILES[SW] || ""));
+  check("F3. sw.js SHELL_REV \"id3\"", /\nvar SHELL_REV = "id3";/.test(FILES[SW] || ""));
   check("F4. no fetch was made", FETCHES === 0, FETCHES);
   const realModel = (() => { try { return require.cache[rq.resolve("@anthropic-ai/sdk")] ? 1 : 0; } catch (e) { return 0; } })();
   check("F5. every model call was a stub's (" + STUB_CALLS.anthropic + "), and the real SDK was never loaded", STUB_CALLS.anthropic > 20 && realModel === 0, STUB_CALLS.anthropic + " " + realModel);

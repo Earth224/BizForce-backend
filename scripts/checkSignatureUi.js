@@ -36,13 +36,16 @@ const MUTATIONS = {
   "font-dropped": [[IDJS, "[\"mrdafoe\", \"Mr Dafoe\", \"SIGNATURE\"],", ""]],
   "headings-not-sticky": [[SIGJS, "\".bfs-group{position:sticky;top:0;", "\".bfs-group{position:static;top:0;"]],
   "legacy-dropped": [[SIGJS, "      if (legacy) { var lf = B.fontOf(legacy); html += '<p class=\"bfs-group\">YOUR CURRENT FONT</p>' + opt(lf); }\n", ""]],
-  "pad-untrusted": [[SIGJS, "if (!e.isTrusted || (e.pointerType === \"mouse\" && e.button !== 0)) return;", "if (e.pointerType === \"mouse\" && e.button !== 0) return;"]],
-  "pad-takes-drop": [[SIGJS, "    [\"paste\", \"drop\", \"dragover\", \"dragenter\"].forEach(function (t) { el.addEventListener(t, refuse); });", "    void refuse;"]],
-  "upload-no-tick": [[SIGJS, "      if (!tick.checked) { say(\"Tick the box first to confirm this is your own signature.\", true); return; }\n      if (!f ||", "      if (!f ||"], [SIGJS, "function sync() { drop.setAttribute(\"aria-disabled\", String(!tick.checked)); file.disabled = !tick.checked; }", "function sync() {} file.disabled = false;"]],
+  // PIFX 2026-12-21 (allow-list b): the drawing pad cannot be opened (D1), so its two mutations are retired; flourish-grows puts back the
+  // flourish sized by the text, which crossed the Signature label (I2). BEFORE: pad-untrusted (scripted strokes drew) and pad-takes-drop
+  "flourish-grows": [[IDJS, "var top = kind === \"type\" ? \"top:auto;bottom:calc(.62em - 10px);height:8px\" : \"top:calc(100% + 2px);height:8px\";", "var top = kind === \"type\" ? \"top:82%;height:.36em\" : \"top:calc(100% - 3px);height:\" + Math.max(8, Math.round(fs * 0.3)) + \"px\";"]],
+  // PIFX 2026-12-21: three mutations follow the new text (the mark's tick, the Astrology detail), and not-inside is retired: the
+  // signature is fitted to its zone and keepInside is no longer called (I1 proves it stays on the card). BEFORE: the old tick words,
+  // details.push for Astrology, and not-inside on keepInside
+  "upload-no-tick": [[SIGJS, "      if (!tick.checked) { say(\"Tick the box first to confirm you made this mark or have the right to use it.\", true); return; }\n      if (!f ||", "      if (!f ||"], [SIGJS, "function sync() { drop.setAttribute(\"aria-disabled\", String(!tick.checked)); file.disabled = !tick.checked; }", "function sync() {} file.disabled = false;"]],
   "paper-kept": [[SIGJS, "return Math.max(0, Math.min(1, (195 - lum) / 110));", "return 1;"]],
   "flourish-ignored": [[IDJS, "    if (card.flourish === true) {", "    if (false) {"]],
-  "not-inside": [[IDJS, "    if (!dx && !dy) return null;", "    return null;"]],
-  "sun-sign": [[IDJS, "details.push([\"Astrology\", d.sun]);", "details.push([\"Sun sign\", d.sun]);"]],
+  "sun-sign": [[IDJS, "detail(\"sun\", \"Astrology\", d.sun,", "detail(\"sun\", \"Sun sign\", d.sun,"]],
   "menu-allowed": [[IDJS, "    [\"contextmenu\", \"dragstart\", \"selectstart\"].forEach(function (t) { box.addEventListener(t, function (e) { e.preventDefault(); }); });", ""]],
   "callout-on": [[IDJS, "\".bfid-box,.bfid-box *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}\",", ""]],
   "visitor-gets-vector": [[IDJS, "      var p = own() ? (opts.art ? Promise.resolve(opts.art()) : ownArt()) : mode === \"image\"", "      var p = true ? ownArt() : mode === \"image\""], [IDJS, "      var key = own() ? \"own:\" + mode : mode === \"image\" ? \"img:\" + (opts.holderId || \"\") : \"\";", "      var key = \"own:\" + mode;"]],
@@ -261,66 +264,27 @@ function edges(img) {   // the largest alpha on the four border rows and columns
     check("G9 with no cut-out stored yet, the card still shows the photo in a soft oval (a radial mask), never a square", /data-ghost="oval"/.test(css0) && /mask-image:radial-gradient\(ellipse/.test(css0), css0.slice(0, 200));
     await v2.ctx.close();
 
-    /* ── D Draw yours ── */
-    console.log("\nD  Draw yours");
-    const W3 = world({ card: { ghost_url: BUCKET + "avatars/" + ME + "/9_id-ghost.png", ghost_from: PHOTO } }); W3.photo = PORTRAIT;
+    /* ── D Draw yours, retired ──
+       PIFX 2026-12-21 (Part B.4, allow-list b): the Draw yours mode is gone; the two tabs are Signature fonts and Upload a mark, and a
+       signature drawn before PIFX still shows on its owner's card as inline SVG paths. BEFORE: D1 to D8 proved the drawing pad (its
+       size and hint, refused pastes and drops, Undo, Use signature sending vector paths, the drawn card) and the 3-way switch */
+    console.log("\nD  Draw yours, retired");
+    const W3 = world({ card: { ghost_url: BUCKET + "avatars/" + ME + "/9_id-ghost.png", ghost_from: PHOTO, sig_mode: "draw" } }); W3.photo = PORTRAIT;
+    const oldDraw = S.readVector({ mode: "draw", paths: ["M10 40L200 10L210 20L20 50Z", "M220 40L380 15L385 25L225 50Z"], w: 400, h: 60 });
+    W3.sig = { mode: "draw", svg: oldDraw.svg, png: null, w: oldDraw.w, h: oldDraw.h };
     const v3 = await open(browser, W3, "bizforce-id.html");
     const pg = v3.page;
-    await pg.waitForSelector("#bfsFontBox");
-    await pg.click("#idcTabDraw");
-    const padInfo = await pg.evaluate(() => { const p = document.getElementById("bfsPad"), cs = getComputedStyle(p); return { h: Math.round(p.getBoundingClientRect().height), border: cs.borderTopStyle, ta: cs.touchAction, hint: p.querySelector(".bfs-hint").textContent, note: p.parentNode.querySelector(".bfs-note").textContent,
-      sel: document.getElementById("idcTabDraw").getAttribute("aria-selected"), bg: getComputedStyle(document.getElementById("idcTabDraw")).backgroundImage.slice(0, 40), line: !!p.querySelector(".bfs-line") }; });
-    check("D1 the pad: about 150 px, dashed, touch-action none, the signing line and the hint; the selected switch in the gradient",
-      padInfo.h === 150 && padInfo.border === "dashed" && padInfo.ta === "none" && padInfo.line && padInfo.hint === "Sign here with your finger, mouse or pen" &&
-      padInfo.note === "Your real signature, captured with smooth pressure-style ink. Nothing looks more authentic." && padInfo.sel === "true" && /linear-gradient/.test(padInfo.bg), J(padInfo));
-    // refused: pasted and dropped pictures, scripted pointer events
-    const refused = await pg.evaluate(() => {
-      const p = document.getElementById("bfsPad"), f = new File([new Uint8Array([137, 80, 78, 71])], "sig.png", { type: "image/png" });
-      const dt = new DataTransfer(); dt.items.add(f);
-      const paste = new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: dt }); p.dispatchEvent(paste);
-      const dt2 = new DataTransfer(); dt2.items.add(f);
-      const drop = new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt2 }); p.dispatchEvent(drop);
-      const r = p.getBoundingClientRect();
-      ["pointerdown", "pointermove", "pointerup"].forEach((t, i) => p.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 9, pointerType: "mouse", button: 0, clientX: r.left + 20 + i * 60, clientY: r.top + 60 })));
-      return { paste: paste.defaultPrevented, drop: drop.defaultPrevented, ink: p.querySelectorAll("svg path").length, use: document.getElementById("bfsUse").disabled, msg: document.getElementById("bfsPadMsg").textContent };
-    });
-    check("D2 the pad refuses pasted and dropped pictures (and says so) and scripted pointer events draw nothing",
-      refused.paste && refused.drop && refused.ink === 0 && refused.use === true && /cannot be pasted or dropped/.test(refused.msg) && W3.sigPuts.length === 0, J(refused));
-    const pb = await pg.locator("#bfsPad").boundingBox();
-    const strokes = [[[0.12, 0.62], [0.2, 0.3], [0.27, 0.7], [0.35, 0.35], [0.45, 0.66], [0.55, 0.4]], [[0.6, 0.58], [0.7, 0.32], [0.78, 0.62], [0.88, 0.45]]];
-    for (const st of strokes) {
-      await pg.mouse.move(pb.x + st[0][0] * pb.width, pb.y + st[0][1] * pb.height); await pg.mouse.down();
-      for (let i = 1; i < st.length; i++) await pg.mouse.move(pb.x + st[i][0] * pb.width, pb.y + st[i][1] * pb.height, { steps: 6 + i * 2 });
-      await pg.mouse.up();
-    }
-    await pg.click("#bfsUndo");
-    const afterUndo = await pg.evaluate(() => document.querySelectorAll("#bfsPad svg path").length);
-    const st2 = strokes[1];
-    await pg.mouse.move(pb.x + st2[0][0] * pb.width, pb.y + st2[0][1] * pb.height); await pg.mouse.down();
-    for (let i = 1; i < st2.length; i++) await pg.mouse.move(pb.x + st2[i][0] * pb.width, pb.y + st2[i][1] * pb.height, { steps: 3 });
-    await pg.mouse.up();
-    check("D3 Undo takes the last stroke away", afterUndo === 1, afterUndo);
-    await pg.click("#bfsUse");
+    await pg.waitForSelector("#idcTabUpload");   // a saved drawing opens on the mark's tab, so the font box may be hidden
+    const tabs = await pg.evaluate(() => ({ tabs: Array.prototype.map.call(document.querySelectorAll("[role=tab][id^=idcTab]"), t => [t.id, t.textContent.trim()]),
+      draw: !!document.getElementById("idcTabDraw"), pad: !!document.getElementById("bfsPad"), use: !!document.getElementById("bfsUse") }));
+    check("D1 two tabs, Signature fonts and Upload a mark; no Draw yours tab and no drawing pad",
+      J(tabs.tabs) === J([["idcTabType", "Signature fonts"], ["idcTabUpload", "Upload a mark"]]) && !tabs.draw && !tabs.pad && !tabs.use, J(tabs));
     await pg.waitForFunction("document.querySelector('[data-bfid=sig]') && document.querySelector('[data-bfid=sig]').getAttribute('data-sig') === 'svg'", null, { timeout: 10000 }).catch(() => null);
-    const sp = W3.sigPuts[0] || {}, rv = S.readVector(sp);
-    check("D4 Use signature sends the strokes as vector paths only (no picture), numbers to one decimal, with the box",
-      sp.mode === "draw" && Array.isArray(sp.paths) && sp.paths.length === 2 && sp.png === undefined && !/data:|\d\.\d\d/.test(J(sp.paths)) && sp.w > 0 && sp.h > 0 && !rv.error, J({ mode: sp.mode, n: (sp.paths || []).length, w: sp.w, h: sp.h, e: rv.error }));
-    const widthsVary = (() => { const S2 = sp.paths && sp.paths[0] ? sp.paths[0] : ""; return S2.split("L").length > 40; })();
-    if (process.env.PIDB_SIZES) console.log("SIZE drawn SVG", (rv.svg || "").length, "bytes,", sp.paths.length, "paths");
-    check("D5 each stroke is one filled outline (many points: smoothed, varying width, round ends)", widthsVary);
-    const drawn = await pg.evaluate(() => { const s = document.querySelector("[data-bfid=sig]"), svg = s.querySelector("svg.bfid-sigart"); return { kind: s.getAttribute("data-sig"), paths: svg ? svg.querySelectorAll("path").length : 0, fill: svg && svg.querySelector("path").getAttribute("fill"),
-      bitmaps: s.querySelectorAll("img,canvas").length, grad: !!(svg && svg.querySelector("linearGradient")), h: svg && svg.getAttribute("height"), blend: getComputedStyle(s).mixBlendMode, filter: s.style.filter }; });
-    check("D6 the owner's card draws it as inline SVG paths filled with the ink gradient (no bitmap), height 1.25 x the typed size, screen blend and the ink-edge filter",
-      drawn.kind === "svg" && drawn.paths === 2 && /^url\(#bfidsg\d+\)$/.test(drawn.fill) && drawn.bitmaps === 0 && drawn.grad && drawn.h === "38" && drawn.blend === "screen" && /url\("?#bfidink/.test(drawn.filter), J(drawn));
-    // sharp at 4x: the same vector drawn four times larger has crisp edges (few half-covered pixels for its ink)
-    const sharp = await pg.evaluate(() => { const svg = document.querySelector("[data-bfid=sig] svg.bfid-sigart"); return svg.getAttribute("viewBox"); });
-    check("D7 it stays sharp at 4x for its owner: the stored vector's viewBox is its own box, drawn at any size from paths", sharp === "0 0 " + rv.w + " " + rv.h, sharp);
-    if (process.env.PIDB_SHOTS) { await pg.locator("#idcCard").scrollIntoViewIfNeeded(); await pg.locator("#idcCard").screenshot({ path: process.env.PIDB_SHOTS + "/card-drawn.png" }); }
-    await pg.click("#idcTabType");
-    const backType = await pg.evaluate(() => document.querySelector("[data-bfid=sig]").getAttribute("data-sig"));
-    await pg.click("#idcTabDraw");
-    const backDraw = await pg.evaluate(() => document.querySelector("[data-bfid=sig]").getAttribute("data-sig"));
-    check("D8 the 3-way switch moves between the font and the saved drawn signature", backType === "type" && backDraw === "svg", backType + " " + backDraw);
+    const drawn = await pg.evaluate(() => { const s = document.querySelector("[data-bfid=sig]"), svg = s.querySelector("svg.bfid-sigart"); return { kind: s.getAttribute("data-sig"), paths: svg ? svg.querySelectorAll("path").length : 0,
+      bitmaps: s.querySelectorAll("img,canvas").length, blend: getComputedStyle(s).mixBlendMode, box: svg && svg.getAttribute("viewBox") }; });
+    check("D2 a signature drawn before PIFX still shows on its owner's card: inline SVG paths, no bitmap, screen blend, its own box",
+      drawn.kind === "svg" && drawn.paths === 2 && drawn.bitmaps === 0 && drawn.blend === "screen" && drawn.box === "0 0 " + oldDraw.w + " " + oldDraw.h, J(drawn));
+    check("D3 no script error on the page", v3.errors.length === 0, J(v3.errors));
     await v3.ctx.close();
 
     /* ── U Upload yours ── */
@@ -332,8 +296,9 @@ function edges(img) {   // the largest alpha on the four border rows and columns
     const ui = await v4.page.evaluate(() => ({ drop: document.querySelector("#bfsDrop span").textContent, tick: document.querySelector(".bfs-tick span").textContent, note: document.querySelector("#idcPaneUpload .bfs-note").textContent, disabled: document.getElementById("bfsFile").disabled,
       dashed: getComputedStyle(document.getElementById("bfsDrop")).borderTopStyle }));
     check("U1 the drop zone, the required tick and the note, in the brief's words; the file picker is off until the tick",
-      ui.drop === "Upload a photo of your signature on white paper" && ui.tick === "This is my own signature. Using someone else's signature breaks the BizForce terms." &&
-      ui.note === "The paper is removed automatically, leaving only your ink." && ui.disabled === true && ui.dashed === "dashed", J(ui));
+      // PIFX 2026-12-21 (Part B.4, spec-01): Upload a mark's words. BEFORE: a photo of a signature on white paper, and a tick naming it one's own signature
+      ui.drop === "Upload your mark (dark on a light background)" && ui.tick === "I made this mark or have the right to use it. It is not someone else's mark." &&
+      ui.note === "Your initials, a symbol, a nickname or any design. It is turned into a clean vector with no background, never a photo block." && ui.disabled === true && ui.dashed === "dashed", J(ui));
     const noTick = await v4.page.evaluate(b64 => { const f = new File([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], "s.png", { type: "image/png" }); const dt = new DataTransfer(); dt.items.add(f);
       document.getElementById("bfsDrop").dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt })); return document.getElementById("bfsUpMsg").textContent; }, SIGN.toString("base64"));
     await v4.page.waitForTimeout(800);
@@ -369,24 +334,23 @@ function edges(img) {   // the largest alpha on the four border rows and columns
     await p5.click("#bfsFontBox"); await p5.click('.bfs-opt[data-v="parisienne"]');
     await p5.click('#idcInks [data-v="gold"]');
     await p5.click("#idcFlourish");
-    await p5.click("#idcSigPublic");
-    await p5.evaluate(() => { const s = document.getElementById("idcSize"), a = document.getElementById("idcAngle"); s.value = "1.4"; s.dispatchEvent(new Event("input", { bubbles: true })); a.value = "5"; a.dispatchEvent(new Event("input", { bubbles: true })); });
+    // PIFX 2026-12-21 (Part B.3, allow-lists c and d): no switch to press and no drag; Size is 80 to 115 percent, Angle -8 to 6.
+    // BEFORE: the switch was turned on, Size set to 1.4 and the signature dragged up and left
+    await p5.evaluate(() => { const s = document.getElementById("idcSize"), a = document.getElementById("idcAngle"); s.value = "112"; s.dispatchEvent(new Event("input", { bubbles: true })); a.value = "5"; a.dispatchEvent(new Event("input", { bubbles: true })); });
     await p5.locator("#idcCard").scrollIntoViewIfNeeded(); await p5.waitForTimeout(200);
-    const sb = await p5.locator("[data-bfid=sig]").boundingBox();
-    await p5.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2); await p5.mouse.down(); await p5.mouse.move(sb.x + sb.width / 2 - 60, sb.y + sb.height / 2 - 40, { steps: 8 }); await p5.mouse.up();
     await p5.click("#idcDone");
     await p5.waitForTimeout(1500);
     const saved = (W5.cardPuts || [])[0] || {};
-    check("P1 Done saves the mode, font, ink, flourish, switch, size, angle and position (the server's own schema accepts them)",
-      saved.sig_mode === "type" && saved.font === "parisienne" && saved.ink === "gold" && saved.flourish === true && saved.sig_public === true && saved.size === 1.4 && saved.angle === 5 &&
-      saved.x < 45 && saved.y < 80 && W5.card.font === "parisienne" && W5.card.x === saved.x, J(saved));
+    check("P1 Done saves the mode, font, ink, flourish, size and angle, and no position (the server's own schema accepts them)",
+      saved.sig_mode === "type" && saved.font === "parisienne" && saved.ink === "gold" && saved.flourish === true && saved.size === 1.12 && saved.angle === 5 &&
+      !("x" in saved) && !("y" in saved) && W5.card.font === "parisienne", J(saved));
     const v5b = await open(browser, W5, "bizforce-id.html");
     await v5b.page.waitForSelector("#bfsFontBox");
     const back = await v5b.page.evaluate(() => { const s = document.querySelector("[data-bfid=sig]"); return { font: document.querySelector("#bfsFontBox small").textContent, gold: document.querySelector('#idcInks [data-v="gold"]').getAttribute("aria-pressed"),
-      fl: document.getElementById("idcFlourish").getAttribute("aria-checked"), pub: document.getElementById("idcSigPublic").getAttribute("aria-checked"), size: document.getElementById("idcSize").value, angle: document.getElementById("idcAngle").value,
+      fl: document.getElementById("idcFlourish").getAttribute("aria-checked"), pub: !!document.getElementById("idcSigPublic"), size: document.getElementById("idcSize").value, angle: document.getElementById("idcAngle").value,
       left: s.style.left, flourish: !!s.querySelector("[data-bfid=flourish]"), rot: s.style.transform }; });
-    check("P2 after a reload the controls and the card show them all", back.font === "Parisienne" && back.gold === "true" && back.fl === "true" && back.pub === "true" && back.size === "1.4" && back.angle === "5" &&
-      back.flourish && /rotate\(5deg\)/.test(back.rot) && parseFloat(back.left) < 45, J(back));
+    check("P2 after a reload the controls and the card show them all (and there is no switch)", back.font === "Parisienne" && back.gold === "true" && back.fl === "true" && back.pub === false && back.size === "112" && back.angle === "5" &&
+      back.flourish && /rotate\(5deg\)/.test(back.rot), J(back));
     const fl = await v5b.page.evaluate(() => { const f = document.querySelector("[data-bfid=flourish]"), ps = f.querySelectorAll("path"); return [ps.length, ps[0].getAttribute("stroke-width"), ps[1].getAttribute("stroke-width"), ps[1].getAttribute("stroke-opacity"), ps[0].getAttribute("stroke-linecap"), ps[0].getAttribute("stroke")]; });
     if (process.env.PIDB_SHOTS) { await v5b.page.locator("#idcCard").scrollIntoViewIfNeeded(); await v5b.page.waitForTimeout(800); await v5b.page.locator("#idcCard").screenshot({ path: process.env.PIDB_SHOTS + "/card-flourish.png" }); }
     check("P3 the flourish: a 2.2 sweep and a 1 px line at 55%, round caps, in the ink colour", J(fl) === J([2, "2.2", "1", ".55", "round", "#F2C46B"]), J(fl));
@@ -411,11 +375,15 @@ function edges(img) {   // the largest alpha on the four border rows and columns
     const inside = await v7.page.evaluate(async (base) => {
       const out = [], names = ["Rose Earth", "Maximilian Featherstonehaugh-Worthington", "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW"];
       const wide = { kind: "svg", ds: ["M2 20L398 2L398 8L2 26Z"], w: 400, h: 28 };
-      for (const name of names) for (const size of [1, 1.8]) for (const angle of [-15, 10]) for (const font of ["allison", "pacifico"]) for (const art of [null, wide]) {
-        const card = Object.assign({}, base, { signature: name, size, angle, font, flourish: true, sig_mode: art ? "draw" : "type", x: 50, y: 86 });
+      // PIFX 2026-12-21 (Part B.3): the new ranges, anchored (no x or y), and an uploaded mark for the art. BEFORE: sizes 1 and 1.8, angles -15 and 10, x 50, y 86, drawn art
+      for (const name of names) for (const size of [0.8, 1.15]) for (const angle of [-8, 6]) for (const font of ["allison", "pacifico"]) for (const art of [null, wide]) {
+        const card = Object.assign({}, base, { signature: name, size, angle, font, flourish: true, sig_mode: art ? "upload" : "type" });
         const h = document.getElementById("h"); const ctl = window.BFId.card(h, { id_number: "BF-7K2M-Q9XD", card, holder: { name: "Rose" }, self: !!art }, { own: !!art, art: art ? () => art : undefined, ghost: false });
         await window.BFId.loadFont(font); await new Promise(r => setTimeout(r, art ? 60 : 30)); ctl.inside(false);
-        const f = h.querySelector(".bfid-front").getBoundingClientRect(), s = h.querySelector("[data-bfid=sig]"), rs = [s.getBoundingClientRect()], fl = s.querySelector("[data-bfid=flourish]");
+        // PIFX 2026-12-21: the ink, not the text box: the .4em padding kept for swashes is empty, so the text is measured by its glyphs
+        // (a Range, turned with the signature). BEFORE: the signature element's own box, padding included
+        const f = h.querySelector(".bfid-front").getBoundingClientRect(), s = h.querySelector("[data-bfid=sig]"), tx = s.querySelector(".bfid-sigt"), fl = s.querySelector("[data-bfid=flourish]");
+        const rs = [tx ? (() => { const rg = document.createRange(); rg.selectNodeContents(tx); return rg.getBoundingClientRect(); })() : (s.querySelector(".bfid-sigart,.bfid-sigimg") || s).getBoundingClientRect()];
         if (fl) rs.push(fl.getBoundingClientRect());
         const ok = rs.every(r => r.left >= f.left - 0.5 && r.right <= f.right + 0.5 && r.top >= f.top - 0.5 && r.bottom <= f.bottom + 0.5);
         out.push(ok ? "" : name.slice(0, 8) + "/" + size + "/" + angle + "/" + font + "/" + (art ? "art" : "type") + " " + JSON.stringify(rs.map(r => [Math.round(r.left - f.left), Math.round(r.right - f.right), Math.round(r.top - f.top), Math.round(r.bottom - f.bottom)])));
@@ -423,26 +391,39 @@ function edges(img) {   // the largest alpha on the four border rows and columns
       }
       return out;
     }, M.DEFAULT_CARD);
-    check("I1 at its default position the signature (and its flourish) never leaves the card: 3 names x 2 sizes x 2 angles x 2 fonts x typed or drawn",
+    check("I1 on its line the signature (and its flourish) never leaves the card: 3 names x 2 sizes x 2 angles x 2 fonts x typed or a mark",
       inside.length === 48 && inside.every(x => x === ""), J(inside.filter(Boolean).slice(0, 4)));
+    // PIFX 2026-12-21: the flourish stays between the signature line and the Signature label (found crossing it at every Size). BEFORE: not measured
+    const clear = await v7.page.evaluate(async (base) => { const out = [];
+      for (const font of ["allison", "pacifico"]) for (const art of [false, true]) {
+        const h = document.getElementById("h"), wide = { kind: "svg", ds: ["M2 20L398 2L398 8L2 26Z"], w: 400, h: 28 };
+        const card = Object.assign({}, base, { signature: "Rose Earth", size: 1, angle: -6, font, flourish: true, sig_mode: art ? "upload" : "type" });
+        const ctl = window.BFId.card(h, { id_number: "BF-7K2M-Q9XD", card, holder: { name: "Rose" }, self: art }, { own: art, art: art ? () => wide : undefined, ghost: false });
+        await window.BFId.loadFont(font); await new Promise(r => setTimeout(r, 60)); ctl.inside(false);
+        const fl = h.querySelector("[data-bfid=flourish]").getBoundingClientRect(), lb = [...h.querySelectorAll(".bfid-front .bfid-label")].find(e => /^signature$/i.test(e.textContent.trim())).getBoundingClientRect();
+        if (fl.bottom > lb.top - 0.5) out.push(font + (art ? "/mark" : "/type") + " flourish " + Math.round(fl.bottom) + " label " + Math.round(lb.top));
+        ctl.destroy(); }
+      return out; }, M.DEFAULT_CARD);
+    check("I2 at the default Size and Angle the flourish ends above the Signature label (2 fonts, typed and a mark)", clear.length === 0, J(clear));
 
     console.log("\nS  visitors");
     const W8 = world(); W8.photo = PORTRAIT;
     const v8 = await open(browser, W8, "__pidb_probe.html", { as: HOLDER.replace(/2/g, "3") });
     await v8.page.waitForFunction("window.BFId && window.BFId.openViewer");
-    const visitorCard = Object.assign({}, M.publicCard(Object.assign({}, M.DEFAULT_CARD, { font: "hurricane", sig_mode: "draw", sig_public: false })));
+    // PIFX 2026-12-21 (allow-list c): no switch; the card with no picture is the typed mode. BEFORE: a drawn signature with the switch off
+    const visitorCard = Object.assign({}, M.publicCard(Object.assign({}, M.DEFAULT_CARD, { font: "hurricane", sig_mode: "type" })));
     await v8.page.evaluate(({ c, holder }) => window.BFId.openViewer({ id_number: "BF-7K2M-Q9XD", card: c, holder: { name: "Rose Earth", handle: "rose" }, holder_member: true, self: false, compat_open: false }, { userId: holder }), { c: visitorCard, holder: HOLDER });
     await v8.page.waitForTimeout(1500);
     const vis1 = await v8.page.evaluate(() => { const s = document.querySelector("#bfid-ov [data-bfid=sig]"); return { kind: s.getAttribute("data-sig"), text: s.textContent, paths: s.querySelectorAll("path").length }; });
     const visFonts = W8.reqs.filter(x => /\.woff2$/.test(x)).map(x => x.split("/").pop());
-    check("S3 switch off: the visitor sees the signature in the chosen font, and only that font loads", vis1.kind === "type" && vis1.text === "Rose Earth" && J(visFonts) === J(["hurricane-latin-400-normal.woff2"]), J({ vis1, visFonts }));
-    check("S4 a visitor's card never asks for the owner's vector or the picture when the switch is off", !W8.api.some(x => /\/api\/id\/signature\/|\/api\/id\/sigimg\//.test(x)), J(W8.api));
+    check("S3 the typed mode: the visitor sees the signature in the chosen font, and only that font loads", vis1.kind === "type" && vis1.text === "Rose Earth" && J(visFonts) === J(["hurricane-latin-400-normal.woff2"]), J({ vis1, visFonts }));
+    check("S4 a visitor's card never asks for the owner's vector, nor the picture in the typed mode", !W8.api.some(x => /\/api\/id\/signature\/|\/api\/id\/sigimg\//.test(x)), J(W8.api));
     await v8.page.evaluate(() => window.BFId.closeOverlay());
-    const imageCard = M.publicCard(Object.assign({}, M.DEFAULT_CARD, { sig_mode: "draw", sig_public: true }));
+    const imageCard = M.publicCard(Object.assign({}, M.DEFAULT_CARD, { sig_mode: "upload" }));   // PIFX 2026-12-21: a mark. BEFORE: drawn, with the switch on
     await v8.page.evaluate(({ c, holder }) => window.BFId.openViewer({ id_number: "BF-7K2M-Q9XD", card: c, holder: { name: "Rose Earth" }, holder_member: true, self: false }, { userId: holder }), { c: imageCard, holder: HOLDER });
     await v8.page.waitForFunction("document.querySelector('#bfid-ov [data-bfid=sig]') && document.querySelector('#bfid-ov [data-bfid=sig]').getAttribute('data-sig') === 'image'", null, { timeout: 8000 }).catch(() => null);
     const vis2 = await v8.page.evaluate(() => { const s = document.querySelector("#bfid-ov [data-bfid=sig]"), i = s.querySelector(".bfid-sigimg"); return { kind: s.getAttribute("data-sig"), bg: i ? getComputedStyle(i).backgroundImage.slice(0, 20) : "", paths: s.querySelectorAll("path").length, imgs: s.querySelectorAll("img").length, html: document.getElementById("bfid-ov").innerHTML.indexOf("M5 30") }; });
-    check("S5 switch on: the visitor gets only the protected picture (signed in, as a blob), drawn as a background, with no path data anywhere",
+    check("S5 a saved mark: the visitor gets only the protected picture (signed in, as a blob), drawn as a background, with no path data anywhere",
       imageCard.sig_mode === "image" && vis2.kind === "image" && /^url\("blob:/.test(vis2.bg) && vis2.paths === 0 && vis2.imgs === 0 && vis2.html === -1 &&
       W8.api.indexOf("GET /api/id/sigimg/" + HOLDER + " auth") !== -1 && !W8.api.some(x => /\/api\/id\/signature\//.test(x)), J({ vis2, api: W8.api }));
     await v8.ctx.close();

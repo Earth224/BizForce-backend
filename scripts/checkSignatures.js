@@ -33,10 +33,12 @@ const MUTATIONS = {
   "fallback-opaque-ok": [[LIB, "if (ink > n * 0.85) return { error: \"The paper must be removed first.\" };", ""]],
   "owner-any-member": [[LIB, "if (want !== me) return res.status(403)", "if (false) return res.status(403)"]],
   "owner-cacheable": [[LIB, "  app.get(\"/api/id/signature/:userId\", deps.requireAuth, async function (req, res) {\n    res.set(\"Cache-Control\", \"no-store, private, max-age=0\");", "  app.get(\"/api/id/signature/:userId\", deps.requireAuth, async function (req, res) {\n    res.set(\"Cache-Control\", \"public, max-age=3600\");"]],
-  "public-card-keeps-mode": [[IDS, "c.sig_mode = c.sig_public === true && (c.sig_mode === \"draw\" || c.sig_mode === \"upload\") ? \"image\" : \"type\";", ""]],
+  // PIFX 2026-12-21: the two switch mutations follow the switch's removal: the public mode line without sig_public, and the typed
+  // mode's refusal of the picture. BEFORE: both aimed at the sig_public test
+  "public-card-keeps-mode": [[IDS, "c.sig_mode = c.sig_mode === \"draw\" || c.sig_mode === \"upload\" ? \"image\" : \"type\";", ""]],
   "sigimg-signed-out": [[LIB, "if (!viewer) return res.status(401).json({ error: \"Sign in to see this.\" });", ""]],
   "sigimg-free-viewer": [[LIB, "if (!(await active(viewer))) return res.status(403).json({ error: \"Member ID cards are part of the BizForce membership.\" });", ""]],
-  "sigimg-switch-ignored": [[LIB, "if (!card.sig_public || card.sig_mode === \"type\") return res.status(404)", "if (card.sig_mode === \"type\") return res.status(404)"]],
+  "sigimg-type-served": [[LIB, "if (card.sig_mode === \"type\") return res.status(404)", "if (false) return res.status(404)"]],
   "sigimg-cacheable": [[LIB, "res.set(\"Cache-Control\", \"no-store, private, max-age=0\"); res.set(\"Pragma\", \"no-cache\");", "res.set(\"Cache-Control\", \"public, max-age=86400\");"]],
   "sigimg-uncapped": [[LIB, "var OUT_MAX_W = 480, OUT_MAX_H = 240;", "var OUT_MAX_W = 1200, OUT_MAX_H = 600;"]],
   "no-micro-text": [[LIB, "if (micro[i]) for (var m = 0; m < 3; m++) c[m] *= 0.76;", "if (false) c[0] = 0;"]],
@@ -88,6 +90,9 @@ function pathsOf(strokes, o) {
 }
 const BOX = { w: 900, h: 260 };
 function drawn(seed, o) { return Object.assign({ mode: "draw", paths: pathsOf(strokesOf(seed), o) }, BOX); }
+// PIFX 2026-12-21 (Part B.4): the server takes no new drawn signatures, so every save below is an uploaded mark (the same strokes, traced,
+// with the tick). BEFORE: the saves sent drawn(n)
+function marked(seed, o) { return Object.assign(drawn(seed, o), { mode: "upload", attest: true }); }
 
 (async function () {
   /* ── 1 the vector ── */
@@ -176,16 +181,18 @@ function drawn(seed, o) { return Object.assign({ mode: "draw", paths: pathsOf(st
   await w.call("GET /api/id/me", as(U.me));
   const s1 = await w.call("PUT /api/id/me/signature", Object.assign(as(U.me), { body: drawn(1) }));
   const row = () => w.rows.member_ids.find(r => r.user_id === U.me);
-  check("2.1 a drawn signature is saved as SVG paths: sig_svg holds the composed SVG and no bitmap is kept",
-    s1.status === 200 && s1.body.kind === "vector" && /^<svg /.test(row().sig_svg) && row().sig_png === null && row().sig_mode === "draw", J(s1.body));
-  check("2.2 the card's sig_mode follows (draw)", row().card.sig_mode === "draw");
-  check("2.3 the fingerprints are stored: a 64-hex hash, a 768-hex grid and a 32-hex perceptual hash",
-    /^[0-9a-f]{64}$/.test(row().sig_fp_hash) && /^[0-9a-f]{768}$/.test(row().sig_fp_grid) && /^[0-9a-f]{32}$/.test(row().sig_phash));
+  // PIFX 2026-12-21 (Part B.4): a drawn signature is refused, and 2.3 reads the fingerprints of the uploaded mark of 2.5.
+  // BEFORE: 2.1 and 2.2 saved a drawn signature as SVG paths with sig_mode draw, and 2.3 read its fingerprints
+  check("2.1 a drawn signature is refused (Upload a mark instead), and nothing is stored",
+    s1.status === 400 && s1.body.reason === "draw_retired" && /Upload a mark/.test(s1.body.error) && !row().sig_svg && !row().sig_png && !row().sig_mode, J(s1.body));
+  check("2.2 the card's sig_mode does not become draw", (row().card || {}).sig_mode !== "draw");
   const noTick = await w.call("PUT /api/id/me/signature", Object.assign(as(U.me), { body: Object.assign(drawn(1), { mode: "upload" }) }));
   check("2.4 an upload is refused without the tick", noTick.status === 400 && noTick.body.reason === "attest" && /own signature/.test(noTick.body.error), J(noTick.body));
   const up = await w.call("PUT /api/id/me/signature", Object.assign(as(U.me), { body: Object.assign(drawn(1), { mode: "upload", attest: true }) }));
   check("2.5 a traced upload with the tick is stored as SVG paths, and the tick's time is saved",
     up.status === 200 && up.body.kind === "vector" && row().sig_mode === "upload" && /^<svg /.test(row().sig_svg) && /^2026-12-20T/.test(row().sig_attested_at), J(up.body));
+  check("2.3 the fingerprints are stored: a 64-hex hash, a 768-hex grid and a 32-hex perceptual hash",
+    /^[0-9a-f]{64}$/.test(row().sig_fp_hash) && /^[0-9a-f]{768}$/.test(row().sig_fp_grid) && /^[0-9a-f]{32}$/.test(row().sig_phash));
   // the fallback: a transparent PNG with ink (made here from the vector, as the browser would after removing the paper)
   const inkPng = S.protectedPng({ polys: v.polys, w: v.w, h: v.h }, { ink: "silver", colours: M.COLOURS.bizforce, idNumber: "" });
   const opaque = S.encodePng(20, 20, new Uint8Array(20 * 20 * 4).fill(255));
@@ -195,14 +202,14 @@ function drawn(seed, o) { return Object.assign({ mode: "draw", paths: pathsOf(st
   check("2.7 an untraceable upload's cleaned transparent PNG is kept as the fallback (and no SVG)", fb2.status === 200 && fb2.body.kind === "png" && row().sig_svg === null && !!row().sig_png, J(fb2.body));
   const fbDraw = await w.call("PUT /api/id/me/signature", Object.assign(as(U.me), { body: { mode: "draw", png: "data:image/png;base64," + inkPng.toString("base64") } }));
   check("2.8 a drawn signature can never be sent as a picture", fbDraw.status === 400, J(fbDraw.body));
-  const freeSave = await w.call("PUT /api/id/me/signature", Object.assign(as(U.free), { body: drawn(2) }));
+  const freeSave = await w.call("PUT /api/id/me/signature", Object.assign(as(U.free), { body: marked(2) }));
   check("2.9 a free account cannot save one", freeSave.status === 403, J(freeSave.body));
 
   /* ── 3 who sees what ── */
   console.log("\n3  who sees what");
   const w3 = world();
   await w3.call("GET /api/id/me", as(U.me));
-  await w3.call("PUT /api/id/me/signature", Object.assign(as(U.me), { body: drawn(3) }));
+  await w3.call("PUT /api/id/me/signature", Object.assign(as(U.me), { body: marked(3) }));
   const mine = await w3.call("GET /api/id/signature/:userId", Object.assign(as(U.me), { params: { userId: U.me } }));
   check("3.1 the owner loads their own vector, with no-store", mine.status === 200 && /^<svg /.test(mine.body.svg) && /no-store/.test(mine.headers["cache-control"]), J(mine.headers));
   const theirs = await w3.call("GET /api/id/signature/:userId", Object.assign(as(U.two), { params: { userId: U.me } }));
@@ -215,13 +222,17 @@ function drawn(seed, o) { return Object.assign({ mode: "draw", paths: pathsOf(st
   await w3.call("PUT /api/id/me/card", Object.assign(as(U.me), { body: { card: Object.assign({}, card3, { sig_public: false }) } }));
   const visOff = await w3.call("GET /api/id/of/:userId", Object.assign(as(U.visitor), { params: { userId: U.me } }));
   const leak = (b) => /<svg|<path|sig_svg|sig_png|sig_fp|sig_phash|"M\d|data:image|storage\/v1|avatars\/[^"]*sig/i.test(J(b));
-  check("3.4 switch off: the visitor's card says type (the chosen font), and holds no path data, SVG or file address",
-    visOff.status === 200 && visOff.body.card && visOff.body.card.sig_mode === "type" && !leak(visOff.body) && !("sig_public" in visOff.body.card), J(visOff.body && visOff.body.card));
+  // PIFX 2026-12-21 (Part B.3, allow-list c): the "Show my handwritten signature to others" switch is gone; a saved mark is always the
+  // protected picture to members, and only the typed mode shows none. BEFORE: 3.4 and 3.5 proved the switch off (type, no picture), 3.6 on
+  check("3.4 the switch is gone: even sent off, the visitor's card says image, and holds no path data, SVG or file address",
+    visOff.status === 200 && visOff.body.card && visOff.body.card.sig_mode === "image" && !leak(visOff.body) && !("sig_public" in visOff.body.card), J(visOff.body && visOff.body.card));
+  await w3.call("PUT /api/id/me/card", Object.assign(as(U.me), { body: { card: Object.assign({}, card3, { sig_mode: "type" }) } }));
   const imgOff = await w3.call("GET /api/id/sigimg/:userId", Object.assign(as(U.visitor), { params: { userId: U.me } }));
-  check("3.5 switch off: no picture either", imgOff.status === 404 && !Buffer.isBuffer(imgOff.body));
-  await w3.call("PUT /api/id/me/card", Object.assign(as(U.me), { body: { card: Object.assign({}, card3, { sig_public: true, sig_mode: "draw" }) } }));
+  const visType = await w3.call("GET /api/id/of/:userId", Object.assign(as(U.visitor), { params: { userId: U.me } }));
+  check("3.5 the typed mode: the card says type and there is no picture", imgOff.status === 404 && !Buffer.isBuffer(imgOff.body) && visType.body.card.sig_mode === "type", J(visType.body.card));
+  await w3.call("PUT /api/id/me/card", Object.assign(as(U.me), { body: { card: Object.assign({}, card3, { sig_mode: "upload" }) } }));
   const visOn = await w3.call("GET /api/id/of/:userId", Object.assign(as(U.visitor), { params: { userId: U.me } }));
-  check("3.6 switch on: the visitor's card says image, still with no path data, SVG or file address", visOn.body.card.sig_mode === "image" && !leak(visOn.body), J(visOn.body.card));
+  check("3.6 the mark: the visitor's card says image, still with no path data, SVG or file address", visOn.body.card.sig_mode === "image" && !leak(visOn.body), J(visOn.body.card));
   const img = await w3.call("GET /api/id/sigimg/:userId", Object.assign(as(U.visitor), { params: { userId: U.me } }));
   const dec = Buffer.isBuffer(img.body) ? S.decodePng(img.body) : { error: "no png" };
   check("3.7 switch on: a signed-in member gets a PNG at most 480 px wide, no-store, and nothing else",
@@ -244,25 +255,27 @@ function drawn(seed, o) { return Object.assign({ mode: "draw", paths: pathsOf(st
   const imgFree = await w3.call("GET /api/id/sigimg/:userId", Object.assign(as(U.free), { params: { userId: U.me } }));
   check("3.12 a free account's request for the picture gets nothing", imgFree.status === 403 && !Buffer.isBuffer(imgFree.body));
   check("3.13 the picture is cached and made again when the signature changes", !!rowMe.sig_protected_png && !!rowMe.sig_protected_key);
-  await w3.call("PUT /api/id/me/signature", Object.assign(as(U.me), { body: drawn(4) }));
+  await w3.call("PUT /api/id/me/signature", Object.assign(as(U.me), { body: marked(4) }));
   check("3.14 ... a new signature clears the cached picture", w3.rows.member_ids[0].sig_protected_png === null);
   const selfView = await w3.call("GET /api/id/of/:userId", Object.assign(as(U.me), { params: { userId: U.me } }));
-  check("3.16 the owner opening their own chip gets their own card (handwritten mode, not the visitors' version)", selfView.body.self === true && selfView.body.card.sig_mode === "draw" && selfView.body.card.sig_public === true, J(selfView.body.card));
+  // PIFX 2026-12-21: the mode is upload (no switch to read). BEFORE: draw, with sig_public true
+  check("3.16 the owner opening their own chip gets their own card (handwritten mode, not the visitors' version)", selfView.body.self === true && selfView.body.card.sig_mode === "upload", J(selfView.body.card));
   const pc = M.publicCard(Object.assign({}, M.DEFAULT_CARD, { sig_mode: "upload", sig_public: false, ghost_from: "https://s/a.jpg", photo_original_url: "https://s/o.jpg" }));
-  check("3.15 the public card never carries the ghost's source or the original photo", !("ghost_from" in pc) && !("photo_original_url" in pc) && pc.sig_mode === "type");
+  // PIFX 2026-12-21: an uploaded mark is the picture whatever sig_public says (the switch is gone). BEFORE: sig_public false made it type
+  check("3.15 the public card never carries the ghost's source or the original photo", !("ghost_from" in pc) && !("photo_original_url" in pc) && pc.sig_mode === "image" && !("sig_public" in pc));
 
   /* ── 4 duplicates ── */
   console.log("\n4  duplicates");
   const w4 = world();
   await w4.call("GET /api/id/me", as(U.me)); await w4.call("GET /api/id/me", as(U.two));
-  await w4.call("PUT /api/id/me/signature", Object.assign(as(U.me), { body: drawn(5) }));
-  const same = await w4.call("PUT /api/id/me/signature", Object.assign(as(U.two), { body: drawn(5) }));
+  await w4.call("PUT /api/id/me/signature", Object.assign(as(U.me), { body: marked(5) }));
+  const same = await w4.call("PUT /api/id/me/signature", Object.assign(as(U.two), { body: marked(5) }));
   check("4.1 the same signature on a second account is refused with the brief's words", same.status === 409 && same.body.error === "This signature is already registered to another BizForce account.", J(same.body));
-  const altered = await w4.call("PUT /api/id/me/signature", Object.assign(as(U.two), { body: drawn(5, { seed: 77, jit: 2, sc: 1.08, tx: 37, ty: -12, rot: 0.035, wk: 1.15 }) }));
+  const altered = await w4.call("PUT /api/id/me/signature", Object.assign(as(U.two), { body: marked(5, { seed: 77, jit: 2, sc: 1.08, tx: 37, ty: -12, rot: 0.035, wk: 1.15 }) }));
   check("4.2 a slightly altered copy (jitter, 8% larger, moved, turned 2 degrees, thicker) is refused too", altered.status === 409, J(altered.body));
-  const resave = await w4.call("PUT /api/id/me/signature", Object.assign(as(U.me), { body: drawn(5, { seed: 9, jit: 1 }) }));
+  const resave = await w4.call("PUT /api/id/me/signature", Object.assign(as(U.me), { body: marked(5, { seed: 9, jit: 1 }) }));
   check("4.3 the owner's own re-save is never blocked", resave.status === 200, J(resave.body));
-  const other = await w4.call("PUT /api/id/me/signature", Object.assign(as(U.two), { body: drawn(6) }));
+  const other = await w4.call("PUT /api/id/me/signature", Object.assign(as(U.two), { body: marked(6) }));
   check("4.4 a different signature on the second account is saved", other.status === 200, J(other.body));
   const flag = w4.rows.signature_events.filter(e => e.action === "duplicate_refused");
   check("4.5 each refused duplicate writes a flag for the owner naming both accounts", flag.length === 2 && flag.every(e => e.user_id === U.two && e.matched_user_id === U.me && e.outcome === "refused"), J(flag));
@@ -271,8 +284,8 @@ function drawn(seed, o) { return Object.assign({ mode: "draw", paths: pathsOf(st
     exactQ.length >= 4 && exactQ.every(x => /^[0-9a-f]{64}$/.test(H.filterVal(x, "eq", "sig_fp_hash")) && H.filterVal(x, "neq", "user_id")), exactQ.length);
   const w4b = world({ nearEmpty: true });
   await w4b.call("GET /api/id/me", as(U.me)); await w4b.call("GET /api/id/me", as(U.two));
-  await w4b.call("PUT /api/id/me/signature", Object.assign(as(U.me), { body: drawn(5) }));
-  const sameB = await w4b.call("PUT /api/id/me/signature", Object.assign(as(U.two), { body: drawn(5) }));
+  await w4b.call("PUT /api/id/me/signature", Object.assign(as(U.me), { body: marked(5) }));
+  const sameB = await w4b.call("PUT /api/id/me/signature", Object.assign(as(U.two), { body: marked(5) }));
   check("4.9 the exact match alone refuses the same signature (when the near scan sees nothing)", sameB.status === 409, J(sameB.body));
   check("4.6 the threshold is named: at most 12 of 128 hash bits and 240 of 3,072 grid cells", S.NEAR_PHASH === 12 && S.NEAR_GRID === 240);
   // across 40 different signatures, none is taken for another
@@ -284,13 +297,14 @@ function drawn(seed, o) { return Object.assign({ mode: "draw", paths: pathsOf(st
   console.log("\n5  the audit log");
   const w5 = world();
   await w5.call("GET /api/id/me", as(U.me)); await w5.call("GET /api/id/me", as(U.two));
-  await w5.call("PUT /api/id/me/signature", Object.assign(as(U.me), { body: drawn(7) }));
+  await w5.call("PUT /api/id/me/signature", Object.assign(as(U.me), { body: marked(7) }));
   await w5.call("PUT /api/id/me/signature", Object.assign(as(U.me), { body: Object.assign(drawn(8), { mode: "upload", attest: true }) }));
-  await w5.call("PUT /api/id/me/signature", Object.assign(as(U.two), { body: drawn(8) }));
+  await w5.call("PUT /api/id/me/signature", Object.assign(as(U.two), { body: marked(8) }));
   const del = await w5.call("DELETE /api/id/me/signature", as(U.me));
   const ev = w5.rows.signature_events;
   check("5.1 save, change, refused duplicate and removal each land in the log, in order",
-    J(ev.map(e => [e.action, e.outcome, e.mode])) === J([["save", "saved", "draw"], ["change", "saved", "upload"], ["duplicate_refused", "refused", "draw"], ["remove", "removed", "upload"]]), J(ev));
+    // PIFX 2026-12-21: every save is an uploaded mark now. BEFORE: the first save and the duplicate were drawn
+    J(ev.map(e => [e.action, e.outcome, e.mode])) === J([["save", "saved", "upload"], ["change", "saved", "upload"], ["duplicate_refused", "refused", "upload"], ["remove", "removed", "upload"]]), J(ev));
   check("5.2 each row has the member and the time, and no picture", ev.every(e => /^[0-9a-f-]{36}$/.test(e.user_id) && /^2026-12-20T/.test(e.at) && !/svg|png|M\d/.test(J(e))));
   check("5.3 removal empties the signature and the card goes back to its font",
     del.body.removed === true && w5.rows.member_ids[0].sig_svg === null && w5.rows.member_ids[0].sig_fp_hash === null && w5.rows.member_ids[0].card.sig_mode === "type");
@@ -306,7 +320,7 @@ function drawn(seed, o) { return Object.assign({ mode: "draw", paths: pathsOf(st
   /* ── 6 fail soft ── */
   console.log("\n6  fail soft");
   const w6 = world({ missing: true });
-  const m1 = await w6.call("PUT /api/id/me/signature", Object.assign(as(U.me), { body: drawn(9) }));
+  const m1 = await w6.call("PUT /api/id/me/signature", Object.assign(as(U.me), { body: marked(9) }));
   check("6.1 before 231 a save answers not available just now, and the font still works", m1.status === 503 && /not available just now/.test(m1.body.error) && /font/.test(m1.body.error), J(m1.body));
   const m2 = await w6.call("GET /api/owner/signature-events", as(U.owner));
   check("6.2 before 231 the owner's log answers empty and unavailable", m2.status === 200 && m2.body.rows.length === 0 && m2.body.unavailable === true, J(m2.body));

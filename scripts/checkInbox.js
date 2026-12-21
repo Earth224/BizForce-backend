@@ -236,7 +236,8 @@ const run = (method, routePath, db, req) => {
   const counts = await run("get", "/api/inbox/counts", iDb, {});
   check("I4. counts: unread notices 4, unread messages 3, waiting approvals 5; the badge is notices plus messages (7)",
     // NAMED (Dec 10 2026, CT): BEFORE J(counts.body) === the four numbers; AFTER the four numbers as before, and bfc_in (the newest received-BFC notice or null, checkCoinTipFx B1, B2) beside them
-    counts.status === 200 && J(Object.assign({}, counts.body, { bfc_in: undefined })) === J({ notifications: 4, messages: 3, approvals: 5, badge: 7 }) && "bfc_in" in counts.body, J(counts.body));
+    // PIFX 2026-12-21 (Part C.3): gift_in (the newest received-gift notice or null) beside bfc_in. BEFORE: bfc_in alone beside the four
+    counts.status === 200 && J(Object.assign({}, counts.body, { bfc_in: undefined, gift_in: undefined })) === J({ notifications: 4, messages: 3, approvals: 5, badge: 7 }) && "bfc_in" in counts.body && "gift_in" in counts.body, J(counts.body));
 
   /* ══ P ══ */
   console.log("\n══ P. the pages ══");

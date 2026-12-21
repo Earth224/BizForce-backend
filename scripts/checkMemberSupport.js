@@ -664,7 +664,10 @@ function pageDom(html, url, opts) {
   const badAccept = ACCEPT.filter(([p, v, h, u]) => { const n = L.normalizeLink({ provider: p, value: v }); return !n.link || n.link.handle !== h || JSON.stringify(Object.keys(n.link)) !== '["provider","handle"]' || L.publicLink(n.link).url !== u; });
   check("C1. each provider's valid forms are accepted, stored as { provider, handle } only, and the URL is rebuilt (" + ACCEPT.length + ")", badAccept.length === 0,
     badAccept.map(a => a[1] + " -> " + JSON.stringify(L.normalizeLink({ provider: a[0], value: a[1] }))).join(" | "));
-  check("C1. every provider has a working example", L.PROVIDER_KEYS.length === 7 && L.PROVIDER_KEYS.every(k => !!L.normalizeLink({ provider: k, value: L.PROVIDERS[k].example }).link));
+  // PIFX 2026-12-21 (Part C.1): Zelle is the eighth; it is an email or phone and the account's name, not a link, so its example is the
+  // field's hint and it is proven with a real email and name. BEFORE: 7 link providers, each with an example that works as typed
+  check("C1. every provider has a working example", L.PROVIDER_KEYS.length === 8 && L.PROVIDER_KEYS.filter(k => k !== "zelle").every(k => !!L.normalizeLink({ provider: k, value: L.PROVIDERS[k].example }).link) &&
+    !!L.normalizeLink({ provider: "zelle", value: "jane@example.com", name: "Jane Doe" }).link && !L.normalizeLink({ provider: "zelle", value: L.PROVIDERS.zelle.example, name: "Jane Doe" }).link);
   const REFUSE = [
     ["paypal", "https://paypa1.me/jane", "wrong_host"], ["paypal", "https://paypal.me.evil.com/jane", "wrong_host"], ["paypal", "paypal.me.evil.com/jane", "wrong_host"],
     ["paypal", "https://evil.com/paypal.me/jane", "wrong_host"], ["paypal", "http://paypal.me/jane", "not_https"], ["paypal", "javascript:alert(1)", "invalid_url"],
@@ -911,10 +914,13 @@ function pageDom(html, url, opts) {
   // the pages are wired
   const prof = fe("profile.html") || "", sel = fe("seller.html") || "", cv = fe("card-view.html") || "", wal = fe("wallet.html") || "", dc = fe("digital-cards.html") || "";
   const TAG = '<script src="/scripts/bf-support.js"></script>';
-  check("F9. profile: visitors get the block with Support with BizCash; the owner gets their support link and the settings instead",
+  // PIFX 2026-12-21 (Part C, spec-02): the owner's settings box carries the link pill itself (the separate link is hidden), and a
+  // visitor gets the donation bag (mountBag), the old block only if bf-support.js has no bag. checkSupportAndGifts proves both.
+  // BEFORE: the owner's support link above the settings, and for a visitor the links and Support with BizCash (mountPublic)
+  check("F9. profile: visitors get the donation bag (the old block as the fallback); the owner gets the settings, which carry the support link",
     prof.indexOf(TAG) !== -1 && /supportLinksData = Array\.isArray\(pBody\.support_links\) \? pBody\.support_links : \[\];/.test(prof) &&
-    /if \(isOwner\) \{\n    document\.getElementById\("supportOwn"\)\.hidden = false;\n    window\.BFSupport\.mountOwnLink\(document\.getElementById\("supportOwnLink"\)\);\n    window\.BFSupport\.mountSettings\(document\.getElementById\("supportSettings"\)\);\n    return;\n  \}/.test(prof) &&
-    /links: supportLinksData, bizcash: true/.test(prof));
+    /if \(isOwner\) \{\n    document\.getElementById\("supportOwn"\)\.hidden = false;\n    document\.getElementById\("supportOwnLink"\)\.hidden = true;\n    window\.BFSupport\.mountSettings\(document\.getElementById\("supportSettings"\)\);\n    return;\n  \}/.test(prof.replace(/\r\n/g, "\n")) &&
+    /window\.BFSupport\.mountBag\(pub, \{ userId: viewUserId,/.test(prof) && /links: supportLinksData, bizcash: true/.test(prof));
   // NAMED (Dec 14 2026, FXB): through mountSupport: at once when bf-support.js has run, else on the window's load event (FXB's slow-load fix).
   // BEFORE /mountPublic\(document\.getElementById\("sec-support"\), \{\n    username: .../ (renderStorefront mounted only if BFSupport already existed)
   check("F9. storefront: the seller's links and Support with BizCash from data.support_links, mounted also when bf-support.js runs after the data (on load)", sel.indexOf(TAG) !== -1 && sel.indexOf('<div class="sf-section" id="sec-support" hidden></div>') !== -1 &&

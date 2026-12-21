@@ -311,8 +311,9 @@ const MEMBER_ROUTES = {
   bad = inG("M", ["post /api/bfp/videos", "put /api/bfp/videos/:id"]).concat(inG("F", ["get /api/bfp/videos", "delete /api/bfp/videos/:id"]));
   check("H3. bfp/videos: adding and editing a video are members only (M, for now); reading and removing stay free", bad.length === 0, bad.join(", "));
   const uploadUrl = H.routeStatement(S, "post", "/api/bfp/upload-url") || "";
-  check("H4. ...and the upload URL refuses a free account for the videos and music folders (refuseUnlessSubscribed in the handler)",
-    has(S, "const UPLOAD_URL_MEMBER_FOLDERS = [\"videos\", \"music\", \"music-art\"];") &&
+  // PIFX 2026-12-21 (Part B.5): the resumes folder (a scan's Resume destination) is members only too. BEFORE: videos, music and music-art
+  check("H4. ...and the upload URL refuses a free account for the videos, music and resumes folders (refuseUnlessSubscribed in the handler)",
+    has(S, "const UPLOAD_URL_MEMBER_FOLDERS = [\"videos\", \"music\", \"music-art\", \"resumes\"];") &&
     uploadUrl.indexOf("if (UPLOAD_URL_MEMBER_FOLDERS.indexOf(folder) !== -1 && (await refuseUnlessSubscribed(req, res, \"post /api/bfp/upload-url \" + folder))) return;") !== -1, uploadUrl.length);
   // NAMED (Nov 21 2026, P3-1B): BEFORE the campaign reads were free (F). AFTER campaigns are members only, reads included (M).
   bad = inG("M", ["get /api/crowdfunding/campaigns", "get /api/crowdfunding/campaigns/by-share/:shareId", "get /api/crowdfunding/my-campaigns", "get /api/crowdfunding/donations",

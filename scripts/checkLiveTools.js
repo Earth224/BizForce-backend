@@ -217,7 +217,8 @@ const PROD = { id: L1, title: "Quantum Jumping For The Chosen Ones", price_bfc: 
     // Product: Pin applies and closes; Unpin applies and closes
     btn.click(); await settle(1);
     root.querySelector('#bflvTpop [data-lv="product"]').click(); await settle(6);
-    const pinSheet = !vis(pop) && S.sheet && S.sheet[1].querySelector("h2").textContent === "Pin a product";
+    // PIFX 2026-12-21 (Part G, spec-05): "On screen" comes first in the sheet now. BEFORE: its first heading was "Pin a product"
+    const pinSheet = !vis(pop) && S.sheet && Array.prototype.some.call(S.sheet[1].querySelectorAll("h2"), x => x.textContent === "Pin a product");
     S.sheet[1].querySelector('[data-lvpin="' + L1 + '"]').click(); await settle(6);
     const card = root.querySelector("#bflvProd");
     const pinned = !S.sheet && vis(card) && card.querySelector(".bflv-pt b").textContent === PROD.title;

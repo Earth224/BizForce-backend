@@ -39,9 +39,10 @@ const MUTATIONS = {
   "home-no-word": [[HOME, " fill=\"#fff\">LIVE</text>", " fill=\"#fff\"></text>"]],
   "home-tabs-moved": [[HOME, "      .feed-live{font-family:inherit}\n", "      .feed-live{font-family:inherit;width:52px;min-width:52px}\n"]],
   // P
-  "pill-no-live": [[BFLIVE, "<b class=\"bflv-lword\">LIVE</b>", "<b class=\"bflv-lword\"></b>"]],
+  // PIFX 2026-12-21: the two pill mutations aim at the top bar (tbHtml). BEFORE: at the LIVE pill
+  "pill-no-live": [[BFLIVE, "<i class=\"bflv-ldot\" aria-hidden=\"true\"></i>LIVE <span class=\"bflv-ltime\"", "<i class=\"bflv-ldot\" aria-hidden=\"true\"></i><span class=\"bflv-ltime\""]],
   "pill-no-time": [[BFLIVE, "<span class=\"bflv-ltime\" id=\"bflvClock\">00:00</span>", ""]],
-  "pill-no-count": [[BFLIVE, "'<span class=\"bflv-lview\">' + ICON.eyeC + '<span id=\"bflvEye\">0</span></span></span>' +", "'</span>' +"]],
+  "pill-no-count": [[BFLIVE, "ICON.eyeC + '<span id=\"bflvEye\">0</span></button>'", "'</button>'"]],
   "time-not-counting": [[BFLIVE, "c.textContent = pillClock((performance.now() - h.p0) / 1000);", "c.textContent = pillClock(0);"]],
   "pill-in-stream": [[BFLIVE, "    return true;\n  };\n  /* One photo on screen at a time", "    g.fillStyle = \"#0F2A3A\"; g.fillRect(16, 52, 160, 30); g.fillStyle = \"#fff\"; g.fillText(\"LIVE\", 40, 72);\n    return true;\n  };\n  /* One photo on screen at a time"]],
   // C
@@ -222,10 +223,15 @@ const say = (W, who, text, extra) => R.postComment(W.deps, W.hub, who, S1, Objec
   {
     const pill = root.querySelector("#bflvLpill"), bar = root.querySelector(".bflv-bar"), stage = root.querySelector("#bflvStage");
     const parts = pill ? Array.prototype.map.call(pill.children, e => e.className) : [];
-    check("P1. LBOptB: one pill at the top left holds a red dot, LIVE, the time (00:00 at the start), a divider, the eye and the viewer count; End live stays at the top right",
-      pill && J(parts) === J(["bflv-ldot", "bflv-lword", "bflv-ltime", "bflv-ldiv", "bflv-lview"]) && pill.querySelector(".bflv-lword").textContent === "LIVE" &&
-      /^\d\d:\d\d$/.test(pill.querySelector("#bflvClock").textContent) && pill.querySelector(".bflv-lview svg") && pill.querySelector("#bflvEye").textContent === "0" &&
-      bar.lastElementChild.getAttribute("data-lv") === "endlive" && bar.firstElementChild === pill && !root.querySelector(".bflv-tag"), pill ? pill.outerHTML.slice(0, 500) : "no pill");
+    // PIFX 2026-12-21 (Part G, spec-06, allow-list e): the top bar replaces the LIVE pill. At the top left the host's photo, name, the
+    // red dot, LIVE and the time (00:00 at the start); at the right the viewers (eye and count), Guests, and End, which asks first.
+    // checkLiveTopBar proves the rest. BEFORE: one pill of dot, LIVE, time, divider, eye and count, and End live at the top right
+    const r1 = root.querySelector(".bflv-tbr1"), rbtn = r1 ? Array.prototype.filter.call(r1.children, e => e.tagName === "BUTTON").map(e => e.getAttribute("data-lv")) : [];
+    check("P1. the top bar: at the left the host's photo, name, red dot, LIVE and the time (00:00 at the start); at the right Viewers (eye and count 0), Guests and End",
+      pill && bar && bar.contains(pill) && r1 && r1.firstElementChild === pill && pill.querySelector(".bflv-tbav") && pill.querySelector(".bflv-tbn b") && pill.querySelector(".bflv-ldot") &&
+      /LIVE/.test(pill.querySelector(".bflv-tbl").textContent) && /^\d\d:\d\d$/.test(pill.querySelector("#bflvClock").textContent) &&
+      root.querySelector('[data-lv="viewers"] svg') && root.querySelector("#bflvEye").textContent === "0" &&
+      J(rbtn) === J(["viewers", "g-sheet", "endask"]) && !root.querySelector(".bflv-tag") && !root.querySelector('[data-lv="endlive"]'), pill ? pill.outerHTML.slice(0, 500) + " " + J(rbtn) : "no pill");
     const lp = rule(".bflv-lpill");
     check("P2. the pill's look: 30 px, #0F2A3A, 1 px #22D3EE border, radius 15; the dot #E11D48 with a soft red ring; LIVE white 800 with letter spacing; the time #22D3EE; a 1 px divider; the count #E6EAF5",
       /height:30px/.test(lp) && /background:#0F2A3A/.test(lp) && /border:1px solid var\(--bf-accent-a, #22D3EE\)/.test(lp) && /border-radius:15px/.test(lp) &&

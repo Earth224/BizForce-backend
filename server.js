@@ -8980,6 +8980,8 @@ app.get("/api/inbox/counts", requireAuth, async function (req, res, next) {
        transfer, a donation, a sale: lib/inboxBfc.js), read or not, for scripts/bf-coin-sound.js's sparkle: { id, at, age_s } or null.
        Only the caller's own notices; never one for BFC they sent. A failed read gives null, and the counts still answer. BEFORE: none. */
     counts.bfc_in = await require("./lib/inboxBfc").newestIn(supabase, req.user.id, Date.now());
+    // PIFX 2026-12-21: gift_in, the newest gift (BizCash or a USD report) for the "Gift received" toast; null when none. BEFORE: none
+    counts.gift_in = await require("./lib/inboxBfc").newestGift(supabase, req.user.id, Date.now());
     /* NAMED (Nov 20 2026, P2-2): the owner alone also gets the moderation queue's waiting count (waiting, or hidden by the
        reports and not yet decided), for her dashboard and Inbox. It is not in the badge. Nobody else's answer has the key. */
     if (req.user.role === "admin") {
@@ -9428,6 +9430,8 @@ app.post("/api/live/:id/mute", requireAuth, postRoute(function (req) { return re
 app.post("/api/live/:id/tip", requireAuth, postTipLimiter, postRoute(function (req) { return require("./lib/liveRoom").tip(liveDeps(), liveHub, req.user.id, req.params.id, req.body); }));
 // NAMED (Dec 6 2026, MG-B): the host pins one of their own active Market listings over the live, or unpins (listing_id null)
 app.post("/api/live/:id/product", requireAuth, postRoute(function (req) { return require("./lib/liveRoom").product(liveDeps(), liveHub, req.user.id, req.params.id, req.body); }));
+// PIFX 2026-12-21: the host shows or hides their donation bag (paid members; one random angle per Live). BEFORE: none
+app.post("/api/live/:id/bag", requireAuth, postRoute(function (req) { return require("./lib/liveRoom").bag(liveDeps(), liveHub, req.user.id, req.params.id, req.body); }));
 app.get("/api/live", requireAuth, postRoute(function (req) { return require("./lib/live").liveNow(liveDeps(), req.user.id); }));
 app.post("/api/live/start", requireAuth, postRoute(function (req) { return require("./lib/live").start(liveDeps(), req.user.id, req.body); }));
 app.post("/api/live/:id/begin", requireAuth, postRoute(function (req) { return require("./lib/live").begin(liveDeps(), req.user.id, req.params.id, req.body); }));
@@ -49940,6 +49944,11 @@ app.post("/api/wallet/support", requireAuth, requireActiveSubscription, bfcSuppo
     if (member.user_id === req.user.id) {
       return res.status(400).json({ error: "You cannot support yourself. Nothing was sent.", reason: "self_support" });
     }
+    // PIFX 2026-12-21: a member who switched "Accept BizCash gifts" off is not sent any; nothing moves. Until migration 232 runs
+    // there is no switch and every member accepts, as before. BEFORE: no such switch
+    if ((await readSupportExtras(member.user_id)).accept_bizcash === false) {
+      return res.status(403).json({ error: "This member is not taking BizCash gifts just now. Nothing was sent.", reason: "bizcash_off" });
+    }
     // NAMED (Nov 20 2026, P2-2): not a member blocked either way; the answer never says why
     if (await require("./lib/safety").blockedEitherWay(supabase, req.user.id, member.user_id)) {
       return res.status(404).json({ error: require("./lib/safety").MESSAGES.notAvailable + " Nothing was sent.", reason: "not_available" });
@@ -49994,6 +50003,15 @@ app.post("/api/wallet/support", requireAuth, requireActiveSubscription, bfcSuppo
 
 /* A member's support settings, as stored (member_support, migration 150).
    { row } or { row: null } when they have none, or { missing } before 150. */
+/* PIFX 2026-12-21: the support settings migration 232 adds (accept_bizcash, gift_sounds). Read apart from the rest, so a
+   database without them answers the defaults (both on) and { missing: true }, and nothing else changes. BEFORE: none */
+async function readSupportExtras(userId) {
+  try {
+    const r = await supabase.from("member_support").select("accept_bizcash, gift_sounds").eq("user_id", userId).maybeSingle();
+    if (r.error) return { missing: true, accept_bizcash: true, gift_sounds: true };
+    return { accept_bizcash: !(r.data && r.data.accept_bizcash === false), gift_sounds: !(r.data && r.data.gift_sounds === false) };
+  } catch (e) { return { missing: true, accept_bizcash: true, gift_sounds: true }; }
+}
 async function readMemberSupport(userId) {
   const r = await supabase.from("member_support").select("user_id, links, headline, page_on, discoverable").eq("user_id", userId).maybeSingle();
   if (r.error) {
@@ -50024,7 +50042,9 @@ app.get("/api/support/me", requireAuth, async function (req, res, next) {
     if (got.missing) return res.status(503).json({ error: "Support links are unavailable until a database update (migration 150) is applied.", reason: "migration_150_not_applied" });
     const prof = await supabase.from("bf_profiles").select("username").eq("user_id", req.user.id).maybeSingle();
     if (prof.error) throw prof.error;
-    return res.json(ownSupportAnswer(got.row, prof.data && prof.data.username));
+    // PIFX 2026-12-21: + accept_bizcash and gift_sounds (extras_unavailable until 232 runs). BEFORE: without them
+    const ex = await readSupportExtras(req.user.id);
+    return res.json(Object.assign(ownSupportAnswer(got.row, prof.data && prof.data.username), { accept_bizcash: ex.accept_bizcash, gift_sounds: ex.gift_sounds, extras_unavailable: !!ex.missing }));
   } catch (error) { next(error); }
 });
 
@@ -50034,7 +50054,11 @@ app.get("/api/support/me", requireAuth, async function (req, res, next) {
 app.put("/api/support/me", requireAuth, async function (req, res, next) {
   try {
     const body = req.body || {};
-    const extra = Object.keys(body).filter(function (k) { return ["links", "headline", "page_on", "discoverable"].indexOf(k) === -1; });
+    // PIFX 2026-12-21: + accept_bizcash and gift_sounds. BEFORE: the four fields
+    const extra = Object.keys(body).filter(function (k) { return ["links", "headline", "page_on", "discoverable", "accept_bizcash", "gift_sounds"].indexOf(k) === -1; });
+    for (const sw of ["accept_bizcash", "gift_sounds"]) {
+      if (body[sw] !== undefined && body[sw] !== true && body[sw] !== false) return res.status(400).json({ error: sw + " must be true or false.", reason: "invalid_" + sw, field: sw });
+    }
     if (extra.length) return res.status(400).json({ error: "Support settings do not take " + extra[0] + ".", reason: "unknown_field", field: extra[0] });
     const got = await readMemberSupport(req.user.id);
     if (got.missing) return res.status(503).json({ error: "Support links are unavailable until a database update (migration 150) is applied.", reason: "migration_150_not_applied" });
@@ -50066,7 +50090,14 @@ app.put("/api/support/me", requireAuth, async function (req, res, next) {
     supportSitemapCache = { xml: null, at: 0 };
     const prof = await supabase.from("bf_profiles").select("username").eq("user_id", req.user.id).maybeSingle();
     if (prof.error) throw prof.error;
-    return res.json(ownSupportAnswer(saved.data, prof.data && prof.data.username));
+    // PIFX 2026-12-21: the two switches, written apart; without migration 232 the rest is saved and extras_unavailable says so. BEFORE: none
+    let exMissing = false;
+    const exRow = {};
+    if (body.accept_bizcash !== undefined) exRow.accept_bizcash = body.accept_bizcash;
+    if (body.gift_sounds !== undefined) exRow.gift_sounds = body.gift_sounds;
+    if (Object.keys(exRow).length) { const w = await supabase.from("member_support").update(exRow).eq("user_id", req.user.id); if (w.error) exMissing = true; }
+    const ex2 = await readSupportExtras(req.user.id);
+    return res.json(Object.assign(ownSupportAnswer(saved.data, prof.data && prof.data.username), { accept_bizcash: ex2.accept_bizcash, gift_sounds: ex2.gift_sounds, extras_unavailable: exMissing || !!ex2.missing }));
   } catch (error) { next(error); }
 });
 
@@ -50083,6 +50114,28 @@ async function publicSupportLinks(userId) {
     return [];
   }
 }
+
+/* PIFX 2026-12-21: the donation bag's server side (lib/gifts.js): what the bag shows, "Did you send it?" reports (at most 10
+   every 10 minutes) and the recent gifts behind the "Gift received" toast. No money moves there. BEFORE: none */
+const pifxReportLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false,
+  message: { error: "Too many gift reports. Wait a few minutes and try again.", reason: "rate_limited" } });
+const pifxSupportOfLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false,
+  message: { error: "Too many requests. Wait a minute and try again.", reason: "rate_limited" } });
+require("./lib/gifts").mountGiftRoutes(app, {
+  sb: supabase, requireAuth: requireAuth, limiter: pifxSupportOfLimiter, reportLimiter: pifxReportLimiter, now: function () { return Date.now(); },
+  pagePublic: function (userId) { return ownerPagePublic(userId); },
+  readMemberSupport: readMemberSupport, readSupportExtras: readSupportExtras, supportLinks: supportLinks,
+  blockedEitherWay: function (a, b) { return require("./lib/safety").blockedEitherWay(supabase, a, b); }
+});
+
+/* PIFX 2026-12-21: profile photo shapes and rings (lib/avatars.js): one read for many photos at once, and the member's own
+   shape (bf_profiles.photo_shape, migration 232; circles until it runs). BEFORE: none */
+const pifxAvatarLimiter = rateLimit({ windowMs: 60 * 1000, max: 240, standardHeaders: true, legacyHeaders: false,
+  message: { error: "Too many requests. Wait a minute and try again.", reason: "rate_limited" } });
+require("./lib/avatars").mountAvatarRoutes(app, {
+  sb: supabase, requireAuth: requireAuth, limiter: pifxAvatarLimiter, now: function () { return Date.now(); },
+  hiddenAmong: function (kind, ids) { return require("./lib/safety").hiddenAmong(supabase, kind, ids); }
+});
 
 /* Per IP: the public support page and its sitemap, like any public page, and
    slow for anyone walking usernames. */
@@ -54885,9 +54938,11 @@ const BFP_FONTS = ["modern", "classic", "technical"];
 // ── Upload signed URL (client uploads directly to Supabase Storage) ──────────
 // The folder is one of the pages' own nine, exactly: never media/ (the Media
 // Library, which only POST /api/media writes), never a path with "/".
-const UPLOAD_URL_FOLDERS = ["marketplace-media", "card-media", "banners", "avatars", "videos", "music", "music-art", "products", "portfolio"];
-/* P3-2 (Nov 21 2026): the folders a free account may not upload to (members only, refused 402 with the members panel). */
-const UPLOAD_URL_MEMBER_FOLDERS = ["videos", "music", "music-art"];
+// PIFX 2026-12-21: + resumes (members only, below). BEFORE: the nine folders without it
+const UPLOAD_URL_FOLDERS = ["marketplace-media", "card-media", "banners", "avatars", "videos", "music", "music-art", "products", "portfolio", "resumes"];
+/* P3-2 (Nov 21 2026): the folders a free account may not upload to (members only, refused 402 with the members panel).
+   PIFX 2026-12-21: + resumes. BEFORE: the three */
+const UPLOAD_URL_MEMBER_FOLDERS = ["videos", "music", "music-art", "resumes"];
 /* P3-1 (Nov 20 2026): signed upload URLs are rate-limited per member (UPLOAD_URL_PER_HOUR an hour), so no account can
    ask for an unbounded number of uploads; each URL also reserves its declared size against the account's storage. */
 const UPLOAD_URL_PER_HOUR = 60;
@@ -57649,6 +57704,19 @@ require("./lib/signatures").mountSignatureRoutes(app, {
   viewerIdFrom: viewerIdFrom, isOwnerAccount: isOwnerAccount,
   ensureIssued: function (userId) { return pidIdRoutes.ensureIssued(userId); },
   cleanCard: require("./lib/memberIds").cleanCard, colours: require("./lib/memberIds").COLOURS
+});
+/* PIFX 2026-12-21: scan to connect (lib/idScan.js, migration 232): what an ID's code opens, the public answer behind
+   /id/<number>, and the contact swap (5 a person every 10 minutes, at most 30 a member a day). Fails soft until 232 runs.
+   BEFORE: the code opened the plain check page only. */
+const pifxSwapLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 5, standardHeaders: true, legacyHeaders: false,
+  message: { error: "Too many contacts sent. Wait a few minutes and try again.", reason: "rate_limited" } });
+require("./lib/idScan").mountIdScanRoutes(app, {
+  sb: supabase, requireAuth: requireAuth, limiter: pidIdLimiter, swapLimiter: pifxSwapLimiter, now: function () { return Date.now(); },
+  planOf: function (userId) { return getUserPlan(userId); },
+  pagePublic: function (userId) { return ownerPagePublic(userId); },
+  viewerIdFrom: viewerIdFrom, parse: require("./lib/memberIds").parse,
+  businessCardOf: function (userId) { return pidIdRoutes.businessCardOf(userId); },
+  publicUrl: function (p) { return supabase.storage.from("bf-public").getPublicUrl(p).data.publicUrl; }
 });
 require("./lib/compat").mountCompatRoutes(app, {
   sb: supabase, requireAuth: requireAuth, requireActiveSubscription: requireActiveSubscription, aiLimiter: aiLimiter,

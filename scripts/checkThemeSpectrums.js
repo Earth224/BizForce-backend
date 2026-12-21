@@ -519,7 +519,10 @@ function allowedAt(f, t, i) {
      to exactly: bizforce-id.html and id.html (whole pages); scripts/bf-bizforce-id.js, scripts/bf-profile-sheet.js and
      scripts/bf-crop.js (whole files); in profile.html only the inline bar's rules (.pf-inline-bar, .pf-ib-). No other file or
      line. BEFORE: no such exception. */
-  if (f === "bizforce-id.html" || f === "id.html" || f === "scripts/bf-bizforce-id.js" || f === "scripts/bf-profile-sheet.js" || f === "scripts/bf-crop.js") return "PID ID card and editor: brief Dec 20 2026";
+  // PIFX 2026-12-21: + scripts/bf-id-scan.js (whole file), the customizer's Scan to connect panel and its preview (Part B.5), and
+  // scripts/bf-profile-editor.js (whole file), More design options rebuilt to spec-03 (the same Save gradient and selected cards as
+  // the Edit profile sheet beside it); the same card and editor. BEFORE: the five files above
+  if (f === "bizforce-id.html" || f === "id.html" || f === "scripts/bf-bizforce-id.js" || f === "scripts/bf-profile-sheet.js" || f === "scripts/bf-crop.js" || f === "scripts/bf-id-scan.js" || f === "scripts/bf-profile-editor.js") return "PID ID card and editor: brief Dec 20 2026";
   if (f === "profile.html" && /^\s*\.pf-(?:inline-bar|ib-)|^\s*\.pf-inline-bar \.pf-ib-/.test(lineAt(t, i))) return "PID ID card and editor: brief Dec 20 2026";
   /* PIDB 2026-12-20: "PIDB signature and ghost: brief Dec 20 2026". The signature switch, fonts dropdown, pad and upload (the
      BizForce gradient on the selected switch and Use signature, the cyan group headings, the dark pad) and the ghost cut-out
@@ -527,6 +530,16 @@ function allowedAt(f, t, i) {
      scripts/bf-signature.js, scripts/bf-ghost.js and css/bf-signature-fonts.css (whole files). No other file or line.
      BEFORE: no such exception. */
   if (f === "scripts/bf-signature.js" || f === "scripts/bf-ghost.js" || f === "css/bf-signature-fonts.css") return "PIDB signature and ghost: brief Dec 20 2026";
+  /* PIFX 2026-12-21: "PIFX donation bag: brief Dec 21 2026". The donation bag and its sheet (spec-09 and spec-02: the bag's chroma
+     glow and ring of light when a gift lands, the BizCash and USD tabs in the BizForce gradient, the provider marks, the toast) keep
+     the brief's exact values whatever the member's theme, as the PID card and editor do: the bag is one drawn object, the same on
+     every page. Limited to exactly scripts/bf-bag.js (whole file); its focus ring is the theme's accent. No other file or line.
+     BEFORE: no such exception. */
+  if (f === "scripts/bf-bag.js") return "PIFX donation bag: brief Dec 21 2026";
+  /* PIFX 2026-12-21: and the owner's support settings in spec-02's style (Part C.1), the bag's other half: in scripts/bf-support.js
+     only the .sps- rules (lines beginning ".sps-) and the provider mark's fallback (var look = LOOK[l.provider]). The visitor block
+     and everything else in that file stay themed. BEFORE: no such exception */
+  if (f === "scripts/bf-support.js" && /^\s*"\.sps-|^\s*var look = LOOK\[l\.provider\]/.test(lineAt(t, i))) return "PIFX donation bag: brief Dec 21 2026";
   return null;
 }
 const leftover = [], allowedCount = {};

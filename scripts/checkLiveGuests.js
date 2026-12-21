@@ -69,7 +69,10 @@ const MUTATIONS = {
   "waiting-to-everyone": [[GL, "    R.publish(hub, a.r, { type: \"guest_requests\", hostOnly: true, data: { waiting: waiting(a.g), from:", "    R.publish(hub, a.r, { type: \"guest_requests\", data: { waiting: waiting(a.g), from:"]],
   "invite-anyone": [[GL, "    var p = here.find(function (x) { return x.id === who; });\n    if (!p) return fail(409, MESSAGES.notFollower, \"not_follower\");", "    var p = here.find(function (x) { return x.id === who; }) || { id: who, name: \"A member\" };"]],
   // D
-  "pill-squeezes-end": [[LIVE, "\".bflv-gpill{position:relative;flex:0 1000 auto;min-width:0;", "\".bflv-gpill{position:relative;flex:none;"]],
+  // PIFX 2026-12-21: the Guests pill is a 40 px button in the new top bar, so its two mutations aim there. BEFORE: pill-squeezes-end
+  // made the old pill rigid so it pushed End live
+  "guests-loses-circle": [[LIVE, "\"#bflv .bflv-tbr1 .bflv-gpill.bflv-tbi{flex:none;", "\"#bflv .bflv-tbr1 .bflv-gpill.bflv-tbi-gone{flex:none;"]],
+  "guests-tap-40": [[LIVE, "\"#bflv .bflv-tbr1 .bflv-gpill.bflv-tbi::before{left:50%;right:auto;top:50%;bottom:auto;width:44px;height:44px;", "\"#bflv .bflv-tbr1 .bflv-gpill.bflv-tbi::before{left:50%;right:auto;top:50%;bottom:auto;width:40px;height:40px;"]],
   "boxes-on-left": [[LIVE, "    for (var i = 0; i < n; i++) out.push([GREF.w - GBOX.right - w,", "    for (var i = 0; i < n; i++) out.push([GBOX.right,"]],
   "corner-overlap": [[LIVE, "    if (cam === \"right\") { top = 265;", "    if (false) { top = 265;"]],
   // NAMED (Dec 15 2026, FX4): the anchor follows gClamp's real leftBottom. BEFORE "    if (x < GCLEAR.leftX && y + h > GCLEAR.leftBottom) y = Math.max(GCLEAR.top, GCLEAR.leftBottom - h);\n"
@@ -571,15 +574,18 @@ async function browserChecks() {
       const bar = await host.evaluate(() => {
         const q = s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; };
         const p = document.getElementById("bflvGpill"), out = [];
-        const take = () => { p.style.display = "none"; const a = [q("#bflvLpill"), q(".bflv-end")]; p.style.display = ""; window.BFLive.gFit(); const b = [q("#bflvLpill"), q(".bflv-end")]; out.push([a, b, p.classList.contains("is-tight"), q("#bflvGpill")]); };
+        // PIFX 2026-12-21 (Part G, spec-06): the top bar's host block and End (.bflv-tbx), and the Guests button's 44 px tap (its ::before).
+        // BEFORE: the LIVE pill and End live (.bflv-end), and whether the pill dropped its word (is-tight)
+        const tap = () => { const c = getComputedStyle(p, "::before"); return [Math.round(parseFloat(c.width)), Math.round(parseFloat(c.height))]; };
+        const take = () => { p.style.display = "none"; const a = [q("#bflvLpill"), q(".bflv-tbx")]; p.style.display = ""; window.BFLive.gFit(); const b = [q("#bflvLpill"), q(".bflv-tbx")]; out.push([a, b, tap(), q("#bflvGpill")]); };
         take();
         window.BFLive.gState().waiting = 3; const n = document.getElementById("bflvGnum"); n.hidden = false; n.textContent = "3"; take();
         document.getElementById("bflvClock").textContent = "1:02:33"; document.getElementById("bflvEye").textContent = "12,345"; take();
         document.getElementById("bflvClock").textContent = "00:00"; document.getElementById("bflvEye").textContent = "0"; n.hidden = true; window.BFLive.gState().waiting = 0; window.BFLive.gFit();
         return out;
       });
-      check("D1. the Guests pill never moves or squeezes the LIVE pill or End live (the same boxes without it, at 0 and 3 waiting and at 1:02:33 with 12,345 watching); its word only where it fits",
-        bar.every(x => J(x[0]) === J(x[1])) && bar[0][2] === false && bar[2][2] === true && bar.every(x => x[3][2] >= 44 && x[3][3] === 36), J(bar));
+      check("D1. the Guests button never moves or squeezes the host's block or End (the same boxes without it, at 0 and 3 waiting and at 1:02:33 with 12,345 watching); a 40 px circle with a 44 px tap",
+        bar.every(x => J(x[0]) === J(x[1])) && bar.every(x => x[2][0] >= 44 && x[2][1] >= 44 && x[3][2] === 40 && x[3][3] === 40), J(bar));
       // G1 and G2 ask; the sheet
       const g1 = await open(G1), g2 = await open(G2), g3 = await open(G3);
       for (const p of [g1, g2, g3]) { await p.evaluate(id => window.BFLive.watch(id), S1); await p.waitForSelector(".bflv-hpill", { timeout: 20000 }); }

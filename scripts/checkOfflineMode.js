@@ -406,7 +406,7 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
     // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet). GL: BEFORE "tp"; AFTER "gl" (the glass finish)
     // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
     // NAMED (Dec 12 2026, LG): BEFORE "au"; AFTER "lg" (Live gifts: the Gifts button, the pinned card, bf-gifts.js)
-    check("I7. the cache is named by the build and the shell's version: bf-shell-<commit>-gl", names.length === 1 && names[0] === "bf-shell-abc1234-id2" /* PIDB 2026-12-20: SHELL_REV id2, BEFORE PID's. PID 2026-12-20: SHELL_REV tm1 replaced. TM 2026-12-20: SHELL_REV tm1, BEFORE tf1. TF 2026-12-20: SHELL_REV tf1 (the floating Termaximus sends the time zone). BEFORE: mc1 */ /* NAMED (Dec 19 2026, MC): BEFORE lx1; AFTER mc1 (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html) */ /* NAMED (Dec 18 2026, OM): BEFORE -or1 */ /* NAMED (Dec 17 2026, OB): BEFORE -lt1 */ /* NAMED (Dec 17 2026, LT): BEFORE -ld */ /* NAMED (Dec 16 2026, LDV): BEFORE -f5 */ /* NAMED (Dec 16 2026, FX5): BEFORE -f4 */ /* NAMED (Dec 15 2026, FX4): BEFORE -f3 */ /* NAMED (Dec 15 2026, FX3): BEFORE -f2 */ /* NAMED (Dec 15 2026, FX2): BEFORE -mg */ /* NAMED (Dec 14 2026, MGC): BEFORE -fx */ /* NAMED (Dec 14 2026, FXB): BEFORE -rv */ /* NAMED (Dec 13 2026, RV): BEFORE -ms */ /* NAMED (Dec 12 2026, MS): BEFORE -lg */, names.join(","));
+    check("I7. the cache is named by the build and the shell's version: bf-shell-<commit>-gl", names.length === 1 && names[0] === "bf-shell-abc1234-id3" /* PIFX 2026-12-21: SHELL_REV id3, BEFORE PIDB's id2. PIDB 2026-12-20: SHELL_REV id2, BEFORE PID's. PID 2026-12-20: SHELL_REV tm1 replaced. TM 2026-12-20: SHELL_REV tm1, BEFORE tf1. TF 2026-12-20: SHELL_REV tf1 (the floating Termaximus sends the time zone). BEFORE: mc1 */ /* NAMED (Dec 19 2026, MC): BEFORE lx1; AFTER mc1 (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html) */ /* NAMED (Dec 18 2026, OM): BEFORE -or1 */ /* NAMED (Dec 17 2026, OB): BEFORE -lt1 */ /* NAMED (Dec 17 2026, LT): BEFORE -ld */ /* NAMED (Dec 16 2026, LDV): BEFORE -f5 */ /* NAMED (Dec 16 2026, FX5): BEFORE -f4 */ /* NAMED (Dec 15 2026, FX4): BEFORE -f3 */ /* NAMED (Dec 15 2026, FX3): BEFORE -f2 */ /* NAMED (Dec 15 2026, FX2): BEFORE -mg */ /* NAMED (Dec 14 2026, MGC): BEFORE -fx */ /* NAMED (Dec 14 2026, FXB): BEFORE -rv */ /* NAMED (Dec 13 2026, RV): BEFORE -ms */ /* NAMED (Dec 12 2026, MS): BEFORE -lg */, names.join(","));
     // NAMED (Nov 20 2026, P2-2): BEFORE at most 600 characters between BUILD and SHELL_REV; AFTER 800, for P2-2's one-line note.
     // NAMED (Nov 20 2026, P2-3): BEFORE 800; AFTER 1000, for P2-3 one-line note (861 today).
     // NAMED (Nov 20 2026, P3-1): BEFORE at most 1000 characters between BUILD and SHELL_REV; AFTER 1400, for P3-1's one-line note.
@@ -445,8 +445,8 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
       // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
       // NAMED (Dec 19 2026, LX): BEFORE "om1"; AFTER "lx1" (Share your Live, the Full camera zoom, 4,000-character descriptions, the Live title and cover; bf-live.js, bf-composer.js, bf-feed.js, bf-post-page.js, inbox.html)
       // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
-      // PIDB 2026-12-20: SHELL_REV "id2" (the BizForce ID card and its customizer: the ghost, the signatures, Astrology). BEFORE: PID's revision
-      /var BUILD = "__BF_BUILD__";\n[\s\S]{0,3200}?var SHELL_REV = "id2";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW]));
+      // PIFX 2026-12-21: SHELL_REV "id3" (the ID card, the support box and donation bag, the Live top bar and bag, photo shapes and rings, the design panel). BEFORE: PIDB's "id2"
+      /var BUILD = "__BF_BUILD__";\n[\s\S]{0,3200}?var SHELL_REV = "id3";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW]));
     const installed = sw.puts.map(p => p.key);
     const allowed = PAGES.map(p => "/" + p).concat(STATIC);
     check("I9. install caches the listed pages and files, and nothing else", installed.length === allowed.length && installed.every(k => allowed.indexOf(k) !== -1),
@@ -473,7 +473,7 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
     // NAMED (Dec 11 2026, SCM-2): BEFORE "pb"; AFTER "scm" (save counts on posts and Market listings, the Market listing rail as PB's buttons)
     // NAMED (Dec 11 2026, TP): BEFORE "scm"; AFTER "tp" (the own-post wallet sheet, the Tip sheet, the shared cosmic sheet). GL: BEFORE "tp"; AFTER "gl" (the glass finish)
     // NAMED (Dec 11 2026, AU): BEFORE "gl"; AFTER "au" (Who engaged, Your audience, the agent reach-out)
-    check("I10. a new deploy deletes the older bf-shell cache on activate and keeps its own", sw.deleted.join(",") === "bf-shell-old0000" && sw.caches.has("bf-shell-abc1234-id2" /* PIDB 2026-12-20: SHELL_REV id2, BEFORE PID's. PID 2026-12-20: SHELL_REV tm1 replaced. TM 2026-12-20: SHELL_REV tm1, BEFORE tf1. TF 2026-12-20: SHELL_REV tf1 (the floating Termaximus sends the time zone). BEFORE: mc1 */ /* NAMED (Dec 19 2026, MC): BEFORE lx1; AFTER mc1 (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html) */ /* NAMED (Dec 18 2026, OM): BEFORE -or1 */ /* NAMED (Dec 17 2026, OB): BEFORE -lt1 */ /* NAMED (Dec 17 2026, LT): BEFORE -ld */ /* NAMED (Dec 16 2026, LDV): BEFORE -f5 */ /* NAMED (Dec 16 2026, FX5): BEFORE -f4 */ /* NAMED (Dec 15 2026, FX4): BEFORE -f3 */ /* NAMED (Dec 15 2026, FX3): BEFORE -f2 */ /* NAMED (Dec 15 2026, FX2): BEFORE -mg */) /* NAMED (Dec 14 2026, MGC): BEFORE -fx */ /* NAMED (Dec 14 2026, FXB): BEFORE -rv */ /* NAMED (Dec 13 2026, RV): BEFORE -ms */ /* NAMED (Dec 12 2026, MS): BEFORE -lg */ /* NAMED (Dec 12 2026, LG): BEFORE -au */ /* NAMED (Nov 23 2026, LR-1): BEFORE -p33 */ && sw.caches.has("someone-else"),
+    check("I10. a new deploy deletes the older bf-shell cache on activate and keeps its own", sw.deleted.join(",") === "bf-shell-old0000" && sw.caches.has("bf-shell-abc1234-id3" /* PIFX 2026-12-21: SHELL_REV id3, BEFORE PIDB's id2. PIDB 2026-12-20: SHELL_REV id2, BEFORE PID's. PID 2026-12-20: SHELL_REV tm1 replaced. TM 2026-12-20: SHELL_REV tm1, BEFORE tf1. TF 2026-12-20: SHELL_REV tf1 (the floating Termaximus sends the time zone). BEFORE: mc1 */ /* NAMED (Dec 19 2026, MC): BEFORE lx1; AFTER mc1 (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html) */ /* NAMED (Dec 18 2026, OM): BEFORE -or1 */ /* NAMED (Dec 17 2026, OB): BEFORE -lt1 */ /* NAMED (Dec 17 2026, LT): BEFORE -ld */ /* NAMED (Dec 16 2026, LDV): BEFORE -f5 */ /* NAMED (Dec 16 2026, FX5): BEFORE -f4 */ /* NAMED (Dec 15 2026, FX4): BEFORE -f3 */ /* NAMED (Dec 15 2026, FX3): BEFORE -f2 */ /* NAMED (Dec 15 2026, FX2): BEFORE -mg */) /* NAMED (Dec 14 2026, MGC): BEFORE -fx */ /* NAMED (Dec 14 2026, FXB): BEFORE -rv */ /* NAMED (Dec 13 2026, RV): BEFORE -ms */ /* NAMED (Dec 12 2026, MS): BEFORE -lg */ /* NAMED (Dec 12 2026, LG): BEFORE -au */ /* NAMED (Nov 23 2026, LR-1): BEFORE -p33 */ && sw.caches.has("someone-else"),
       sw.deleted.join(","));
 
     // requests it must never handle
@@ -689,8 +689,11 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
        NAMED BEFORE → AFTER (Nov 25 2026, H1). BEFORE: PER_USER had 15 keys. AFTER: 16; bf_recent_searches (Home's recent searches,
        scripts/bf-home-tabs.js) is what the member searched for, so sign-out clears it.
        NAMED BEFORE → AFTER (Dec 11 2026, AU). BEFORE: PER_USER had 16 keys. AFTER: 17; bf_au_hint_seen (the member saw "Tap a number
-       to see who", scripts/bf-feed.js; the server keeps it too, user_preferences.au_hint_seen_at) is the member's, so sign-out clears it. */
-    const PER_USER = ["bf_token", "bf_refresh", "bf_user", "bf_offline_copy", "bizforce_ai_mailbox", "bf_agent_memories", "bf_oracle_name", "bf_oracle_date", "bf_main_boxes", "bf_hq_view", "bf_hq_orbit", "bf_agents_view", "mcTargetGoalConversions", "bf_theme", "bf_music", "bf_recent_searches", "bf_au_hint_seen"];
+       to see who", scripts/bf-feed.js; the server keeps it too, user_preferences.au_hint_seen_at) is the member's, so sign-out clears it.
+       PIFX 2026-12-21. BEFORE: PER_USER had 17 keys. AFTER: 19; bf_av_seen (which new posts' rings the member has seen,
+       scripts/bf-avatar.js) and bf_gift_sounds (the device copy of the member's Gift sounds setting, scripts/bf-bag.js; the server
+       keeps it, member_support.gift_sounds) are the member's, so sign-out clears them. */
+    const PER_USER = ["bf_token", "bf_refresh", "bf_user", "bf_offline_copy", "bizforce_ai_mailbox", "bf_agent_memories", "bf_oracle_name", "bf_oracle_date", "bf_main_boxes", "bf_hq_view", "bf_hq_orbit", "bf_agents_view", "mcTargetGoalConversions", "bf_theme", "bf_music", "bf_recent_searches", "bf_au_hint_seen", "bf_av_seen", "bf_gift_sounds"];   // PIFX 2026-12-21: BEFORE 17 keys. AFTER 19 (the NAMED note above)
     const SESSION_PREFIX = "bf_tmx_insight:";
     /* NAMED BEFORE → AFTER (Oct 28 2026, Termaximus Guide mode). BEFORE: sign-out cleared one sessionStorage prefix,
        "bf_tmx_insight:". AFTER: two, ["bf_tmx_insight:", "bf_tmx_trail"]; bf_tmx_trail is Guide mode's last five pages
@@ -755,6 +758,7 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
       bf_home_tab: "which Home tab opens, Local, Following or Market, on this device",   // NAMED (Nov 25 2026, H1)
       bf_tmx_not_now: "which Termaximus suggestions were set aside with Not now on this device",
       bf_boombox: "where the music boombox sits and whether it is minimised",
+      bf_lvbag_: "where the Live donation bag sits on this device, for the host and for a viewer (bf_lvbag_<role>)",   // PIFX 2026-12-21. BEFORE: none
       bf_editor_theme: "the editor's look", bf_recent_highlights: "the editor's recent colours", bf_recent_textcolors: "the editor's recent colours",
       tmx_presence_active: "Termaximus on or off", tmx_presence_pos: "where Termaximus sits", tmx_mist_corner: "where Termaximus sits",
       tmx_chat_pos: "where the Termaximus chat box sits",
@@ -770,9 +774,12 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
        declaration markKey(): "bf_bfc_heard:" + the member's id (BFC_HEARD below). KEPT at sign-out, for a stated reason: it names the newest
        received-BFC notice that member already heard, per member (one person's mark never silences another's), so signing back in never
        replays an old sparkle. BEFORE: no such file. */
-    const DYNAMIC = { "scripts/bf-session.js": ["key"],"bizdoc.html": ["storageKey"], "scripts/termaximus-guide.js": ["insightCacheKey("], "scripts/bf-hq-views.js": ["k"], "scripts/bf-coin-sound.js": ["k"] };
+    const DYNAMIC = { "scripts/bf-session.js": ["key"],"bizdoc.html": ["storageKey"], "scripts/termaximus-guide.js": ["insightCacheKey("], "scripts/bf-hq-views.js": ["k"], "scripts/bf-coin-sound.js": ["k"], "scripts/bf-live-bag.js": ["KEY + M.o.role"] };   // PIFX 2026-12-21: + bf-live-bag.js (LVBAG_KEY below). BEFORE: without it
     const BFC_HEARD = /function markKey\(\) \{ var id = me\(\); return id \? "bf_bfc_heard:" \+ id : null; \}/;
     const HQ_KEYS = /var VIEW_KEY = "(bf_[a-z_]+)", ORBIT_KEY = "(bf_[a-z_]+)";/;
+    /* PIFX 2026-12-21: scripts/bf-live-bag.js keys the bag's place by role, KEY + M.o.role, from its one declaration var KEY = "bf_lvbag_"
+       (KEPT: a place on this device, like the boombox's). BEFORE: no such file */
+    const LVBAG_KEY = /var KEY = "(bf_lvbag_)";/;
     const found = {}, unknown = [];
     (function walk(dir) {
       fs.readdirSync(dir, { withFileTypes: true }).forEach(d => {
@@ -789,6 +796,7 @@ const ME_BODY = { user: { id: "u1", email: "owner+bftest@example.com", role: "us
           else if (!(DYNAMIC[rel] || []).some(a => arg.indexOf(a) === 0)) unknown.push(rel + ": " + arg);
         }
         if (rel === "scripts/bf-coin-sound.js" && !BFC_HEARD.test(text)) unknown.push(rel + ": no markKey() declaration of bf_bfc_heard:<id>");   // NAMED (Dec 10 2026, CT)
+        if (rel === "scripts/bf-live-bag.js") { const b = LVBAG_KEY.exec(text); if (b) found[b[1]] = (found[b[1]] || []).concat(rel); else unknown.push(rel + ": no KEY declaration of bf_lvbag_"); }   // PIFX 2026-12-21
         if (rel === "scripts/bf-hq-views.js") { const h = HQ_KEYS.exec(text); if (h) [h[1], h[2]].forEach(k => { found[k] = (found[k] || []).concat(rel); }); else unknown.push(rel + ": no VIEW_KEY / ORBIT_KEY declaration"); }
         // The shared tab component's key, named where a page creates its tabs (see the NAMED note above KEPT).
         if (/window\.BFTabs\.create\(/.test(text)) {
