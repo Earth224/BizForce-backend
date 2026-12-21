@@ -1,0 +1,40 @@
+{
+ "oracle": [
+  [
+   "\n      // TFX 2026-12-20: a count that cannot be read is logged (its reason, never message text). BEFORE: skipped without a word.\n      if (oracleTurnCountResult.error) console.error(\"[oracle] reflection skipped this turn: the user-turn count could not be read (\" +\n        (oracleTurnCountResult.error.code || oracleTurnCountResult.error.message || \"unknown\") + \")\");\n      if (!oracleTurnCountResult.error) {",
+   "\n      if (!oracleTurnCountResult.error) {"
+  ],
+  [
+   "        if (TERMAXIMUS_MEMORY.reflectionDue(oracleTurnCount, oracleReflectMarker)) {\n          // TFX 2026-12-20: true once the soul record or a distilled memory is stored. BEFORE: there was no such record.\n          var oracleReflectionStored = false;\n          try {",
+   "        if (TERMAXIMUS_MEMORY.reflectionDue(oracleTurnCount, oracleReflectMarker)) {\n          try {"
+  ],
+  [
+   "            var reflectionRaw = (reflectionResult && reflectionResult.text) ? reflectionResult.text.trim() : \"\";\n            /* TFX 2026-12-20: the reply is read by TERMAXIMUS_MEMORY.parseReflection (fences dropped anywhere, the first\n               {...} object parsed), and a reply it cannot use is logged once with its reason, never its text.\n               BEFORE: a fence was stripped only at the very start and end, the whole reply went to JSON.parse, and a\n               failed parse or missing fields were dropped without a word. */\n            var reflectionParsed = TERMAXIMUS_MEMORY.parseReflection(reflectionRaw);\n            if (reflectionParsed.reason) console.error(\"[oracle] reflection not stored: \" + reflectionParsed.reason);\n",
+   "            var reflectionRaw = (reflectionResult && reflectionResult.text) ? reflectionResult.text.trim() : \"\";\n            var reflectionCleaned = reflectionRaw.replace(/^```(?:json)?/i, \"\").replace(/```$/, \"\").trim();\n"
+  ],
+  [
+   "\n            if (!reflectionParsed.reason) {\n              var soulRecordText = reflectionParsed.soul_record;\n              var keyMemoryText  = reflectionParsed.key_memory;\n",
+   "\n            var reflectionParsed = null;\n            try {\n              reflectionParsed = JSON.parse(reflectionCleaned);\n            } catch (reflectionParseErr) {\n              reflectionParsed = null;\n            }\n"
+  ],
+  [
+   "\n              if (soulRecordText) {",
+   "\n            if (reflectionParsed && typeof reflectionParsed === \"object\") {\n              var soulRecordText = typeof reflectionParsed.soul_record === \"string\" ? reflectionParsed.soul_record.trim() : \"\";\n              var keyMemoryText  = typeof reflectionParsed.key_memory === \"string\" ? reflectionParsed.key_memory.trim() : \"\";\n\n              if (soulRecordText) {"
+  ],
+  [
+   "                  console.error(\"[oracle] soul_record update error:\", soulRecordUpdate.error.message);\n                } else if (soulRecordUpdate.data && soulRecordUpdate.data.length) {\n                  oracleReflectionStored = true;   // TFX 2026-12-20: the update stored it. BEFORE: not recorded.\n                } else {\n                  var soulRecordInsert = await supabase",
+   "                  console.error(\"[oracle] soul_record update error:\", soulRecordUpdate.error.message);\n                } else if (!soulRecordUpdate.data || !soulRecordUpdate.data.length) {\n                  var soulRecordInsert = await supabase"
+  ],
+  [
+   "                    console.error(\"[oracle] soul_record insert error:\", soulRecordInsert.error.message);\n                  } else {\n                    oracleReflectionStored = true;   // TFX 2026-12-20: the insert stored it. BEFORE: not recorded.\n                  }",
+   "                    console.error(\"[oracle] soul_record insert error:\", soulRecordInsert.error.message);\n                  }"
+  ],
+  [
+   "                  console.error(\"[oracle] key_memory insert error:\", keyMemoryInsert.error.message);\n                } else {\n                  oracleReflectionStored = true;   // TFX 2026-12-20: the distilled memory is stored. BEFORE: not recorded.\n                }",
+   "                  console.error(\"[oracle] key_memory insert error:\", keyMemoryInsert.error.message);\n                }"
+  ],
+  [
+   "          } finally {\n            /* TM 2026-12-20: the marker moves to this count once the reflection has been tried. BEFORE: there was no marker.\n               TFX 2026-12-20: only once something was stored; a reflection that stored nothing is logged and tried again on\n               the next turn, so one bad reply no longer costs six more turns. BEFORE: the marker moved whatever happened. */\n            if (oracleReflectionStored) {\n              await TERMAXIMUS_MEMORY.writeReflectionMarker({ supabase: supabase, userId: req.user.id, count: oracleTurnCount });\n            } else {\n              console.error(\"[oracle] reflection stored nothing at \" + oracleTurnCount + \" user turns; it is tried again on the next turn\");\n            }\n          }",
+   "          } finally {\n            // TM 2026-12-20: the marker moves to this count once the reflection has been tried. BEFORE: there was no marker.\n            await TERMAXIMUS_MEMORY.writeReflectionMarker({ supabase: supabase, userId: req.user.id, count: oracleTurnCount });\n          }"
+  ]
+ ]
+}

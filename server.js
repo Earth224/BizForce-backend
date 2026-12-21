@@ -23189,6 +23189,9 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
         .eq("user_id", req.user.id)
         .eq("role", "user");
 
+      // TFX 2026-12-20: a count that cannot be read is logged (its reason, never message text). BEFORE: skipped without a word.
+      if (oracleTurnCountResult.error) console.error("[oracle] reflection skipped this turn: the user-turn count could not be read (" +
+        (oracleTurnCountResult.error.code || oracleTurnCountResult.error.message || "unknown") + ")");
       if (!oracleTurnCountResult.error) {
         var oracleTurnCount = oracleTurnCountResult.count || 0;
 
@@ -23197,6 +23200,8 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
            BEFORE: only on a count that was an exact multiple of 6, so a missed count skipped six more turns. */
         var oracleReflectMarker = await TERMAXIMUS_MEMORY.readReflectionMarker({ supabase: supabase, userId: req.user.id });
         if (TERMAXIMUS_MEMORY.reflectionDue(oracleTurnCount, oracleReflectMarker)) {
+          // TFX 2026-12-20: true once the soul record or a distilled memory is stored. BEFORE: there was no such record.
+          var oracleReflectionStored = false;
           try {
             var priorSoulRecord = "";
             var soulRecordResult = await supabase
@@ -23289,18 +23294,16 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
               route: "POST /api/oracle (reflection)"
             });
             var reflectionRaw = (reflectionResult && reflectionResult.text) ? reflectionResult.text.trim() : "";
-            var reflectionCleaned = reflectionRaw.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+            /* TFX 2026-12-20: the reply is read by TERMAXIMUS_MEMORY.parseReflection (fences dropped anywhere, the first
+               {...} object parsed), and a reply it cannot use is logged once with its reason, never its text.
+               BEFORE: a fence was stripped only at the very start and end, the whole reply went to JSON.parse, and a
+               failed parse or missing fields were dropped without a word. */
+            var reflectionParsed = TERMAXIMUS_MEMORY.parseReflection(reflectionRaw);
+            if (reflectionParsed.reason) console.error("[oracle] reflection not stored: " + reflectionParsed.reason);
 
-            var reflectionParsed = null;
-            try {
-              reflectionParsed = JSON.parse(reflectionCleaned);
-            } catch (reflectionParseErr) {
-              reflectionParsed = null;
-            }
-
-            if (reflectionParsed && typeof reflectionParsed === "object") {
-              var soulRecordText = typeof reflectionParsed.soul_record === "string" ? reflectionParsed.soul_record.trim() : "";
-              var keyMemoryText  = typeof reflectionParsed.key_memory === "string" ? reflectionParsed.key_memory.trim() : "";
+            if (!reflectionParsed.reason) {
+              var soulRecordText = reflectionParsed.soul_record;
+              var keyMemoryText  = reflectionParsed.key_memory;
 
               if (soulRecordText) {
                 var soulRecordTimestamp = nowIso();
@@ -23320,7 +23323,9 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
 
                 if (soulRecordUpdate.error) {
                   console.error("[oracle] soul_record update error:", soulRecordUpdate.error.message);
-                } else if (!soulRecordUpdate.data || !soulRecordUpdate.data.length) {
+                } else if (soulRecordUpdate.data && soulRecordUpdate.data.length) {
+                  oracleReflectionStored = true;   // TFX 2026-12-20: the update stored it. BEFORE: not recorded.
+                } else {
                   var soulRecordInsert = await supabase
                     .from("agent_memory")
                     .insert({
@@ -23339,6 +23344,8 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
 
                   if (soulRecordInsert.error) {
                     console.error("[oracle] soul_record insert error:", soulRecordInsert.error.message);
+                  } else {
+                    oracleReflectionStored = true;   // TFX 2026-12-20: the insert stored it. BEFORE: not recorded.
                   }
                 }
               }
@@ -23363,6 +23370,8 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
 
                 if (keyMemoryInsert.error) {
                   console.error("[oracle] key_memory insert error:", keyMemoryInsert.error.message);
+                } else {
+                  oracleReflectionStored = true;   // TFX 2026-12-20: the distilled memory is stored. BEFORE: not recorded.
                 }
                 // TM 2026-12-20: keep the newest 200 oracle_distilled_ rows. BEFORE: they grew without end.
                 await TERMAXIMUS_MEMORY.capMemory({ supabase: supabase, userId: req.user.id, prefix: "oracle_distilled_" });
@@ -23371,8 +23380,14 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
           } catch (reflectionErr) {
             console.error("[oracle] reflection pass error:", reflectionErr.message || reflectionErr);
           } finally {
-            // TM 2026-12-20: the marker moves to this count once the reflection has been tried. BEFORE: there was no marker.
-            await TERMAXIMUS_MEMORY.writeReflectionMarker({ supabase: supabase, userId: req.user.id, count: oracleTurnCount });
+            /* TM 2026-12-20: the marker moves to this count once the reflection has been tried. BEFORE: there was no marker.
+               TFX 2026-12-20: only once something was stored; a reflection that stored nothing is logged and tried again on
+               the next turn, so one bad reply no longer costs six more turns. BEFORE: the marker moved whatever happened. */
+            if (oracleReflectionStored) {
+              await TERMAXIMUS_MEMORY.writeReflectionMarker({ supabase: supabase, userId: req.user.id, count: oracleTurnCount });
+            } else {
+              console.error("[oracle] reflection stored nothing at " + oracleTurnCount + " user turns; it is tried again on the next turn");
+            }
           }
         }
       }

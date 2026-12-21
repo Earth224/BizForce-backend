@@ -31,6 +31,9 @@
         the owner exempt; the member's day; $0.01 a search; Sources: only when used
      9  NO_INVENTION_RULE is the very last text
      10 zero network and zero real model calls
+     11 TFX 2026-12-20: a check run's residue guard (scripts/checkRunResidue.js) removes the council lines, gate
+        decisions, guard log, web-search rows, memory stream rows and reflection marker it caused under the check
+        account since its own start, reads them back, and touches nothing older and nobody else's
 
    MUTATE=<name> applies one mutation in memory; MUTATE=all runs each.
    ═════════════════════════════════════════════════════════════════════════════ */
@@ -42,7 +45,8 @@ const H = require("./_p21Harness");
 const s = require("./_shared");
 
 const SERVER = "@server.js", BRAIN = "@config/brain.js", CORE = "@lib/termaximusCore.js", MEM = "@lib/termaximusMemory.js", GUIDE = "@lib/guideAsk.js",
-  STORE = "@lib/storeWrite.js", SELF = "@lib/selfReview.js", PRESENCE = "scripts/termaximus-presence.js", ORACLE_PAGE = "oracle.html";
+  STORE = "@lib/storeWrite.js", SELF = "@lib/selfReview.js", PRESENCE = "scripts/termaximus-presence.js", ORACLE_PAGE = "oracle.html",
+  RESIDUE = "@scripts/checkRunResidue.js";   // TFX 2026-12-20: section 11. BEFORE: not loaded
 const MUTATIONS = {
   "recall-history-included": [[MEM, "      if (skip.length) q = q.not(\"id\", \"in\", \"(\" + skip.join(\",\") + \")\");", "      if (false) q = q.not(\"id\", \"in\", \"(\" + skip.join(\",\") + \")\");"]],
   "recall-too-many": [[MEM, "var RECALL_MAX_ROWS = 8;", "var RECALL_MAX_ROWS = 30;"]],
@@ -87,7 +91,15 @@ const MUTATIONS = {
   "council-month": [[MEM, "    var since = new Date(nowMs - 7 * 86400000).toISOString();\n    var r = await o.supabase.from(COUNCIL_TABLE)", "    var since = new Date(nowMs - 70 * 86400000).toISOString();\n    var r = await o.supabase.from(COUNCIL_TABLE)"]],
   "council-no-rule": [[SERVER, "      oracleTmReads[3], TERMAXIMUS_MEMORY.COUNCIL_RULE,", "      oracleTmReads[3],"]],
   "reflection-modulo": [[MEM, "  return typeof count === \"number\" && count - (marker || 0) >= REFLECTION_EVERY;", "  return typeof count === \"number\" && count % REFLECTION_EVERY === 0;"]],
-  "marker-unwritten": [[SERVER, "            await TERMAXIMUS_MEMORY.writeReflectionMarker({ supabase: supabase, userId: req.user.id, count: oracleTurnCount });\n", ""]],
+  // TFX 2026-12-20: the marker write is now inside "if (oracleReflectionStored)", 14 spaces in. BEFORE: 12 spaces, unconditional
+  "marker-unwritten": [[SERVER, "              await TERMAXIMUS_MEMORY.writeReflectionMarker({ supabase: supabase, userId: req.user.id, count: oracleTurnCount });\n", ""]],
+  // TFX 2026-12-20: the reflection's parse, logs and marker rule. BEFORE: none
+  "reflection-whole-reply-parse": [[MEM, "  var candidate = firstJsonObject(text);", "  var candidate = text;"]],
+  "reflection-reason-silent": [[SERVER, "            if (reflectionParsed.reason) console.error(\"[oracle] reflection not stored: \" + reflectionParsed.reason);\n", ""]],
+  "reflection-marker-on-failure": [[SERVER, "            if (oracleReflectionStored) {\n", "            if (true) {\n"]],
+  "reflection-soul-update-unrecorded": [[SERVER, "                  oracleReflectionStored = true;   // TFX 2026-12-20: the update stored it. BEFORE: not recorded.\n", ""]],
+  "reflection-count-error-silent": [[SERVER, "      if (oracleTurnCountResult.error) console.error(", "      if (false) console.error("]],
+  "reflection-logs-text": [[SERVER, "            if (reflectionParsed.reason) console.error(\"[oracle] reflection not stored: \" + reflectionParsed.reason);", "            if (reflectionParsed.reason) console.error(\"[oracle] reflection not stored: \" + reflectionParsed.reason + \" \" + reflectionRaw);"]],
   "cap-any-key": [[MEM, "      .eq(\"user_id\", o.userId).eq(\"agent_type\", \"oracle\").like(\"memory_key\", o.prefix + \"%\")\n      .order(\"created_at\", { ascending: false }).range(keep, keep + 499);",
     "      .eq(\"user_id\", o.userId).eq(\"agent_type\", \"oracle\")\n      .order(\"created_at\", { ascending: false }).range(keep, keep + 499);"],
     [MEM, "    var del = await o.supabase.from(\"agent_memory\").delete()\n      .eq(\"user_id\", o.userId).eq(\"agent_type\", \"oracle\").like(\"memory_key\", o.prefix + \"%\").in(\"id\", ids);", "    var del = await o.supabase.from(\"agent_memory\").delete()\n      .eq(\"user_id\", o.userId).eq(\"agent_type\", \"oracle\").in(\"id\", ids);"]],
@@ -101,9 +113,19 @@ const MUTATIONS = {
   "web-no-sources": [[SERVER, "      if (oracleSources) aiText += \"\\n\\n\" + oracleSources;", "      if (false) aiText += \"\\n\\n\" + oracleSources;"]],
   "web-no-used-up-line": [[SERVER, "      oracleWebPlan.usedUp ? TERMAXIMUS_MEMORY.WEB_SEARCH_USED_UP_LINE : \"\"", "      \"\""]],
   "web-unrecorded": [[SERVER, "      await TERMAXIMUS_MEMORY.recordWebSearches({ supabase: supabase, userId: req.user.id, searches: oracleSearches });", "      void 0;"]],
+  // TFX 2026-12-20: the residue guard's side-row sweep (section 11). BEFORE: none
+  "side-council-unswept": [[RESIDUE, "  { table: \"termaximus_council\" },\n", ""]],
+  "side-gates-unswept": [[RESIDUE, "  { table: \"gate_decisions\" },\n", ""]],
+  "side-no-window": [[RESIDUE, "select(\"id, user_id\").eq(\"user_id\", userId).gte(\"created_at\", from);", "select(\"id, user_id\").eq(\"user_id\", userId);"]],
+  "side-memory-wide": [[RESIDUE, "    narrow: function (q) { return q.or(\"memory_key.like.oracle_stream_%,memory_key.eq.oracle_reflection_marker\"); } }", "    narrow: function (q) { return q; } }"]],
+  "side-not-in-own-window": [[RESIDUE, "    (await deleteSideRows(supabase, sideFound)).forEach(function (d) { caught.push(d); });", "    void sideFound;"]],
+  "side-not-read-back": [[RESIDUE, "        if (f.ids.length) stillThere.push({ table: label, ids: f.ids, why: \"still present in the run window\" });", "        void 0;"]],
+  "side-missing-is-residue": [[RESIDUE, "        if (f.missing) return;\n", ""]],
+  "side-not-in-crash-sweep": [[RESIDUE, "        if (String(previous.user_id).toLowerCase() === subject) {", "        if (false) {"]],
+  "side-any-owner": [[RESIDUE, "    out[label] = { table: side.table, ids: (r.data || []).filter(function (row) { return isSubjectRow(row, subject, side.table); })", "    out[label] = { table: side.table, ids: (r.data || []).filter(function (row) { return true; })"]],
   "rule-not-last": [[BRAIN, "    memberBlocks.push(id.memberAfter, NO_INVENTION_RULE);", "    memberBlocks.push(NO_INVENTION_RULE, id.memberAfter);"]]
 };
-const T = H.setup(__filename, MUTATIONS, [SERVER, BRAIN, CORE, MEM, GUIDE, STORE, SELF, PRESENCE, ORACLE_PAGE]);
+const T = H.setup(__filename, MUTATIONS, [SERVER, BRAIN, CORE, MEM, GUIDE, STORE, SELF, PRESENCE, ORACLE_PAGE, RESIDUE]);   // TFX 2026-12-20: + RESIDUE. BEFORE: without it
 const { FILES, check, finish, J, libRequire } = T;
 const SRC = FILES[SERVER];
 const REPO = H.REPO;
@@ -285,8 +307,9 @@ function anthropicStub(o) {
         calls.push(JSON.parse(JSON.stringify(args)));
         if (failed < (o.failures || 0)) { failed++; const e = new Error("overloaded"); e.status = 529; throw e; }
         const isReflection = args.messages && args.messages[0] && /reflecting privately/.test(textOf(args.messages[0].content));
+        // TFX 2026-12-20: o.reflection replaces the reflection's reply text. BEFORE: always the clean JSON below.
         if (isReflection) return { model: args.model, stop_reason: "end_turn", usage: { input_tokens: 10, output_tokens: 5 },
-          content: [{ type: "text", text: "{\"soul_record\":\"Reflected.\",\"key_memory\":\"Prefers mornings.\"}" }] };
+          content: [{ type: "text", text: o.reflection != null ? o.reflection : "{\"soul_record\":\"Reflected.\",\"key_memory\":\"Prefers mornings.\"}" }] };
         return { model: args.model, stop_reason: "end_turn", usage: o.usage || { input_tokens: 10, output_tokens: 5 },
           content: o.content || [{ type: "text", text: o.reply || "The stars are clear." }] };
       } };
@@ -341,7 +364,7 @@ async function askOracle(o) {
   o = o || {};
   const userId = o.userId || MEMBER;
   const db = o.db || fakeDb(o.seed || world(userId), o.fail);
-  const stub = anthropicStub({ failures: o.failures, usage: o.usage, content: o.content, reply: o.reply });
+  const stub = anthropicStub({ failures: o.failures, usage: o.usage, content: o.content, reply: o.reply, reflection: o.reflection });   // TFX 2026-12-20: + reflection. BEFORE: not passed
   const handlers = {}, logs = [], waits = [];
   const ctx = serverCtx(ORACLE_CODE, db, stub, logs, waits, handlers, o.env);
   const body = Object.assign({ message: o.message || "What does my chart say about this year?" }, o.tz ? { tz: o.tz } : {}, o.pageContext !== undefined ? { page_context: o.pageContext } : {});
@@ -613,6 +636,8 @@ const firstText = (c) => {
   const R1 = await askOracle({ db: R1db });
   const markerAfter1 = (rowsOf(R1db, "agent_memory").find(r => r.memory_key === "oracle_reflection_marker") || {}).content;
   check("7.1 a failed count read skips this turn only: no reflection, the marker unchanged", !R1.calls.some(isRefl) && markerAfter1 === "6", markerAfter1);
+  // TFX 2026-12-20: and says so once, with the reason. BEFORE: not checked (it was silent)
+  check("7.1b ...and the skip is logged once with its reason", R1.logs.filter(l => /reflection skipped this turn: the user-turn count could not be read/.test(l)).length === 1, R1.logs.join(" | "));
   failCount = false;
   const R2 = await askOracle({ db: R1db });
   const markerAfter2 = (rowsOf(R1db, "agent_memory").find(r => r.memory_key === "oracle_reflection_marker") || {}).content;
@@ -637,6 +662,41 @@ const firstText = (c) => {
     left.some(r => r.id === "soul") && left.some(r => r.id === "mk") && left.some(r => r.id === "seo1") && n("oracle_message_", OTHER) === 210);
   const capOracle = await askOracle({ seed: world(MEMBER, { extra: { agent_memory: [world(MEMBER).agent_memory[0]].concat(k("oracle_message_", 203)) } }) });
   check("7.7 the Oracle's own memory write is followed by the cap", rowsOf(capOracle.db, "agent_memory").filter(r => /^oracle_message_/.test(r.memory_key)).length === 200);
+
+  /* TFX 2026-12-20: THE OWNER'S REAL SITUATION and replies that are not clean JSON. The owner's soul record stopped at
+     2026-09-08 with 2 distilled rows and 32 oracle_messages (16 member turns) to 2026-11-28, and no marker row: under the
+     old exact-multiple-of-6 rule turn 18 never came. BEFORE: none of these cases. */
+  const ownerTalk = () => { const out = []; for (let i = 0; i < 16; i++) { const t = NOW - (16 - i) * 86400000 * 5;
+    out.push({ id: "ou" + i, user_id: MEMBER, role: "user", content: "question " + i, created_at: iso(t) }, { id: "oa" + i, user_id: MEMBER, role: "assistant", content: "answer " + i, created_at: iso(t + 60000) }); } return out; };
+  const ownerMemory = () => [{ id: "soul", user_id: MEMBER, agent_type: "oracle", memory_key: "oracle_soul_record", memory_type: "conversation", title: "Soul Record", content: "September picture.", created_at: "2026-08-20T10:00:00.000Z", updated_at: "2026-09-08T17:00:44.000Z" },
+    { id: "d1", user_id: MEMBER, agent_type: "oracle", memory_key: "oracle_distilled_1", content: "first", created_at: "2026-08-30T10:00:00.000Z" },
+    { id: "d2", user_id: MEMBER, agent_type: "oracle", memory_key: "oracle_distilled_2", content: "second", created_at: "2026-09-08T17:00:44.000Z" }];
+  const ownerRun = (reflection, db) => askOracle({ db: db || fakeDb(world(MEMBER, { extra: { oracle_messages: ownerTalk(), agent_memory: ownerMemory() } })), reflection });
+  const memRows = (db) => rowsOf(db, "agent_memory");
+  const soulOf = (db) => (memRows(db).find(r => r.memory_key === "oracle_soul_record") || {}).content;
+  const markOf = (db) => (memRows(db).find(r => r.memory_key === "oracle_reflection_marker") || {}).content;
+  const distilledCount = (db) => memRows(db).filter(r => /^oracle_distilled_/.test(r.memory_key)).length;
+  const OW = await ownerRun();
+  check("7.8 the owner's case (16 member turns, no marker): the next turn reflects, rewrites the soul record, adds a distilled row and writes the marker at 17",
+    OW.calls.some(isRefl) && soulOf(OW.db) === "Reflected." && distilledCount(OW.db) === 3 && markOf(OW.db) === "17" && OW.res.statusCode === 200, [soulOf(OW.db), distilledCount(OW.db), markOf(OW.db)].join(" "));
+  const FE = await ownerRun("```json\n{\"soul_record\":\"Fenced picture.\",\"key_memory\":\"Fenced memory.\"}\n```");
+  check("7.9 a reply in a code fence is stored", soulOf(FE.db) === "Fenced picture." && distilledCount(FE.db) === 3 && markOf(FE.db) === "17", soulOf(FE.db));
+  const TX = await ownerRun("Here is my private record:\n{\"soul_record\":\"Wrapped {picture}.\",\"key_memory\":\"Wrapped memory.\"}\nThat is all.");
+  check("7.10 a reply with text before and after the JSON (and braces inside a value) is stored", soulOf(TX.db) === "Wrapped {picture}." && distilledCount(TX.db) === 3 && markOf(TX.db) === "17", soulOf(TX.db));
+  const SOL = await ownerRun("{\"soul_record\":\"Only the picture.\",\"key_memory\":\"\"}");
+  check("7.11 a reply with only the soul record updates it and moves the marker (no distilled row added)", soulOf(SOL.db) === "Only the picture." && distilledCount(SOL.db) === 2 && markOf(SOL.db) === "17", [soulOf(SOL.db), distilledCount(SOL.db), markOf(SOL.db)].join(" "));
+  const BAD_REPLY = "I would rather not keep a record of SECRETWORDS today.";
+  const BDdb = fakeDb(world(MEMBER, { extra: { oracle_messages: ownerTalk(), agent_memory: ownerMemory() } }));
+  const BD = await ownerRun(BAD_REPLY, BDdb);
+  const bdLogs = BD.logs.filter(l => /\[oracle\] reflection not stored: the reply held no JSON object/.test(l));
+  check("7.12 an unusable reply stores nothing, is logged once with its reason (never its text), leaves the marker unwritten and the reply untouched",
+    soulOf(BDdb) === "September picture." && distilledCount(BDdb) === 2 && markOf(BDdb) === undefined && bdLogs.length === 1 &&
+    !BD.logs.some(l => l.indexOf("SECRETWORDS") !== -1) && BD.logs.some(l => /tried again on the next turn/.test(l)) && BD.res.statusCode === 200 && BD.res.body && BD.res.body.reply === "The stars are clear.",
+    BD.logs.filter(l => /reflection/.test(l)).join(" | "));
+  const BD2 = await ownerRun(undefined, BDdb);
+  check("7.13 the next turn tries again and stores (the marker then moves to 18)", BD2.calls.some(isRefl) && soulOf(BDdb) === "Reflected." && markOf(BDdb) === "18", [soulOf(BDdb), markOf(BDdb)].join(" "));
+  const EMP = await ownerRun("   ");
+  check("7.14 an empty reply is logged with its reason and stores nothing", EMP.logs.some(l => /reflection not stored: the model's reply was empty/.test(l)) && soulOf(EMP.db) === "September picture." && markOf(EMP.db) === undefined);
 
   /* ══ 8. web search ══ */
   console.log("\n== 8. web search, switched off ==");
@@ -681,5 +741,112 @@ const firstText = (c) => {
   check("10.1 no fetch was made", FETCHES === 0, FETCHES);
   const realModel = (() => { try { return require.cache[rq.resolve("@anthropic-ai/sdk")] ? 1 : 0; } catch (e) { return 0; } })();
   check("10.2 every model call was a stub's (" + STUB_CALLS.anthropic + "), and the real SDK was never loaded", STUB_CALLS.anthropic > 30 && realModel === 0, STUB_CALLS.anthropic + " " + realModel);
+
+  /* ══ 11. TFX 2026-12-20: check runs remove the side rows they caused ══ */
+  console.log("\n== 11. check runs clean up their side rows ==");
+  const RES = (() => {
+    const m = { exports: {} };
+    const req = (n) => require(n);
+    req.main = undefined;
+    vm.runInNewContext(FILES[RESIDUE], { module: m, exports: m.exports, require: req, process, console: { log() {}, error() {} }, setTimeout, Promise });
+    return m.exports;
+  })();
+  const SUBJ = "53e6b330-d31c-4958-a10b-516397e7b9c9", ELSE = "eeeeeeee-0000-4000-8000-000000000005";
+  /* A small database of its own: eq, gt, gte, lte, in, or (like/eq pairs), limit, delete, head count; a table that is
+     not there answers 42P01; a delete can be made to fail; a hook can add a row while cleanup runs. */
+  function resDb(seed, o) {
+    o = o || {};
+    const tables = JSON.parse(JSON.stringify(seed)), deleted = [];
+    const like = (v, p) => new RegExp("^" + p.split("%").map(x => x.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&")).join(".*") + "$").test(String(v || ""));
+    function from(t) {
+      const filters = []; let del = false, head = false, lim = Infinity;
+      const b = {
+        select(c, opts) { if (opts && opts.head) head = true; return b; },
+        delete() { del = true; return b; },
+        eq(k, v) { if (!(o.leaky && k === "user_id" && !del)) filters.push(r => String(r[k]) === String(v)); return b; },
+        gt(k, v) { filters.push(r => typeof v === "number" ? r[k] > v : Date.parse(r[k]) > Date.parse(v)); return b; },
+        gte(k, v) { filters.push(r => Date.parse(r[k]) >= Date.parse(v)); return b; },
+        lte(k, v) { filters.push(r => Date.parse(r[k]) <= Date.parse(v)); return b; },
+        in(k, vs) { filters.push(r => vs.indexOf(r[k]) !== -1); return b; },
+        or(expr) { const alts = expr.split(",").map(p => { const [k, op, ...v] = p.split("."); const val = v.join("."); return r => op === "like" ? like(r[k], val) : String(r[k]) === val; });
+          filters.push(r => alts.some(a => a(r))); return b; },
+        order() { return b; }, limit(n) { lim = n; return b; },
+        then(res, rej) {
+          return Promise.resolve().then(() => {
+            if (!tables[t]) return { data: null, error: { code: "42P01", message: "relation \"" + t + "\" does not exist" } };
+            const hit = tables[t].filter(r => filters.every(fn => fn(r)));
+            if (del) {
+              if (o.failDelete === t) return { data: null, error: { message: "permission denied" } };
+              tables[t] = tables[t].filter(r => hit.indexOf(r) === -1); hit.forEach(r => deleted.push(t + ":" + r.id));
+              if (o.onDelete) { const h = o.onDelete; o.onDelete = null; h(tables); }
+              return { data: null, error: null };
+            }
+            return { data: head ? null : hit.slice(0, lim), count: hit.length, error: null };
+          }).then(res, rej);
+        }
+      };
+      return b;
+    }
+    return { tables, deleted, client: { from } };
+  }
+  const isoAgo = (ms) => new Date(Date.now() - ms).toISOString();
+  const sideSeed = (later) => ({
+    ai_tasks: [], model_calls: [],
+    termaximus_council: [{ id: "c-old", user_id: SUBJ, created_at: isoAgo(3600000) }, { id: "c-new", user_id: SUBJ, created_at: later }, { id: "c-else", user_id: ELSE, created_at: later }],
+    gate_decisions: [{ id: "g-old", user_id: SUBJ, created_at: isoAgo(3600000) }, { id: "g-new1", user_id: SUBJ, created_at: later }, { id: "g-new2", user_id: SUBJ, created_at: later }, { id: "g-else", user_id: ELSE, created_at: later }],
+    termaximus_guard_log: [{ id: "l-new", user_id: SUBJ, created_at: later }],
+    termaximus_web_searches: [{ id: "w-new", user_id: SUBJ, created_at: later }],
+    agent_memory: [{ id: "m-stream", user_id: SUBJ, memory_key: "oracle_stream_1", created_at: later }, { id: "m-marker", user_id: SUBJ, memory_key: "oracle_reflection_marker", created_at: later },
+      { id: "m-task", user_id: SUBJ, memory_key: "seo_ai_task_1", created_at: later }, { id: "m-oldstream", user_id: SUBJ, memory_key: "oracle_stream_0", created_at: isoAgo(3600000) },
+      { id: "m-else", user_id: ELSE, memory_key: "oracle_stream_9", created_at: later }]
+  });
+  async function guardRun(name, seedFn, o) {
+    const g0 = { name: "tfx-side-" + name + "-" + process.pid };
+    try { fs.unlinkSync(RES.journalPath(g0.name)); } catch (e) { /* none */ }
+    const db = resDb({}, o);
+    const guard = RES.createResidueGuard({ supabase: db.client, name: g0.name, subject: SUBJ });
+    await guard.sweepPrevious(SUBJ);
+    await new Promise(r => setTimeout(r, 15));
+    Object.assign(db.tables, seedFn(new Date().toISOString()));
+    if (o && o.drop) delete db.tables[o.drop];
+    const result = await guard.cleanup("end of run");
+    try { fs.unlinkSync(RES.journalPath(g0.name)); } catch (e) { /* gone */ }
+    return { db, result };
+  }
+  const idsLeft = (db, t) => (db.tables[t] || []).map(r => r.id).sort().join(",");
+  const G1 = await guardRun("main", sideSeed, { onDelete: (tables) => tables.termaximus_council.push({ id: "c-late", user_id: SUBJ, created_at: new Date().toISOString() }) });
+  check("11.1 cleanup removes the run's council lines, gate decisions, guard log, web-search rows, stream rows and marker under the check account",
+    ["c-new", "g-new1", "g-new2", "l-new", "w-new", "m-stream", "m-marker"].every(id => !JSON.stringify(G1.db.tables).includes("\"" + id + "\"")), J(G1.db.deleted));
+  check("11.2 ...and keeps what is older than the run, the check account's other memory keys, and every other user's rows",
+    idsLeft(G1.db, "termaximus_council") === "c-else,c-old" && idsLeft(G1.db, "gate_decisions") === "g-else,g-old" && idsLeft(G1.db, "agent_memory") === "m-else,m-oldstream,m-task",
+    [idsLeft(G1.db, "termaximus_council"), idsLeft(G1.db, "gate_decisions"), idsLeft(G1.db, "agent_memory")].join(" | "));
+  check("11.3 a council line that lands while cleanup runs (fire and forget) is removed too, and the read-back finds nothing left",
+    G1.db.deleted.indexOf("termaximus_council:c-late") !== -1 && G1.result.leftovers.length === 0, J(G1.result.leftovers));
+  const G2 = await guardRun("missing", sideSeed, { drop: "termaximus_web_searches" });
+  check("11.4 a side table that is not there yet (its migration not run) is skipped, not called residue", G2.result.leftovers.length === 0 && idsLeft(G2.db, "termaximus_council") === "c-else,c-old", J(G2.result.leftovers));
+  const G3 = await guardRun("faildel", sideSeed, { failDelete: "gate_decisions" });
+  check("11.5 a delete that fails leaves the rows named as residue (gate_decisions g-new1, g-new2)",
+    G3.result.leftovers.some(l => l.table === "gate_decisions" && J(l.ids.slice().sort()) === J(["g-new1", "g-new2"])), J(G3.result.leftovers));
+  /* the crash window: a journal left by a killed run of this subject; rows from inside its window go, rows after it stay */
+  const crashName = "tfx-side-crash-" + process.pid;
+  const startedAt = isoAgo(10 * 60000);
+  fs.writeFileSync(RES.journalPath(crashName), JSON.stringify({ name: crashName, started_at: startedAt, user_id: SUBJ, ledger_mark: 0, ids: { ai_tasks: [], model_calls: [] } }));
+  const lastSeen = new Date(Date.now() - 8 * 60000);
+  fs.utimesSync(RES.journalPath(crashName), lastSeen, lastSeen);
+  const CDb = resDb({ ai_tasks: [], model_calls: [],
+    termaximus_council: [{ id: "k-in", user_id: SUBJ, created_at: isoAgo(9 * 60000) }, { id: "k-after", user_id: SUBJ, created_at: isoAgo(2 * 60000) }, { id: "k-before", user_id: SUBJ, created_at: isoAgo(20 * 60000) }],
+    gate_decisions: [{ id: "q-in", user_id: SUBJ, created_at: isoAgo(9 * 60000) }], termaximus_guard_log: [], termaximus_web_searches: [], agent_memory: [] });
+  const CG = RES.createResidueGuard({ supabase: CDb.client, name: crashName, subject: SUBJ });
+  await CG.sweepPrevious(SUBJ);
+  try { fs.unlinkSync(RES.journalPath(crashName)); } catch (e) { /* gone */ }
+  check("11.6 a killed run's side rows are removed by the next run's startup sweep, inside the killed run's own window only",
+    idsLeft(CDb, "termaximus_council") === "k-after,k-before" && idsLeft(CDb, "gate_decisions") === "", idsLeft(CDb, "termaximus_council") + " | " + idsLeft(CDb, "gate_decisions"));
+  const G4 = await guardRun("leaky", sideSeed, { leaky: true });
+  check("11.8 a database that ignores the account filter on reads still never loses another user's row (checked row by row)",
+    idsLeft(G4.db, "termaximus_council").indexOf("c-else") !== -1 && idsLeft(G4.db, "gate_decisions").indexOf("g-else") !== -1 && idsLeft(G4.db, "agent_memory").indexOf("m-else") !== -1, J(G4.db.deleted));
+  check("11.7 the side list names the five places, and the guard still refuses the owner's account",
+    J(RES.SIDE_SWEEPS.map(x => x.table)) === J(["termaximus_council", "gate_decisions", "termaximus_guard_log", "termaximus_web_searches", "agent_memory"]) &&
+    (() => { const ex = process.exit; let code = null; process.exit = (c) => { code = c; throw new Error("exit"); };
+      try { RES.createResidueGuard({ supabase: CDb.client, name: "tfx-owner", subject: RES.OWNER_ACCOUNT_ID }); } catch (e) { /* refused */ } finally { process.exit = ex; } return code === 1; })());
   finish();
 })().catch(e => { console.error("\nThe check threw: " + (e && e.stack || e)); process.exit(1); });

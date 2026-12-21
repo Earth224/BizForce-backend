@@ -158,6 +158,63 @@ function isSubjectRow(row, subject, table) {
 }
 
 
+/* TFX 2026-12-20: THE ROWS A RUN CAUSES WITHOUT EVER SEEING THEIR IDS. The server code a check drives writes these on
+   its own: a council line after every agent run (termaximus_council, fire and forget), a gate decision for every gated
+   action (gate_decisions), and on the Oracle and Guide paths a guard log row, a web-search count, memory stream rows
+   and the reflection marker. None of them comes back to the check, so none can be record()ed; they are removed by the
+   same window as ai_tasks: the subject account, created at or after this run's own start, checked row by row. A table
+   that does not exist yet (its migration not run) is skipped and said once. BEFORE: only ai_tasks and model_calls were
+   swept, and every live check run left these rows under the check account. */
+const SIDE_SWEEPS = [
+  { table: "termaximus_council" },
+  { table: "gate_decisions" },
+  { table: "termaximus_guard_log" },
+  { table: "termaximus_web_searches" },
+  { table: "agent_memory", label: "agent_memory (oracle_stream_, oracle_reflection_marker)",
+    narrow: function (q) { return q.or("memory_key.like.oracle_stream_%,memory_key.eq.oracle_reflection_marker"); } }
+];
+function sideTableMissing(error) {
+  const text = String((error && (error.code + " " + error.message)) || "");
+  return /42P01|PGRST205|does not exist|Could not find the table/i.test(text);
+}
+/* The subject's side rows created in [from, until] (until optional): { label: { ids, error, missing } }. Read only. */
+async function readSideRows(supabase, subject, userId, from, until) {
+  const out = {};
+  for (const side of SIDE_SWEEPS) {
+    const label = side.label || side.table;
+    let q = supabase.from(side.table).select("id, user_id").eq("user_id", userId).gte("created_at", from);
+    if (until) q = q.lte("created_at", until);
+    if (side.narrow) q = side.narrow(q);
+    const r = await q.limit(5000);
+    if (r.error) { out[label] = { table: side.table, ids: [], missing: sideTableMissing(r.error), error: r.error.message }; continue; }
+    out[label] = { table: side.table, ids: (r.data || []).filter(function (row) { return isSubjectRow(row, subject, side.table); })
+      .map(function (row) { return row.id; }) };
+  }
+  return out;
+}
+/* Delete what readSideRows found, by id, in chunks. Returns [{ table, label, ids, removed, why }]. */
+async function deleteSideRows(supabase, found) {
+  const done = [];
+  for (const label of Object.keys(found)) {
+    const f = found[label];
+    if (!f.ids.length) continue;
+    let failed = null;
+    for (let i = 0; i < f.ids.length; i += 200) {
+      const del = await supabase.from(f.table).delete().in("id", f.ids.slice(i, i + 200));
+      if (del.error) { failed = del.error.message; break; }
+    }
+    done.push({ table: label, ids: f.ids, removed: !failed, why: failed });
+  }
+  return done;
+}
+const sideMissingSaid = {};
+function sayMissingSide(found) {
+  Object.keys(found).forEach(function (label) {
+    const f = found[label];
+    if (f.missing && !sideMissingSaid[label]) { sideMissingSaid[label] = true; console.log("[residue] " + label + ": table not there (migration not run); skipped"); }
+  });
+}
+
 function createResidueGuard(options) {
   const supabase = options.supabase;
   const name = options.name;
@@ -313,18 +370,31 @@ function createResidueGuard(options) {
           if (del.error) found.failed.push(table + ": could not delete " + extra.join(", ") + " (" + del.error.message + ")");
           else found.removed += extra.length;
         }
+        /* TFX 2026-12-20: and the side rows (SIDE_SWEEPS) the crashed run caused in the same window, same account.
+           BEFORE: not swept. */
+        if (String(previous.user_id).toLowerCase() === subject) {
+          const sideFound = await readSideRows(supabase, subject, previous.user_id, previous.started_at, until);
+          sayMissingSide(sideFound);
+          const sideDone = await deleteSideRows(supabase, sideFound);
+          sideDone.forEach(function (d) {
+            if (!found.rows[d.table]) found.rows[d.table] = [];
+            found.rows[d.table] = found.rows[d.table].concat(d.ids);
+            if (d.removed) found.removed += d.ids.length; else found.failed.push(d.table + ": could not delete " + d.ids.length + " row(s) (" + d.why + ")");
+          });
+        }
       }
 
       forget();
     }
 
-    const total = tables.reduce(function (n, t) { return n + found.rows[t].length; }, 0);
+    // TFX 2026-12-20: counts every key, side tables included. BEFORE: only the guard's own tables.
+    const total = Object.keys(found.rows).reduce(function (n, t) { return n + found.rows[t].length; }, 0);
     if (!total && !found.failed.length) {
       console.log("[residue] startup sweep: nothing left by a previous run.");
     } else {
       console.log("[residue] startup sweep: found " + total + " row(s) left by a previous run" +
         (found.journal ? " started " + found.journal.started_at : "") + ":");
-      tables.forEach(function (t) {
+      Object.keys(found.rows).forEach(function (t) {   // TFX 2026-12-20: every key. BEFORE: tables.forEach
         if (found.rows[t].length) console.log("[residue]   " + t + ": " + found.rows[t].join(", "));
       });
       console.log("[residue]   removed " + found.removed + " of " + total + ".");
@@ -413,6 +483,11 @@ function createResidueGuard(options) {
       }
     }
 
+    /* TFX 2026-12-20: the side rows (SIDE_SWEEPS) this run caused, same account, same start. BEFORE: not swept. */
+    const sideFound = await readSideRows(supabase, subject, state.user_id, state.started_at, null);
+    sayMissingSide(sideFound);
+    (await deleteSideRows(supabase, sideFound)).forEach(function (d) { caught.push(d); });
+
     return caught;
   }
 
@@ -499,6 +574,18 @@ function createResidueGuard(options) {
         ", model_calls from this run: " + callIds.length);
       if (taskIds.length) stillThere.push({ table: "ai_tasks", ids: taskIds, why: "still present in the run window" });
       if (callIds.length) stillThere.push({ table: "model_calls", ids: callIds, why: "still present in the run window" });
+      /* TFX 2026-12-20: the side tables are read back too; a read that fails (other than a missing table) is residue
+         until proven otherwise. BEFORE: not read back. */
+      const sideLeft = await readSideRows(supabase, subject, state.user_id, state.started_at, null);
+      const sideCounts = [];
+      Object.keys(sideLeft).forEach(function (label) {
+        const f = sideLeft[label];
+        if (f.missing) return;
+        if (f.error) { stillThere.push({ table: label, ids: ["(unread)"], why: "could not verify: " + f.error }); return; }
+        sideCounts.push(label + ": " + f.ids.length);
+        if (f.ids.length) stillThere.push({ table: label, ids: f.ids, why: "still present in the run window" });
+      });
+      console.log("[residue] final read-back — side rows from this run: " + sideCounts.join(", "));
     } else {
       /* No account recorded: the id list is the only evidence available. */
       leftovers.forEach(function (l) { stillThere.push(l); });
@@ -738,5 +825,7 @@ module.exports = {
   OWNER_ACCOUNT_ID: OWNER_ACCOUNT_ID,
   ENTITLED_CHECK_EMAIL: ENTITLED_CHECK_EMAIL,
   SUBJECT_ENV: SUBJECT_ENV,
+  SIDE_SWEEPS: SIDE_SWEEPS,   // TFX 2026-12-20: for the cleanup check. BEFORE: not exported
+  readSideRows: readSideRows,
   OWNER_ACCOUNT_CHECKS: OWNER_ACCOUNT_CHECKS   // NAMED (Dec 13 2026, FX): for scripts/checkRunChecks.js (runChecks.js's list must equal it). BEFORE not exported
 };
