@@ -598,6 +598,7 @@ const firstText = (c) => {
   const presSend = pres.slice(pres.indexOf("formData.append(\"agent_type\", \"oracle\");"), pres.indexOf("filesForRequest.forEach(", pres.indexOf("formData.append(\"agent_type\", \"oracle\");")));
   check("F1. oracle.html sends tz with its zone line", zoneLine.test(page));
   check("F2. the floating Termaximus sends tz exactly as oracle.html does, before its files", zoneLine.test(presSend), presSend.slice(0, 300));
+  // PID 2026-12-20: the revision follows the PID frontend (the Edit profile sheet, the BizForce ID chip, Live's Share above Tools). BEFORE: TM's revision
   check("F3. sw.js SHELL_REV \"id1\"", /\nvar SHELL_REV = "id1";/.test(FILES[SW] || ""));
   check("F4. no fetch was made", FETCHES === 0, FETCHES);
   const realModel = (() => { try { return require.cache[rq.resolve("@anthropic-ai/sdk")] ? 1 : 0; } catch (e) { return 0; } })();
