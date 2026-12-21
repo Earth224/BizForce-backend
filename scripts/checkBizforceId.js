@@ -6,7 +6,8 @@
         single-character typo in 300 of them fails; a random draw uses all 32 characters; the brief's own (i+1) weights
         are shown to miss some typos, which is why the odd weights are used
      2  the card schema: the five colours with their exact hex, four imagery kinds, two finishes, three inks, the
-        signature fonts EXACTLY the digital card editor's list (digital-cards.html _FONT_GROUPS, in order), angle -15 to
+        signature fonts EXACTLY the 24 of the PIDB brief in their two groups (PIDB 2026-12-20. BEFORE: the digital card
+        editor's list, digital-cards.html _FONT_GROUPS), a saved older font kept, angle -15 to
         +10, placement in percent, unknown keys refused, Life Path and numerology refused, the ID photo only the member's own
      3  the routes: GET /api/id/me issues one number (carrying over business name and city from the old Business ID page),
         a second call returns the same number, a free account gets { member: false }, a missing table answers unavailable;
@@ -28,7 +29,8 @@ const MUTATIONS = {
   "alphabet-has-i": [[LIB, "var ALPHABET = \"0123456789ABCDEFGHJKMNPQRSTVWXYZ\";", "var ALPHABET = \"0123456789ABCDEFGHIKMNPQRSTVWXYZ\";"]],
   "parse-skips-check": [[LIB, "  if (checkCharFor(eight.slice(0, 7)) !== eight.charAt(7)) return { reason: \"check\" };\n", ""]],
   "gold-wrong": [[LIB, "gold: [\"#F2C46B\", \"#E08A4C\", \"#B04CE0\"],", "gold: [\"#F2C46B\", \"#E08A4C\", \"#B04CE1\"],"]],
-  "font-missing": [[LIB, "\"permanentmarker\", ", ""]],
+  // PIDB 2026-12-20: the font list is the brief's 24. BEFORE: the mutation dropped "permanentmarker" from the editor's list.
+  "font-missing": [[LIB, "\"sassyfrass\", ", ""]],
   "angle-wide": [[LIB, "out.angle = clamp(v, -15, 10)", "out.angle = clamp(v, -30, 30)"]],
   "numerology-allowed": [[LIB, "var NEVER_WORDS = /\\blife\\s*path\\b|\\bnumerolog/i;", "var NEVER_WORDS = /^$x/;"]],
   "photo-any-url": [[LIB, "(o.lenient || (o.photoPrefix && v.indexOf(o.photoPrefix) === 0))", "true"]],
@@ -50,7 +52,8 @@ const MUTATIONS = {
   "mig-unsafe": [[MIG, "CHECK (score > -1 AND score < 101)", "CHECK (score >= 0 AND score <= 100)"]],
   // PID 2026-12-20: the frontend (section 6)
   "fe-qr-wrong-site": [["scripts/bf-bizforce-id.js", "var SITE = \"https://bizforceai.net\";", "var SITE = \"https://bizforceai.com\";"]],
-  "fe-font-dropped": [["scripts/bf-bizforce-id.js", "    [\"greatvibes\", \"Great Vibes\", \"Great+Vibes\", \"'Great Vibes', cursive\"],\n", ""]],
+  // PIDB 2026-12-20: the page's list is the 24 self-hosted fonts. BEFORE: the mutation dropped the Google "Great+Vibes" entry.
+  "fe-font-dropped": [["scripts/bf-bizforce-id.js", "[\"greatvibes\", \"Great Vibes\", \"SCRIPT\"], ", ""]],
   "fe-button-always": [["scripts/bf-bizforce-id.js", "var bc = o.businessCard && d.business_card ?", "var bc = true ?"]],
   "fe-verify-weights": [["scripts/bf-id-verify.js", "WEIGHTS = [1, 3, 5, 7, 9, 11, 13]", "WEIGHTS = [1, 2, 3, 4, 5, 6, 7]"]],
   "fe-angle-wide": [["bizforce-id.html", "id=\"idcAngle\" min=\"-15\" max=\"10\"", "id=\"idcAngle\" min=\"-30\" max=\"30\""]]
@@ -105,9 +108,14 @@ const SRC = FILES[SERVER], MIGT = FILES[MIG];
     const block = cards.slice(groupsAt, end);
     while ((m = re.exec(block))) editorFonts.push(m[1] || m[2]);
   }
-  check("2.3 the signature fonts are EXACTLY the digital card editor's list, in its order", editorFonts.length > 20 && J(M.FONTS) === J(editorFonts),
-    "editor " + J(editorFonts) + " lib " + J(M.FONTS));
-  const good = M.checkCard({ colour: "gold", imagery: "constellation", finish: "matte", ink: "gold", font: "cinzel", angle: -40, x: 140, y: -3, size: 9,
+  // PIDB 2026-12-20: the 24 fonts of the brief, grouped, Allison first and the default. BEFORE: EXACTLY the digital card editor's list.
+  void editorFonts;
+  const PIDB24 = [["SIGNATURE", ["allison", "hurricane", "qwitchergrypen", "herrvonmuellerhoff", "babylonica", "monsieurladoulaise", "mrssaintdelafield", "sassyfrass", "inspiration", "mrdafoe"]],
+    ["SCRIPT", ["parisienne", "greatvibes", "allura", "italianno", "tangerine", "sacramento", "lobster", "lobstertwo", "pacifico", "yellowtail", "kaushanscript", "courgette", "dancingscript", "fondamento"]]];
+  check("2.3 the signature fonts are EXACTLY the brief's 24 in two groups, in order; a new card uses Allison", J(M.FONT_GROUPS) === J(PIDB24) && J(M.FONTS) === J(PIDB24[0][1].concat(PIDB24[1][1])) && M.DEFAULT_CARD.font === "allison",
+    J(M.FONT_GROUPS));
+  check("2.3b a font outside the 24 is refused, unless it is the card's saved font", !!M.checkCard({ font: "cinzel" }).error && !!M.checkCard({ font: "cinzel" }, { storedFont: "cinzel" }).value);
+  const good = M.checkCard({ colour: "gold", imagery: "constellation", finish: "matte", ink: "gold", font: "parisienne", angle: -40, x: 140, y: -3, size: 9,
     show: { sun: false }, business: "Acme", title: "Founder", city: "Austin", signature: "A. Member", business_button: false, compat: false });
   check("2.4 a good card passes; angle clamps to -15..+10, placement to 0..100 percent, size to 0.6..1.8",
     good.value && good.value.angle === -15 && good.value.x === 100 && good.value.y === 0 && good.value.size === 1.8 && good.value.show.sun === false && good.value.show.city === true, J(good));
@@ -287,7 +295,7 @@ const SRC = FILES[SERVER], MIGT = FILES[MIG];
     const fr = w.document.querySelector(".bfid-front"), bk = w.document.querySelector(".bfid-back"), ft = fr.textContent, bt = bk.textContent;
     check("6.1 the front: the brand, MEMBER IDENTIFICATION, ID NO and the number, the name, @handle, the five details", /BIZFORCE AI/.test(ft) && /MEMBER/.test(ft) && /IDENTIFICATION/.test(ft) &&
       ft.indexOf("ID NO") !== -1 && ft.indexOf(data.id_number) !== -1 && ft.indexOf("@" + data.holder.handle) !== -1 &&
-      ["Business", "Title", "City", "Sun sign"].every(k => ft.indexOf(k) !== -1) && ft.indexOf("Stone Studio") !== -1, ft.slice(0, 300));
+      ["Business", "Title", "City", "Astrology"].every(k => ft.indexOf(k) !== -1) && ft.indexOf("Stone Studio") !== -1 && !/sun sign/i.test(ft), ft.slice(0, 300)); // PIDB 2026-12-20: Astrology. BEFORE: "Sun sign".
     check("6.2 never on the card: Life Path, numerology, an address or a full birth date", !/life\s*path|numerolog|address|born|birth/i.test(ft + bt), (ft + bt).slice(0, 200));
     check("6.3 the pattern: 3 rosettes (18 ellipses each) and 14 wavy lines at 50%", fr.querySelectorAll("svg[style*=\"opacity:.5\"] ellipse").length === 54 &&
       fr.querySelectorAll("svg[style*=\"opacity:.5\"] polyline").length === 14);
@@ -318,8 +326,9 @@ const SRC = FILES[SERVER], MIGT = FILES[MIG];
     const good = M.generate(crypto.randomBytes), typo = good.slice(0, 11) + (good[11] === "0" ? "1" : "0");
     check("6.14 Verify as you type: the page's rule is the server's (a whole number reads whole, a typo is caught, I is named)",
       V.read(good).state === "whole" && V.read(typo).state === "bad" && /never use the letter I/.test(V.read("BF-I000").text) && V.shape("bf0000aaaa") === "BF-0000-AAAA");
+    // PIDB 2026-12-20: the section is "Signature" (fonts, draw, upload). BEFORE: "Signature style".
     check("6.15 the customizer: Back and Done, Flip card and View full screen, the sections in the brief's order",
-      ["ID photo", "Card colour", "Background imagery", "Finish", "Details on the card", "Details", "Signature style", "Verify a BizForce ID"].every((h, i, a) => PAGE.indexOf(">" + h + "</h2>") !== -1 && (i === 0 || PAGE.indexOf(">" + a[i - 1] + "</h2>") < PAGE.indexOf(">" + h + "</h2>"))) &&
+      ["ID photo", "Card colour", "Background imagery", "Finish", "Details on the card", "Details", "Signature", "Verify a BizForce ID"].every((h, i, a) => PAGE.indexOf(">" + h + "</h2>") !== -1 && (i === 0 || PAGE.indexOf(">" + a[i - 1] + "</h2>") < PAGE.indexOf(">" + h + "</h2>"))) &&
       />Back<\/a>/.test(PAGE) && />Done<\/button>/.test(PAGE) && />Flip card<\/button>/.test(PAGE) && />View full screen<\/button>/.test(PAGE));
     check("6.15 ... the two switches and the note", /"Business card button on my ID"/.test(PAGE) && /"Let members check compatibility with me"/.test(PAGE) && PAGE.indexOf("Home address and full birth date are never on the card.") !== -1);
     check("6.16 a free account sees the membership words and See membership", PAGE.indexOf("Member ID cards are part of the BizForce membership. Join to see member IDs and get your own.") !== -1 &&

@@ -57639,6 +57639,17 @@ const pidIdRoutes = require("./lib/memberIds").mountMemberIdRoutes(app, {
     return sun ? sun.sign : null;
   }
 });
+/* PIDB 2026-12-20: a member's handwritten signature, kept privately (lib/signatures.js, migration 231): the owner's vector,
+   the protected picture visitors get, the duplicate check and the owner's audit log (GET /api/owner/signature-events).
+   Fails soft until 231 runs. BEFORE: the card's signature was only text in a font. */
+require("./lib/signatures").mountSignatureRoutes(app, {
+  sb: supabase, requireAuth: requireAuth, limiter: pidIdLimiter, now: function () { return Date.now(); },
+  planOf: function (userId) { return getUserPlan(userId); },
+  pagePublic: function (userId) { return ownerPagePublic(userId); },
+  viewerIdFrom: viewerIdFrom, isOwnerAccount: isOwnerAccount,
+  ensureIssued: function (userId) { return pidIdRoutes.ensureIssued(userId); },
+  cleanCard: require("./lib/memberIds").cleanCard, colours: require("./lib/memberIds").COLOURS
+});
 require("./lib/compat").mountCompatRoutes(app, {
   sb: supabase, requireAuth: requireAuth, requireActiveSubscription: requireActiveSubscription, aiLimiter: aiLimiter,
   now: function () { return Date.now(); },

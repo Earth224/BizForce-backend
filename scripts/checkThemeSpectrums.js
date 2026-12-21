@@ -521,6 +521,12 @@ function allowedAt(f, t, i) {
      line. BEFORE: no such exception. */
   if (f === "bizforce-id.html" || f === "id.html" || f === "scripts/bf-bizforce-id.js" || f === "scripts/bf-profile-sheet.js" || f === "scripts/bf-crop.js") return "PID ID card and editor: brief Dec 20 2026";
   if (f === "profile.html" && /^\s*\.pf-(?:inline-bar|ib-)|^\s*\.pf-inline-bar \.pf-ib-/.test(lineAt(t, i))) return "PID ID card and editor: brief Dec 20 2026";
+  /* PIDB 2026-12-20: "PIDB signature and ghost: brief Dec 20 2026". The signature switch, fonts dropdown, pad and upload (the
+     BizForce gradient on the selected switch and Use signature, the cyan group headings, the dark pad) and the ghost cut-out
+     keep the brief's exact values whatever the member's theme, as the PID card and editor do. Limited to exactly:
+     scripts/bf-signature.js, scripts/bf-ghost.js and css/bf-signature-fonts.css (whole files). No other file or line.
+     BEFORE: no such exception. */
+  if (f === "scripts/bf-signature.js" || f === "scripts/bf-ghost.js" || f === "css/bf-signature-fonts.css") return "PIDB signature and ghost: brief Dec 20 2026";
   return null;
 }
 const leftover = [], allowedCount = {};

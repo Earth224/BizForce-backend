@@ -451,8 +451,8 @@ function sendWorld(lead, opts) {
     // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
     // NAMED (Dec 19 2026, LX): BEFORE "om1"; AFTER "lx1" (Share your Live, the Full camera zoom, 4,000-character descriptions, the Live title and cover; bf-live.js, bf-composer.js, bf-feed.js, bf-post-page.js, inbox.html)
     // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
-    // PID 2026-12-20: SHELL_REV "id1" (the Edit profile sheet, the BizForce ID chip, Live's Share above Tools). BEFORE: TM's revision
-    check("G8. sw.js SHELL_REV is \"ct\"", /var SHELL_REV = "id1";/.test(FILES["sw.js"]));
+    // PIDB 2026-12-20: SHELL_REV "id2" (the BizForce ID card and its customizer: the ghost, the signatures, Astrology). BEFORE: PID's revision
+    check("G8. sw.js SHELL_REV is \"ct\"", /var SHELL_REV = "id2";/.test(FILES["sw.js"]));
     check("G9. the Privacy Policy no longer says Mastodon receives outreach replies", !/Bluesky and Mastodon: replies sent through outreach/.test(FILES["privacy.html"]));
     const smsPage = FILES[SMS] || "";
     check("G10. sms.html sends where and when consent was given, or no consent", /consent_source: source, consent_at: day \+ "T00:00:00\.000Z"/.test(smsPage) && /id="sms-add-source"/.test(smsPage) && /id="sms-bulk-source"/.test(smsPage));

@@ -611,7 +611,13 @@ const ADDED = [
   ["get", "/api/id/of/:userId"],                                // public, rate-limited: a member's card for the chip (667 -> 668)
   ["get", "/api/id/verify/:number"],                            // public, rate-limited: check an ID number (668 -> 669)
   ["get", "/api/compat/:userId"],                               // members: a saved compatibility reading, no model call (669 -> 670)
-  ["post", "/api/compat/:userId"]                               // members, aiLimiter and spend caps: make the reading (670 -> 671)
+  ["post", "/api/compat/:userId"],                              // members, aiLimiter and spend caps: make the reading (670 -> 671)
+  // PIDB 2026-12-20: BEFORE the compatibility routes above ended the list. AFTER the handwritten signature routes (lib/signatures.js).
+  ["put", "/api/id/me/signature"],                              // sign-in, active members only inside: save a drawn or uploaded signature (671 -> 672)
+  ["delete", "/api/id/me/signature"],                           // sign-in: remove it (672 -> 673)
+  ["get", "/api/id/signature/:userId"],                         // sign-in, the owner alone: the vector itself (673 -> 674)
+  ["get", "/api/id/sigimg/:userId"],                            // public route, rate-limited; signed-in members only inside: the protected picture (674 -> 675)
+  ["get", "/api/owner/signature-events"]                        // sign-in, the platform owner alone inside: the signature audit log (675 -> 676)
 ];
 /* Routes removed since, each on purpose, by a later change. */
 const REMOVED = new Set([

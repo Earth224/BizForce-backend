@@ -328,7 +328,10 @@ function analyse(file) {
     b.topNames = new Set(b.decls.filter(d => d.top).map(d => d.name));
     return b;
   });
-  const wrapperOf = (b, name) => b.wrappers[name] || page.wrappers[name];
+  // PIDB 2026-12-20: own wrapper names only, so a call named like an Object.prototype member (the vendored MediaPipe
+  // bundle calls constructor(...)) is not read as a wrapper. BEFORE: b.wrappers[name] || page.wrappers[name].
+  const own = (o, name) => (Object.prototype.hasOwnProperty.call(o, name) ? o[name] : undefined);
+  const wrapperOf = (b, name) => own(b.wrappers, name) || own(page.wrappers, name);
 
   function tools(b) {
     const toks = b.toks;
