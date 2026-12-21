@@ -598,7 +598,7 @@ const firstText = (c) => {
   const presSend = pres.slice(pres.indexOf("formData.append(\"agent_type\", \"oracle\");"), pres.indexOf("filesForRequest.forEach(", pres.indexOf("formData.append(\"agent_type\", \"oracle\");")));
   check("F1. oracle.html sends tz with its zone line", zoneLine.test(page));
   check("F2. the floating Termaximus sends tz exactly as oracle.html does, before its files", zoneLine.test(presSend), presSend.slice(0, 300));
-  check("F3. sw.js SHELL_REV \"tm1\"", /\nvar SHELL_REV = "tm1";/.test(FILES[SW] || ""));
+  check("F3. sw.js SHELL_REV \"id1\"", /\nvar SHELL_REV = "id1";/.test(FILES[SW] || ""));
   check("F4. no fetch was made", FETCHES === 0, FETCHES);
   const realModel = (() => { try { return require.cache[rq.resolve("@anthropic-ai/sdk")] ? 1 : 0; } catch (e) { return 0; } })();
   check("F5. every model call was a stub's (" + STUB_CALLS.anthropic + "), and the real SDK was never loaded", STUB_CALLS.anthropic > 20 && realModel === 0, STUB_CALLS.anthropic + " " + realModel);

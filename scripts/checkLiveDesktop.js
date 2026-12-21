@@ -60,6 +60,8 @@ const MUTATIONS = {
   "fit-default-fill": [[LIVE, "if (!host) S.dkFit = \"fit\";", "if (!host) S.dkFit = \"fill\";"]],
   "fit-for-wide": [[LIVE, "    r.classList.toggle(\"is-upright\", up && !hosting);", "    r.classList.toggle(\"is-upright\", !hosting);"]],
   "wide-player-084": [[LIVE, "Math.min(w * fh / fw, room)", "Math.min(w * 0.84, room)"]],
+  // PID 2026-12-20: Share your Live back on the bottom row, left of Tools (B6)
+  "pid-share-beside-tools": [[LIVE, "    \"@media (max-width: 760px){#bflv:not(.bflv-dk) .bflv-xsw{right:14px;width:50px;bottom:calc(106px + env(safe-area-inset-bottom, 0px))}}\",\n", ""]],
   "theater-keeps-nav": [[LIVE, "    \"#bflv.bflv-dk.is-theater .bfdk-nav{display:none}\",\n", ""]],
   // NAMED (Dec 17 2026, LDVF): an upright stream only (fix 4: a wide one fills the monitor under the chat), caught by D27. BEFORE the anchor "    if (full && !r.classList..."
   "full-under-chat": [[LIVE, "    if (full && up && !r.classList.contains(\"chat-off\")) { var ch = document.getElementById(\"bfdkChat\"); if (ch) aw = ", "    if (false) { var ch = document.getElementById(\"bfdkChat\"); if (ch) aw = "]],
@@ -763,7 +765,7 @@ async function phoneChecks(browser) {
   const errs = [], srvErrs = [];
   const GUESTS = [{ id: G1, name: "Darnell King" }, { id: G2, name: "Luna Sweets", muted: true }];
   // each run its own world, started 42.5 minutes ago at that moment, so both runs read "43 min ago" and their own room's count
-  async function run(vp, text, wideOut) {
+  async function run(vp, text, wideOut, geoOut) {   // PID 2026-12-20: geoOut, the host's Share, Tools and chat boxes. BEFORE no fourth argument
     const W = world(42.5), srv = await serve(W), base = "http://127.0.0.1:" + srv.address().port;
     const ctx = await browser.newContext({ viewport: vp, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
     await ctx.addInitScript(initScript);
@@ -787,6 +789,10 @@ async function phoneChecks(browser) {
       await h.evaluate(() => { const S = window.BFLive.state(); clearInterval(S.clock); document.getElementById("bflvClock").textContent = "42:18"; });
       await h.waitForFunction(() => { const b = document.getElementById("bflvCbar"); return b && !b.hidden; }, null, { timeout: 15000 }).catch(() => {});
       await snap(h, "host");
+      // PID 2026-12-20: the boxes of Share your Live, Tools and the chat (the comments and the comment bar), on the host's live screen. BEFORE not measured
+      if (geoOut) geoOut.push(await h.evaluate(() => { const bx = el => { if (!el) return null; const q = el.getBoundingClientRect(); return q.width > 0 && q.height > 0 ? [q.left, q.top, q.right, q.bottom] : null; };
+        return { share: bx(document.querySelector(".bflv-xsw")), tools: bx(document.querySelector(".bflv-tbtn")), vw: innerWidth, vh: innerHeight,
+          chat: [].slice.call(document.querySelectorAll(".bflv-cmts, #bflvCbar")).map(bx).filter(Boolean) }; }));
       await h.evaluate(g => { const G = window.BFLive.gState(); G.snap = Object.assign({}, G.snap, { layout: "boxes", on: g, host: { name: "Earth Rose" } }); }, GUESTS); await snap(h, "host-boxes");
       await h.evaluate(() => { window.BFLive.gState().snap.layout = "grid"; }); await snap(h, "host-grid");
       await h.evaluate(() => window.BFLive.gSheet("requests")); await h.waitForSelector(".bflv-gsheet .bflv-glay", { timeout: 10000 }); await snap(h, "guests-sheet");
@@ -811,7 +817,7 @@ async function phoneChecks(browser) {
     const now = FILES[LIVE];
     const WIDTHS = (process.env.DESK_B_WIDTHS || "360,390,430").split(",").map(Number);
     for (const vp of [{ width: 360, height: 780 }, { width: 390, height: 844 }, { width: 430, height: 932 }].filter(v => WIDTHS.indexOf(v.width) !== -1)) {
-      const wide = [], a = await run(vp, old), b = await run(vp, now, wide), keys = ["now", "golive", "host", "host-boxes", "host-grid", "guests-sheet", "viewer", "viewer-upright"];
+      const wide = [], geo = [], a = await run(vp, old), b = await run(vp, now, wide, geo), keys = ["now", "golive", "host", "host-boxes", "host-grid", "guests-sheet", "viewer", "viewer-upright"];
       // NAMED (Dec 19 2026, LX): Live now (the LIVE grid) and Go live (the cover and the 32-character title) change by design and are left out; both must
       // still be there and differ. BEFORE every key had to be identical
       const LX_CHANGED = ["now", "golive"], lxOk = LX_CHANGED.every(k => a[k] && b[k] && !a[k].equals(b[k]));
@@ -820,6 +826,12 @@ async function phoneChecks(browser) {
       check("B" + (vp.width === 360 ? 1 : vp.width === 390 ? 2 : 3) + ". " + vp.width + " wide: Live now, Go live, the host's live (alone, Boxes and Grid with guests), the Guests sheet, the viewer with a pinned product and the viewer of a playing upright stream are pixel-identical before LDV and now",
         diff.length === 0 && keys.every(k => a[k] && a[k].length > 1000), J(await Promise.all(diff.map(async k => [k, a[k] && b[k] ? await pdiff(a[k], b[k]) : "missing"]))));
       const w = wide[0];
+      // PID 2026-12-20: on a phone Share your Live sits directly above Tools on the right, never over the chat. BEFORE: left of Tools on the bottom row
+      const g = geo[0], over = (x, y) => x[0] < y[2] && y[0] < x[2] && x[1] < y[3] && y[1] < x[3];
+      const sx = g && g.share, tx = g && g.tools;
+      check("B6. " + vp.width + " wide: Share your Live is directly above Tools (the same centre, its bottom 0 to 16 px above Tools), inside the screen and over no part of the chat",
+        !!sx && !!tx && Math.abs((sx[0] + sx[2]) / 2 - (tx[0] + tx[2]) / 2) <= 1 && sx[3] <= tx[1] + 0.5 && tx[1] - sx[3] <= 16 && sx[2] <= g.vw && sx[1] >= 0 &&
+        g.chat.length > 0 && g.chat.every(c => !over(sx, c)), J(g));
       check("B4. " + vp.width + " wide: a phone viewer of a wide (desktop host's) stream sees it whole, fitted to the width and centred",
         !!w && w[4] === w[0] && Math.abs(w[3] - Math.round(w[0] * 9 / 16)) <= 1 && Math.abs(w[2] - Math.round((w[1] - w[3]) / 2)) <= 1, J(wide));
     }

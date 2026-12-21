@@ -55139,9 +55139,23 @@ app.put("/api/bfp/profile/me", requireAuth, async function (req, res, next) {
       if (claim.error) return res.status(claim.status).json({ error: claim.error, reason: claim.reason });
       updates.username = claim.handle;
     }
+    /* PID 2026-12-20: the picture the member chose, kept so Adjust re-crops the original (migration 230c). Only the member's
+       own upload in the matching folder, or null. Until 230 runs the column is missing: the save is retried without it, so
+       the cropped photo still saves. BEFORE: no original was kept. */
+    var pidOriginals = { avatar_original_url: "avatars", banner_original_url: "banners" };
+    Object.keys(pidOriginals).forEach(function (key) {
+      if (!Object.prototype.hasOwnProperty.call(req.body, key)) return;
+      var v = req.body[key];
+      var prefix = supabase.storage.from("bf-public").getPublicUrl(pidOriginals[key] + "/" + req.user.id + "/").data.publicUrl;
+      if (v === null || (typeof v === "string" && v.length < 601 && v.indexOf(prefix) === 0)) updates[key] = v;
+    });
 
-    const { data, error } = await supabase.from("bf_profiles")
+    let { data, error } = await supabase.from("bf_profiles")
       .upsert(updates, { onConflict: "user_id" }).select("*").single();
+    if (error && /avatar_original_url|banner_original_url/.test(String(error.message || "")) && ("avatar_original_url" in updates || "banner_original_url" in updates)) {
+      delete updates.avatar_original_url; delete updates.banner_original_url;
+      ({ data, error } = await supabase.from("bf_profiles").upsert(updates, { onConflict: "user_id" }).select("*").single());
+    }
     if (error) {
       if (require("./lib/handles").isUniqueViolation(error)) return res.status(409).json({ error: require("./lib/handles").TAKEN_MESSAGE, reason: "handle_taken" });
       throw error;
@@ -57598,6 +57612,43 @@ require("./lib/audience").mountAudienceRoutes(app, {
    the row the action just wrote, writes the Inbound item, and for a sale or a donation the in-app notice and its push
    (no email, no SMS). Each never throws. */
 require("./lib/inboundRoutes").mountInboundRoutes(app, { sb: supabase, requireAuth: requireAuth, requireActiveSubscription: requireActiveSubscription, now: nowIso });
+
+/* ── PID 2026-12-20: the BizForce ID (lib/memberIds.js) and compatibility (lib/compat.js), migration 230 ──
+   BEFORE: no member ID numbers, no ID card, no compatibility between members. A member's chart is built exactly as GET
+   /api/oracle/natal builds it (oracle_sync, computeNatalChart); only its Sun sign's name ever leaves for the card, and
+   compatibility sends signs and scores, never a birth date, time or place. Every read and write of the 230 tables fails
+   soft until the owner runs 230. The public ID routes share one limiter: 60 a minute an address. */
+const pidIdLimiter = rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false,
+  message: { error: "Too many ID checks. Wait a minute and try again.", reason: "rate_limited" } });
+async function pidChartOf(userId) {
+  var sync = await supabase.from("oracle_sync").select("birth_date, birth_time, birth_place").eq("user_id", userId).maybeSingle();
+  if (sync.error || !sync.data || !sync.data.birth_date) return null;
+  var chart = computeNatalChart(sync.data.birth_date, sync.data.birth_time, sync.data.birth_place);
+  return chart && chart.available ? chart : null;
+}
+const pidIdRoutes = require("./lib/memberIds").mountMemberIdRoutes(app, {
+  sb: supabase, requireAuth: requireAuth, limiter: pidIdLimiter, now: function () { return Date.now(); },
+  planOf: function (userId) { return getUserPlan(userId); },
+  pagePublic: function (userId) { return ownerPagePublic(userId); },
+  viewerIdFrom: viewerIdFrom, policyScreen: policyScreen,
+  refusalBody: function (screened) { return require("./lib/contentPolicy").refusalBody(screened); }, randomBytes: function (n) { return crypto.randomBytes(n); },
+  photoPrefix: function (userId) { return supabase.storage.from("bf-public").getPublicUrl("avatars/" + userId + "/").data.publicUrl; },
+  sunSignOf: async function (userId) {
+    var chart = await pidChartOf(userId);
+    var sun = chart && (chart.planets || []).filter(function (p) { return p.name === "Sun"; })[0];
+    return sun ? sun.sign : null;
+  }
+});
+require("./lib/compat").mountCompatRoutes(app, {
+  sb: supabase, requireAuth: requireAuth, requireActiveSubscription: requireActiveSubscription, aiLimiter: aiLimiter,
+  now: function () { return Date.now(); },
+  planOf: function (userId) { return getUserPlan(userId); },
+  pagePublic: function (userId) { return ownerPagePublic(userId); },
+  chartOf: pidChartOf, computeSynastryAspects: computeSynastryAspects, core: TERMAXIMUS_CORE,
+  callModel: function (prompt, userId) {
+    return callAnthropicText(prompt, 1800, userId, undefined, { agent_type: "oracle", route: "POST /api/compat/:userId" });
+  }
+});
 async function inboundCategoryName(slug) { var c = await require("./lib/categories").find(supabase, slug); return c ? c.name : null; }
 /* NAMED (Nov 28 2026, CB2): BEFORE the newest order of this buyer and listing was read, and only the seller was told. AFTER the
    order bfc_buy_listing just wrote is read by its id (211e answers it), the seller's notice links to that order's page, and the
@@ -61223,6 +61274,11 @@ shutdownControl.setServer(app.listen(PORT, function () {
   } else {
     console.log("[startup] runNightlyBackup disabled (ENABLE_NIGHTLY_BACKUP not true)");
   }
+    /* PID 2026-12-20: once at startup, a BizForce ID number for every active member who has none yet (lib/memberIds.js
+       backfillMemberIds; idempotent; stops quietly while migration 230 has not run). Not a timer and not a schedule.
+       BEFORE: no member ID numbers. */
+    require("./lib/memberIds").backfillMemberIds({ sb: supabase, ownerId: OWNER_ACCOUNT_ID, planOf: function (id) { return getUserPlan(id); }, isUncountedAccount: require("./lib/testAccounts").isUncountedAccount }, pidIdRoutes)
+      .then(function (r) { console.log("[startup] member ID backfill: " + r.issued + " numbers present or issued" + (r.unavailable ? " (migration 230 not run yet)" : "") + (r.error ? " (" + r.error + ")" : "")); });
   } else {   // NAMED (Dec 13 2026, RVB): the end of the program-only timed jobs. BEFORE no such block
     console.log("[startup] timed jobs not scheduled: server.js was loaded by another script (a check), not run as the program.");
   }

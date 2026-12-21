@@ -56,6 +56,8 @@ const MUTATIONS = {
   // a page fetching a relative /api/ path
   "relative-fetch-literal": [["settings.html", "fetch(API_URL + \"/api/billing/portal\"", "fetch(\"/api/billing/portal\""]],
   // a wrapper that drops the base
+  // PID 2026-12-20: the shared ID wrapper drops the base
+  "shared-wrapper-drops-base": [["scripts/bf-bizforce-id.js", "    return fetch(API + path, { method: method || \"GET\", headers: h,", "    return fetch(path, { method: method || \"GET\", headers: h,"]],
   "wrapper-drops-base": [["crm.html", "  return fetch(API_URL + path, opts);", "  return fetch(path, opts);"]],
   // the page's own origin used as the base (Netlify, again)
   "page-origin-as-base": [[THEME, "win.fetch(origin + \"/api/themes\"", "win.fetch(win.location.origin + \"/api/themes\""]],
@@ -299,6 +301,18 @@ function functions(toks) {
 }
 
 /* ── one page: its scripts, its bases, its wrappers, and the judgement ───── */
+/* PID 2026-12-20: a shared script's wrapper, called from a page as window.<Global>.<fn>(path). It counts as joined
+   only while the shared script itself still proves it: its base is the API origin, and the wrapper fetches base + path.
+   BEFORE: a page could only use a wrapper declared in its own scripts. */
+const SHARED_WRAPPERS = [
+  { chain: ["BFId", "api"], index: 0, file: "scripts/bf-bizforce-id.js",
+    proofs: ["var API = (typeof window.API_URL === \"string\" && window.API_URL) || \"https://dynamic-prosperity-production-5382.up.railway.app\";",
+      "  function api(path, method, body) {", "    return fetch(API + path, { method: method || \"GET\", headers: h,"] }
+];
+function sharedWrapper(call) {
+  return SHARED_WRAPPERS.some(w => call.index === w.index && call.chain.slice(-w.chain.length).join(".") === w.chain.join(".") &&
+    w.proofs.every(pr => (FILES[w.file] || "").split(pr).length === 2));
+}
 const GLOBAL_STRING_TESTS = /^(indexOf|lastIndexOf|startsWith|endsWith|includes|test|match|search|replace|split|exec)$/;
 function analyse(file) {
   const text = FILES[file];
@@ -511,6 +525,7 @@ function analyse(file) {
           else if (call.name === "fetch") lit.why = "fetched as a relative path: it goes to the page's own origin (Netlify), not the API";
           else if (wraps(call.name, call.index)) lit.how = "given to " + call.name + "(), which joins it to a base";
           else if (GLOBAL_STRING_TESTS.test(call.name)) lit.how = "searched for, not requested";
+          else if (sharedWrapper(call)) lit.how = "given to " + call.chain.join(".") + "(), a shared wrapper proven to join it to the base";
           else lit.why = "given to " + call.chain.join(".") + "() (argument " + (call.index + 1) + "), which does not join it to the API base";
         } else if ((isP(c, "=") || isP(c, "+=")) && isId(toks[cx.at - 1])) {
           const name = toks[cx.at - 1].v;

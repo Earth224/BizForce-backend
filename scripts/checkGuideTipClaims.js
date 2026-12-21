@@ -703,7 +703,7 @@ console.log("\n══ A. audit groups 1–5 and guard catches — old wording go
 // whole entry, and what the new wording names, each proven against the page or the server.
 const seoTips = tipsFor("seo.html"), anaTips = anTips, emTips = tipsFor("email-agent.html"), stTips = tipsFor("store-agent.html");
 const infTips = tipsFor("influencer-agent.html"), rdTips = tipsFor("rd-agent.html"), socTips = tipsFor("social.html"), conTips = tipsFor("content.html");
-const opsTips = tipsFor("operations-agent.html"), dashTips = tipsFor("analytics-dashboard.html"), cardTips = tipsFor("digital-cards.html"), idTips = tipsFor("business-id.html");
+const opsTips = tipsFor("operations-agent.html"), dashTips = tipsFor("analytics-dashboard.html"), cardTips = tipsFor("digital-cards.html"), idTips = tipsFor("bizforce-id.html");   // PID 2026-12-20: business-id.html opens My BizForce ID, whose tips these are. BEFORE: the old page's
 const REFRESH_FN = (/function refreshPage\(\) \{([\s\S]*?)\n    \}/.exec(FILES[SEO]) || ["", ""])[1];
 /* NAMED BEFORE → AFTER (Oct 28 2026, every guide rewritten to one standard). Every row of A, B, C and CN below keeps
    its id, its old-wording ban and its proof; the fragment that finds the tip moved to the new text:
@@ -864,8 +864,9 @@ const A = [
     () => offers(OPERATIONS, "SOP Document") && offers(OPERATIONS, "Efficiency Audit") && offers(OPERATIONS, "Standard Operating Procedure")],
   ["G operations 212", opsTips, 'Run "Efficiency Audit" to find the bottleneck', /\bSOPs\b/, () => offers(OPERATIONS, "SOP Document") && offers(OPERATIONS, "Efficiency Audit")],
   ["G digital-cards 79", cardTips, "the preview updates as you type", /live-previewed/, () => /addEventListener\("input", updatePreview\)/.test(FILES[CARDS])],
-  ["G business-id 86", idTips, "redrawn from what you saved, with a \"BizForce AI Member\" badge", /live-rendered|verified member/,
-    () => /<\/svg>BizForce AI Member<\/div>/.test(FILES[BIZID]) && /profile = data\.profile;\s*renderCard\(profile\);\s*status\.textContent = "Saved successfully!";/.test(FILES[BIZID])]
+  // PID 2026-12-20: retired with the old form (business-id.html now opens My BizForce ID); its old wording stays banned from that page's tips.
+  // BEFORE: the tip and its proof on the old form's card and Save.
+  ["G business-id 86", idTips, null, /live-rendered|verified member/, "Dec 20 2026, PID"]
 ];
 // A retired row: its tip is gone in the Oct 28 2026 rewrite, and only its old-wording ban is still asserted.
 // NAMED (Nov 23 2026, LR-2): the row's fifth slot may name when its tip was removed (BEFORE always Oct 28 2026)
@@ -984,7 +985,8 @@ const B = [
       /<span class="bf-profile-expand-label">Expand Profile<\/span>/.test(FILES[DASHBOARD]) &&
       (FILES[DASHBOARD].match(/fetch\(API_URL \+ "\/api\/business-profile"/g) || []).length === 2 &&
       /id="editProfileBtn"[^>]*>Edit Profile<\/button>/.test(FILES[CONTENT]) && /fetch\(BP_API \+ "\/api\/business-profile"/.test(FILES[CONTENT]) &&
-      /fetch\(API_URL \+ "\/api\/profile\/me"/.test(FILES[BIZID]) && !/business-profile/.test(FILES[BIZID])],
+      // PID 2026-12-20: business-id.html only opens My BizForce ID now. BEFORE: it read the account profile (GET /api/profile/me)
+      /location\.replace\("\/bizforce-id\.html"/.test(FILES[BIZID]) && !/business-profile/.test(FILES[BIZID])],
   /* Launch audit #22a removed the Active Queue card and the Agent Work Queue it
      scrolled to (a list kept only in this browser), so this tip now names the
      Command Center's three panels, each read from GET /api/command-center. */
@@ -1217,9 +1219,8 @@ const C = [
     () => (FILES[DASH].match(/<span class="stat-number" id="stat\w+">—<\/span>/g) || []).length >= 6 &&
       /\.textContent\s+= s\.tasksRun\s+!= null \? s\.tasksRun\s+: "—";/.test(FILES[DASH]) &&
       (LIVE_STATS.match(/return result\.count \|\| 0;/g) || []).length === 2 && /Could not load analytics data\./.test(FILES[DASH])],
-  ["11 business-id 89", idTips, "drawn only on this page, for you; nothing on the platform shows it to other members", /first impression other members/,
-    () => /function renderCard\(p\) \{/.test(FILES[BIZID]) && /fetch\(API_URL \+ "\/api\/profile\/me", \{\s*headers: \{ "Authorization": "Bearer " \+ token \}/.test(FILES[BIZID]) &&
-      /app\.get\("\/api\/profile\/me", requireAuth,/.test(SV) && HTML_PAGES.filter(f => f !== BIZID && /id-card-watermark|BizForce AI Member/.test(FILES[f])).length === 0],
+  // PID 2026-12-20: retired with the old form, as G business-id 86 above. BEFORE: the tip and its proof that the old card was drawn only there.
+  ["11 business-id 89", idTips, null, /first impression other members/, "Dec 20 2026, PID"],
   ["11 business-chat 92", chatTips, "Each answer is written from the last 20 messages only", /remembers the conversation across sessions/,
     () => /role: "user",[\s\S]*?\.eq\("user_id", req\.user\.id\)\s*\.order\("created_at", \{ ascending: false \}\)\s*\.limit\(20\);[\s\S]*?role: "assistant",/.test(CHAT_POST)],
   ["11 business-chat 95", chatTips, "kept in one thread, not a list of past threads", /Revisit past threads/,

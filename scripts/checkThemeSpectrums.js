@@ -512,6 +512,15 @@ function allowedAt(f, t, i) {
     if (msBlock(a10, t.indexOf("].join(", a10), /^\s*"(?:#bflv\.bflv-dk[\s.:#\[{,>]|\.bflv-sheet\.bflv-dksheet[\s.:#\[{,>])/)) return "LDV desktop Live: owner approved Dec 16 2026";
     const a11 = t.indexOf("  function dkCompose("), b11 = t.indexOf("  function dkStyle(", a11);
     if (a11 !== -1 && b11 !== -1 && i >= a11 && i < b11) return "LDV desktop Live: owner approved Dec 16 2026"; }
+  /* PID 2026-12-20: "PID ID card and editor: brief Dec 20 2026". The BizForce ID card, its customizer, the public ID check, the
+     Edit profile sheet, the cropper and the inline mode's bar keep the brief's exact values (the #22D3EE, #4F7BFF and #7C5CFF
+     gradient on Save, Done and the selected cards, the cyan section headings, the five card colours), whatever the member's
+     theme, as the RV reviews do: the card is the member's own chosen look, and the editor matches the approved design. Limited
+     to exactly: bizforce-id.html and id.html (whole pages); scripts/bf-bizforce-id.js, scripts/bf-profile-sheet.js and
+     scripts/bf-crop.js (whole files); in profile.html only the inline bar's rules (.pf-inline-bar, .pf-ib-). No other file or
+     line. BEFORE: no such exception. */
+  if (f === "bizforce-id.html" || f === "id.html" || f === "scripts/bf-bizforce-id.js" || f === "scripts/bf-profile-sheet.js" || f === "scripts/bf-crop.js") return "PID ID card and editor: brief Dec 20 2026";
+  if (f === "profile.html" && /^\s*\.pf-(?:inline-bar|ib-)|^\s*\.pf-inline-bar \.pf-ib-/.test(lineAt(t, i))) return "PID ID card and editor: brief Dec 20 2026";
   return null;
 }
 const leftover = [], allowedCount = {};

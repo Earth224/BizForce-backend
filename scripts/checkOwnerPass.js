@@ -345,7 +345,13 @@ const LIVE = userId => row(userId, "past_due", { current_period_start: "2026-09-
       // NAMED (Nov 23 2026, LR-2): BEFORE 24; AFTER 25. leadRadarStatLine writes the leadRadar line of the agents' LIVE PLATFORM
       // STATS (getLiveStats): "available" for a member through accessTier, so the owner's pass and an admin count as members; a
       // lookup that throws gives null (rendered as unreadable), never "available". It gates nothing (checkAgentBriefTruth 13).
-      "getUserPlan in leadRadarStatLine"];
+      "getUserPlan in leadRadarStatLine",
+      // PID 2026-12-20: three more readers (26 to 29). The scan names the two route planOf hooks after pidChartOf, the function above
+      // them: lib/memberIds.js (who gets a BizForce ID and whose chip shows) and lib/compat.js (who may read compatibility). The third is
+      // the once-at-start ID backfill inside the program-only gate, named after emailSequenceTick above it. All three read .active === true
+      // only, so the owner's pass and an admin count as members, a lookup that throws counts as not a member, and none grants anything.
+      // BEFORE: the list ended at leadRadarStatLine.
+      "getUserPlan in pidChartOf", "getUserPlan in pidChartOf", "getUserPlan in emailSequenceTick"];
     const extra = callers.filter(c => KNOWN.indexOf(c) === -1), missing = KNOWN.filter(c => callers.indexOf(c) === -1);
     check("A. the entitlement readers are exactly the " + KNOWN.length + " listed (a new one must be added here and reviewed)",
       extra.length === 0 && missing.length === 0, "new: " + extra.join(", ") + "; gone: " + missing.join(", "));

@@ -152,8 +152,8 @@ const MUTATIONS = {
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
   // NAMED (Dec 19 2026, LX): BEFORE "om1"; AFTER "lx1" (Share your Live, the Full camera zoom, 4,000-character descriptions, the Live title and cover; bf-live.js, bf-composer.js, bf-feed.js, bf-post-page.js, inbox.html)
   // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
-  // TM 2026-12-20: SHELL_REV "tm1" (the Oracle and the floating Termaximus send page context). BEFORE: TF's revision
-  "shell-rev": [[SW, "var SHELL_REV = \"tm1\";", "var SHELL_REV = \"p33\";"]],   // NAMED (Nov 22 2026, FX3): BEFORE the anchor "p31b" (mutant "fx2"), which no longer matched; AFTER "fx3" (mutant "p31c")
+  // PID 2026-12-20: SHELL_REV "id1" (the Edit profile sheet, the BizForce ID chip, Live's Share above Tools). BEFORE: TM's revision
+  "shell-rev": [[SW, "var SHELL_REV = \"id1\";", "var SHELL_REV = \"p33\";"]],   // NAMED (Nov 22 2026, FX3): BEFORE the anchor "p31b" (mutant "fx2"), which no longer matched; AFTER "fx3" (mutant "p31c")
     // NAMED (Nov 21 2026, P3-1B): the mutant is now "fx2", was "p32"; NAMED (Nov 21 2026, FX2): BEFORE "p32" (mutant "p23")
   // NAMED (Nov 21 2026, FX2)
   "tip-never-shown": [[FEED, "    \".bfp-feed.is-full .bfp-tip.is-member{visibility:visible}\",\n", ""]],
@@ -545,8 +545,8 @@ console.log("\n══ E. the shell's version ══");
 // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
 // NAMED (Dec 19 2026, LX): BEFORE "om1"; AFTER "lx1" (Share your Live, the Full camera zoom, 4,000-character descriptions, the Live title and cover; bf-live.js, bf-composer.js, bf-feed.js, bf-post-page.js, inbox.html)
 // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
-// TM 2026-12-20: SHELL_REV "tm1" (the Oracle and the floating Termaximus send page context). BEFORE: TF's revision
-check("E1. sw.js SHELL_REV is \"ct\"", /\nvar SHELL_REV = "tm1";[ \t]*(?:\/\/[^\n]*)?\n/.test(FILES[SW] || ""));
+// PID 2026-12-20: SHELL_REV "id1" (the Edit profile sheet, the BizForce ID chip, Live's Share above Tools). BEFORE: TM's revision
+check("E1. sw.js SHELL_REV is \"ct\"", /\nvar SHELL_REV = "id1";[ \t]*(?:\/\/[^\n]*)?\n/.test(FILES[SW] || ""));
 
 /* ── F (FX2) ── */
 (async () => {

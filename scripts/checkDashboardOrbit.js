@@ -307,6 +307,10 @@ OLD.forEach(t => { if (t.slug === "lead-radar" && t.lr1Swapped && t.text.split(L
 const BZC2_TILE_FROM = "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"1\" y=\"4\" width=\"22\" height=\"16\" rx=\"2\" ry=\"2\"/><line x1=\"1\" y1=\"10\" x2=\"23\" y2=\"10\"/></svg>";
 const BZC2_TILE_TO = "<span class=\"bf-coin bf-coin-hq\" aria-hidden=\"true\"></span>";
 OLD.forEach(t => { if (t.slug === "bfc-wallet" && t.text.split(BZC2_TILE_FROM).length === 2) { t.text = t.text.replace(BZC2_TILE_FROM, BZC2_TILE_TO); t.bzc2Swapped = true; } });
+/* PID 2026-12-20: the Business Identity tile opens My BizForce ID (the owner's decision: same label and place, the new page):
+   its two links to business-id.html are swapped, in BASELINE's copy, for bizforce-id.html; the rest of it is still compared byte
+   for byte, and so is every other tile. BEFORE: no swap. */
+OLD.forEach(t => { if (t.slug === "business-identity" && t.text.split("business-id.html").length === 3) { t.text = t.text.split("business-id.html").join("bizforce-id.html"); t.href = t.href.replace("business-id.html", "bizforce-id.html"); t.pidSwapped = true; } });
 const BASE_DIR = BASE.slice(BASE.indexOf("<div id=\"agentDirectoryLanding\""), BASE.indexOf("<!-- Recent Activity was removed here."));
 
 /* ── fixtures ── */

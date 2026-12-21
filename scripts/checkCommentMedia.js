@@ -82,8 +82,8 @@ const MUTATIONS = {
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
   // NAMED (Dec 19 2026, LX): BEFORE "om1"; AFTER "lx1" (Share your Live, the Full camera zoom, 4,000-character descriptions, the Live title and cover; bf-live.js, bf-composer.js, bf-feed.js, bf-post-page.js, inbox.html)
   // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
-  // TM 2026-12-20: SHELL_REV "tm1" (the Oracle and the floating Termaximus send page context). BEFORE: TF's revision
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"tm1\";", "var SHELL_REV = \"lg\";"]]
+  // PID 2026-12-20: SHELL_REV "id1" (the Edit profile sheet, the BizForce ID chip, Live's Share above Tools). BEFORE: TM's revision
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"id1\";", "var SHELL_REV = \"lg\";"]]
 };
 
 const T = H.setup(__filename, MUTATIONS, [POSTS, GIFS, SERVER, MIG, BACKUP, YOURDATA, SCHEMA, POSTMEDIA, FEED, INBOX, MSGS, SW, HOME]);
@@ -145,8 +145,8 @@ function statics() {
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
   // NAMED (Dec 19 2026, LX): BEFORE "om1"; AFTER "lx1" (Share your Live, the Full camera zoom, 4,000-character descriptions, the Live title and cover; bf-live.js, bf-composer.js, bf-feed.js, bf-post-page.js, inbox.html)
   // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
-  // TM 2026-12-20: SHELL_REV "tm1" (the Oracle and the floating Termaximus send page context). BEFORE: TF's revision
-  check("S12. sw.js SHELL_REV is \"ms\"", /var SHELL_REV = "tm1";/.test(FILES[SW] || ""));
+  // PID 2026-12-20: SHELL_REV "id1" (the Edit profile sheet, the BizForce ID chip, Live's Share above Tools). BEFORE: TM's revision
+  check("S12. sw.js SHELL_REV is \"ms\"", /var SHELL_REV = "id1";/.test(FILES[SW] || ""));
   const css = [msBlock(feed, "Talk in the cosmic sheet's black glass", "/* a small dialog (edit, delete) and the photo viewer */"), msBlock(FILES[INBOX] || "", "NAMED (Dec 12 2026, MS, board ms-1 left phone)", "</style>"), msBlock(FILES[MSGS] || "", "NAMED (Dec 12 2026, MS, board ms-1 left phone)", "</style>")];
   const fonts = css.join("\n").match(/font-family:[^;"}]*/g) || [];
   check("S13. NO FONT ADDED: the MS style blocks set font-family only to inherit and use no font shorthand", css.every(x => x.length > 500) && fonts.every(f => f === "font-family:inherit") && !/[{;]font:/.test(css.join("\n")), J(fonts));

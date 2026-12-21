@@ -347,6 +347,7 @@ check("S7. the legal pages do not load it", LEGAL.every(f => FILES[f] && !loadsG
 // (its tag on its own line before the legal footer) and has its own entry (four tips).
 // NAMED (Dec 11 2026, AU): BEFORE 60 shown and 61 loading. AFTER 61 and 62: audience.html (Your audience) loads the guide (its tag on
 // its own line before the legal footer) and has its own entry (four tips).
+// PID 2026-12-20: the counts stay 61 shown and 62 loading: bizforce-id.html (My BizForce ID) joins, business-id.html (now a redirect to it) leaves. BEFORE: business-id.html was among them.
 check("S7. the guide displays on 61 pages now: 46 loaded it before (app.html among them, where it never displays), plus the 11, plus support.html, plus media.html, plus mailbox.html, plus inbox.html, plus audience.html",
   SHOWN.length === 61 && HTML_PAGES.filter(loadsGuide).length === 62 && SHOWN.indexOf("audience.html") !== -1 && FILES["audience.html"].indexOf(GUIDE_TAG + "\n<footer") !== -1 && (ENTRIES["audience.html"] || []).length === 4 && SHOWN.indexOf("media.html") !== -1 && SHOWN.indexOf("mailbox.html") !== -1 &&
   SHOWN.indexOf("inbox.html") !== -1 && FILES["inbox.html"].indexOf(GUIDE_TAG + "\n<footer") !== -1 && (ENTRIES["inbox.html"] || []).length === 4,

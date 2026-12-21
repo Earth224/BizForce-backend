@@ -176,8 +176,12 @@ const V = (d, uid, own) => L.validateDesign(d, uid || UID, own);
 const ok0 = V(clone(L.DEFAULT_DESIGN));
 check("A1. the default design passes and comes back as itself", !ok0.error && JSON.stringify(ok0.design) === JSON.stringify(L.DEFAULT_DESIGN), JSON.stringify(ok0));
 check("A1. an empty object is the default design", JSON.stringify((V({}).design)) === JSON.stringify(L.DEFAULT_DESIGN));
-check("A2. five layouts, standard (today's page) first and the default; at least four besides it",
-  JSON.stringify(L.LAYOUTS) === JSON.stringify(["standard", "classic", "split", "magazine", "minimal"]) && L.DEFAULT_DESIGN.layout === "standard");
+// PID 2026-12-20: six layouts, the new Side last. BEFORE: the five designer layouts only
+check("A2. six layouts, standard (today's page) first and the default, the five designer layouts then Side",
+  JSON.stringify(L.LAYOUTS) === JSON.stringify(["standard", "classic", "split", "magazine", "minimal", "side"]) && L.DEFAULT_DESIGN.layout === "standard");
+// PID 2026-12-20: the banner Blank flag is kept only when true, so a design without it reads back as before. BEFORE: no flag
+check("A2. banner blank: true kept, false dropped, anything else refused", V({ banner: { blank: true } }).design.banner.blank === true &&
+  !("blank" in V({ banner: { blank: false } }).design.banner) && !!V({ banner: { blank: "yes" } }).error);
 check("A2. eight photo shapes", JSON.stringify(L.SHAPES) === JSON.stringify(["circle", "rounded", "square", "hexagon", "octagon", "shield", "diamond", "blob"]));
 check("A2. banner heights S/M/L/Full-bleed/custom, photo sizes S/M/L/XL, rings none/solid/gradient",
   JSON.stringify(L.BANNER_HEIGHTS) === JSON.stringify(["s", "m", "l", "full", "custom"]) && JSON.stringify(L.PHOTO_SIZES) === JSON.stringify(["s", "m", "l", "xl"]) &&
@@ -584,8 +588,10 @@ async function editorSection(routes) {
   check("F1. before mounting, \"Customise profile\" is hidden", btn.hidden === true);
   const grid = [{ id: G1, title: "One" }, { id: G2, title: "Two" }, { id: G3, title: "<b>Three</b>" }];
   E.mount({ userId: UID, name: "Alice", saved: null, savedPhotoUrl: null, grid: grid, videos: [{ id: V1, title: "Clip A" }, { id: V2, title: "Clip B" }], onSaved() {} });
-  check("F1. mounted for the owner: the button shows", btn.hidden === false);
-  btn.onclick();
+  // PID 2026-12-20: the owner decided the separate button goes; the panel opens from the Edit profile sheet's "More design
+  // options" row, which calls BFProfileEditor.open(). BEFORE: mounting showed the button, and its click opened the panel.
+  check("F1. mounted for the owner: the button stays hidden (the sheet's More design options opens the panel)", btn.hidden === true && typeof E.open === "function");
+  E.open();
   const panel = doc.getElementById("pdEditor");
   const frame = panel && panel.querySelector("iframe.pde-preview");
   const posts = [];

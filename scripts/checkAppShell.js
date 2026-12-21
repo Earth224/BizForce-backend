@@ -105,6 +105,9 @@ const FX4O4_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShe
 const MC_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.mc.json"), "utf8"));
 const OM_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.om.json"), "utf8"));
 // TM 2026-12-20: oracle.html sends the page context (checkAppShell.tm.json, after to before). BEFORE: no TM hunks
+// PID 2026-12-20: oracle.html (the ?profile=open link), dashboard.html (the Business Identity tile opens My BizForce ID) and the
+// Guide (that page's tips): checkAppShell.pid.json, after to before, undone first of all. BEFORE: no PID hunks
+const PID_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.pid.json"), "utf8"));
 const TM_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.tm.json"), "utf8"));
 const OB_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.ob.json"), "utf8"));
 const BZC2_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.bzc2.json"), "utf8"));
@@ -224,8 +227,8 @@ const MUTATIONS = {
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
   // NAMED (Dec 19 2026, LX): BEFORE "om1"; AFTER "lx1" (Share your Live, the Full camera zoom, 4,000-character descriptions, the Live title and cover; bf-live.js, bf-composer.js, bf-feed.js, bf-post-page.js, inbox.html)
   // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
-  // TM 2026-12-20: SHELL_REV "tm1" (the Oracle and the floating Termaximus send page context). BEFORE: TF's revision
-  "sw-old-rev": [[SW, "var SHELL_REV = \"tm1\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
+  // PID 2026-12-20: SHELL_REV "id1" (the Edit profile sheet, the BizForce ID chip, Live's Share above Tools). BEFORE: TM's revision
+  "sw-old-rev": [[SW, "var SHELL_REV = \"id1\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
     "var SHELL_REV = \"hq1\";"]],
   "sw-no-bar": [[SW, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n", "  \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"]],
   // NAMED (Nov 20 2026, FX1): BEFORE the anchor had no comma after "inbox.html" (P2-2 added one; a MUTATION ANCHOR ERROR since)
@@ -438,8 +441,8 @@ async function page(pathname, opts) {
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
   // NAMED (Dec 19 2026, LX): BEFORE "om1"; AFTER "lx1" (Share your Live, the Full camera zoom, 4,000-character descriptions, the Live title and cover; bf-live.js, bf-composer.js, bf-feed.js, bf-post-page.js, inbox.html)
   // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
-  // TM 2026-12-20: SHELL_REV "tm1" (the Oracle and the floating Termaximus send page context). BEFORE: TF's revision
-  check("W1. SHELL_REV \"tm1\" in the cache's name", /var SHELL_REV = "tm1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
+  // PID 2026-12-20: SHELL_REV "id1" (the Edit profile sheet, the BizForce ID chip, Live's Share above Tools). BEFORE: TM's revision
+  check("W1. SHELL_REV \"id1\" in the cache's name", /var SHELL_REV = "id1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
   check("W2. the bar, the profile header and Settings, Local are in the shell", has(sw, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"));
   // NAMED (Nov 20 2026, P2-2): BEFORE the line ended the list; AFTER a comma follows it, and P2-2's two pages come next.
   check("W3. Home and the Inbox are offline pages", has(sw, "  \"home.html\", \"inbox.html\",   // NAMED (Nov 19 2026, P2-1)"));
@@ -455,6 +458,7 @@ async function page(pathname, opts) {
     if (f === "dashboard.html") P22_DASH_LINES.forEach(function (l) { now = now.split(l + "\n").length === 2 ? now.replace(l + "\n", "") : now + "\u0000missing"; });
     // NAMED (Nov 26 2026, FX4B): FX4B's hunks undone first of all, the same way
     // NAMED (Dec 10 2026, BZC2): BZC2's hunks undone before all the others, the same way
+    PID_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " pid hunk missing"; });   // PID 2026-12-20
     TM_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " tm hunk missing"; });   // TM 2026-12-20: BEFORE MC's came first
     MC_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " mc hunk missing"; });   // NAMED (Dec 19 2026, MC): BEFORE OM's came first
     OM_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " om hunk missing"; });   // NAMED (Dec 18 2026, OM)

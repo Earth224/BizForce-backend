@@ -383,8 +383,8 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
   // NAMED (Dec 16 2026, LDV): BEFORE "f5"; AFTER "ld" (desktop Live, in bf-live.js)
   // NAMED (Dec 19 2026, LX): BEFORE "om1"; AFTER "lx1" (Share your Live, the Full camera zoom, 4,000-character descriptions, the Live title and cover; bf-live.js, bf-composer.js, bf-feed.js, bf-post-page.js, inbox.html)
   // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
-  // TM 2026-12-20: SHELL_REV "tm1" (the Oracle and the floating Termaximus send page context). BEFORE: TF's revision
-  check("S4. sw.js SHELL_REV \"tm1\" and the shell precaches every coin file", /\nvar SHELL_REV = "tm1";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
+  // PID 2026-12-20: SHELL_REV "id1" (the Edit profile sheet, the BizForce ID chip, Live's Share above Tools). BEFORE: TM's revision
+  check("S4. sw.js SHELL_REV \"id1\" and the shell precaches every coin file", /\nvar SHELL_REV = "id1";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
 
   /* ── T ── */
   console.log("\n══ T. the temporary folders ══");

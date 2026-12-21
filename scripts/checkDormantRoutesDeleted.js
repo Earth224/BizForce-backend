@@ -604,7 +604,14 @@ const ADDED = [
   // NAMED (Dec 19 2026, MC): BEFORE the signal route above ended the list. AFTER My Chart's Cosmic Calendar.
   ["get", "/api/oracle/sky"],                                   // login-only: My Chart's Cosmic Calendar, the real sky ahead (astronomy-engine), read-only, no table (663 -> 664)
   // TF 2026-12-20: BEFORE the sky route above ended the list. AFTER the owner's read of the guard log.
-  ["get", "/api/owner/termaximus-guard"]                        // the owner only (404 for every other account): the newest 100 guard-log rows (664 -> 665)
+  ["get", "/api/owner/termaximus-guard"],                       // the owner only (404 for every other account): the newest 100 guard-log rows (664 -> 665)
+  // PID 2026-12-20: BEFORE the guard-log route above ended the list. AFTER the BizForce ID and compatibility routes (lib/memberIds.js, lib/compat.js).
+  ["get", "/api/id/me"],                                        // sign-in: the member's own BizForce ID card (665 -> 666)
+  ["put", "/api/id/me/card"],                                   // sign-in, active members only inside: save the card's choices (666 -> 667)
+  ["get", "/api/id/of/:userId"],                                // public, rate-limited: a member's card for the chip (667 -> 668)
+  ["get", "/api/id/verify/:number"],                            // public, rate-limited: check an ID number (668 -> 669)
+  ["get", "/api/compat/:userId"],                               // members: a saved compatibility reading, no model call (669 -> 670)
+  ["post", "/api/compat/:userId"]                               // members, aiLimiter and spend caps: make the reading (670 -> 671)
 ];
 /* Routes removed since, each on purpose, by a later change. */
 const REMOVED = new Set([

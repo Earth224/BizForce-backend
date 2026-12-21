@@ -406,7 +406,10 @@ function bfProfileColumns() {
   // answers only "member", "seller", "official" or null (so the raw value planted below never goes out).
   // NAMED (Nov 25 2026, H1, migration 207b): BEFORE 10 private columns. AFTER 12: the place's centre point (place_lat, place_lng) is
   // private like the place itself; Local reads it on the server only (lib/homeTabs.js) and shows a distance, never the point.
-  const PRIVATE_COLS = ["id", "user_id", "created_at", "updated_at", "place_city", "place_region", "place_country", "local_opt_in", "verified_reason", "verified_at", "place_lat", "place_lng"];
+  // PID 2026-12-20, migration 230c: BEFORE 12 private columns. AFTER 14: the original photos (avatar_original_url, banner_original_url)
+  // are kept only so the member can re-crop them; the public profile carries the cropped avatar_url and banner_url only.
+  const PRIVATE_COLS = ["id", "user_id", "created_at", "updated_at", "place_city", "place_region", "place_country", "local_opt_in", "verified_reason", "verified_at", "place_lat", "place_lng",
+    "avatar_original_url", "banner_original_url"];
   const migCols = bfProfileColumns();
   check("P1. every bf_profiles column of the migrations is classified, public or private (" + migCols.length + " columns)",
     migCols.length === PUBLIC.length + PRIVATE_COLS.length && migCols.every(c => PUBLIC.indexOf(c) !== -1 || PRIVATE_COLS.indexOf(c) !== -1), migCols.join(","));
