@@ -1,0 +1,10358 @@
+{
+ "recorded": "2026-12-21",
+ "note": "PIFX 2026-12-21: the guard's before list (frontend b0181be)",
+ "controls": [
+  {
+   "scene": "id-owner",
+   "role": "link",
+   "label": "Back",
+   "id": "idcBack",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "Done",
+   "id": "idcDone",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "checkbox",
+   "label": "Play when I open BizForce",
+   "id": "bfmAutoplay",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "radio",
+   "label": "Chrome",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "radio",
+   "label": "Black",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "radio",
+   "label": "Follow me",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "radio",
+   "label": "Pinned",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "BizForce ID card. Tap to flip.",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "detail",
+   "label": "Signature",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "detail",
+   "label": "ID NO",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "detail",
+   "label": "Business",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "detail",
+   "label": "Title",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "detail",
+   "label": "City",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "detail",
+   "label": "Member since",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "detail",
+   "label": "Astrology",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "Open my business card",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "Flip card",
+   "id": "idcFlip",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "View full screen",
+   "id": "idcFull",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "Adjust",
+   "id": "idcAdjust",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "Change",
+   "id": "idcChange",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "BizForce",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "Emerald",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "Royal Gold",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "Crimson",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "Ice",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "Profile Star",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "Constellation",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "Divine Triangle",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "My banner photo",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "Holographic",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "Matte",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "switch",
+   "label": "Business",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "switch",
+   "label": "Title",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "switch",
+   "label": "City",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "switch",
+   "label": "Member since",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "switch",
+   "label": "Astrology",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "switch",
+   "label": "Business card button on my ID",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "switch",
+   "label": "Let members check compatibility with me",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "textbox",
+   "label": "Business",
+   "id": "idcBusiness",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "textbox",
+   "label": "Title",
+   "id": "idcTitle",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "textbox",
+   "label": "City",
+   "id": "idcCity",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "tab",
+   "label": "Signature fonts",
+   "id": "idcTabType",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "tab",
+   "label": "Draw yours",
+   "id": "idcTabDraw",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "tab",
+   "label": "Upload yours",
+   "id": "idcTabUpload",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "textbox",
+   "label": "Signature text",
+   "id": "idcSignature",
+   "lv": "",
+   "sec": "idcPaneType"
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "Signature font",
+   "id": "bfsFontBox",
+   "lv": "",
+   "sec": "idcPaneType"
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "Silver",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "Gold",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "Card colour",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "slider",
+   "label": "Size#.##x",
+   "id": "idcSize",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "slider",
+   "label": "Angle-#°",
+   "id": "idcAngle",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "Reset position",
+   "id": "idcResetPos",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "switch",
+   "label": "Flourish underline",
+   "id": "idcFlourish",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "switch",
+   "label": "Show my handwritten signature to others",
+   "id": "idcSigPublic",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "textbox",
+   "label": "ID number",
+   "id": "idcVerify",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "Ask Termaximus",
+   "id": "tmx-presence-root",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "Open Termaximus Guide",
+   "id": "tmx-guide-tab",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "link",
+   "label": "Terms",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "link",
+   "label": "Privacy",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "link",
+   "label": "Refunds",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "link",
+   "label": "Contact",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "link",
+   "label": "Your data",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "link",
+   "label": "Copyright notices",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "link",
+   "label": "Home",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "link",
+   "label": "HQ",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "button",
+   "label": "Create",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "link",
+   "label": "Inbox",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner",
+   "role": "link",
+   "label": "Profile",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "link",
+   "label": "Back",
+   "id": "idcBack",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Done",
+   "id": "idcDone",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "checkbox",
+   "label": "Play when I open BizForce",
+   "id": "bfmAutoplay",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "radio",
+   "label": "Chrome",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "radio",
+   "label": "Black",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "radio",
+   "label": "Follow me",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "radio",
+   "label": "Pinned",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "BizForce ID card. Tap to flip.",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "detail",
+   "label": "Signature",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "detail",
+   "label": "ID NO",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "detail",
+   "label": "Business",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "detail",
+   "label": "Title",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "detail",
+   "label": "City",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "detail",
+   "label": "Member since",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "detail",
+   "label": "Astrology",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Open my business card",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Flip card",
+   "id": "idcFlip",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "View full screen",
+   "id": "idcFull",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Adjust",
+   "id": "idcAdjust",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Change",
+   "id": "idcChange",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "BizForce",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Emerald",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Royal Gold",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Crimson",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Ice",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Profile Star",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Constellation",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Divine Triangle",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "My banner photo",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Holographic",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Matte",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "switch",
+   "label": "Business",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "switch",
+   "label": "Title",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "switch",
+   "label": "City",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "switch",
+   "label": "Member since",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "switch",
+   "label": "Astrology",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "switch",
+   "label": "Business card button on my ID",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "switch",
+   "label": "Let members check compatibility with me",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "textbox",
+   "label": "Business",
+   "id": "idcBusiness",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "textbox",
+   "label": "Title",
+   "id": "idcTitle",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "textbox",
+   "label": "City",
+   "id": "idcCity",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "tab",
+   "label": "Signature fonts",
+   "id": "idcTabType",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "tab",
+   "label": "Draw yours",
+   "id": "idcTabDraw",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "tab",
+   "label": "Upload yours",
+   "id": "idcTabUpload",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Undo",
+   "id": "bfsUndo",
+   "lv": "",
+   "sec": "idcPaneDraw"
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Clear",
+   "id": "bfsClear",
+   "lv": "",
+   "sec": "idcPaneDraw"
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Use signature",
+   "id": "bfsUse",
+   "lv": "",
+   "sec": "idcPaneDraw"
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Silver",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Gold",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Card colour",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "slider",
+   "label": "Size#.##x",
+   "id": "idcSize",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "slider",
+   "label": "Angle-#°",
+   "id": "idcAngle",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Reset position",
+   "id": "idcResetPos",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "switch",
+   "label": "Flourish underline",
+   "id": "idcFlourish",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "switch",
+   "label": "Show my handwritten signature to others",
+   "id": "idcSigPublic",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "textbox",
+   "label": "ID number",
+   "id": "idcVerify",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Ask Termaximus",
+   "id": "tmx-presence-root",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Open Termaximus Guide",
+   "id": "tmx-guide-tab",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "link",
+   "label": "Terms",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "link",
+   "label": "Privacy",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "link",
+   "label": "Refunds",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "link",
+   "label": "Contact",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "link",
+   "label": "Your data",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "link",
+   "label": "Copyright notices",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "link",
+   "label": "Home",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "link",
+   "label": "HQ",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "button",
+   "label": "Create",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "link",
+   "label": "Inbox",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/draw",
+   "role": "link",
+   "label": "Profile",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "link",
+   "label": "Back",
+   "id": "idcBack",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "Done",
+   "id": "idcDone",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "checkbox",
+   "label": "Play when I open BizForce",
+   "id": "bfmAutoplay",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "radio",
+   "label": "Chrome",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "radio",
+   "label": "Black",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "radio",
+   "label": "Follow me",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "radio",
+   "label": "Pinned",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "BizForce ID card. Tap to flip.",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "detail",
+   "label": "Signature",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "detail",
+   "label": "ID NO",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "detail",
+   "label": "Business",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "detail",
+   "label": "Title",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "detail",
+   "label": "City",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "detail",
+   "label": "Member since",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "detail",
+   "label": "Astrology",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "Open my business card",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "Flip card",
+   "id": "idcFlip",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "View full screen",
+   "id": "idcFull",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "Adjust",
+   "id": "idcAdjust",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "Change",
+   "id": "idcChange",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "BizForce",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "Emerald",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "Royal Gold",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "Crimson",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "Ice",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "Profile Star",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "Constellation",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "Divine Triangle",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "My banner photo",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "Holographic",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "Matte",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "switch",
+   "label": "Business",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "switch",
+   "label": "Title",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "switch",
+   "label": "City",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "switch",
+   "label": "Member since",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "switch",
+   "label": "Astrology",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "switch",
+   "label": "Business card button on my ID",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "switch",
+   "label": "Let members check compatibility with me",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "textbox",
+   "label": "Business",
+   "id": "idcBusiness",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "textbox",
+   "label": "Title",
+   "id": "idcTitle",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "textbox",
+   "label": "City",
+   "id": "idcCity",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "tab",
+   "label": "Signature fonts",
+   "id": "idcTabType",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "tab",
+   "label": "Draw yours",
+   "id": "idcTabDraw",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "tab",
+   "label": "Upload yours",
+   "id": "idcTabUpload",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "checkbox",
+   "label": "This is my own signature. Using someone else's signature breaks the Bi",
+   "id": "bfsTick",
+   "lv": "",
+   "sec": "idcPaneUpload"
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "Silver",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "Gold",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "Card colour",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "slider",
+   "label": "Size#.##x",
+   "id": "idcSize",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "slider",
+   "label": "Angle-#°",
+   "id": "idcAngle",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "Reset position",
+   "id": "idcResetPos",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "switch",
+   "label": "Flourish underline",
+   "id": "idcFlourish",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "switch",
+   "label": "Show my handwritten signature to others",
+   "id": "idcSigPublic",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "textbox",
+   "label": "ID number",
+   "id": "idcVerify",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "Ask Termaximus",
+   "id": "tmx-presence-root",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "Open Termaximus Guide",
+   "id": "tmx-guide-tab",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "link",
+   "label": "Terms",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "link",
+   "label": "Privacy",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "link",
+   "label": "Refunds",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "link",
+   "label": "Contact",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "link",
+   "label": "Your data",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "link",
+   "label": "Copyright notices",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "link",
+   "label": "Home",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "link",
+   "label": "HQ",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "button",
+   "label": "Create",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "link",
+   "label": "Inbox",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/upload",
+   "role": "link",
+   "label": "Profile",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "link",
+   "label": "Back",
+   "id": "idcBack",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "Done",
+   "id": "idcDone",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "checkbox",
+   "label": "Play when I open BizForce",
+   "id": "bfmAutoplay",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "radio",
+   "label": "Chrome",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "radio",
+   "label": "Black",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "radio",
+   "label": "Follow me",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "radio",
+   "label": "Pinned",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "BizForce ID card. Tap to flip.",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "detail",
+   "label": "Signature",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "detail",
+   "label": "ID NO",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "detail",
+   "label": "Business",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "detail",
+   "label": "Title",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "detail",
+   "label": "City",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "detail",
+   "label": "Member since",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "detail",
+   "label": "Astrology",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "Open my business card",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "Flip card",
+   "id": "idcFlip",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "View full screen",
+   "id": "idcFull",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "Adjust",
+   "id": "idcAdjust",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "Change",
+   "id": "idcChange",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "BizForce",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "Emerald",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "Royal Gold",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "Crimson",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "Ice",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "Profile Star",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "Constellation",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "Divine Triangle",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "My banner photo",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "Holographic",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "Matte",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "switch",
+   "label": "Business",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "switch",
+   "label": "Title",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "switch",
+   "label": "City",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "switch",
+   "label": "Member since",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "switch",
+   "label": "Astrology",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "switch",
+   "label": "Business card button on my ID",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "switch",
+   "label": "Let members check compatibility with me",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "textbox",
+   "label": "Business",
+   "id": "idcBusiness",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "textbox",
+   "label": "Title",
+   "id": "idcTitle",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "textbox",
+   "label": "City",
+   "id": "idcCity",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "tab",
+   "label": "Signature fonts",
+   "id": "idcTabType",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "tab",
+   "label": "Draw yours",
+   "id": "idcTabDraw",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "tab",
+   "label": "Upload yours",
+   "id": "idcTabUpload",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "textbox",
+   "label": "Signature text",
+   "id": "idcSignature",
+   "lv": "",
+   "sec": "idcPaneType"
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "Signature font",
+   "id": "bfsFontBox",
+   "lv": "",
+   "sec": "idcPaneType"
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "Silver",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "Gold",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "Card colour",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "slider",
+   "label": "Size#.##x",
+   "id": "idcSize",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "slider",
+   "label": "Angle-#°",
+   "id": "idcAngle",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "Reset position",
+   "id": "idcResetPos",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "switch",
+   "label": "Flourish underline",
+   "id": "idcFlourish",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "switch",
+   "label": "Show my handwritten signature to others",
+   "id": "idcSigPublic",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "textbox",
+   "label": "ID number",
+   "id": "idcVerify",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "Ask Termaximus",
+   "id": "tmx-presence-root",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "Open Termaximus Guide",
+   "id": "tmx-guide-tab",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "link",
+   "label": "Terms",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "link",
+   "label": "Privacy",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "link",
+   "label": "Refunds",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "link",
+   "label": "Contact",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "link",
+   "label": "Your data",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "link",
+   "label": "Copyright notices",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "link",
+   "label": "Home",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "link",
+   "label": "HQ",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "button",
+   "label": "Create",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "link",
+   "label": "Inbox",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/type",
+   "role": "link",
+   "label": "Profile",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "link",
+   "label": "Back",
+   "id": "idcBack",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Done",
+   "id": "idcDone",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "checkbox",
+   "label": "Play when I open BizForce",
+   "id": "bfmAutoplay",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "radio",
+   "label": "Chrome",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "radio",
+   "label": "Black",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "radio",
+   "label": "Follow me",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "radio",
+   "label": "Pinned",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "BizForce ID card. Tap to flip.",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "detail",
+   "label": "Signature",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "detail",
+   "label": "ID NO",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "detail",
+   "label": "Business",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "detail",
+   "label": "Title",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "detail",
+   "label": "City",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "detail",
+   "label": "Member since",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "detail",
+   "label": "Astrology",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Open my business card",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Flip card",
+   "id": "idcFlip",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "View full screen",
+   "id": "idcFull",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Adjust",
+   "id": "idcAdjust",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Change",
+   "id": "idcChange",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "BizForce",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Emerald",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Royal Gold",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Crimson",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Ice",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Profile Star",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Constellation",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Divine Triangle",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "My banner photo",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Holographic",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Matte",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "switch",
+   "label": "Business",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "switch",
+   "label": "Title",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "switch",
+   "label": "City",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "switch",
+   "label": "Member since",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "switch",
+   "label": "Astrology",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "switch",
+   "label": "Business card button on my ID",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "switch",
+   "label": "Let members check compatibility with me",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "textbox",
+   "label": "Business",
+   "id": "idcBusiness",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "textbox",
+   "label": "Title",
+   "id": "idcTitle",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "textbox",
+   "label": "City",
+   "id": "idcCity",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "tab",
+   "label": "Signature fonts",
+   "id": "idcTabType",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "tab",
+   "label": "Draw yours",
+   "id": "idcTabDraw",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "tab",
+   "label": "Upload yours",
+   "id": "idcTabUpload",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "textbox",
+   "label": "Signature text",
+   "id": "idcSignature",
+   "lv": "",
+   "sec": "idcPaneType"
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Signature font",
+   "id": "bfsFontBox",
+   "lv": "",
+   "sec": "idcPaneType"
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Silver",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Gold",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Card colour",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "slider",
+   "label": "Size#.##x",
+   "id": "idcSize",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "slider",
+   "label": "Angle-#°",
+   "id": "idcAngle",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Reset position",
+   "id": "idcResetPos",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "switch",
+   "label": "Flourish underline",
+   "id": "idcFlourish",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "switch",
+   "label": "Show my handwritten signature to others",
+   "id": "idcSigPublic",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "textbox",
+   "label": "ID number",
+   "id": "idcVerify",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Ask Termaximus",
+   "id": "tmx-presence-root",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Open Termaximus Guide",
+   "id": "tmx-guide-tab",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "link",
+   "label": "Terms",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "link",
+   "label": "Privacy",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "link",
+   "label": "Refunds",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "link",
+   "label": "Contact",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "link",
+   "label": "Your data",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "link",
+   "label": "Copyright notices",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "link",
+   "label": "Home",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "link",
+   "label": "HQ",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Create",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "link",
+   "label": "Inbox",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "link",
+   "label": "Profile",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-owner/viewer",
+   "role": "button",
+   "label": "Close",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "Share this profile with friends",
+   "id": "pfsInvite",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "Menu",
+   "id": "pfsMenu",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "BIZFORCE ID",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "#Followers",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "falseFollowing",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "link",
+   "label": "Visit storefront",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "tab",
+   "label": "Posts",
+   "id": "pfs-tab-posts",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "tab",
+   "label": "Shop",
+   "id": "pfs-tab-shop",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "tab",
+   "label": "Services",
+   "id": "pfs-tab-services",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "tab",
+   "label": "Reviews",
+   "id": "pfs-tab-reviews",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "link",
+   "label": "Support on Cash App",
+   "id": "",
+   "lv": "",
+   "sec": "supportPublic"
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "textbox",
+   "label": "Amount (BFC)",
+   "id": "sup~A",
+   "lv": "",
+   "sec": "supportPublic"
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "textbox",
+   "label": "Note (optional, ### characters, only you and this member see it)",
+   "id": "sup~N",
+   "lv": "",
+   "sec": "supportPublic"
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "Support with BizCash",
+   "id": "",
+   "lv": "",
+   "sec": "supportPublic"
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "link",
+   "label": "Open @lee's support page",
+   "id": "",
+   "lv": "",
+   "sec": "supportPublic"
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "",
+   "id": "musicToggle",
+   "lv": "",
+   "sec": "sec-music"
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "Copy Profile Link",
+   "id": "",
+   "lv": "",
+   "sec": "sec-card"
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "✕",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "textbox",
+   "label": "What are you selling?",
+   "id": "pm-name",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "textbox",
+   "label": "#.## (leave blank for Free)",
+   "id": "pm-price",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "textbox",
+   "label": "Describe your product…",
+   "id": "pm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "textbox",
+   "label": "https://… (checkout or sales page)",
+   "id": "pm-buy-link",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "combobox",
+   "label": "",
+   "id": "pm-listing-kind",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "textbox",
+   "label": "e.g. Design, Coaching, Merch…",
+   "id": "pm-category",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "combobox",
+   "label": "",
+   "id": "pm-status",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "Upload Photo",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "Cancel",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "Save",
+   "id": "productSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "color",
+   "label": "Custom",
+   "id": "colorPicker",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "Modern",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "Classic",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "Mono",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "Save Customization",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "textbox",
+   "label": "Project name or title",
+   "id": "portm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "combobox",
+   "label": "",
+   "id": "portm-cat",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "textbox",
+   "label": "Describe this piece of work…",
+   "id": "portm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "Upload Image",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "textbox",
+   "label": "https://…",
+   "id": "portm-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "Save",
+   "id": "portSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "textbox",
+   "label": "Video title",
+   "id": "vm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "YouTube URL",
+   "id": "vm-tab-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "Upload MP#",
+   "id": "vm-tab-file",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "textbox",
+   "label": "https://www.youtube.com/watch?v=…",
+   "id": "vm-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "Upload Thumbnail",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "textbox",
+   "label": "Brief description…",
+   "id": "vm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "Save",
+   "id": "vidSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "Choose MP# / WAV",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "textbox",
+   "label": "Track title",
+   "id": "mm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "textbox",
+   "label": "Artist or band name",
+   "id": "mm-artist",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "Save",
+   "id": "musSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "Ask Termaximus",
+   "id": "tmx-presence-root",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "link",
+   "label": "Terms",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "link",
+   "label": "Privacy",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "link",
+   "label": "Refunds",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "link",
+   "label": "Contact",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "link",
+   "label": "Your data",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "link",
+   "label": "Copyright notices",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "link",
+   "label": "Home",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "link",
+   "label": "HQ",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "button",
+   "label": "Create",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "link",
+   "label": "Inbox",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-visitor",
+   "role": "link",
+   "label": "Profile",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Share this profile with friends",
+   "id": "pfsInvite",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Menu",
+   "id": "pfsMenu",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "BIZFORCE ID",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "#Followers",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "falseFollowing",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "link",
+   "label": "Visit storefront",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "tab",
+   "label": "Posts",
+   "id": "pfs-tab-posts",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "tab",
+   "label": "Shop",
+   "id": "pfs-tab-shop",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "tab",
+   "label": "Services",
+   "id": "pfs-tab-services",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "tab",
+   "label": "Reviews",
+   "id": "pfs-tab-reviews",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "link",
+   "label": "Support on Cash App",
+   "id": "",
+   "lv": "",
+   "sec": "supportPublic"
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "textbox",
+   "label": "Amount (BFC)",
+   "id": "sup~A",
+   "lv": "",
+   "sec": "supportPublic"
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "textbox",
+   "label": "Note (optional, ### characters, only you and this member see it)",
+   "id": "sup~N",
+   "lv": "",
+   "sec": "supportPublic"
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Support with BizCash",
+   "id": "",
+   "lv": "",
+   "sec": "supportPublic"
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "link",
+   "label": "Open @lee's support page",
+   "id": "",
+   "lv": "",
+   "sec": "supportPublic"
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "",
+   "id": "musicToggle",
+   "lv": "",
+   "sec": "sec-music"
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Copy Profile Link",
+   "id": "",
+   "lv": "",
+   "sec": "sec-card"
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "✕",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "textbox",
+   "label": "What are you selling?",
+   "id": "pm-name",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "textbox",
+   "label": "#.## (leave blank for Free)",
+   "id": "pm-price",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "textbox",
+   "label": "Describe your product…",
+   "id": "pm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "textbox",
+   "label": "https://… (checkout or sales page)",
+   "id": "pm-buy-link",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "combobox",
+   "label": "",
+   "id": "pm-listing-kind",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "textbox",
+   "label": "e.g. Design, Coaching, Merch…",
+   "id": "pm-category",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "combobox",
+   "label": "",
+   "id": "pm-status",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Upload Photo",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Cancel",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Save",
+   "id": "productSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "color",
+   "label": "Custom",
+   "id": "colorPicker",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Modern",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Classic",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Mono",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Save Customization",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "textbox",
+   "label": "Project name or title",
+   "id": "portm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "combobox",
+   "label": "",
+   "id": "portm-cat",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "textbox",
+   "label": "Describe this piece of work…",
+   "id": "portm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Upload Image",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "textbox",
+   "label": "https://…",
+   "id": "portm-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Save",
+   "id": "portSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "textbox",
+   "label": "Video title",
+   "id": "vm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "YouTube URL",
+   "id": "vm-tab-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Upload MP#",
+   "id": "vm-tab-file",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "textbox",
+   "label": "https://www.youtube.com/watch?v=…",
+   "id": "vm-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Upload Thumbnail",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "textbox",
+   "label": "Brief description…",
+   "id": "vm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Save",
+   "id": "vidSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Choose MP# / WAV",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "textbox",
+   "label": "Track title",
+   "id": "mm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "textbox",
+   "label": "Artist or band name",
+   "id": "mm-artist",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Save",
+   "id": "musSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Ask Termaximus",
+   "id": "tmx-presence-root",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "link",
+   "label": "Terms",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "link",
+   "label": "Privacy",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "link",
+   "label": "Refunds",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "link",
+   "label": "Contact",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "link",
+   "label": "Your data",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "link",
+   "label": "Copyright notices",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "link",
+   "label": "Home",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "link",
+   "label": "HQ",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Create",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "link",
+   "label": "Inbox",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "link",
+   "label": "Profile",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Close",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "BizForce ID card. Tap to flip.",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "detail",
+   "label": "Signature",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "detail",
+   "label": "ID NO",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "detail",
+   "label": "Business",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "detail",
+   "label": "Title",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "detail",
+   "label": "City",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "detail",
+   "label": "Member since",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "detail",
+   "label": "Astrology",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Open my business card",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/viewer",
+   "role": "button",
+   "label": "Check our compatibilitySee how you and Lee mesh before you do business",
+   "id": "bfidCompat",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "Share this profile with friends",
+   "id": "pfsInvite",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "Menu",
+   "id": "pfsMenu",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "BIZFORCE ID",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "#Followers",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "falseFollowing",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "link",
+   "label": "Visit storefront",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "tab",
+   "label": "Posts",
+   "id": "pfs-tab-posts",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "tab",
+   "label": "Shop",
+   "id": "pfs-tab-shop",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "tab",
+   "label": "Services",
+   "id": "pfs-tab-services",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "tab",
+   "label": "Reviews",
+   "id": "pfs-tab-reviews",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "link",
+   "label": "Support on Cash App",
+   "id": "",
+   "lv": "",
+   "sec": "supportPublic"
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "textbox",
+   "label": "Amount (BFC)",
+   "id": "sup~A",
+   "lv": "",
+   "sec": "supportPublic"
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "textbox",
+   "label": "Note (optional, ### characters, only you and this member see it)",
+   "id": "sup~N",
+   "lv": "",
+   "sec": "supportPublic"
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "Support with BizCash",
+   "id": "",
+   "lv": "",
+   "sec": "supportPublic"
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "link",
+   "label": "Open @lee's support page",
+   "id": "",
+   "lv": "",
+   "sec": "supportPublic"
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "",
+   "id": "musicToggle",
+   "lv": "",
+   "sec": "sec-music"
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "Copy Profile Link",
+   "id": "",
+   "lv": "",
+   "sec": "sec-card"
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "✕",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "textbox",
+   "label": "What are you selling?",
+   "id": "pm-name",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "textbox",
+   "label": "#.## (leave blank for Free)",
+   "id": "pm-price",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "textbox",
+   "label": "Describe your product…",
+   "id": "pm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "textbox",
+   "label": "https://… (checkout or sales page)",
+   "id": "pm-buy-link",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "combobox",
+   "label": "",
+   "id": "pm-listing-kind",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "textbox",
+   "label": "e.g. Design, Coaching, Merch…",
+   "id": "pm-category",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "combobox",
+   "label": "",
+   "id": "pm-status",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "Upload Photo",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "Cancel",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "Save",
+   "id": "productSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "color",
+   "label": "Custom",
+   "id": "colorPicker",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "Modern",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "Classic",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "Mono",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "Save Customization",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "textbox",
+   "label": "Project name or title",
+   "id": "portm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "combobox",
+   "label": "",
+   "id": "portm-cat",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "textbox",
+   "label": "Describe this piece of work…",
+   "id": "portm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "Upload Image",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "textbox",
+   "label": "https://…",
+   "id": "portm-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "Save",
+   "id": "portSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "textbox",
+   "label": "Video title",
+   "id": "vm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "YouTube URL",
+   "id": "vm-tab-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "Upload MP#",
+   "id": "vm-tab-file",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "textbox",
+   "label": "https://www.youtube.com/watch?v=…",
+   "id": "vm-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "Upload Thumbnail",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "textbox",
+   "label": "Brief description…",
+   "id": "vm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "Save",
+   "id": "vidSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "Choose MP# / WAV",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "textbox",
+   "label": "Track title",
+   "id": "mm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "textbox",
+   "label": "Artist or band name",
+   "id": "mm-artist",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "Save",
+   "id": "musSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "Ask Termaximus",
+   "id": "tmx-presence-root",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "link",
+   "label": "Terms",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "link",
+   "label": "Privacy",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "link",
+   "label": "Refunds",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "link",
+   "label": "Contact",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "link",
+   "label": "Your data",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "link",
+   "label": "Copyright notices",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "link",
+   "label": "Home",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "link",
+   "label": "HQ",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "Create",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "link",
+   "label": "Inbox",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "link",
+   "label": "Profile",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "button",
+   "label": "Close",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "id-visitor/compat",
+   "role": "link",
+   "label": "Ask Termaximus about working with Lee",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "link",
+   "label": "https://bizforceai.net/support/rose",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "Copy",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "Share",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner",
+   "role": "combobox",
+   "label": "Provider",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner",
+   "role": "textbox",
+   "label": "Link or name",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "Remove",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "Add a support link",
+   "id": "supAddLinkBtn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner",
+   "role": "textbox",
+   "label": "Headline on your support page (optional, ### characters)",
+   "id": "supHeadline",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner",
+   "role": "checkbox",
+   "label": "My support page is on",
+   "id": "supPageOn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner",
+   "role": "checkbox",
+   "label": "List my support page in search engines",
+   "id": "supDiscover",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "Save support links",
+   "id": "supSaveBtn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "",
+   "id": "musicToggle",
+   "lv": "",
+   "sec": "sec-music"
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "Copy Profile Link",
+   "id": "",
+   "lv": "",
+   "sec": "sec-card"
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "✕",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "textbox",
+   "label": "What are you selling?",
+   "id": "pm-name",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "textbox",
+   "label": "#.## (leave blank for Free)",
+   "id": "pm-price",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "textbox",
+   "label": "Describe your product…",
+   "id": "pm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "textbox",
+   "label": "https://… (checkout or sales page)",
+   "id": "pm-buy-link",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "combobox",
+   "label": "",
+   "id": "pm-listing-kind",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "textbox",
+   "label": "e.g. Design, Coaching, Merch…",
+   "id": "pm-category",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "combobox",
+   "label": "",
+   "id": "pm-status",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "Upload Photo",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "Cancel",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "Save",
+   "id": "productSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "color",
+   "label": "Custom",
+   "id": "colorPicker",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "Modern",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "Classic",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "Mono",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "Save Customization",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "textbox",
+   "label": "Project name or title",
+   "id": "portm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "combobox",
+   "label": "",
+   "id": "portm-cat",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "textbox",
+   "label": "Describe this piece of work…",
+   "id": "portm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "Upload Image",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "textbox",
+   "label": "https://…",
+   "id": "portm-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "Save",
+   "id": "portSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "textbox",
+   "label": "Video title",
+   "id": "vm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "YouTube URL",
+   "id": "vm-tab-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "Upload MP#",
+   "id": "vm-tab-file",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "textbox",
+   "label": "https://www.youtube.com/watch?v=…",
+   "id": "vm-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "Upload Thumbnail",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "textbox",
+   "label": "Brief description…",
+   "id": "vm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "Save",
+   "id": "vidSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "Choose MP# / WAV",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "textbox",
+   "label": "Track title",
+   "id": "mm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "textbox",
+   "label": "Artist or band name",
+   "id": "mm-artist",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "Save",
+   "id": "musSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "Ask Termaximus",
+   "id": "tmx-presence-root",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "link",
+   "label": "Terms",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "link",
+   "label": "Privacy",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "link",
+   "label": "Refunds",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "link",
+   "label": "Contact",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "link",
+   "label": "Your data",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "link",
+   "label": "Copyright notices",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "link",
+   "label": "Home",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "link",
+   "label": "HQ",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "button",
+   "label": "Create",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "link",
+   "label": "Inbox",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "link",
+   "label": "Profile",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "checkbox",
+   "label": "Play when I open BizForce",
+   "id": "bfmAutoplay",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "radio",
+   "label": "Chrome",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "radio",
+   "label": "Black",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "radio",
+   "label": "Follow me",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner",
+   "role": "radio",
+   "label": "Pinned",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "link",
+   "label": "https://bizforceai.net/support/rose",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Copy",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Share",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "combobox",
+   "label": "Provider",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "textbox",
+   "label": "Link or name",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Remove",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Add a support link",
+   "id": "supAddLinkBtn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "textbox",
+   "label": "Headline on your support page (optional, ### characters)",
+   "id": "supHeadline",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "checkbox",
+   "label": "My support page is on",
+   "id": "supPageOn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "checkbox",
+   "label": "List my support page in search engines",
+   "id": "supDiscover",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Save support links",
+   "id": "supSaveBtn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "",
+   "id": "musicToggle",
+   "lv": "",
+   "sec": "sec-music"
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Copy Profile Link",
+   "id": "",
+   "lv": "",
+   "sec": "sec-card"
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "✕",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "textbox",
+   "label": "What are you selling?",
+   "id": "pm-name",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "textbox",
+   "label": "#.## (leave blank for Free)",
+   "id": "pm-price",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "textbox",
+   "label": "Describe your product…",
+   "id": "pm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "textbox",
+   "label": "https://… (checkout or sales page)",
+   "id": "pm-buy-link",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "combobox",
+   "label": "",
+   "id": "pm-listing-kind",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "textbox",
+   "label": "e.g. Design, Coaching, Merch…",
+   "id": "pm-category",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "combobox",
+   "label": "",
+   "id": "pm-status",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Upload Photo",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Cancel",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Save",
+   "id": "productSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "color",
+   "label": "Custom",
+   "id": "colorPicker",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Modern",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Classic",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Mono",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Save Customization",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "textbox",
+   "label": "Project name or title",
+   "id": "portm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "combobox",
+   "label": "",
+   "id": "portm-cat",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "textbox",
+   "label": "Describe this piece of work…",
+   "id": "portm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Upload Image",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "textbox",
+   "label": "https://…",
+   "id": "portm-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Save",
+   "id": "portSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "textbox",
+   "label": "Video title",
+   "id": "vm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "YouTube URL",
+   "id": "vm-tab-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Upload MP#",
+   "id": "vm-tab-file",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "textbox",
+   "label": "https://www.youtube.com/watch?v=…",
+   "id": "vm-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Upload Thumbnail",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "textbox",
+   "label": "Brief description…",
+   "id": "vm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Save",
+   "id": "vidSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Choose MP# / WAV",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "textbox",
+   "label": "Track title",
+   "id": "mm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "textbox",
+   "label": "Artist or band name",
+   "id": "mm-artist",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Save",
+   "id": "musSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Ask Termaximus",
+   "id": "tmx-presence-root",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "link",
+   "label": "Terms",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "link",
+   "label": "Privacy",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "link",
+   "label": "Refunds",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "link",
+   "label": "Contact",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "link",
+   "label": "Your data",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "link",
+   "label": "Copyright notices",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "link",
+   "label": "Home",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "link",
+   "label": "HQ",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Create",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "link",
+   "label": "Inbox",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "link",
+   "label": "Profile",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "checkbox",
+   "label": "Play when I open BizForce",
+   "id": "bfmAutoplay",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "radio",
+   "label": "Chrome",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "radio",
+   "label": "Black",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "radio",
+   "label": "Follow me",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "radio",
+   "label": "Pinned",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Cancel",
+   "id": "pfshCancel",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Save",
+   "id": "pfshSave",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "CenteredPhoto in the middle",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "SideLarger photo on the right",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "More layouts",
+   "id": "pfshMoreBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Adjust",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Change",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Show banner",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Blank",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Standard size",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Large",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Circle",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Rounded square",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "textbox",
+   "label": "Name",
+   "id": "pfshName",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "textbox",
+   "label": "HandleLowercase letters, numbers, dash and underscore; # to ## charact",
+   "id": "pfshHandle",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "textbox",
+   "label": "Bio ## / ###",
+   "id": "pfshBio",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "textbox",
+   "label": "LinkThat does not look like a web address.",
+   "id": "pfshLink",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "textbox",
+   "label": "Industry",
+   "id": "pfshIndustry",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "textbox",
+   "label": "Add a skill",
+   "id": "pfshSkill",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Original",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Solar Flare",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Deep Reef",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Nebula",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Emerald Throne",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Obsidian Rose",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Arctic",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Phoenix",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Amethyst",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Black Sun",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Mono Silver",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "switch",
+   "label": "Products",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "switch",
+   "label": "Portfolio",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "switch",
+   "label": "Videos",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "switch",
+   "label": "Music",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "switch",
+   "label": "Card",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "link",
+   "label": "My BizForce ID",
+   "id": "pfshIdRow",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "More design options",
+   "id": "pfshDesign",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/edit",
+   "role": "button",
+   "label": "Edit products, portfolio, videos and music",
+   "id": "pfshInline",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "link",
+   "label": "https://bizforceai.net/support/rose",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Copy",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Share",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "combobox",
+   "label": "Provider",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "textbox",
+   "label": "Link or name",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Remove",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Add a support link",
+   "id": "supAddLinkBtn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "textbox",
+   "label": "Headline on your support page (optional, ### characters)",
+   "id": "supHeadline",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "checkbox",
+   "label": "My support page is on",
+   "id": "supPageOn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "checkbox",
+   "label": "List my support page in search engines",
+   "id": "supDiscover",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Save support links",
+   "id": "supSaveBtn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "",
+   "id": "musicToggle",
+   "lv": "",
+   "sec": "sec-music"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Copy Profile Link",
+   "id": "",
+   "lv": "",
+   "sec": "sec-card"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "✕",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "textbox",
+   "label": "What are you selling?",
+   "id": "pm-name",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "textbox",
+   "label": "#.## (leave blank for Free)",
+   "id": "pm-price",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "textbox",
+   "label": "Describe your product…",
+   "id": "pm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "textbox",
+   "label": "https://… (checkout or sales page)",
+   "id": "pm-buy-link",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "combobox",
+   "label": "",
+   "id": "pm-listing-kind",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "textbox",
+   "label": "e.g. Design, Coaching, Merch…",
+   "id": "pm-category",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "combobox",
+   "label": "",
+   "id": "pm-status",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Upload Photo",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Cancel",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Save",
+   "id": "productSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "color",
+   "label": "Custom",
+   "id": "colorPicker",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Modern",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Classic",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Mono",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Save Customization",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "textbox",
+   "label": "Project name or title",
+   "id": "portm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "combobox",
+   "label": "",
+   "id": "portm-cat",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "textbox",
+   "label": "Describe this piece of work…",
+   "id": "portm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Upload Image",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "textbox",
+   "label": "https://…",
+   "id": "portm-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Save",
+   "id": "portSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "textbox",
+   "label": "Video title",
+   "id": "vm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "YouTube URL",
+   "id": "vm-tab-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Upload MP#",
+   "id": "vm-tab-file",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "textbox",
+   "label": "https://www.youtube.com/watch?v=…",
+   "id": "vm-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Upload Thumbnail",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "textbox",
+   "label": "Brief description…",
+   "id": "vm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Save",
+   "id": "vidSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Choose MP# / WAV",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "textbox",
+   "label": "Track title",
+   "id": "mm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "textbox",
+   "label": "Artist or band name",
+   "id": "mm-artist",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Save",
+   "id": "musSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Ask Termaximus",
+   "id": "tmx-presence-root",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "link",
+   "label": "Terms",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "link",
+   "label": "Privacy",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "link",
+   "label": "Refunds",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "link",
+   "label": "Contact",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "link",
+   "label": "Your data",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "link",
+   "label": "Copyright notices",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "link",
+   "label": "Home",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "link",
+   "label": "HQ",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Create",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "link",
+   "label": "Inbox",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "link",
+   "label": "Profile",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "checkbox",
+   "label": "Play when I open BizForce",
+   "id": "bfmAutoplay",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "radio",
+   "label": "Chrome",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "radio",
+   "label": "Black",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "radio",
+   "label": "Follow me",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "radio",
+   "label": "Pinned",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Close",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Desktop",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Phone",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "tab",
+   "label": "Theme",
+   "id": "pde-tab-theme",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "tab",
+   "label": "Banner",
+   "id": "pde-tab-banner",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "tab",
+   "label": "Photo",
+   "id": "pde-tab-photo",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "tab",
+   "label": "Layout",
+   "id": "pde-tab-layout",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "tab",
+   "label": "Sections",
+   "id": "pde-tab-sections",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "tab",
+   "label": "Grid & Videos",
+   "id": "pde-tab-grid",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "radio",
+   "label": "The original look",
+   "id": "pde-theme-original",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "radio",
+   "label": "Solar Flare (preset)",
+   "id": "pde-theme-preset-solar-flare",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "radio",
+   "label": "Deep Reef (preset)",
+   "id": "pde-theme-preset-deep-reef",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "radio",
+   "label": "Nebula (preset)",
+   "id": "pde-theme-preset-nebula",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "radio",
+   "label": "Emerald Throne (preset)",
+   "id": "pde-theme-preset-emerald-throne",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "radio",
+   "label": "Obsidian Rose (preset)",
+   "id": "pde-theme-preset-obsidian-rose",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "radio",
+   "label": "Arctic (preset)",
+   "id": "pde-theme-preset-arctic",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "radio",
+   "label": "Phoenix (preset)",
+   "id": "pde-theme-preset-phoenix",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "radio",
+   "label": "Amethyst (preset)",
+   "id": "pde-theme-preset-amethyst",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "radio",
+   "label": "Black Sun (preset)",
+   "id": "pde-theme-preset-black-sun",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "radio",
+   "label": "Mono Silver (preset)",
+   "id": "pde-theme-preset-mono-silver",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "link",
+   "label": "Open the theme studio",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Save",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Discard",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/theme",
+   "role": "button",
+   "label": "Reset profile design",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "link",
+   "label": "https://bizforceai.net/support/rose",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Copy",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Share",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "combobox",
+   "label": "Provider",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "textbox",
+   "label": "Link or name",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Remove",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Add a support link",
+   "id": "supAddLinkBtn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "textbox",
+   "label": "Headline on your support page (optional, ### characters)",
+   "id": "supHeadline",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "checkbox",
+   "label": "My support page is on",
+   "id": "supPageOn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "checkbox",
+   "label": "List my support page in search engines",
+   "id": "supDiscover",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Save support links",
+   "id": "supSaveBtn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "",
+   "id": "musicToggle",
+   "lv": "",
+   "sec": "sec-music"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Copy Profile Link",
+   "id": "",
+   "lv": "",
+   "sec": "sec-card"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "✕",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "textbox",
+   "label": "What are you selling?",
+   "id": "pm-name",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "textbox",
+   "label": "#.## (leave blank for Free)",
+   "id": "pm-price",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "textbox",
+   "label": "Describe your product…",
+   "id": "pm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "textbox",
+   "label": "https://… (checkout or sales page)",
+   "id": "pm-buy-link",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "combobox",
+   "label": "",
+   "id": "pm-listing-kind",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "textbox",
+   "label": "e.g. Design, Coaching, Merch…",
+   "id": "pm-category",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "combobox",
+   "label": "",
+   "id": "pm-status",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Upload Photo",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Cancel",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Save",
+   "id": "productSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "color",
+   "label": "Custom",
+   "id": "colorPicker",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Modern",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Classic",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Mono",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Save Customization",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "textbox",
+   "label": "Project name or title",
+   "id": "portm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "combobox",
+   "label": "",
+   "id": "portm-cat",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "textbox",
+   "label": "Describe this piece of work…",
+   "id": "portm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Upload Image",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "textbox",
+   "label": "https://…",
+   "id": "portm-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Save",
+   "id": "portSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "textbox",
+   "label": "Video title",
+   "id": "vm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "YouTube URL",
+   "id": "vm-tab-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Upload MP#",
+   "id": "vm-tab-file",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "textbox",
+   "label": "https://www.youtube.com/watch?v=…",
+   "id": "vm-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Upload Thumbnail",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "textbox",
+   "label": "Brief description…",
+   "id": "vm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Save",
+   "id": "vidSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Choose MP# / WAV",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "textbox",
+   "label": "Track title",
+   "id": "mm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "textbox",
+   "label": "Artist or band name",
+   "id": "mm-artist",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Save",
+   "id": "musSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Ask Termaximus",
+   "id": "tmx-presence-root",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "link",
+   "label": "Terms",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "link",
+   "label": "Privacy",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "link",
+   "label": "Refunds",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "link",
+   "label": "Contact",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "link",
+   "label": "Your data",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "link",
+   "label": "Copyright notices",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "link",
+   "label": "Home",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "link",
+   "label": "HQ",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Create",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "link",
+   "label": "Inbox",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "link",
+   "label": "Profile",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "checkbox",
+   "label": "Play when I open BizForce",
+   "id": "bfmAutoplay",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "radio",
+   "label": "Chrome",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "radio",
+   "label": "Black",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "radio",
+   "label": "Follow me",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "radio",
+   "label": "Pinned",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Close",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Desktop",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Phone",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "tab",
+   "label": "Theme",
+   "id": "pde-tab-theme",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "tab",
+   "label": "Banner",
+   "id": "pde-tab-banner",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "tab",
+   "label": "Photo",
+   "id": "pde-tab-photo",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "tab",
+   "label": "Layout",
+   "id": "pde-tab-layout",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "tab",
+   "label": "Sections",
+   "id": "pde-tab-sections",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "tab",
+   "label": "Grid & Videos",
+   "id": "pde-tab-grid",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "radio",
+   "label": "Small",
+   "id": "pde-height-s",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "radio",
+   "label": "Medium",
+   "id": "pde-height-m",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "radio",
+   "label": "Large",
+   "id": "pde-height-l",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "radio",
+   "label": "Full-bleed",
+   "id": "pde-height-full",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "radio",
+   "label": "Custom",
+   "id": "pde-height-custom",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "slider",
+   "label": "Custom height",
+   "id": "pde-custom",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "slider",
+   "label": "Zoom",
+   "id": "pde-zoom",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "slider",
+   "label": "Overlay darkness",
+   "id": "pde-overlay",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "slider",
+   "label": "Feathered edges",
+   "id": "pde-feather",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Save",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Discard",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/banner",
+   "role": "button",
+   "label": "Reset profile design",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "link",
+   "label": "https://bizforceai.net/support/rose",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Copy",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Share",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "combobox",
+   "label": "Provider",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "textbox",
+   "label": "Link or name",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Remove",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Add a support link",
+   "id": "supAddLinkBtn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "textbox",
+   "label": "Headline on your support page (optional, ### characters)",
+   "id": "supHeadline",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "checkbox",
+   "label": "My support page is on",
+   "id": "supPageOn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "checkbox",
+   "label": "List my support page in search engines",
+   "id": "supDiscover",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Save support links",
+   "id": "supSaveBtn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "",
+   "id": "musicToggle",
+   "lv": "",
+   "sec": "sec-music"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Copy Profile Link",
+   "id": "",
+   "lv": "",
+   "sec": "sec-card"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "✕",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "textbox",
+   "label": "What are you selling?",
+   "id": "pm-name",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "textbox",
+   "label": "#.## (leave blank for Free)",
+   "id": "pm-price",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "textbox",
+   "label": "Describe your product…",
+   "id": "pm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "textbox",
+   "label": "https://… (checkout or sales page)",
+   "id": "pm-buy-link",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "combobox",
+   "label": "",
+   "id": "pm-listing-kind",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "textbox",
+   "label": "e.g. Design, Coaching, Merch…",
+   "id": "pm-category",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "combobox",
+   "label": "",
+   "id": "pm-status",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Upload Photo",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Cancel",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Save",
+   "id": "productSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "color",
+   "label": "Custom",
+   "id": "colorPicker",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Modern",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Classic",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Mono",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Save Customization",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "textbox",
+   "label": "Project name or title",
+   "id": "portm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "combobox",
+   "label": "",
+   "id": "portm-cat",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "textbox",
+   "label": "Describe this piece of work…",
+   "id": "portm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Upload Image",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "textbox",
+   "label": "https://…",
+   "id": "portm-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Save",
+   "id": "portSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "textbox",
+   "label": "Video title",
+   "id": "vm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "YouTube URL",
+   "id": "vm-tab-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Upload MP#",
+   "id": "vm-tab-file",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "textbox",
+   "label": "https://www.youtube.com/watch?v=…",
+   "id": "vm-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Upload Thumbnail",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "textbox",
+   "label": "Brief description…",
+   "id": "vm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Save",
+   "id": "vidSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Choose MP# / WAV",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "textbox",
+   "label": "Track title",
+   "id": "mm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "textbox",
+   "label": "Artist or band name",
+   "id": "mm-artist",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Save",
+   "id": "musSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Ask Termaximus",
+   "id": "tmx-presence-root",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "link",
+   "label": "Terms",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "link",
+   "label": "Privacy",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "link",
+   "label": "Refunds",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "link",
+   "label": "Contact",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "link",
+   "label": "Your data",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "link",
+   "label": "Copyright notices",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "link",
+   "label": "Home",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "link",
+   "label": "HQ",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Create",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "link",
+   "label": "Inbox",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "link",
+   "label": "Profile",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "checkbox",
+   "label": "Play when I open BizForce",
+   "id": "bfmAutoplay",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "radio",
+   "label": "Chrome",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "radio",
+   "label": "Black",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "radio",
+   "label": "Follow me",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "radio",
+   "label": "Pinned",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Close",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Desktop",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Phone",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "tab",
+   "label": "Theme",
+   "id": "pde-tab-theme",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "tab",
+   "label": "Banner",
+   "id": "pde-tab-banner",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "tab",
+   "label": "Photo",
+   "id": "pde-tab-photo",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "tab",
+   "label": "Layout",
+   "id": "pde-tab-layout",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "tab",
+   "label": "Sections",
+   "id": "pde-tab-sections",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "tab",
+   "label": "Grid & Videos",
+   "id": "pde-tab-grid",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "radio",
+   "label": "S",
+   "id": "pde-size-s",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "radio",
+   "label": "M",
+   "id": "pde-size-m",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "radio",
+   "label": "L",
+   "id": "pde-size-l",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "radio",
+   "label": "XL",
+   "id": "pde-size-xl",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Circle",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Rounded square",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Square",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Hexagon",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Octagon",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Shield",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Diamond",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Soft blob",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "radio",
+   "label": "None",
+   "id": "pde-ring-none",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "radio",
+   "label": "Solid",
+   "id": "pde-ring-solid",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "radio",
+   "label": "Theme gradient",
+   "id": "pde-ring-gradient",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "slider",
+   "label": "Ring width",
+   "id": "pde-ringw",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "slider",
+   "label": "Glow",
+   "id": "pde-glow",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "color",
+   "label": "Ring colour",
+   "id": "pde-ringc",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Save",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Discard",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/photo",
+   "role": "button",
+   "label": "Reset profile design",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "link",
+   "label": "https://bizforceai.net/support/rose",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Copy",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Share",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "combobox",
+   "label": "Provider",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "textbox",
+   "label": "Link or name",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Remove",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Add a support link",
+   "id": "supAddLinkBtn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "textbox",
+   "label": "Headline on your support page (optional, ### characters)",
+   "id": "supHeadline",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "checkbox",
+   "label": "My support page is on",
+   "id": "supPageOn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "checkbox",
+   "label": "List my support page in search engines",
+   "id": "supDiscover",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Save support links",
+   "id": "supSaveBtn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "",
+   "id": "musicToggle",
+   "lv": "",
+   "sec": "sec-music"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Copy Profile Link",
+   "id": "",
+   "lv": "",
+   "sec": "sec-card"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "✕",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "textbox",
+   "label": "What are you selling?",
+   "id": "pm-name",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "textbox",
+   "label": "#.## (leave blank for Free)",
+   "id": "pm-price",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "textbox",
+   "label": "Describe your product…",
+   "id": "pm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "textbox",
+   "label": "https://… (checkout or sales page)",
+   "id": "pm-buy-link",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "combobox",
+   "label": "",
+   "id": "pm-listing-kind",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "textbox",
+   "label": "e.g. Design, Coaching, Merch…",
+   "id": "pm-category",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "combobox",
+   "label": "",
+   "id": "pm-status",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Upload Photo",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Cancel",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Save",
+   "id": "productSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "color",
+   "label": "Custom",
+   "id": "colorPicker",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Modern",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Classic",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Mono",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Save Customization",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "textbox",
+   "label": "Project name or title",
+   "id": "portm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "combobox",
+   "label": "",
+   "id": "portm-cat",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "textbox",
+   "label": "Describe this piece of work…",
+   "id": "portm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Upload Image",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "textbox",
+   "label": "https://…",
+   "id": "portm-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Save",
+   "id": "portSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "textbox",
+   "label": "Video title",
+   "id": "vm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "YouTube URL",
+   "id": "vm-tab-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Upload MP#",
+   "id": "vm-tab-file",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "textbox",
+   "label": "https://www.youtube.com/watch?v=…",
+   "id": "vm-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Upload Thumbnail",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "textbox",
+   "label": "Brief description…",
+   "id": "vm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Save",
+   "id": "vidSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Choose MP# / WAV",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "textbox",
+   "label": "Track title",
+   "id": "mm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "textbox",
+   "label": "Artist or band name",
+   "id": "mm-artist",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Save",
+   "id": "musSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Ask Termaximus",
+   "id": "tmx-presence-root",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "link",
+   "label": "Terms",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "link",
+   "label": "Privacy",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "link",
+   "label": "Refunds",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "link",
+   "label": "Contact",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "link",
+   "label": "Your data",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "link",
+   "label": "Copyright notices",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "link",
+   "label": "Home",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "link",
+   "label": "HQ",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Create",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "link",
+   "label": "Inbox",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "link",
+   "label": "Profile",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "checkbox",
+   "label": "Play when I open BizForce",
+   "id": "bfmAutoplay",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "radio",
+   "label": "Chrome",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "radio",
+   "label": "Black",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "radio",
+   "label": "Follow me",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "radio",
+   "label": "Pinned",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Close",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Desktop",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Phone",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "tab",
+   "label": "Theme",
+   "id": "pde-tab-theme",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "tab",
+   "label": "Banner",
+   "id": "pde-tab-banner",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "tab",
+   "label": "Photo",
+   "id": "pde-tab-photo",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "tab",
+   "label": "Layout",
+   "id": "pde-tab-layout",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "tab",
+   "label": "Sections",
+   "id": "pde-tab-sections",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "tab",
+   "label": "Grid & Videos",
+   "id": "pde-tab-grid",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "radio",
+   "label": "StandardToday's page: the photo beside your name, over the banner.",
+   "id": "pde-layout-standard",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "radio",
+   "label": "Classic centredEverything centred under the banner.",
+   "id": "pde-layout-classic",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "radio",
+   "label": "Split heroA split hero: your photo on the left, your name and details ",
+   "id": "pde-layout-split",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "radio",
+   "label": "MagazineA big banner with your photo overlapping it, the name in large",
+   "id": "pde-layout-magazine",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "radio",
+   "label": "MinimalText first: a slim accent line, your name large, the photo smal",
+   "id": "pde-layout-minimal",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "radio",
+   "label": "SideYour photo larger, on the right over the banner; your name and han",
+   "id": "pde-layout-side",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Save",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Discard",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/layout",
+   "role": "button",
+   "label": "Reset profile design",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "link",
+   "label": "https://bizforceai.net/support/rose",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Copy",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Share",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "combobox",
+   "label": "Provider",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "textbox",
+   "label": "Link or name",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Remove",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Add a support link",
+   "id": "supAddLinkBtn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "textbox",
+   "label": "Headline on your support page (optional, ### characters)",
+   "id": "supHeadline",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "checkbox",
+   "label": "My support page is on",
+   "id": "supPageOn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "checkbox",
+   "label": "List my support page in search engines",
+   "id": "supDiscover",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Save support links",
+   "id": "supSaveBtn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "",
+   "id": "musicToggle",
+   "lv": "",
+   "sec": "sec-music"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Copy Profile Link",
+   "id": "",
+   "lv": "",
+   "sec": "sec-card"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "✕",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "textbox",
+   "label": "What are you selling?",
+   "id": "pm-name",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "textbox",
+   "label": "#.## (leave blank for Free)",
+   "id": "pm-price",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "textbox",
+   "label": "Describe your product…",
+   "id": "pm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "textbox",
+   "label": "https://… (checkout or sales page)",
+   "id": "pm-buy-link",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "combobox",
+   "label": "",
+   "id": "pm-listing-kind",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "textbox",
+   "label": "e.g. Design, Coaching, Merch…",
+   "id": "pm-category",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "combobox",
+   "label": "",
+   "id": "pm-status",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Upload Photo",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Cancel",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Save",
+   "id": "productSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "color",
+   "label": "Custom",
+   "id": "colorPicker",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Modern",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Classic",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Mono",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Save Customization",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "textbox",
+   "label": "Project name or title",
+   "id": "portm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "combobox",
+   "label": "",
+   "id": "portm-cat",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "textbox",
+   "label": "Describe this piece of work…",
+   "id": "portm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Upload Image",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "textbox",
+   "label": "https://…",
+   "id": "portm-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Save",
+   "id": "portSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "textbox",
+   "label": "Video title",
+   "id": "vm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "YouTube URL",
+   "id": "vm-tab-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Upload MP#",
+   "id": "vm-tab-file",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "textbox",
+   "label": "https://www.youtube.com/watch?v=…",
+   "id": "vm-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Upload Thumbnail",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "textbox",
+   "label": "Brief description…",
+   "id": "vm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Save",
+   "id": "vidSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Choose MP# / WAV",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "textbox",
+   "label": "Track title",
+   "id": "mm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "textbox",
+   "label": "Artist or band name",
+   "id": "mm-artist",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Save",
+   "id": "musSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Ask Termaximus",
+   "id": "tmx-presence-root",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "link",
+   "label": "Terms",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "link",
+   "label": "Privacy",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "link",
+   "label": "Refunds",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "link",
+   "label": "Contact",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "link",
+   "label": "Your data",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "link",
+   "label": "Copyright notices",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "link",
+   "label": "Home",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "link",
+   "label": "HQ",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Create",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "link",
+   "label": "Inbox",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "link",
+   "label": "Profile",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "checkbox",
+   "label": "Play when I open BizForce",
+   "id": "bfmAutoplay",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "radio",
+   "label": "Chrome",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "radio",
+   "label": "Black",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "radio",
+   "label": "Follow me",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "radio",
+   "label": "Pinned",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Close",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Desktop",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Phone",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "tab",
+   "label": "Theme",
+   "id": "pde-tab-theme",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "tab",
+   "label": "Banner",
+   "id": "pde-tab-banner",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "tab",
+   "label": "Photo",
+   "id": "pde-tab-photo",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "tab",
+   "label": "Layout",
+   "id": "pde-tab-layout",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "tab",
+   "label": "Sections",
+   "id": "pde-tab-sections",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "tab",
+   "label": "Grid & Videos",
+   "id": "pde-tab-grid",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Move Links. Use the up and down arrow keys.",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "checkbox",
+   "label": "Show Links",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Move Links up",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Move Links down",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Move About. Use the up and down arrow keys.",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "checkbox",
+   "label": "Show About",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Move About up",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Move About down",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Move Support. Use the up and down arrow keys.",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "checkbox",
+   "label": "Show Support",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Move Support up",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Move Support down",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Move Listings. Use the up and down arrow keys.",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "checkbox",
+   "label": "Show Listings",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Move Listings up",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Move Listings down",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Move Portfolio grid. Use the up and down arrow keys.",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "checkbox",
+   "label": "Show Portfolio grid",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Move Portfolio grid up",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Move Portfolio grid down",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Move Videos. Use the up and down arrow keys.",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "checkbox",
+   "label": "Show Videos",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Move Videos up",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Move Videos down",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Move Music. Use the up and down arrow keys.",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "checkbox",
+   "label": "Show Music",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Move Music up",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Move Music down",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Save",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Discard",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/sections",
+   "role": "button",
+   "label": "Reset profile design",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "link",
+   "label": "https://bizforceai.net/support/rose",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Copy",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Share",
+   "id": "",
+   "lv": "",
+   "sec": "supportOwnLink"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "combobox",
+   "label": "Provider",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "textbox",
+   "label": "Link or name",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Remove",
+   "id": "",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Add a support link",
+   "id": "supAddLinkBtn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "textbox",
+   "label": "Headline on your support page (optional, ### characters)",
+   "id": "supHeadline",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "checkbox",
+   "label": "My support page is on",
+   "id": "supPageOn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "checkbox",
+   "label": "List my support page in search engines",
+   "id": "supDiscover",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Save support links",
+   "id": "supSaveBtn",
+   "lv": "",
+   "sec": "supportSettings"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "",
+   "id": "musicToggle",
+   "lv": "",
+   "sec": "sec-music"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Copy Profile Link",
+   "id": "",
+   "lv": "",
+   "sec": "sec-card"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "✕",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "textbox",
+   "label": "What are you selling?",
+   "id": "pm-name",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "textbox",
+   "label": "#.## (leave blank for Free)",
+   "id": "pm-price",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "textbox",
+   "label": "Describe your product…",
+   "id": "pm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "textbox",
+   "label": "https://… (checkout or sales page)",
+   "id": "pm-buy-link",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "combobox",
+   "label": "",
+   "id": "pm-listing-kind",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "textbox",
+   "label": "e.g. Design, Coaching, Merch…",
+   "id": "pm-category",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "combobox",
+   "label": "",
+   "id": "pm-status",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Upload Photo",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Cancel",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Save",
+   "id": "productSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "color",
+   "label": "Custom",
+   "id": "colorPicker",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Modern",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Classic",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Mono",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Save Customization",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "textbox",
+   "label": "Project name or title",
+   "id": "portm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "combobox",
+   "label": "",
+   "id": "portm-cat",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "textbox",
+   "label": "Describe this piece of work…",
+   "id": "portm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Upload Image",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "textbox",
+   "label": "https://…",
+   "id": "portm-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Save",
+   "id": "portSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "textbox",
+   "label": "Video title",
+   "id": "vm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "YouTube URL",
+   "id": "vm-tab-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Upload MP#",
+   "id": "vm-tab-file",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "textbox",
+   "label": "https://www.youtube.com/watch?v=…",
+   "id": "vm-url",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Upload Thumbnail",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "textbox",
+   "label": "Brief description…",
+   "id": "vm-desc",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Save",
+   "id": "vidSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Choose MP# / WAV",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "textbox",
+   "label": "Track title",
+   "id": "mm-title",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "textbox",
+   "label": "Artist or band name",
+   "id": "mm-artist",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Save",
+   "id": "musSaveBtn",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Ask Termaximus",
+   "id": "tmx-presence-root",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "link",
+   "label": "Terms",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "link",
+   "label": "Privacy",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "link",
+   "label": "Refunds",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "link",
+   "label": "Contact",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "link",
+   "label": "Your data",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "link",
+   "label": "Copyright notices",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "link",
+   "label": "Home",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "link",
+   "label": "HQ",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Create",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "link",
+   "label": "Inbox",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "link",
+   "label": "Profile",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "checkbox",
+   "label": "Play when I open BizForce",
+   "id": "bfmAutoplay",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "radio",
+   "label": "Chrome",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "radio",
+   "label": "Black",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "radio",
+   "label": "Follow me",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "radio",
+   "label": "Pinned",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Close",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Desktop",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Phone",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "tab",
+   "label": "Theme",
+   "id": "pde-tab-theme",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "tab",
+   "label": "Banner",
+   "id": "pde-tab-banner",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "tab",
+   "label": "Photo",
+   "id": "pde-tab-photo",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "tab",
+   "label": "Layout",
+   "id": "pde-tab-layout",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "tab",
+   "label": "Sections",
+   "id": "pde-tab-sections",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "tab",
+   "label": "Grid & Videos",
+   "id": "pde-tab-grid",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "radio",
+   "label": "#",
+   "id": "pde-cols-2",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "radio",
+   "label": "#",
+   "id": "pde-cols-3",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "radio",
+   "label": "#",
+   "id": "pde-cols-4",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "radio",
+   "label": "Square",
+   "id": "pde-gstyle-square",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "radio",
+   "label": "Portrait",
+   "id": "pde-gstyle-portrait",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "radio",
+   "label": "Masonry",
+   "id": "pde-gstyle-masonry",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "radio",
+   "label": "Small",
+   "id": "pde-gap-s",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "radio",
+   "label": "Medium",
+   "id": "pde-gap-m",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "radio",
+   "label": "Large",
+   "id": "pde-gap-l",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "radio",
+   "label": "Row carousel",
+   "id": "pde-vlayout-carousel",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "radio",
+   "label": "Grid",
+   "id": "pde-vlayout-grid",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "checkbox",
+   "label": "Feature the first video large",
+   "id": "pde-featured",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Save",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Discard",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "profile-owner/design/grid",
+   "role": "button",
+   "label": "Reset profile design",
+   "id": "",
+   "lv": "",
+   "sec": "pdEditor"
+  },
+  {
+   "scene": "live-host/golive",
+   "role": "button",
+   "label": "Switch camera",
+   "id": "",
+   "lv": "switch",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/golive",
+   "role": "button",
+   "label": "Choose from photos",
+   "id": "",
+   "lv": "cov-pick",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/golive",
+   "role": "button",
+   "label": "Take a photo",
+   "id": "",
+   "lv": "cov-take",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/golive",
+   "role": "button",
+   "label": "Use profile photo",
+   "id": "",
+   "lv": "cov-prof",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/golive",
+   "role": "textbox",
+   "label": "Live title",
+   "id": "bflvTitle",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/golive",
+   "role": "button",
+   "label": "Everyone",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/golive",
+   "role": "button",
+   "label": "Followers",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/golive",
+   "role": "button",
+   "label": "Go live",
+   "id": "",
+   "lv": "start",
+   "sec": ""
+  },
+  {
+   "scene": "live-host",
+   "role": "button",
+   "label": "Guests",
+   "id": "bflvGpill",
+   "lv": "g-sheet",
+   "sec": ""
+  },
+  {
+   "scene": "live-host",
+   "role": "button",
+   "label": "End live",
+   "id": "",
+   "lv": "endlive",
+   "sec": ""
+  },
+  {
+   "scene": "live-host",
+   "role": "textbox",
+   "label": "Say something...",
+   "id": "bflvCbox",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "live-host",
+   "role": "button",
+   "label": "Tools",
+   "id": "bflvTools",
+   "lv": "tools",
+   "sec": ""
+  },
+  {
+   "scene": "live-host",
+   "role": "button",
+   "label": "Share your Live",
+   "id": "bflvXsBtn",
+   "lv": "lxshare",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/guests",
+   "role": "button",
+   "label": "Guests",
+   "id": "bflvGpill",
+   "lv": "g-sheet",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/guests",
+   "role": "button",
+   "label": "End live",
+   "id": "",
+   "lv": "endlive",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/guests",
+   "role": "textbox",
+   "label": "Say something...",
+   "id": "bflvCbox",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/guests",
+   "role": "button",
+   "label": "Tools",
+   "id": "bflvTools",
+   "lv": "tools",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/guests",
+   "role": "button",
+   "label": "Share your Live",
+   "id": "bflvXsBtn",
+   "lv": "lxshare",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/guests",
+   "role": "button",
+   "label": "",
+   "id": "",
+   "lv": "sheetclose",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/guests",
+   "role": "button",
+   "label": "Requests (#)",
+   "id": "",
+   "lv": "g-tab-requests",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/guests",
+   "role": "button",
+   "label": "Invite",
+   "id": "",
+   "lv": "g-tab-invite",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/guests",
+   "role": "button",
+   "label": "On screen (#)",
+   "id": "",
+   "lv": "g-tab-on",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/guests",
+   "role": "button",
+   "label": "Boxes",
+   "id": "",
+   "lv": "g-lay-boxes",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/guests",
+   "role": "button",
+   "label": "Grid",
+   "id": "",
+   "lv": "g-lay-grid",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/tools",
+   "role": "button",
+   "label": "Guests",
+   "id": "bflvGpill",
+   "lv": "g-sheet",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/tools",
+   "role": "button",
+   "label": "End live",
+   "id": "",
+   "lv": "endlive",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/tools",
+   "role": "textbox",
+   "label": "Say something...",
+   "id": "bflvCbox",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/tools",
+   "role": "button",
+   "label": "",
+   "id": "bflvTdim",
+   "lv": "toolsclose",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/tools",
+   "role": "button",
+   "label": "Photo",
+   "id": "",
+   "lv": "photo",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/tools",
+   "role": "button",
+   "label": "Layout",
+   "id": "",
+   "lv": "layout",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/tools",
+   "role": "button",
+   "label": "Product",
+   "id": "",
+   "lv": "product",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/tools",
+   "role": "button",
+   "label": "Close",
+   "id": "bflvTools",
+   "lv": "tools",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/pin",
+   "role": "button",
+   "label": "Guests",
+   "id": "bflvGpill",
+   "lv": "g-sheet",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/pin",
+   "role": "button",
+   "label": "End live",
+   "id": "",
+   "lv": "endlive",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/pin",
+   "role": "textbox",
+   "label": "Say something...",
+   "id": "bflvCbox",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/pin",
+   "role": "button",
+   "label": "Tools",
+   "id": "bflvTools",
+   "lv": "tools",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/pin",
+   "role": "button",
+   "label": "Share your Live",
+   "id": "bflvXsBtn",
+   "lv": "lxshare",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/pin",
+   "role": "button",
+   "label": "",
+   "id": "",
+   "lv": "sheetclose",
+   "sec": ""
+  },
+  {
+   "scene": "live-host/pin",
+   "role": "button",
+   "label": "Pin",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "live-viewer",
+   "role": "button",
+   "label": "Lee Ceramics, More",
+   "id": "",
+   "lv": "more",
+   "sec": ""
+  },
+  {
+   "scene": "live-viewer",
+   "role": "button",
+   "label": "Follow",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "live-viewer",
+   "role": "button",
+   "label": "Close",
+   "id": "",
+   "lv": "back",
+   "sec": ""
+  },
+  {
+   "scene": "live-viewer",
+   "role": "button",
+   "label": "Request to join",
+   "id": "bflvJoin",
+   "lv": "g-request",
+   "sec": ""
+  },
+  {
+   "scene": "live-viewer",
+   "role": "button",
+   "label": "Tap for sound",
+   "id": "bflvPill",
+   "lv": "sound",
+   "sec": ""
+  },
+  {
+   "scene": "live-viewer",
+   "role": "button",
+   "label": "Gifts",
+   "id": "",
+   "lv": "gifts",
+   "sec": ""
+  },
+  {
+   "scene": "live-viewer",
+   "role": "textbox",
+   "label": "Add a comment...",
+   "id": "bflvCbox",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "live-viewer",
+   "role": "button",
+   "label": "Tip BFC",
+   "id": "",
+   "lv": "tip",
+   "sec": ""
+  },
+  {
+   "scene": "live-viewer",
+   "role": "button",
+   "label": "Share",
+   "id": "",
+   "lv": "share",
+   "sec": ""
+  },
+  {
+   "scene": "post-rail",
+   "role": "link",
+   "label": "L",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "post-rail",
+   "role": "link",
+   "label": "Lee Ceramics@lee",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "post-rail",
+   "role": "link",
+   "label": "Lee Ceramics's profile",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "post-rail",
+   "role": "button",
+   "label": "Like, #",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "post-rail",
+   "role": "button",
+   "label": "Talk, # comments",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "post-rail",
+   "role": "button",
+   "label": "Save, #",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  },
+  {
+   "scene": "post-rail",
+   "role": "button",
+   "label": "Share, #",
+   "id": "",
+   "lv": "",
+   "sec": ""
+  }
+ ]
+}
