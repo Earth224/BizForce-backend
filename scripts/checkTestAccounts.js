@@ -290,6 +290,10 @@ const LIVE_ROWS = [
         else if (m[3] && file === "lib/selfReview.js") kind = "self-review count source";
         // isUncountedAccount leaves out the test accounts AND the owner (scripts/checkOwnerPass.js); isTestAccount alone counts the owner.
         else if (/isUncountedAccount/.test(src.slice(Math.max(0, m.index - 2000), m.index + stmt.length))) kind = "across accounts, through lib/testAccounts.js";
+        // SA 2026-12-21: MONEY NOW's weekly pass reads the active subscriptions as the list of members it serves, not as a count:
+        // test accounts are left out by isTestAccount within the next lines (no paid call for them) and the owner, a member, is served.
+        // BEFORE: no such kind (it would read as "the owner included").
+        else if (file === "lib/moneyNow.js" && /ids = ids\.filter\(function \(id\) \{ if \(isTestAccount\(\{ id: id \}\)\) \{ summary\.testAccounts\+\+; return false; \} return true; \}\);/.test(src.slice(m.index, m.index + 900))) kind = "the members MONEY NOW serves, test accounts left out (the owner served)";
         else if (/isTestAccount|TEST_ACCOUNTS/.test(src.slice(Math.max(0, m.index - 2000), m.index + stmt.length))) kind = "ACROSS ACCOUNTS, the owner included";
         else kind = "ACROSS ACCOUNTS, test accounts included";
         reads.push({ where: file + ":" + line, table: m[1] || m[2] || m[3], kind: kind });
@@ -326,7 +330,9 @@ const LIVE_ROWS = [
     // feed and its scores (isTestAccount, never the owner); it decides only what a feed shows and is no gate.
     // NAMED (Dec 12 2026, LG): BEFORE six requirers. AFTER lib/liveGifts.js too: it reads only TEST_ACCOUNTS.ids[0], the one account that
     // sends 'test' gifts (never money) while gift sending is off; it is no gate (checkOwnerPass D holds it to that shape).
-    check("4. only lib/forYou.js, lib/liveGifts.js, lib/memberWelcome.js, lib/renewalEmails.js, lib/selfReview.js, lib/verified.js and server.js require lib/testAccounts.js", JSON.stringify(requirers) === JSON.stringify(["lib/forYou.js", "lib/liveGifts.js", "lib/memberWelcome.js", "lib/renewalEmails.js", "lib/selfReview.js", "lib/verified.js", "server.js"]), requirers.join(", "));
+    // SA 2026-12-21: BEFORE seven requirers. AFTER lib/learningEngine.js and lib/moneyNow.js too: each weekly pass leaves test accounts
+    // out of its paid model calls (isTestAccount, never the owner); neither is a gate on any member.
+    check("4. only lib/forYou.js, lib/learningEngine.js, lib/liveGifts.js, lib/memberWelcome.js, lib/moneyNow.js, lib/renewalEmails.js, lib/selfReview.js, lib/verified.js and server.js require lib/testAccounts.js", JSON.stringify(requirers) === JSON.stringify(["lib/forYou.js", "lib/learningEngine.js", "lib/liveGifts.js", "lib/memberWelcome.js", "lib/moneyNow.js", "lib/renewalEmails.js", "lib/selfReview.js", "lib/verified.js", "server.js"]), requirers.join(", "));
     const askers = Object.keys(FNS_ASKING_TEST(SERVER));
     // NAMED (Nov 28 2026, CB1, the owner's decision: test accounts never receive BizCash): BEFORE only platformSpendTestAccounts. AFTER
     // bfcReceiverIsTest too: the receiver of a transfer, support, donation, purchase or certification credit is refused when it is a

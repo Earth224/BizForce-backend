@@ -57,7 +57,8 @@ const MUTATIONS = {
   // NAMED (Dec 19 2026, LX): BEFORE "om1"; AFTER "lx1" (Share your Live, the Full camera zoom, 4,000-character descriptions, the Live title and cover; bf-live.js, bf-composer.js, bf-feed.js, bf-post-page.js, inbox.html)
   // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
   // PIFX 2026-12-21: SHELL_REV "id3" (the ID card, the support box and donation bag, the Live top bar and bag, photo shapes and rings, the design panel). BEFORE: PIDB's "id2"
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"id3\";", "var SHELL_REV = \"au\";"]],
+  // SA 2026-12-21: SHELL_REV "sa1" (Stage A: the Oracle's rating row, MONEY NOW and What I know; the HQ Lessons page). BEFORE: PIFX's revision
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"sa1\";", "var SHELL_REV = \"au\";"]],
   "translate-big": [[BFG, "82%{transform:translateX(12px) scale(1.07)}", "82%{transform:translateX(40px) scale(1.07)}"]],
   "pin-stays": [[BFG, "    if (rec.el.parentNode) { var w = rec.el.parentNode; w.removeChild(rec.el);", "    if (rec.el.parentNode) { var w = rec.el.parentNode; rec.el.hidden = true;"]],
   "note-stays": [[BFG, "    setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, NOTE_MS);", "    setTimeout(function () { n.hidden = true; }, NOTE_MS);"]],
@@ -133,7 +134,8 @@ function statics() {
   // NAMED (Dec 19 2026, LX): BEFORE "om1"; AFTER "lx1" (Share your Live, the Full camera zoom, 4,000-character descriptions, the Live title and cover; bf-live.js, bf-composer.js, bf-feed.js, bf-post-page.js, inbox.html)
   // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
   // PIFX 2026-12-21: SHELL_REV "id3" (the ID card, the support box and donation bag, the Live top bar and bag, photo shapes and rings, the design panel). BEFORE: PIDB's "id2"
-  check("S8. sw.js SHELL_REV \"id3\"; bf-gifts.js and /assets/gifts/ are not in the shell's precache", /\nvar SHELL_REV = "id3";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw) &&
+  // SA 2026-12-21: SHELL_REV "sa1" (Stage A: the Oracle's rating row, MONEY NOW and What I know; the HQ Lessons page). BEFORE: PIFX's revision
+  check("S8. sw.js SHELL_REV \"sa1\"; bf-gifts.js and /assets/gifts/ are not in the shell's precache", /\nvar SHELL_REV = "sa1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw) &&
     !/["']\/scripts\/bf-gifts\.js["']|["']\/assets\/gifts/.test(code(sw)));
   check("S9. bf-gifts.js loads only with a Live screen (a script element made by bf-live.js, never a page's script tag); the gift files only when the picker opens or a gift plays",
     /s\.src = "\/scripts\/bf-gifts\.js";/.test(bfl) && !/bf-gifts\.js/.test(FILES[HOME] || "") && /var BASE = "\/assets\/gifts\/"/.test(bfg) && /giftsJs\(\)\.catch/.test(bfl));

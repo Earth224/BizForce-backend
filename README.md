@@ -163,6 +163,10 @@ A **gate** that says "exactly `true`" is off for `True`, `1`, `yes` or anything 
 | `ENABLE_STORE_PROPOSAL_JOB` | off | Exactly `true` runs the daily Store Agent proposals. |
 | `ENABLE_SELF_REVIEW` | off | Exactly `true` runs the daily self-review pass. |
 | `SELF_REVIEW_MAX_PER_TICK` | `10` | Reviews generated per daily run. |
+| `ENABLE_MONEY_NOW` | off | Exactly `true` runs the weekly MONEY NOW pass (the platform brief and each entitled member's three moves). |
+| `MONEY_NOW_MAX_PER_TICK` | `50` | Members given moves per weekly MONEY NOW run. |
+| `ENABLE_LEARNING_ENGINE` | off | Exactly `true` runs the weekly learning pass (agent scores, then lessons for entitled members). |
+| `LEARNING_MAX_PER_TICK` | `25` | Members given lessons per weekly learning run. |
 | `ENABLE_AGENT_SCHEDULES` | off | Exactly `true` runs members' scheduled agent runs every hour. |
 | `AGENT_SCHEDULE_MAX_PER_TICK` | `25` | Scheduled runs per hourly run. |
 | `ENABLE_STORAGE_DELETION_RETRY` | on | On unless exactly `false`: the daily retry that removes a deleted account's files from Storage. |
@@ -204,6 +208,8 @@ Every job is started by `server.js` only when it is the program (`node server.js
 |---|---|---|
 | `storeProposalTick`: Store Agent proposals | cron `0 6 * * *`, America/Los_Angeles | `ENABLE_STORE_PROPOSAL_JOB` exactly `true` |
 | `selfReviewTick`: weekly and monthly self-reviews | cron `0 7 * * *`, America/Los_Angeles | `ENABLE_SELF_REVIEW` exactly `true` |
+| `moneyNowTick`: the weekly MONEY NOW brief and moves (job_runs `weekly_money_now`) | cron `30 6 * * 1`, America/Los_Angeles | `ENABLE_MONEY_NOW` exactly `true` |
+| `learningTick`: weekly agent scores and lessons (job_runs `weekly_learning`) | cron `30 7 * * 1`, America/Los_Angeles | `ENABLE_LEARNING_ENGINE` exactly `true` |
 | `agentScheduleTick`: members' scheduled agent runs | cron `0 * * * *`, UTC | `ENABLE_AGENT_SCHEDULES` exactly `true` |
 | `emailSequenceTick`: one due step per enrollment | cron `0 * * * *`, UTC | `ENABLE_EMAIL_SEQUENCES` exactly `true` |
 | `youtubeRetentionTick`: delete YouTube data older than 30 days | cron `0 9 * * *`, UTC | on unless `ENABLE_YOUTUBE_RETENTION` is exactly `false` |

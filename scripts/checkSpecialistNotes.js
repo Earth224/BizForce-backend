@@ -135,8 +135,9 @@ if (MUTATE === "peragent") SERVER = mutate(SERVER, "    if (!type || type === ag
 if (MUTATE === "limit") SERVER = mutate(SERVER, "var SPECIALIST_NOTE_AGENTS = 3;", "var SPECIALIST_NOTE_AGENTS = 99;", "limit");
 if (MUTATE === "self") SERVER = mutate(SERVER, "    if (!type || type === agentType || seen[type]) continue;", "    if (!type || seen[type]) continue;", "self");
 if (MUTATE === "notrunc") SERVER = mutate(SERVER, "var SPECIALIST_NOTE_CAP = 500;", "var SPECIALIST_NOTE_CAP = 50000;", "notrunc");
-if (MUTATE === "unwired") SERVER = mutate(SERVER, "buildAgentSystemPrompt(agentBrain, businessProfile, liveStats, combinedMemoriesForBrain, specialistNotes);",
-  "buildAgentSystemPrompt(agentBrain, businessProfile, liveStats, combinedMemoriesForBrain);", "unwired");
+// SA 2026-12-21: the call also passes the member's lessons (options). BEFORE: the call ended at specialistNotes.
+if (MUTATE === "unwired") SERVER = mutate(SERVER, "buildAgentSystemPrompt(agentBrain, businessProfile, liveStats, combinedMemoriesForBrain, specialistNotes, undefined, { agentType: agentType, lessons: agentLessons });",
+  "buildAgentSystemPrompt(agentBrain, businessProfile, liveStats, combinedMemoriesForBrain, undefined, undefined, { agentType: agentType, lessons: agentLessons });", "unwired");
 if (MUTATE) console.log("\n!! MUTATION: " + MUTATE);
 
 const SHARED = require.resolve("./_shared");
@@ -264,6 +265,13 @@ async function pages(table, cols, filter) {
       if (out.split(before).length !== 2) return null;
       out = out.slice(0, out.indexOf(before)) + after + out.slice(out.indexOf(before) + before.length);
     }
+    /* SA 2026-12-21: then pillars I and XI, once, between the Charter's sentence and CONFIDENTIALITY (lib/termaximusCore.js).
+       BEFORE: the TF hunks were the last difference. */
+    const saCore = require(path.join(REPO, "lib", "termaximusCore.js"));
+    const saPillars = "\n\n" + saCore.TERMAXIMUS_PILLAR_I + "\n\n" + saCore.TERMAXIMUS_PILLAR_XI;
+    const saBefore = saCore.TERMAXIMUS_CHARTER.replace(saPillars, "");
+    if (saBefore === saCore.TERMAXIMUS_CHARTER || out.split(saBefore).length !== 2) return null;
+    out = out.replace(saBefore, () => saCore.TERMAXIMUS_CHARTER);
     return out;
   }
   const TF_CASES = [[{}, {}, []], [profile, {}, memories], [profile, { tasksRun: 3 }, []]];   // TF 2026-12-20: named, for the TF hunks. BEFORE: inline
@@ -279,7 +287,7 @@ async function pages(table, cols, filter) {
   const callers = (SERVER.match(/fetchSpecialistNotes\(/g) || []).length;
   check("5. fetchSpecialistNotes is called once, in handleAiTaskRequest, and its notes reach the prompt",
     callers === 2 && /var specialistNotes = await fetchSpecialistNotes\(userId, agentType\);/.test(handler) &&
-    /buildAgentSystemPrompt\(agentBrain, businessProfile, liveStats, combinedMemoriesForBrain, specialistNotes\)/.test(handler), callers + " occurrences");
+    /buildAgentSystemPrompt\(agentBrain, businessProfile, liveStats, combinedMemoriesForBrain, specialistNotes, undefined, \{ agentType: agentType, lessons: agentLessons \}\)/.test(handler), callers + " occurrences");
   const fetchSrc = defs(SERVER, ["fetchSpecialistNotes"]);
   check("5. a failed read gives no notes, never a failed task", /if \(read\.error\) \{[\s\S]*?return \[\];/.test(fetchSrc) && /catch \(notesErr\) \{[\s\S]*?return \[\];/.test(fetchSrc));
 

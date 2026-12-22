@@ -363,10 +363,12 @@ const THEMED = ALL_PAGES.filter(f => FILES[f].indexOf(TAG) !== -1);
 /* NAMED (Nov 24 2026, LR-2B): a new public page built from another's head (UNTHEMED, no engine tag) is held to that page as
    built: threads-deletion.html to verify-email.html (H3's theme lines, H8's "as it was through the theme work"). */
 const PUBLIC_BUILT_FROM = { "threads-deletion.html": "verify-email.html" };
-const NEW_PAGES = ["music-popout.html", "media.html", "mailbox.html", "shopify-requests.html", "home.html", "inbox.html", "moderation.html", "copyright.html", "compose.html", "order.html", "audience.html", "bizforce-id.html", "id.html"];   // PID 2026-12-20: + My BizForce ID and the ID check page. BEFORE ends at audience.html.   // NAMED (Dec 11 2026, AU): + audience.html, Your audience. BEFORE ends at order.html. NAMED (Nov 28 2026, CB2): + order.html, the order page
+// SA 2026-12-21: + lessons.html, HQ Lessons. BEFORE: ends at id.html.
+const NEW_PAGES = ["music-popout.html", "media.html", "mailbox.html", "shopify-requests.html", "home.html", "inbox.html", "moderation.html", "copyright.html", "compose.html", "order.html", "audience.html", "bizforce-id.html", "id.html", "lessons.html"];   // PID 2026-12-20: + My BizForce ID and the ID check page. BEFORE ends at audience.html.   // NAMED (Dec 11 2026, AU): + audience.html, Your audience. BEFORE ends at order.html. NAMED (Nov 28 2026, CB2): + order.html, the order page
 const RULE = (() => { const m = /var RULE =\n([\s\S]*?);\n/.exec(FILES[THEME]); try { return m ? vm.runInNewContext(m[1]) : ""; } catch (e) { return ""; } })();
 check("A0. scripts/bf-theme.js carries the rule, with html::before and body::before", /html::before/.test(RULE) && /body::before/.test(RULE));
-check("A1. 70 pages load scripts/bf-theme.js", THEMED.length === 70 /* PID 2026-12-20: BEFORE 68; AFTER + bizforce-id.html and id.html */ /* NAMED (Dec 11 2026, AU): BEFORE 67; AFTER + audience.html */ /* NAMED (Nov 28 2026, CB2): BEFORE 66; AFTER + order.html */ && NEW_PAGES.every(p => THEMED.indexOf(p) !== -1), THEMED.length);
+// SA 2026-12-21: BEFORE 70; AFTER 71, + lessons.html.
+check("A1. 71 pages load scripts/bf-theme.js", THEMED.length === 71 /* PID 2026-12-20: BEFORE 68; AFTER + bizforce-id.html and id.html */ /* NAMED (Dec 11 2026, AU): BEFORE 67; AFTER + audience.html */ /* NAMED (Nov 28 2026, CB2): BEFORE 66; AFTER + order.html */ && NEW_PAGES.every(p => THEMED.indexOf(p) !== -1), THEMED.length);
 const firstInHead = THEMED.filter(f => { const m = /<head>\s*([\s\S]*?)\n/.exec(FILES[f]); return !m || m[1].trim() !== TAG; });
 check("A1. ... as the first element of <head>, before any style or script", firstInHead.length === 0, firstInHead.join(", "));
 const inlineLeft = THEMED.concat([SHELL]).filter(f => /body::before\s*\{[^{}]*background/i.test(noComments(f === SHELL ? FILES[f] : stylesOf(FILES[f]))));
@@ -1068,7 +1070,7 @@ async function routesAndLib(lifted) {
     // NAMED (Nov 19 2026, P2-1): BEFORE 61 pages in the list; AFTER 63, with home.html and inbox.html.
     // NAMED (Nov 20 2026, P2-2): BEFORE 63 pages in the list; AFTER 65, with moderation.html and copyright.html.
     // NAMED (Nov 20 2026, P2-3): BEFORE 65 pages in the list; AFTER 66, with compose.html.
-    r.body.created_id === row.id && r.body.pages.length === 70 /* PID 2026-12-20: BEFORE 68; AFTER + bizforce-id.html and id.html */ /* NAMED (Dec 11 2026, AU): BEFORE 67; AFTER + audience.html */ /* NAMED (Nov 28 2026, CB2): BEFORE 66; AFTER + order.html */ && r.body.pages.some(p => (p.key || p.file || p) === "media.html" || JSON.stringify(p).indexOf("media.html") !== -1) &&
+    r.body.created_id === row.id && r.body.pages.length === 71 /* SA 2026-12-21: BEFORE 70; AFTER + lessons.html */ /* PID 2026-12-20: BEFORE 68; AFTER + bizforce-id.html and id.html */ /* NAMED (Dec 11 2026, AU): BEFORE 67; AFTER + audience.html */ /* NAMED (Nov 28 2026, CB2): BEFORE 66; AFTER + order.html */ && r.body.pages.some(p => (p.key || p.file || p) === "media.html" || JSON.stringify(p).indexOf("media.html") !== -1) &&
     r.body.pages.some(p => (p.key || p.file || p) === "mailbox.html" || JSON.stringify(p).indexOf("mailbox.html") !== -1));
   fake.db.member_themes.push({ id: "bbbbbbbb-0000-4000-8000-000000000009", user_id: OTHER, name: "Theirs", theme: LIBX.DEFAULT_THEME });
   r = await callRoute(L, "get", "/api/themes");
@@ -1419,6 +1421,10 @@ async function elements() {
     // an added line: each theme token in it is a var() with a fallback, and it is no engine tag
     // NAMED (Nov 8 2026, the Oracle pages darker): an Oracle page may add ORACLE_DARK, once, and nothing else.
     added.filter(l => !(ORACLE_PAGES.indexOf(f) !== -1 && l.trim() === ORACLE_DARK && added.filter(x => x.trim() === ORACLE_DARK).length === 1))
+      // SA 2026-12-21: the Lessons card's icon line on dashboard.html sets --bf-icon-stroke from var(--bf-accent-a, #22d3ee), as the
+      // Self-Reviews card beside it does (its own drawing: an axis and a rising line), once. BEFORE: no dashboard line was allowed.
+      .filter(l => !(f === "dashboard.html" && l.indexOf("<path d=\"M3 3v18h18\"/><polyline points=\"7 15 11 11 14 14 20 8\"/>") !== -1 &&
+        l.trim().indexOf("<div class=\"bf-neon-icon bf-hq-icon bf-card-icon\" style=\"--bf-icon-stroke:") === 0 && added.filter(x => x.indexOf("M3 3v18h18") !== -1).length === 1))
       .filter(l => l.indexOf(TAG) !== -1 || /var\(--(?:bf|tmx)-[a-z0-9-]+\)/.test(l) || l.replace(/var\(--(?:bf|tmx)-[a-z0-9-]+, [^()]+?\)/g, "").match(/--(?:bf|tmx)-/))
       .forEach(l => drift.push(f + ": added " + JSON.stringify(l.trim().slice(0, 140))));
   });

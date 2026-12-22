@@ -549,13 +549,26 @@ const LIVE = userId => row(userId, "past_due", { current_period_start: "2026-09-
       const fn = i === -1 || j === -1 ? "" : src.slice(i, j);
       return (src.match(/isTestAccount\s*\(/g) || []).length === 2 && (fn.match(/isTestAccount\s*\(/g) || []).length === 2;
     };
-    const testOnly = Object.keys(files).filter(f => f !== "lib/testAccounts.js" && !(f === "lib/forYou.js" && FORYOU_SHAPE(files[f])) && /isTestAccount\s*\(/.test(testCallsOutside(f)));
+    // SA 2026-12-21: MONEY NOW (lib/moneyNow.js) and the learning engine (lib/learningEngine.js) leave test accounts out of their
+    // weekly model calls and SERVE the owner, a real member, so each asks the test-only question: exactly one require of
+    // isTestAccount, exactly one call, and that call is its own skip line below. Who is served is not a count, so
+    // isUncountedAccount (which leaves the owner out) is not the question. BEFORE: neither file existed.
+    const SA_TEST_LINES = {
+      "lib/moneyNow.js": "  ids = ids.filter(function (id) { if (isTestAccount({ id: id })) { summary.testAccounts++; return false; } return true; });",
+      "lib/learningEngine.js": "      if (isTestAccount({ id: userId })) { summary.testAccounts++; continue; }"
+    };
+    const SA_SHAPE = (f, src) => !!SA_TEST_LINES[f] && (src.match(/^const \{ isTestAccount \} = require\("\.\/testAccounts"\);$/gm) || []).length === 1 &&
+      (src.match(/require\("\.\/testAccounts"\)/g) || []).length === 1 && (src.match(/isTestAccount\s*\(/g) || []).length === 1 &&
+      src.split("\n").filter(l => l === SA_TEST_LINES[f]).length === 1 && !/isUncountedAccount|TEST_ACCOUNTS/.test(src.replace(/\/\/[^\n]*/g, ""));
+    const testOnly = Object.keys(files).filter(f => f !== "lib/testAccounts.js" && !(f === "lib/forYou.js" && FORYOU_SHAPE(files[f])) && !SA_SHAPE(f, files[f]) && /isTestAccount\s*\(/.test(testCallsOutside(f)));   // SA 2026-12-21: + SA_SHAPE. BEFORE: without it
     check("D. every file that requires lib/testAccounts.js counts through isUncountedAccount, except server.js's platform spend and lib/renewalEmails.js's terms-change email (" + requirers.join(", ") + ")",
       requirers.length > 0 && requirers.every(f => /\{ isUncountedAccount \} = require\("\.\/(lib\/)?testAccounts"\)/.test(files[f]) ||
         (f === "server.js" && /^const \{ isTestAccount \} = require\("\.\/lib\/testAccounts"\);$/m.test(files[f]) && PLATFORM_SPEND_FN.length > 0) ||
         (f === "lib/renewalEmails.js" && renewalShape) ||
         // NAMED (Dec 4 2026, FL1): For You leaves test accounts' posts and likes out, never the owner's, so it asks the test-only question
         (f === "lib/forYou.js" && FORYOU_SHAPE(files[f])) ||
+        // SA 2026-12-21: MONEY NOW and the learning engine serve the owner and skip test accounts (SA_SHAPE above). BEFORE: not listed
+        SA_SHAPE(f, files[f]) ||
         // NAMED (Dec 12 2026, LG): lib/liveGifts.js reads only the test account's id (TEST_ACCOUNTS.ids[0], 53e6b330), the one account that sends 'test' gifts
         // while sending is off; the owner is not that account. Held to this exact shape: one require of TEST_ACCOUNTS, one read of ids[0], no isTestAccount.
         // BEFORE lib/liveGifts.js did not exist and the list ended with lib/forYou.js

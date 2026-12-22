@@ -50,6 +50,11 @@ const { buildAgentSystemPrompt, useBillingPlans, NO_EMOJI_RULE } = require("./co
 const TERMAXIMUS_CORE = require("./lib/termaximusCore");
 // TM 2026-12-20: Termaximus memory and awareness helpers. BEFORE: not required.
 const TERMAXIMUS_MEMORY = require("./lib/termaximusMemory");
+// SA 2026-12-21: ratings of his answers, MONEY NOW, what he knows about a member, and the learning engine. BEFORE: not required.
+const ORACLE_RATINGS = require("./lib/oracleRatings");
+const MONEY_NOW = require("./lib/moneyNow");
+const ORACLE_KNOWLEDGE = require("./lib/oracleKnowledge");
+const LEARNING_ENGINE = require("./lib/learningEngine");
 var splitAgentCachedPrefix = require("./config/brain").splitCachedPrefix;
 const { RichText } = require("@atproto/api");
 const { startLeadRadar, bskyGate } = require("./leadRadar");
@@ -2214,7 +2219,9 @@ async function orchestrateAgentWorkflow(options) {
         return { agent_type: row.agent_type, title: row.title || row.memory_type, content: row.content };
       });
 
-      var salesSharedPrompt = buildAgentSystemPrompt(SALES_AGENT_BRAIN, salesBusinessProfile, salesLiveStats, salesMemoriesForBrain);
+      // SA 2026-12-21: the member's applied lessons for the sales agent (read every call; none, and the prompt is as it was). BEFORE: none.
+      var salesLessons = await LEARNING_ENGINE.lessonsFor({ supabase: supabase, userId: userId, agentType: "sales" });
+      var salesSharedPrompt = buildAgentSystemPrompt(SALES_AGENT_BRAIN, salesBusinessProfile, salesLiveStats, salesMemoriesForBrain, undefined, undefined, { agentType: "sales", lessons: salesLessons });
       var salesHandoffLanguageTag = await resolvePreferredLanguage(userId);
 
       var salesHandoffPrompt =
@@ -12720,6 +12727,35 @@ app.delete("/api/agents/:id", requireAuth, async function (req, res, next) {
    success for work that was never performed. ── */
 
 const PROPOSAL_EXECUTORS = {
+  /* SA 2026-12-21: a MONEY NOW move the member approved is handed to its agent: one agent_memory note (memory_type
+     "task") that the agent reads as ACCUMULATED MEMORY on its next run. No model call, no money, nothing published.
+     BEFORE: no such action type. */
+  money_now_move: async function (proposal) {
+    const payload = proposal.payload || {};
+    const title = safeText(payload.title || proposal.title, 200);
+    if (!title) throw new Error("money_now_move: payload.title is required");
+    if (Object.keys(AGENT_SYSTEM_PROMPTS).indexOf(proposal.agent_type) === -1) throw new Error("money_now_move: unknown agent " + proposal.agent_type);
+    const stamp = nowIso();
+    const handoff = await supabase
+      .from("agent_memory")
+      .insert({
+        user_id:      proposal.user_id,
+        agent:        proposal.agent_type,
+        agent_type:   proposal.agent_type,
+        memory_key:   "money_now_move_" + proposal.id,
+        memory_value: title,
+        memory_type:  "task",
+        title:        "MONEY NOW move the member approved: " + title,
+        content:      safeText(payload.why, 600) || title,
+        metadata:     normalizeMemoryMetadata({ source: "money_now", proposal_id: proposal.id, week_start: payload.week_start || null }),
+        created_at:   stamp,
+        updated_at:   stamp
+      })
+      .select("id")
+      .single();
+    if (handoff.error) throw new Error("money_now_move: the hand-off could not be saved: " + handoff.error.message);
+    return { handed_to: proposal.agent_type, memory_id: handoff.data ? handoff.data.id : null };
+  },
   // Publishes a marketplace listing from the proposal payload. Validation here
   // mirrors POST /api/marketplace/listings exactly — an agent must not be able
   // to create a listing the seller-facing route would have rejected.
@@ -19806,7 +19842,10 @@ if (memoryResult.error) {
    var agentBrain = agentBrains[agentType] || agentBrains["general"];
     var taskInstruction = taskInstructions[taskType] || taskInstructions["general"];
     var specialistNotes = await fetchSpecialistNotes(userId, agentType);
-    var sharedSystemPrompt = buildAgentSystemPrompt(agentBrain, businessProfile, liveStats, combinedMemoriesForBrain, specialistNotes);
+    // SA 2026-12-21: the member's applied lessons for this agent, and those shared with it (read every call, so an Undo
+    // is gone from the very next run; none, and the prompt is as it was). BEFORE: none.
+    var agentLessons = await LEARNING_ENGINE.lessonsFor({ supabase: supabase, userId: userId, agentType: agentType });
+    var sharedSystemPrompt = buildAgentSystemPrompt(agentBrain, businessProfile, liveStats, combinedMemoriesForBrain, specialistNotes, undefined, { agentType: agentType, lessons: agentLessons });
     /* The member's own preferences and pinned examples for this agent, placed
        BELOW the system prompt, the safety rules and the approval status, and
        never above them; "" when the member has said nothing, so the prompt is
@@ -21671,7 +21710,66 @@ app.get("/api/oracle", requireAuth, async function (req, res, next) {
       .eq("user_id", req.user.id)
       .order("created_at", { ascending: true });
     if (result.error) throw result.error;
-    return res.json({ messages: result.data || [] });
+    var oracleHistory = result.data || [];
+    /* SA 2026-12-21: each assistant message the member rated carries its rating ({rating, reasons, note}), additively,
+       so a rated answer shows as rated when it is drawn again. A failed ratings read (migration 234 not run yet) leaves
+       the messages exactly as they were. BEFORE: { messages } as read. */
+    try {
+      var oracleRated = await ORACLE_RATINGS.ratingsFor({ supabase: supabase, userId: req.user.id,
+        messageIds: oracleHistory.filter(function (m) { return m && m.role === "assistant"; }).map(function (m) { return String(m.id); }) });
+      oracleHistory = oracleHistory.map(function (m) {
+        return m && oracleRated[String(m.id)] ? Object.assign({}, m, { rating: oracleRated[String(m.id)] }) : m;
+      });
+    } catch (ratingsErr) {
+      console.error("[oracle] ratings could not be read; the history is sent without them:", ratingsErr.message || ratingsErr);
+    }
+    return res.json({ messages: oracleHistory });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/* ── SA 2026-12-21: rating an answer, and what Termaximus knows ───────────────
+   PUT /api/oracle/ratings: Helpful / Not quite on one of the member's own
+   assistant answers (lib/oracleRatings.js). No model call, so no aiLimiter.
+   GET /api/oracle/knowledge, DELETE /api/oracle/knowledge/:kind/:id and
+   POST /api/oracle/knowledge/forget-all (lib/oracleKnowledge.js). The user id
+   is always the session's. BEFORE: none of these routes. */
+app.put("/api/oracle/ratings", requireAuth, async function (req, res, next) {
+  try {
+    var checked = ORACLE_RATINGS.validateRating(req.body);
+    if (!checked.ok) return res.status(400).json({ error: checked.error });
+    var saved = await ORACLE_RATINGS.saveRating({ supabase: supabase, userId: req.user.id, value: checked.value });
+    if (saved.status === 404) return res.status(404).json({ error: "That answer was not found." });
+    return res.json({ rating: saved.rating });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.get("/api/oracle/knowledge", requireAuth, async function (req, res, next) {
+  try {
+    return res.json(await ORACLE_KNOWLEDGE.knowledgeFor({ supabase: supabase, userId: req.user.id }));
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post("/api/oracle/knowledge/forget-all", requireAuth, async function (req, res, next) {
+  try {
+    if (!req.body || req.body.confirm !== true) return res.status(400).json({ error: "Send confirm: true to forget everything." });
+    var forgot = await ORACLE_KNOWLEDGE.forgetAll({ supabase: supabase, userId: req.user.id });
+    return res.json({ forgotten: true, memories: forgot.memories, lessons: forgot.lessons });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.delete("/api/oracle/knowledge/:kind/:id", requireAuth, async function (req, res, next) {
+  try {
+    var forgotOne = await ORACLE_KNOWLEDGE.forgetItem({ supabase: supabase, userId: req.user.id, kind: String(req.params.kind || ""), id: String(req.params.id || "") });
+    if (forgotOne.status === 404) return res.status(404).json({ error: "Nothing to forget there." });
+    return res.json({ forgotten: true });
   } catch (error) {
     next(error);
   }
@@ -23009,7 +23107,11 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
       TERMAXIMUS_MEMORY.ledgerBlock({ supabase: supabase, userId: req.user.id, map: APP_MAP, tz: oracleTmZone, now: oracleTmNow }),
       TERMAXIMUS_MEMORY.streamBlock({ supabase: supabase, userId: req.user.id, tz: oracleTmZone }),
       TERMAXIMUS_MEMORY.councilBlock({ supabase: supabase, userId: req.user.id, tz: oracleTmZone, now: oracleTmNow }),
-      TERMAXIMUS_MEMORY.webSearchPlan({ env: process.env, owner: isOwnerAccount(req.user.id), supabase: supabase, userId: req.user.id, tz: oracleTmZone, now: oracleTmNow })
+      TERMAXIMUS_MEMORY.webSearchPlan({ env: process.env, owner: isOwnerAccount(req.user.id), supabase: supabase, userId: req.user.id, tz: oracleTmZone, now: oracleTmNow }),
+      // SA 2026-12-21: the counts of this member's last 30 ratings ("" under 3) and this week's MONEY NOW brief ("" when
+      // there is none); both data, both fail soft. BEFORE: neither was read.
+      ORACLE_RATINGS.feedbackBlock({ supabase: supabase, userId: req.user.id }),
+      MONEY_NOW.briefBlock({ supabase: supabase, now: oracleTmNow })
     ]);
     var oracleWebPlan = oracleTmReads[4];
     var oracleAwareness = [
@@ -23018,7 +23120,8 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
       TERMAXIMUS_MEMORY.screenBlock(oraclePageCtx, APP_MAP), TERMAXIMUS_MEMORY.STEPS_RULE,
       oracleTmReads[2],
       oracleTmReads[3], TERMAXIMUS_MEMORY.COUNCIL_RULE,
-      oracleWebPlan.usedUp ? TERMAXIMUS_MEMORY.WEB_SEARCH_USED_UP_LINE : ""
+      oracleWebPlan.usedUp ? TERMAXIMUS_MEMORY.WEB_SEARCH_USED_UP_LINE : "",
+      oracleTmReads[5], oracleTmReads[6]   // SA 2026-12-21: feedback counts and MONEY NOW, above NO_INVENTION_RULE. BEFORE: not there
     ];
     var oracleAssembled = buildAgentSystemPrompt(oracleSystemPrompt(), businessProfile, oracleLiveStats, oracleMemoriesForBrain, undefined,
       [oracleMemoryNote, TERMAXIMUS_CORE.markData("agent records", oracleAgentRecords)].concat(oracleAwareness),
@@ -23108,11 +23211,13 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
       await TERMAXIMUS_MEMORY.recordWebSearches({ supabase: supabase, userId: req.user.id, searches: oracleSearches });
     }
 
-    // 6. Return the reply to the user immediately — nothing after this point may
-    //    affect the response. Saving message history is best-effort and happens next.
-    res.json({ reply: aiText });
+    /* SA 2026-12-21: the two history saves now come BEFORE the reply is sent, so the reply can carry the saved
+       assistant row's id as message_id (the rating row under each answer). Each save is still fail-soft: a failed
+       save is logged, the reply is still sent, and message_id is then null. Nothing else in the response changes.
+       BEFORE: the reply ({ reply } only) was sent first and both saves followed it. */
+    var oracleSavedMessageId = null;
 
-    // 7. Save user message (soft error — logged only, response already sent)
+    // 7. Save user message (soft error — logged only, the reply is still sent)
     try {
       var userInsert = await supabase
         .from("oracle_messages")
@@ -23129,7 +23234,7 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
       console.error("[oracle] Failed to save user message:", saveErr.message || saveErr);
     }
 
-    // 8. Save assistant reply (soft error — logged only, response already sent)
+    // 8. Save assistant reply (soft error — logged only, the reply is still sent)
     try {
       var assistantInsert = await supabase
         .from("oracle_messages")
@@ -23138,13 +23243,21 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
           role:       "assistant",
           content:    aiText,
           created_at: nowIso()
-        });
+        })
+        .select("id")   // SA 2026-12-21: the saved row's id, for message_id. BEFORE: the insert returned nothing
+        .single();
       if (assistantInsert.error) {
         console.error("[oracle] Failed to save assistant message:", assistantInsert.error.message);
+      } else if (assistantInsert.data && assistantInsert.data.id) {
+        oracleSavedMessageId = assistantInsert.data.id;
       }
     } catch (saveErr) {
       console.error("[oracle] Failed to save assistant message:", saveErr.message || saveErr);
     }
+
+    // 6. Return the reply to the user. Nothing after this point may affect the response. SA 2026-12-21: with
+    //    message_id, additively. BEFORE: { reply } only, sent before the two saves above.
+    res.json({ reply: aiText, message_id: oracleSavedMessageId });
 
     // 9. Write a concise agent_memory row scoped to agent_type "oracle" —
     //    extends the same central-brain memory table the other agents use
@@ -24470,9 +24583,11 @@ app.get("/api/oracle/invocation", requireAuth, requireActiveSubscription, async 
       "You are Termaximus, the Oracle of BizForce, greeting the seeker " + invocationBirthName + " as they arrive. " +
       (personalDay !== null ? "Today their personal day number is " + personalDay + ". " : "") +
       "The live state of their enterprise: " + invocationEnterpriseSummary + " " +
-      "Speak a SHORT daily invocation — 2 to 4 sentences, in your own voice: acknowledge them by name" +
-      (personalDay !== null ? ", name the energy or theme of their personal day number briefly," : ",") +
-      " and ground it in one real, specific observation about their enterprise state today. " +
+      /* SA 2026-12-21: pillar II's greeting in place of the fixed recipe. BEFORE: a set length of two to four sentences
+         and a set order (their name, then the personal day's theme, then one observation about the enterprise). */
+      "Greet them the way a wise friend does: naturally and with real variety, shaped by the person, their mood, the hour, the day" +
+      (personalDay !== null ? ", their personal day number" : "") +
+      " and what is happening in their life and business today. A familiar greeting is fine; a scripted one is not. Meet them in their own tone and register, and keep it short: a greeting, not a reading. Use only the facts given here. " +
       "Clean plain prose, no markdown symbols, no headers, no lists, no preamble — just the invocation itself." +
 
       /* surfaceSeesUserText is FALSE, and truthfully so. Everything above is a
@@ -27398,7 +27513,8 @@ app.post("/api/agents/seo/optimize", requireAuth, requireActiveSubscription, aiL
       "(8) PRIORITIZED ACTION LIST — a numbered list of the fixes above ordered by ranking impact, highest impact first. " +
       "Be specific to the actual extracted content above, not generic advice — quote the actual title, headings, and alt text you are replacing.";
 
-    var sharedSystemPrompt = buildAgentSystemPrompt(seoAgentBrain, businessProfile, liveStats, memoriesForBrain);
+    var seoLessons = await LEARNING_ENGINE.lessonsFor({ supabase: supabase, userId: userId, agentType: "seo" });   // SA 2026-12-21: as above. BEFORE: none
+    var sharedSystemPrompt = buildAgentSystemPrompt(seoAgentBrain, businessProfile, liveStats, memoriesForBrain, undefined, undefined, { agentType: "seo", lessons: seoLessons });
     var seoOptimizeLanguageTag = await resolvePreferredLanguage(userId);
 
     var finalPrompt =
@@ -47342,6 +47458,103 @@ function recordRoutineRun(row) {
 // no job may default a missing row to enabled, so this table is the whole
 // consent record and these are the only routes that write it.
 
+/* ── SA 2026-12-21: MONEY NOW, lessons and the learning settings ─────────────
+   GET /api/money-now and POST /api/money-now/start (paid: requireActiveSubscription), lib/moneyNow.js.
+   GET /api/lessons, POST /api/lessons/:id/undo and /apply, GET and PUT /api/learning-settings, lib/learningEngine.js.
+   The self-review switch (agent_autonomy, agent_type "analytics", the two routes below) is untouched:
+   learning_settings.analytics_autonomy is a second, separate switch, and neither route writes the other's table.
+   BEFORE: none of these routes. */
+var SA_MISSING_TABLE = /42P01|PGRST205|does not exist|Could not find the table/i;
+function saMissingTable(err) { return !!err && SA_MISSING_TABLE.test(String((err.code || "") + " " + (err.message || ""))); }
+var SA_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+app.get("/api/money-now", requireAuth, requireActiveSubscription, async function (req, res, next) {
+  try {
+    return res.json(await MONEY_NOW.memberWeek({ supabase: supabase, userId: req.user.id }));
+  } catch (error) {
+    // Until migration 234 is run the table is missing: not available just now. Any other failure is thrown.
+    if (saMissingTable(error)) return res.json({ available: false, reason: "MONEY NOW is not available just now." });
+    next(error);
+  }
+});
+
+app.post("/api/money-now/start", requireAuth, requireActiveSubscription, async function (req, res, next) {
+  try {
+    var moveIndex = req.body ? req.body.move_index : undefined;
+    if (!Number.isInteger(moveIndex) || moveIndex < 0 || moveIndex >= MONEY_NOW.MAX_MOVES) {
+      return res.status(400).json({ error: "move_index must be 0, 1 or 2." });
+    }
+    var week = await MONEY_NOW.memberWeek({ supabase: supabase, userId: req.user.id });
+    var move = week.available ? week.moves[moveIndex] : null;
+    if (!move || Object.keys(AGENT_SYSTEM_PROMPTS).indexOf(move.agent_type) === -1) return res.status(404).json({ error: "That move was not found." });
+    /* A PENDING proposal, inserted the way the agents' proposals are (lib/storeWrite.js), for the member to approve on
+       Agent Proposals. Nothing runs until they do; approving hands the move to that agent (money_now_move below). */
+    var proposalInsert = await supabase
+      .from("agent_proposals")
+      .insert({
+        user_id:       req.user.id,
+        agent_type:    move.agent_type,
+        action_type:   "money_now_move",
+        title:         String(move.title).slice(0, 200),
+        target:        null,
+        payload:       { week_start: week.week_start, move_index: moveIndex, title: move.title, why: move.why, estimate_cents: move.estimate_cents, estimate_label: move.estimate_label },
+        cost_amount:   0,
+        cost_currency: "USD",
+        reversible:    true,
+        status:        "pending",
+        created_at:    nowIso()
+      })
+      .select("id, agent_type, action_type, title, status")
+      .single();
+    if (proposalInsert.error) throw proposalInsert.error;
+    return res.json({ proposal: proposalInsert.data });
+  } catch (error) {
+    if (saMissingTable(error)) return res.status(404).json({ error: "MONEY NOW is not available just now." });
+    next(error);
+  }
+});
+
+app.get("/api/lessons", requireAuth, async function (req, res, next) {
+  try {
+    return res.json(await LEARNING_ENGINE.listForMember({ supabase: supabase, userId: req.user.id }));
+  } catch (error) {
+    next(error);
+  }
+});
+
+function saMoveLessonRoute(to) {
+  return async function (req, res, next) {
+    try {
+      if (!SA_UUID.test(String(req.params.id || ""))) return res.status(404).json({ error: "That lesson was not found." });
+      var moved = await LEARNING_ENGINE.moveLesson({ supabase: supabase, userId: req.user.id, id: req.params.id, to: to });
+      if (moved.status === 404) return res.status(404).json({ error: "That lesson was not found." });
+      return res.json({ lesson: moved.lesson });
+    } catch (error) {
+      next(error);
+    }
+  };
+}
+app.post("/api/lessons/:id/undo", requireAuth, saMoveLessonRoute("undone"));
+app.post("/api/lessons/:id/apply", requireAuth, saMoveLessonRoute("applied"));
+
+app.get("/api/learning-settings", requireAuth, async function (req, res, next) {
+  try {
+    return res.json({ analytics_autonomy: await LEARNING_ENGINE.readAutonomy({ supabase: supabase, userId: req.user.id }) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.put("/api/learning-settings", requireAuth, async function (req, res, next) {
+  try {
+    var checkedSettings = LEARNING_ENGINE.validateSettings(req.body);
+    if (!checkedSettings.ok) return res.status(400).json({ error: checkedSettings.error });
+    return res.json(await LEARNING_ENGINE.writeSettings({ supabase: supabase, userId: req.user.id, value: checkedSettings.value }));
+  } catch (error) {
+    next(error);
+  }
+});
+
 app.get("/api/agent-autonomy", requireAuth, async function (req, res, next) {
   try {
     const { data, error } = await supabase
@@ -59486,6 +59699,30 @@ async function runSelfReviewPass() {
 
 var selfReviewPassRunning = false;
 
+/* SA 2026-12-21: the model call handed to lib/moneyNow.js and lib/learningEngine.js: callAnthropicText with the
+   member's id THIRD (whose key pays, as the self-reviews pass it; null for the platform-wide brief, which the
+   platform pays for) and the ledger attribution FIFTH, so enforceDailyModelCallLimit and the model_calls ledger apply
+   to every call. BEFORE: none. */
+function saModelCall(agentType) {
+  return function (prompt, maxTokens, model, userId, route) {
+    return callAnthropicText(prompt, maxTokens, userId || null, model, { user_id: userId || null, agent_type: agentType, route: route });
+  };
+}
+function saTickDeps(agentType) {
+  var entitlement = createPassEntitlementCache();
+  return {
+    supabase: supabase,
+    callModel: saModelCall(agentType),
+    planLookup: async function (userId) { var got = await entitlement(userId); if (got.error) throw got.error; return got.plan; },
+    agentTypes: Object.keys(AGENT_SYSTEM_PROMPTS),
+    env: process.env,
+    now: new Date(),
+    nowIso: nowIso
+  };
+}
+function moneyNowTick() { return MONEY_NOW.moneyNowTick(saTickDeps("oracle")); }
+function learningTick() { return LEARNING_ENGINE.learningTick(saTickDeps("analytics")); }
+
 async function selfReviewTick() {
   // Cheap first check. It only sees this process's own memory, so it cannot
   // stop a redeployed container repeating a pass — that is what the job_runs
@@ -60941,6 +61178,27 @@ shutdownControl.setServer(app.listen(PORT, function () {
       ", ceiling " + selfReviewMaxPerTick() + " generation(s) per tick");
   } else {
     console.log("[startup] selfReviewTick disabled (ENABLE_SELF_REVIEW not exactly \"true\")");
+  }
+
+  /* SA 2026-12-21: MONEY NOW (Mondays 06:30) and the learning engine (Mondays 07:30), Los Angeles. Each is OFF unless
+   * its switch is exactly "true" (ENABLE_MONEY_NOW, ENABLE_LEARNING_ENGINE), each tick checks its switch again, and
+   * each claims its day in job_runs (weekly_money_now, weekly_learning) the way selfReviewTick does. No boot-time run.
+   * BEFORE: neither job. */
+  if (process.env.ENABLE_MONEY_NOW === "true") {
+    cron.schedule("30 6 * * 1", function () {
+      moneyNowTick().catch(function (err) { console.error("[MoneyNow] Scheduled run error:", err.message || err); });
+    }, { timezone: "America/Los_Angeles" });   // SA 2026-12-21: the literal zone (MONEY_NOW.TIMEZONE's value), so scripts/checkCronJobs.js reads it from the source. BEFORE: none.
+    console.log("[startup] moneyNowTick scheduled — Mondays 06:30 " + MONEY_NOW.TIMEZONE + ", claimed through job_runs." + MONEY_NOW.JOB_NAME);
+  } else {
+    console.log("[startup] moneyNowTick disabled (ENABLE_MONEY_NOW not exactly \"true\")");
+  }
+  if (process.env.ENABLE_LEARNING_ENGINE === "true") {
+    cron.schedule("30 7 * * 1", function () {
+      learningTick().catch(function (err) { console.error("[Learning] Scheduled run error:", err.message || err); });
+    }, { timezone: "America/Los_Angeles" });   // SA 2026-12-21: the literal zone, as above. BEFORE: none.
+    console.log("[startup] learningTick scheduled — Mondays 07:30 " + MONEY_NOW.TIMEZONE + ", claimed through job_runs." + LEARNING_ENGINE.JOB_NAME);
+  } else {
+    console.log("[startup] learningTick disabled (ENABLE_LEARNING_ENGINE not exactly \"true\")");
   }
 
   /* Hourly scheduled agent runs. OFF BY DEFAULT.

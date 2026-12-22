@@ -628,7 +628,19 @@ const ADDED = [
   ["get", "/api/gifts/recent"],                                 // sign-in: the gifts a member was sent, for the toast (682 -> 683)
   ["get", "/api/avatars"],                                      // public, rate-limited: photo shapes and live rings for a list of members (683 -> 684)
   ["put", "/api/bfp/profile/shape"],                            // sign-in: save one's photo shape (684 -> 685)
-  ["post", "/api/live/:id/bag"]                                 // sign-in, the host alone inside: show or hide the bag on screen (685 -> 686)
+  ["post", "/api/live/:id/bag"],                                // sign-in, the host alone inside: show or hide the bag on screen (685 -> 686)
+  // SA 2026-12-21: Stage A's eleven routes. BEFORE: the list ended at the Live bag (686).
+  ["put", "/api/oracle/ratings"],                               // SA 2026-12-21, sign-in: rate one of Termaximus's saved answers, the member's own (686 -> 687)
+  ["get", "/api/oracle/knowledge"],                             // SA 2026-12-21, sign-in: What I know about you, the member's own (687 -> 688)
+  ["post", "/api/oracle/knowledge/forget-all"],                 // SA 2026-12-21, sign-in, confirm:true: forget every Oracle memory and lesson (688 -> 689)
+  ["delete", "/api/oracle/knowledge/:kind/:id"],                // SA 2026-12-21, sign-in: forget one memory or lesson, the member's own (689 -> 690)
+  ["get", "/api/money-now"],                                    // SA 2026-12-21, sign-in, active plan: this week's MONEY NOW moves (690 -> 691)
+  ["post", "/api/money-now/start"],                             // SA 2026-12-21, sign-in, active plan: a move to Agent Proposals, pending (691 -> 692)
+  ["get", "/api/lessons"],                                      // SA 2026-12-21, sign-in: lessons and 8 weeks of scores, the member's own (692 -> 693)
+  ["post", "/api/lessons/:id/undo"],                            // SA 2026-12-21, sign-in: an applied lesson undone (693 -> 694)
+  ["post", "/api/lessons/:id/apply"],                           // SA 2026-12-21, sign-in: a suggested or undone lesson applied (694 -> 695)
+  ["get", "/api/learning-settings"],                            // SA 2026-12-21, sign-in: Analytics autonomy (695 -> 696)
+  ["put", "/api/learning-settings"]                             // SA 2026-12-21, sign-in: set Analytics autonomy, a real boolean (696 -> 697)
 ];
 /* Routes removed since, each on purpose, by a later change. */
 const REMOVED = new Set([

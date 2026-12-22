@@ -1316,7 +1316,8 @@ async function boomboxChecks(c) {
   // NAMED (Nov 5 2026, mailbox connection): BEFORE 48 signed-in pages; AFTER 49, with mailbox.html, which carries both.
   // NAMED (Nov 19 2026, P2-1): BEFORE 49 signed-in pages; AFTER 51, with home.html and inbox.html, which carry both.
   // NAMED (Nov 20 2026, P2-3): BEFORE 51 signed-in pages; AFTER 52, with compose.html, which carries both.
-  const SIGNED_IN_PAGES = 55;   // PID 2026-12-20: BEFORE 54; AFTER + bizforce-id.html (My BizForce ID). NAMED (Dec 11 2026, AU): BEFORE 53; AFTER + audience.html (Your audience). CB2 (Nov 28 2026): BEFORE 52; AFTER + order.html (the order page)
+  // SA 2026-12-21: BEFORE 55; AFTER 56, + lessons.html (HQ Lessons), which carries both.
+  const SIGNED_IN_PAGES = 56;   // PID 2026-12-20: BEFORE 54; AFTER + bizforce-id.html (My BizForce ID). NAMED (Dec 11 2026, AU): BEFORE 53; AFTER + audience.html (Your audience). CB2 (Nov 28 2026): BEFORE 52; AFTER + order.html (the order page)
   const signedInTag = html => /<script src="\/scripts\/bf-session\.js"><\/script>/.test(html) ||
     /<script src="\/scripts\/bf-session\.js" data-clear-only data-music><\/script>/.test(html);
   const want = [], refuse = [], wrong = [], noMist = [], signedIn = [];
@@ -2580,7 +2581,8 @@ async function liveOrderChecks() {
     // NAMED (Nov 28 2026, CB2): BEFORE 59 live pages; AFTER 60, with order.html (the order page)
     // NAMED (Dec 11 2026, AU): BEFORE 60 live pages; AFTER 61, with audience.html (Your audience)
     // PID 2026-12-20: BEFORE 61 live pages; AFTER 62, with bizforce-id.html (My BizForce ID)
-    missing.length === 0 && signedIn.length === 62 && signedIn.indexOf("bizforce-id.html") !== -1 && signedIn.indexOf("audience.html") !== -1 && signedIn.indexOf("order.html") !== -1 && signedIn.indexOf("compose.html") !== -1 && signedIn.indexOf("home.html") !== -1 && signedIn.indexOf("inbox.html") !== -1 && signedIn.indexOf("media.html") !== -1 && signedIn.indexOf("mailbox.html") !== -1 && signedIn.filter(f => /^agents\//.test(f)).length === 7, missing.join(", ") + " | " + signedIn.length);
+    // SA 2026-12-21: BEFORE 62 live pages; AFTER 63, with lessons.html (HQ Lessons)
+    missing.length === 0 && signedIn.length === 63 && signedIn.indexOf("lessons.html") !== -1 && signedIn.indexOf("bizforce-id.html") !== -1 && signedIn.indexOf("audience.html") !== -1 && signedIn.indexOf("order.html") !== -1 && signedIn.indexOf("compose.html") !== -1 && signedIn.indexOf("home.html") !== -1 && signedIn.indexOf("inbox.html") !== -1 && signedIn.indexOf("media.html") !== -1 && signedIn.indexOf("mailbox.html") !== -1 && signedIn.filter(f => /^agents\//.test(f)).length === 7, missing.join(", ") + " | " + signedIn.length);
 }
 
 /* ── G13. now playing ───────────────────────────────────────────────────── */

@@ -430,7 +430,8 @@ const gridSlugs = d => Array.prototype.map.call(d.querySelectorAll("#orbitGrid >
     sell: ["store", "inventory", "marketplace", "services", "crm", "bfc-wallet", "receipts", "crowdfunding", "my-purchases", "garage-sale"],
     connect: ["mailbox", "messages", "business-chat", "digital-cards", "business-identity", "profile-page", "artists"],
     agents: ["agent-directory", "agent-proposals", "integrations", "routines", "saved-prompts"],
-    oracle: ["oracle", "mychart", "synastry", "the-third"],
+    // SA 2026-12-21: Lessons directly after Synastry. BEFORE: four Oracle tools.
+    oracle: ["oracle", "mychart", "synastry", "lessons", "the-third"],
     utilities: ["billing", "media-library", "bizdoc", "calendar", "settings", "your-data"]
   };
   check("the portal map is Grow, Sell, Connect, Agents, Oracle and Utilities as briefed", JSON.stringify(groups.map(g => [g.key, g.tools])) === JSON.stringify(Object.keys(wantMap).map(k => [k, wantMap[k]])),
@@ -438,7 +439,8 @@ const gridSlugs = d => Array.prototype.map.call(d.querySelectorAll("#orbitGrid >
   const misplaced = OLD.map(t => t.slug).concat(["agent-directory"]).filter(sl => !placed[sl] || placed[sl].length !== 1);
   check("every old tile and the directory is in exactly one portal or Utilities", misplaced.length === 0, misplaced.join(", "));
   const tools = O.tools ? O.tools() : {};
-  check("the template holds a box for every tool of every group (38)", Object.keys(placed).every(sl => !!tools[sl]) && Object.keys(placed).length === 38, Object.keys(placed).filter(sl => !tools[sl]).join(","));
+  // SA 2026-12-21: BEFORE 38; AFTER 39, Lessons.
+  check("the template holds a box for every tool of every group (39)", Object.keys(placed).every(sl => !!tools[sl]) && Object.keys(placed).length === 39, Object.keys(placed).filter(sl => !tools[sl]).join(","));
   // every portal's grid shows its tiles with the old link and label (main boxes shown above, so clear them for this pass)
   const Q = page({ local: { bf_main_boxes: JSON.stringify(["billing", "settings"]) } });
   await settle();
@@ -564,7 +566,8 @@ const gridSlugs = d => Array.prototype.map.call(d.querySelectorAll("#orbitGrid >
   const swapBtn = P.d.querySelectorAll("#orbitMain .orbit-swap")[1];
   swapBtn.click();
   const choices = Array.prototype.map.call(P.d.querySelectorAll("#orbitMain .orbit-swap-list button"), b => b.getAttribute("data-tool"));
-  check("Swap lists every other tool (37)", choices.length === 37 && choices.indexOf("store") === -1, choices.length);
+  // SA 2026-12-21: BEFORE 37; AFTER 38, Lessons.
+  check("Swap lists every other tool (38)", choices.length === 38 && choices.indexOf("store") === -1, choices.length);
   P.d.querySelector("#orbitMain .orbit-swap-list button[data-tool=\"crm\"]").click();
   let stored = null; try { stored = P.w.localStorage.getItem("bf_main_boxes"); } catch (e) { stored = "unreadable"; }
   check("the choice is stored in localStorage bf_main_boxes", stored === JSON.stringify(["analytics", "crm"]), stored);
@@ -599,7 +602,8 @@ const gridSlugs = d => Array.prototype.map.call(d.querySelectorAll("#orbitGrid >
   const wide = Array.prototype.map.call(T.d.querySelectorAll("#orbitGrid > .orbit-box-wide"), x => x.getAttribute("data-card"));
   check("only the busiest box is drawn wide", JSON.stringify(wide) === JSON.stringify(["crm"]), wide.join(","));
   T.w.BFOrbit.open("oracle");
-  check("Oracle (no figures): the fixed order, nothing wide", JSON.stringify(gridSlugs(T.d)) === JSON.stringify(["oracle", "mychart", "synastry", "the-third"]) && !T.d.querySelector("#orbitGrid > .orbit-box-wide"));
+  // SA 2026-12-21: Lessons directly after Synastry. BEFORE: the order ended synastry, the-third.
+  check("Oracle (no figures): the fixed order, nothing wide", JSON.stringify(gridSlugs(T.d)) === JSON.stringify(["oracle", "mychart", "synastry", "lessons", "the-third"]) && !T.d.querySelector("#orbitGrid > .orbit-box-wide"));
   T.w.BFOrbit.open("connect");
   check("Connect: Digital Cards first with \"12 visits today\"", gridSlugs(T.d)[0] === "digital-cards" && /12 visits today/.test(T.d.querySelector("#orbitGrid [data-card=\"digital-cards\"]").textContent));
 
@@ -640,7 +644,8 @@ const gridSlugs = d => Array.prototype.map.call(d.querySelectorAll("#orbitGrid >
   const heads = texts(T.d, "#orbitAllTools .orbit-group h3");
   check("All tools opens, grouped Grow, Sell, Connect, Agents, Oracle, Utilities", !all.hidden && JSON.stringify(heads) === JSON.stringify(["Grow", "Sell", "Connect", "Agents", "Oracle", "Utilities"]) &&
     core.getAttribute("aria-expanded") === "true", heads.join(","));
-  check("it lists all 38 tools, Utilities with Billing, Media Library, BizDoc, Calendar, Settings, Your Data", T.d.querySelectorAll("#orbitAllTools a").length === 38 &&
+  // SA 2026-12-21: BEFORE 38; AFTER 39, Lessons.
+  check("it lists all 39 tools, Utilities with Billing, Media Library, BizDoc, Calendar, Settings, Your Data", T.d.querySelectorAll("#orbitAllTools a").length === 39 &&
     JSON.stringify(texts(T.d, "#orbitAllTools [data-group=\"utilities\"] a")) === JSON.stringify(["Billing", "Media Library", "BizDoc", "Calendar", "Settings", "Your Data"]));
   core.click();
   check("pressing the core again closes it", all.hidden && core.getAttribute("aria-expanded") === "false");
@@ -668,7 +673,8 @@ const gridSlugs = d => Array.prototype.map.call(d.querySelectorAll("#orbitGrid >
   search.focus(); search.value = "inv"; search.dispatchEvent(new K.w.Event("input", { bubbles: true }));
   check("typing filters by title: \"inv\" finds Inventory", JSON.stringify(texts(K.d, "#orbitResults li a")) === JSON.stringify(["Inventory"]) && !K.d.getElementById("orbitResults").hidden);
   search.value = "oracle"; search.dispatchEvent(new K.w.Event("input", { bubbles: true }));
-  check("and by portal: \"oracle\" finds the four Oracle tools", JSON.stringify(texts(K.d, "#orbitResults li a")) === JSON.stringify(["Oracle", "My Chart", "Synastry", "The Third"]));
+  // SA 2026-12-21: BEFORE four Oracle tools; AFTER five, Lessons after Synastry.
+  check("and by portal: \"oracle\" finds the five Oracle tools", JSON.stringify(texts(K.d, "#orbitResults li a")) === JSON.stringify(["Oracle", "My Chart", "Synastry", "Lessons", "The Third"]));
   key(search, "ArrowDown");
   check("ArrowDown moves the selection", K.d.querySelector("#orbitResults li[aria-selected=\"true\"] a").textContent === "My Chart" && search.getAttribute("aria-activedescendant") === "orbitResult-1");
   let went = null; K.w.BFOrbit.go = url => { went = url; };

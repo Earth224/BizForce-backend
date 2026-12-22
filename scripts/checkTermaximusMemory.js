@@ -572,8 +572,9 @@ const firstText = (c) => {
   const invText = firstText(invRoute.stub.calls[0]);
   check("5.6 the page insight: identity core first, then WHO THIS MEMBER IS TO YOU, its 1-2 sentences kept",
     insText.indexOf(IDENTITY + "\n\n" + CONF + "\n\nWHO THIS MEMBER IS TO YOU:\n") === 0 && /ONE short, potent Termaximus insight \(1-2 sentences\)/.test(insText), insText.slice(0, 160));
-  check("5.7 the invocation: identity core first, then WHO THIS MEMBER IS TO YOU, its 2 to 4 sentences kept",
-    invText.indexOf(IDENTITY + "\n\n" + CONF + "\n\nWHO THIS MEMBER IS TO YOU:\n") === 0 && /2 to 4 sentences/.test(invText), invText.slice(0, 160));
+  // SA 2026-12-21: the greeting is pillar II's. BEFORE: the fixed sentence count was pinned here.
+  check("5.7 the invocation: identity core first, then WHO THIS MEMBER IS TO YOU, then pillar II's greeting",
+    invText.indexOf(IDENTITY + "\n\n" + CONF + "\n\nWHO THIS MEMBER IS TO YOU:\n") === 0 && /Greet them the way a wise friend does/.test(invText) && !/\d+ to \d+ sentences/.test(invText), invText.slice(0, 160));
   check("5.8 insight and invocation write no stream line; the Oracle's prefix starts with the identity core", streamRows().length === 2 && SO.prefix.indexOf(IDENTITY) === 0);
 
   /* ══ 6. the council ══ */

@@ -613,6 +613,11 @@ const deletesIn = db => db.log.filter(l => l.op === "delete");
       agentScheduleTick:    { pass: "runAgentSchedulePass",  gate: "behaviour", why: "R1-R5 above" },
       storeProposalTick:    { pass: "runStoreProposalPass",  gate: "cache" },
       selfReviewTick:       { pass: "runSelfReviewPass",     gate: "cache" },
+      // SA 2026-12-21: MONEY NOW and the learning engine act for members: each server tick hands its lib saTickDeps, whose plan
+      // lookup is createPassEntitlementCache() and throws on a failed read (that member fails, nothing is written for them), and
+      // each lib pass skips a member whose plan is not active. BEFORE: 19 jobs; AFTER 21.
+      moneyNowTick:         { sa: "lib/moneyNow.js", libTick: "moneyNowTick", libPass: "runMoneyNowPass", agent: "oracle", owner: "MONEY_NOW" },
+      learningTick:         { sa: "lib/learningEngine.js", libTick: "learningTick", libPass: "runLearningPass", agent: "analytics", owner: "LEARNING_ENGINE" },
       // NAMED (Nov 23 2026, LR-1): BEFORE 18 jobs, with salesAutoConvertTick → runSalesAutoConvert (cache gate). AFTER 17:
       // the automatic sales loop is retired by the owner's rule (nothing posts without a person approving the exact text).
       dripTick:             { pass: "runDripForAllUsers",    gate: "cache", why: "D above" },
@@ -662,6 +667,15 @@ const deletesIn = db => db.log.filter(l => l.op === "delete");
     for (const tick of Object.keys(KNOWN)) {
       const k = KNOWN[tick];
       if (k.platform) { console.log("    note  " + tick + ": the platform's own (" + k.platform + "), acts for no member"); continue; }
+      if (k.sa) {   // SA 2026-12-21: the server tick, saTickDeps' fail-closed lookup, and the lib pass's active-plan gate. BEFORE: no such kind.
+        const libSrc = fs.readFileSync(path.join(REPO, k.sa), "utf8");
+        const libPass = MUT.definitionOf(libSrc, k.libPass) || "", libTick = MUT.definitionOf(libSrc, k.libTick) || "", depsBody = bodyOf("saTickDeps");
+        check("S. " + tick + " -> " + k.sa + " " + k.libPass + " checks entitlement through createPassEntitlementCache (saTickDeps), fail closed",
+          SRC.indexOf("function " + tick + "() { return " + k.owner + "." + k.libTick + "(saTickDeps(\"" + k.agent + "\")); }") !== -1 &&
+          /var entitlement = createPassEntitlementCache\(\);/.test(depsBody) && /var got = await entitlement\(userId\); if \(got\.error\) throw got\.error; return got\.plan;/.test(depsBody) &&
+          libTick.indexOf(k.libPass + "(") !== -1 && /var plan = await planLookup\(userId\);\s*if \(!plan \|\| plan\.active !== true\) \{ summary\.notEntitled\+\+; continue; \}/.test(libPass));
+        continue;
+      }
       if (k.lib) {
         const libSrc = fs.readFileSync(path.join(REPO, k.lib), "utf8");
         const libPass = MUT.definitionOf(libSrc, k.libPass) || "";
