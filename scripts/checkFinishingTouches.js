@@ -837,6 +837,8 @@ async function oracleChecks() {
   // Guide (that page's tips): checkAppShell.pid.json, after to before, undone first of all. BEFORE: no PID hunks
   // SA 2026-12-21: Stage A's oracle.html hunks (checkAppShell.sa.json), each proven to undo to PIFX's file. BEFORE: PID's were the newest.
   const SA_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.sa.json"), "utf8"));
+  // SAF 2026-12-21: Stage A finish hunks of oracle.html (checkAppShell.saf.json: the forget confirm text, the feed emptied after Forget), undone before SA's. BEFORE: SA's were the newest.
+  const SAF_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.saf.json"), "utf8"));
   const PID_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.pid.json"), "utf8"));
   const TM_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.tm.json"), "utf8"));
   const MC_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.mc.json"), "utf8"));
@@ -863,6 +865,7 @@ async function oracleChecks() {
     const was = gitShow(BEFORE, f);
     let now = FILES[f];
     if (was === null || now === null) return true;
+    SAF_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " saf hunk missing"; });   // SAF 2026-12-21: undone before SA's. BEFORE: SA's came first
     SA_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " sa hunk missing"; });   // SA 2026-12-21: undone first. BEFORE: PID's came first
     PID_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " pid hunk missing"; });   // PID 2026-12-20
     TM_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " tm hunk missing"; });   // TM 2026-12-20

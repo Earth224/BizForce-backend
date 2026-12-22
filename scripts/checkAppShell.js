@@ -112,6 +112,8 @@ const TM_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.
 // SA 2026-12-21: Stage A's hunks (oracle.html: the rating row, MONEY NOW, the Profile / What I know tabs, What I know and its confirm, the toast;
 // dashboard.html: the Lessons card after Synastry; scripts/bf-orbit.js: lessons at the end of Grow), each proven to undo to PIFX's files. BEFORE: none.
 const SA_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.sa.json"), "utf8"));
+// SAF 2026-12-21: Stage A finish hunks (oracle.html: the forget confirm text, the feed emptied after Forget), each proven to undo to SA's file. BEFORE: none.
+const SAF_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.saf.json"), "utf8"));
 const OB_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.ob.json"), "utf8"));
 const BZC2_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.bzc2.json"), "utf8"));
 // NAMED (Dec 11 2026, AU): Your audience has its own Guide entry (scripts/termaximus-guide.js, 1 hunk: the audience.html entry
@@ -146,6 +148,9 @@ const UNCHANGED = ["oracle.html", "mychart.html", "calendar.html", "synastry.htm
   "scripts/bf-hq-views.js", "scripts/bf-orbit.js", "dashboard.html", "css/bf-phone.css", "css/bizforce-ui.css", "scripts/termaximus-guide.js", "music-popout.html"];
 
 const MUTATIONS = {
+  // SAF 2026-12-21: oracle.html changed inside SAF's hunks (the confirm text, the feed rule). BEFORE: none
+  "saf-text-changed": [["oracle.html", "Your chart, your goal and your data in BizForce stay.</p>", "Your chart and your data in BizForce stay.</p>"]],
+  "saf-feed-rule-changed": [["oracle.html", "if (c !== keepMsg && !c.classList.contains(\"sa-mn\")) c.remove();", "if (c !== keepMsg) c.remove();"]],
   // NAMED (Nov 25 2026, HOTFIX-G1): the Guide's page-wide 40 px room put back, and HOTFIX-G1's bf-phone.css hunk changed
   "g1-room-back": [["scripts/termaximus-guide.js", "    \"  #tmx-guide-tab { min-width: 32px; }\",\n", "    \"  #tmx-guide-tab { min-width: 32px; }\",\n    \"  html.tmx-guide-room body { padding-left: 40px !important; }\",\n"]],
   // NAMED (Nov 26 2026, FX4A): an Oracle page changed outside FX4A's hunks (calendar.html's phone rule widened)
@@ -463,6 +468,7 @@ async function page(pathname, opts) {
     if (f === "dashboard.html") P22_DASH_LINES.forEach(function (l) { now = now.split(l + "\n").length === 2 ? now.replace(l + "\n", "") : now + "\u0000missing"; });
     // NAMED (Nov 26 2026, FX4B): FX4B's hunks undone first of all, the same way
     // NAMED (Dec 10 2026, BZC2): BZC2's hunks undone before all the others, the same way
+    SAF_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " saf hunk missing"; });   // SAF 2026-12-21: undone before SA's. BEFORE: SA's came first
     SA_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " sa hunk missing"; });   // SA 2026-12-21: undone first. BEFORE: PID's came first
     PID_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " pid hunk missing"; });   // PID 2026-12-20
     TM_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " tm hunk missing"; });   // TM 2026-12-20: BEFORE MC's came first

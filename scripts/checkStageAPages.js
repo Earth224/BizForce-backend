@@ -18,6 +18,10 @@
         back; Escape closes the confirm only; the sheet closing closes it); the
         sheet closes by X from either tab, and on a phone by a tap outside and
         Escape from either tab; the input never covers the rating row
+        SAF 2026-12-21: the confirm's new body text; after Forget the feed is
+        empty but for the greeting and MONEY NOW, What I know reloads and the
+        toast says Forgotten; a 500 shows the server's text and keeps the feed.
+        BEFORE: none of these
      L  lessons.html, at 390 and 1440: the four status tags, the agent and
         SHARED WITH tags, the evidence and waiting lines; See the numbers opens
         and closes; Undo / Apply again / Apply post and a failed one reverts;
@@ -36,6 +40,14 @@ const H = require("./_p21Harness");
 
 const OR = "oracle.html", LS = "lessons.html";
 const MUTATIONS = {
+  // SAF 2026-12-21: the forget-all page mutations of O18 to O20. BEFORE: none
+  "confirm-old-text": [[OR, "Your notes, our conversation and what I learned from your results are cleared. Your chart, your goal and your data in BizForce stay.</p>", "Your goals, notes and what I learned from your results are cleared. Your chart and your data in BizForce stay.</p>"]],
+  "forget-feed-kept": [[OR, "          if (feed) Array.prototype.slice.call(feed.children).forEach(function (c) {\n            if (c !== keepMsg && !c.classList.contains(\"sa-mn\")) c.remove();\n          });\n", ""]],
+  "forget-feed-drops-mn": [[OR, "if (c !== keepMsg && !c.classList.contains(\"sa-mn\")) c.remove();", "if (c !== keepMsg) c.remove();"]],
+  "forget-feed-drops-greeting": [[OR, "if (c !== keepMsg && !c.classList.contains(\"sa-mn\")) c.remove();", "if (!c.classList.contains(\"sa-mn\")) c.remove();"]],
+  "forget-no-reload": [[OR, "          saToast(\"Forgotten\");\n          saLoadKnowledge();\n", "          saToast(\"Forgotten\");\n"]],
+  "forget-500-generic": [[OR, ".catch(function (e) { saToast((e && e.saText) || \"Could not forget just now. Try again.\"); })", ".catch(function (e) { saToast(\"Could not forget just now. Try again.\"); })"]],
+  "forget-500-clears-feed": [[OR, "          if (r.ok) return null;\n", "          if (r.ok || r.status === 500) return null;\n"]],
   "mn-gap-always": [[OR, "      if (data.gap_cents != null && isFinite(Number(data.gap_cents))) {", "      if (true) {"]],
   "mn-shown-unavailable": [[OR, "if (data && data.available === true && Array.isArray(data.moves) && data.moves.length) saRenderMoneyNow(data);", "if (data) saRenderMoneyNow(Object.assign({ moves: [] }, data));"]],
   "mn-move-stays-open": [[OR, "          var open = mv.classList.toggle(\"open\");", "          var open = true; mv.classList.add(\"open\");"]],
@@ -91,9 +103,11 @@ function answer(W, S, method, p, body) {
   if (p === "/api/oracle" && method === "POST") { W.modelCalls++; return [200, { reply: "<b>Bold</b> stars are clear.", message_id: MID }]; }
   if (p === "/api/oracle" && method === "GET") return [200, { messages: [] }];
   if (p === "/api/oracle/ratings") return [200, { rating: body }];
-  if (p === "/api/oracle/knowledge" && method === "GET") return [200, KNOW];
+  if (p === "/api/oracle/knowledge" && method === "GET") { W.knowGets = (W.knowGets || 0) + 1; return [200, KNOW]; }   // SAF 2026-12-21: counted. BEFORE: not counted
   if (p.indexOf("/api/oracle/knowledge/") === 0 && method === "DELETE") return [200, { forgotten: true }];
-  if (p === "/api/oracle/knowledge/forget-all") return [200, { forgotten: true, memories: 2, lessons: 1 }];
+  // SAF 2026-12-21: W.forgetFail answers a 500 with the server's own text; success carries cleared. BEFORE: always {forgotten, memories, lessons}
+  if (p === "/api/oracle/knowledge/forget-all") return W.forgetFail ? [500, { forgotten: false, step: "messages", cleared: {}, error: W.forgetFail }] :
+    [200, { forgotten: true, memories: 2, lessons: 1, cleared: { messages: 2, ratings: 1, memories: 2, lessons: 1 } }];
   if (p === "/api/oracle/invocation") return [404, { error: "not in this harness" }];
   if (p === "/api/calendar/events") return [200, { events: [] }];
   if (p === "/api/lessons" && method === "GET") return S.lessons || [200, LESSONS];
@@ -254,8 +268,30 @@ async function oracleFlows(browser, srv, w, h, R) {
   await tap(o, "#oracleForgetAll"); r.cfOpen = await sheetState(p);
   await tap(o, "#oracleForgetKeep"); r.cfKeep = await sheetState(p);
   await tap(o, "#oracleForgetAll"); await p.keyboard.press("Escape"); await sleep(400); r.cfEsc = await sheetState(p);
-  await tap(o, "#oracleForgetAll"); await tap(o, "#oracleForgetYes");
-  await waitFor(() => o.W.writes.some(x => x.p === "/api/oracle/knowledge/forget-all"), 5000);
+  /* SAF 2026-12-21: the confirm's text; a 500 (the server's text in the toast, the feed and the confirm kept); then Forget
+     empties the feed but for the greeting and MONEY NOW, reloads What I know and says Forgotten.
+     BEFORE: the confirm opened and Forget was pressed once */
+  const feedOf = () => p.evaluate(() => { const f = document.getElementById("messageArea"), g = document.getElementById("greetingMsg");
+    const kids = Array.prototype.slice.call(f.children);
+    return { greet: !!g && f.contains(g) && !!g.textContent, mn: !!f.querySelector(".sa-mn"), others: kids.filter(c => c !== (g && g.parentNode) && !c.classList.contains("sa-mn")).length,
+      order: kids.map(c => c === (g && g.parentNode) ? "greet" : c.classList.contains("sa-mn") ? "mn" : "msg").join(",") }; });
+  await tap(o, "#oracleForgetAll");
+  r.cfText = await p.evaluate(() => document.getElementById("oracleForgetConfirmText").textContent);
+  r.feedBefore = await feedOf();
+  const SAF_ERR = "Forgetting stopped at the messages step. Nothing was cleared. Please try again.";
+  o.W.forgetFail = SAF_ERR;
+  let tn = (await toasts(p)).length;
+  await tap(o, "#oracleForgetYes");
+  await p.waitForFunction(n => window.__toasts.length > n, tn, { timeout: 5000 }).catch(() => {});
+  r.failToast = (await toasts(p)).slice(tn); r.feedFail = await feedOf();
+  r.cfFail = await sheetState(p);
+  o.W.forgetFail = null;
+  tn = (await toasts(p)).length; const kg = o.W.knowGets || 0;
+  await tap(o, "#oracleForgetYes");
+  await waitFor(() => o.W.writes.filter(x => x.p === "/api/oracle/knowledge/forget-all").length >= 2, 5000);
+  await waitFor(() => (o.W.knowGets || 0) > kg, 5000);
+  await p.waitForFunction(n => window.__toasts.length > n, tn, { timeout: 5000 }).catch(() => {});
+  r.okToast = (await toasts(p)).slice(tn); r.feedAfter = await feedOf(); r.knowReloaded = (o.W.knowGets || 0) > kg;
   await p.waitForFunction(() => document.getElementById("oracleForgetConfirm").hidden, null, { timeout: 5000 }).catch(() => {});
   r.cfYes = await sheetState(p);
   r.forgetAll = o.W.writes.filter(x => x.p === "/api/oracle/knowledge/forget-all").map(x => x.body);
@@ -380,7 +416,14 @@ async function lessonsFlows(browser, srv, w, h, R) {
     check("O13." + w + " Forget on one item sends its DELETE", (r.forgotOne || []).length === 1 && /^\/api\/oracle\/knowledge\/memory\/5a000000-/.test(r.forgotOne[0]), J(r.forgotOne));
     check("O14." + w + " Forget everything opens the confirm, focus on Keep it; Keep it closes it, focus back", !!r.cfOpen && r.cfOpen.confirm === true && /Keep it|oracleForgetKeep/.test(r.cfOpen.act) &&
       !!r.cfKeep && r.cfKeep.confirm === false && r.cfKeep.open && /oracleForgetAll|Forget everything/.test(r.cfKeep.act), J([r.cfOpen, r.cfKeep]));
-    check("O15." + w + " Escape closes the confirm only; Forget posts confirm:true and closes it", !!r.cfEsc && r.cfEsc.confirm === false && r.cfEsc.open === true && !!r.cfYes && r.cfYes.confirm === false && r.cfYes.open && J(r.forgetAll) === J([{ confirm: true }]), J([r.cfEsc, r.cfYes, r.forgetAll]));
+    check("O15." + w + " Escape closes the confirm only; Forget posts confirm:true and closes it", !!r.cfEsc && r.cfEsc.confirm === false && r.cfEsc.open === true && !!r.cfYes && r.cfYes.confirm === false && r.cfYes.open && J(r.forgetAll) === J([{ confirm: true }, { confirm: true }]) /* SAF 2026-12-21: the failed try and the real one. BEFORE: one post */, J([r.cfEsc, r.cfYes, r.forgetAll]));
+    // SAF 2026-12-21: O18 to O20. BEFORE: none
+    check("O18." + w + " the confirm shows the new body text exactly", r.cfText === "Your notes, our conversation and what I learned from your results are cleared. Your chart, your goal and your data in BizForce stay.", J(r.cfText));
+    check("O19." + w + " a 500 shows the server's own text in the toast; the feed and the confirm stay", J(r.failToast) === J(["Forgetting stopped at the messages step. Nothing was cleared. Please try again."]) &&
+      J(r.feedFail) === J(r.feedBefore) && !!r.cfFail && r.cfFail.confirm === true, J([r.failToast, r.feedBefore, r.feedFail, r.cfFail]));
+    check("O20." + w + " after Forget the feed is empty but for the greeting and MONEY NOW; What I know reloads; the toast says Forgotten",
+      !!r.feedBefore && r.feedBefore.others > 0 && r.feedBefore.mn && !!r.feedAfter && r.feedAfter.others === 0 && r.feedAfter.greet && r.feedAfter.mn && r.feedAfter.order === "greet,mn" &&
+      r.knowReloaded === true && J(r.okToast) === J(["Forgotten"]), J([r.feedBefore, r.feedAfter, r.knowReloaded, r.okToast]));
     check("O16." + w + " the X closes the sheet from What I know (the confirm with it) and from Profile", !!r.xKnow && !r.xKnow.open && r.xKnow.confirm === false && !!r.backProf && r.backProf.open && r.backProf.title === "Your Oracle Profile" && !!r.xProf && !r.xProf.open, J([r.xKnow, r.backProf, r.xProf]));
     if (w <= 760) check("O17." + w + " on a phone, Escape and a tap outside close the sheet from either tab", ["prof", "know"].every(t => r["esc_" + t] && !r["esc_" + t].open && r["out_" + t] && !r["out_" + t].open), J(["prof", "know"].map(t => [r["esc_" + t], r["out_" + t]])));
     check("N1." + w + " oracle.html: nothing covers the page after the flows", !!r.trap && r.trap.free, J(r.trap));

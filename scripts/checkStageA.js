@@ -27,8 +27,11 @@
         PENDING proposal and nothing else; the tick is off by default; the
         job_runs claim holds once a day
      K  knowledge: chart items are not forgettable; another member's row 404;
-        forget-all without confirm 400; forget-all keeps oracle_sync,
-        business_profiles and the conversation
+        forget-all without confirm 400; forget-all keeps oracle_sync and
+        business_profiles (the goal included)
+        SAF 2026-12-21: forget-all also clears only this member's conversation
+        and ratings, in order, returns the cleared counts, and a failed step is
+        a 500 naming it, never success. BEFORE: it kept the conversation
      L  learning: 19 results waiting, 20 suggested with autonomy off, applied
         with it on; an invented evidence number dropped; Undo removes the lesson
         from the very next assembled prompt; a shared lesson reaches the other
@@ -73,7 +76,19 @@ const MUTATIONS = {
   "chart-forgettable": [[KNOW, "clip(born, TEXT_MAX), \"From your Oracle profile\", s.updated_at, false));", "clip(born, TEXT_MAX), \"From your Oracle profile\", s.updated_at, true));"]],
   "forget-other-member": [[KNOW, "r = await supabase.from(\"agent_memory\").delete().eq(\"id\", id).eq(\"user_id\", userId)", "r = await supabase.from(\"agent_memory\").delete().eq(\"id\", id)"]],
   "forget-all-no-confirm": [[SERVER, "if (!req.body || req.body.confirm !== true) return res.status(400)", "if (!req.body) return res.status(400)"]],
-  "forget-all-profile": [[KNOW, "  if (mem.error) throw mem.error;\n  var stamp", "  if (mem.error) throw mem.error;\n  await supabase.from(\"oracle_sync\").delete().eq(\"user_id\", userId);\n  var stamp"]],
+  // SAF 2026-12-21: re-anchored on the new forgetAll's last line. BEFORE: anchored on "if (mem.error) throw mem.error;" of the old forgetAll
+  "forget-all-profile": [[KNOW, "  return { ok: true, cleared: cleared };", "  await supabase.from(\"oracle_sync\").delete().eq(\"user_id\", userId);\n  return { ok: true, cleared: cleared };"]],
+  // SAF 2026-12-21: the forget-all mutations of K7 to K12. BEFORE: none
+  "forget-all-goal": [[KNOW, "  return { ok: true, cleared: cleared };", "  await supabase.from(\"business_profiles\").update({ revenue_goal: null }).eq(\"user_id\", userId);\n  return { ok: true, cleared: cleared };"]],
+  "forget-all-keeps-messages": [[KNOW, "    [\"messages\", false, function () { return supabase.from(\"oracle_messages\").delete().eq(\"user_id\", userId).select(\"id\"); }],\n", ""]],
+  "forget-all-other-messages": [[KNOW, "supabase.from(\"oracle_messages\").delete().eq(\"user_id\", userId)", "supabase.from(\"oracle_messages\").delete().neq(\"user_id\", \"\")"]],
+  "forget-all-other-ratings": [[KNOW, "supabase.from(\"oracle_ratings\").delete().eq(\"user_id\", userId)", "supabase.from(\"oracle_ratings\").delete().neq(\"user_id\", \"\")"]],
+  "forget-all-partial-success": [[KNOW, "    if (r.error) return { ok: false, step: name, error: String(r.error.message || r.error), cleared: cleared };", "    if (r.error) { cleared[name] = 0; continue; }"]],
+  "forget-all-failure-200": [[SERVER, "return res.status(500).json({ forgotten: false, step: forgot.step,", "return res.status(200).json({ forgotten: true, step: forgot.step,"]],
+  "forget-all-failure-unnamed": [[SERVER, "error: \"Forgetting stopped at the \" + forgot.step + \" step. \" +", "error: \"Something went wrong. \" +"]],
+  "forget-all-no-counts": [[SERVER, "lessons: forgot.cleared.lessons, cleared: forgot.cleared });", "lessons: forgot.cleared.lessons });"]],
+  "forget-all-memories-first": [[KNOW, "    [\"messages\", false, function () { return supabase.from(\"oracle_messages\").delete().eq(\"user_id\", userId).select(\"id\"); }],\n", ""],
+    [KNOW, "    [\"lessons\", true, function ()", "    [\"messages\", false, function () { return supabase.from(\"oracle_messages\").delete().eq(\"user_id\", userId).select(\"id\"); }],\n    [\"lessons\", true, function ()"]],
   "apply-at-19": [[LEARN, "const MIN_APPLY_SAMPLE = 20;", "const MIN_APPLY_SAMPLE = 19;"]],
   "autonomy-ignored": [[LEARN, "return autonomy === true ? \"applied\" : \"suggested\";", "return \"suggested\";"]],
   "invented-evidence": [[LEARN, "if (evNumbers.some(function (n) { return numbers.indexOf(n) === -1; })) return;", ""]],
@@ -498,16 +513,50 @@ const stubModel = (text) => async () => ({ text, model: "stub" });
   const d4 = await call(del, { params: { kind: "lesson", id: LES1 } });
   check("K4. forgetting one's own memory deletes it; one's own lesson becomes \"forgotten\"", d3.status === 200 && !rowsOf(kdb, "agent_memory").some(x => x.id === MEM1) &&
     d4.status === 200 && rowsOf(kdb, "agent_lessons")[0].status === "forgotten");
-  const adb = fakeDb(kseed());
+  /* SAF 2026-12-21: forget-all is tried on a seed with two members' conversations and ratings. BEFORE: on kseed() alone */
+  const MSG_OTHER = U(28), RAT1 = U(29), RAT2 = U(30), RAT_OTHER = U(31);
+  const aseed = () => Object.assign(kseed(), {
+    oracle_messages: [{ id: U(27), user_id: MEMBER, role: "user", content: "hi" }, { id: U(32), user_id: MEMBER, role: "assistant", content: "Welcome." },
+      { id: MSG_OTHER, user_id: OTHER, role: "user", content: "Not yours." }],
+    oracle_ratings: [{ id: RAT1, user_id: MEMBER, message_id: U(32), rating: "up", reasons: [] }, { id: RAT2, user_id: MEMBER, message_id: U(27), rating: "down", reasons: ["Too long"] },
+      { id: RAT_OTHER, user_id: OTHER, message_id: MSG_OTHER, rating: "up", reasons: [] }]
+  });
+  const adb = fakeDb(aseed());
   const fa = route("post", "/api/oracle/knowledge/forget-all", adb);
   const n1 = await call(fa, { body: {} }), n2 = await call(fa, { body: { confirm: "true" } });
   check("K5. forget-all without confirm: 400 (and confirm \"true\" as text: 400); nothing changed", n1.status === 400 && n2.status === 400 && writesOf(adb).length === 0);
-  const syncBefore = JSON.stringify(rowsOf(adb, "oracle_sync")), profBefore = JSON.stringify(rowsOf(adb, "business_profiles")), msgBefore = JSON.stringify(rowsOf(adb, "oracle_messages"));
+  const syncBefore = JSON.stringify(rowsOf(adb, "oracle_sync")), profBefore = JSON.stringify(rowsOf(adb, "business_profiles"));   // SAF 2026-12-21. BEFORE: msgBefore too
+  const writesBefore = writesOf(adb).length;
   r = await call(fa, { body: { confirm: true } });
   check("K6. forget-all: every Oracle memory of the member gone, the lesson forgotten, another member's memory kept",
     r.status === 200 && !rowsOf(adb, "agent_memory").some(x => x.user_id === MEMBER) && rowsOf(adb, "agent_memory").some(x => x.id === OTHER_MEM) && rowsOf(adb, "agent_lessons")[0].status === "forgotten", JSON.stringify(r.body));
-  check("K7. forget-all keeps oracle_sync, business_profiles and the conversation exactly", JSON.stringify(rowsOf(adb, "oracle_sync")) === syncBefore &&
-    JSON.stringify(rowsOf(adb, "business_profiles")) === profBefore && JSON.stringify(rowsOf(adb, "oracle_messages")) === msgBefore);
+  // SAF 2026-12-21: K7 keeps the profile and the goal, and no longer the conversation; K8 to K12 are new. BEFORE: K7 "keeps oracle_sync, business_profiles and the conversation exactly"
+  check("K7. forget-all keeps oracle_sync and business_profiles exactly, the revenue goal included", JSON.stringify(rowsOf(adb, "oracle_sync")) === syncBefore &&
+    JSON.stringify(rowsOf(adb, "business_profiles")) === profBefore && rowsOf(adb, "business_profiles")[0].revenue_goal === "$5,000 a month");
+  check("K8. forget-all deletes only this member's conversation and ratings; the other member's message and rating survive",
+    !rowsOf(adb, "oracle_messages").some(x => x.user_id === MEMBER) && !rowsOf(adb, "oracle_ratings").some(x => x.user_id === MEMBER) &&
+    rowsOf(adb, "oracle_messages").length === 1 && rowsOf(adb, "oracle_messages")[0].id === MSG_OTHER &&
+    rowsOf(adb, "oracle_ratings").length === 1 && rowsOf(adb, "oracle_ratings")[0].id === RAT_OTHER, JSON.stringify([rowsOf(adb, "oracle_messages"), rowsOf(adb, "oracle_ratings")]));
+  check("K9. forget-all returns the cleared counts {messages 2, ratings 2, memories 3, lessons 1}",
+    r.body && r.body.forgotten === true && JSON.stringify(r.body.cleared) === JSON.stringify({ messages: 2, ratings: 2, memories: 3, lessons: 1 }), JSON.stringify(r.body));
+  check("K10. the steps run in order: messages, ratings, memories, lessons",
+    JSON.stringify(writesOf(adb).slice(writesBefore).map(q => q.table)) === JSON.stringify(["oracle_messages", "oracle_ratings", "agent_memory", "agent_lessons"]), JSON.stringify(writesOf(adb).slice(writesBefore).map(q => q.table)));
+  const failAt = (table) => (q) => q.table === table && q.op !== "select" ? { code: "XX000", message: "stubbed failure" } : null;
+  const realErr = console.error; console.error = () => {};
+  let kf1, kf2, kfdb1, kfdb2;
+  try {
+    kfdb1 = fakeDb(aseed(), failAt("oracle_messages"));
+    kf1 = await call(route("post", "/api/oracle/knowledge/forget-all", kfdb1), { body: { confirm: true } });
+    kfdb2 = fakeDb(aseed(), failAt("agent_memory"));
+    kf2 = await call(route("post", "/api/oracle/knowledge/forget-all", kfdb2), { body: { confirm: true } });
+  } finally { console.error = realErr; }
+  check("K11. a failure at the messages step: 500 naming the step, nothing claimed, nothing cleared after it",
+    kf1.status === 500 && kf1.body && kf1.body.forgotten !== true && kf1.body.step === "messages" && /messages step/.test(kf1.body.error || "") && /Nothing was cleared/.test(kf1.body.error || "") &&
+    JSON.stringify(kf1.body.cleared) === "{}" && rowsOf(kfdb1, "oracle_ratings").length === 3 && rowsOf(kfdb1, "agent_memory").length === 4 && rowsOf(kfdb1, "agent_lessons")[0].status === "applied", JSON.stringify(kf1.body));
+  check("K12. a failure at the memories step: 500 naming it and what was already cleared (messages 2, ratings 2); lessons untouched",
+    kf2.status === 500 && kf2.body && kf2.body.forgotten !== true && kf2.body.step === "memories" && /memories step/.test(kf2.body.error || "") &&
+    /Already cleared: messages \(2\), ratings \(2\)\./.test(kf2.body.error || "") && JSON.stringify(kf2.body.cleared) === JSON.stringify({ messages: 2, ratings: 2 }) &&
+    rowsOf(kfdb2, "agent_memory").length === 4 && rowsOf(kfdb2, "agent_lessons")[0].status === "applied", JSON.stringify(kf2.body));
 
   console.log("\n== L: the learning engine ==");
   async function learnCase(n, reply, autonomy) {

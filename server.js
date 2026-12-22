@@ -21759,7 +21759,16 @@ app.post("/api/oracle/knowledge/forget-all", requireAuth, async function (req, r
   try {
     if (!req.body || req.body.confirm !== true) return res.status(400).json({ error: "Send confirm: true to forget everything." });
     var forgot = await ORACLE_KNOWLEDGE.forgetAll({ supabase: supabase, userId: req.user.id });
-    return res.json({ forgotten: true, memories: forgot.memories, lessons: forgot.lessons });
+    /* SAF 2026-12-21: a failed step is a 500 naming the step and what was already cleared, never success; success adds
+       cleared: {messages, ratings, memories, lessons}. BEFORE: a failed write went to next(error); success was
+       {forgotten, memories, lessons} only. */
+    if (!forgot.ok) {
+      var done = Object.keys(forgot.cleared);
+      console.error("[OracleKnowledge] forget-all stopped at " + forgot.step + ":", forgot.error);
+      return res.status(500).json({ forgotten: false, step: forgot.step, cleared: forgot.cleared,
+        error: "Forgetting stopped at the " + forgot.step + " step. " + (done.length ? "Already cleared: " + done.map(function (k) { return k + " (" + forgot.cleared[k] + ")"; }).join(", ") + "." : "Nothing was cleared.") + " Please try again." });
+    }
+    return res.json({ forgotten: true, memories: forgot.cleared.memories, lessons: forgot.cleared.lessons, cleared: forgot.cleared });
   } catch (error) {
     next(error);
   }
