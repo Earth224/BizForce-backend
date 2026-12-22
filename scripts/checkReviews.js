@@ -113,7 +113,8 @@ const MUTATIONS = {
   // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
   // PIFX 2026-12-21: SHELL_REV "id3" (the ID card, the support box and donation bag, the Live top bar and bag, photo shapes and rings, the design panel). BEFORE: PIDB's "id2"
   // SB 2026-12-21: SHELL_REV "sb1" (Stage B: the Oracle's READ chips, proposals, brief and alerts; HQ's Freedom, Connections and Activate). BEFORE: "sb1"
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"sb1\";", "var SHELL_REV = \"ms\";"]]
+  // ACT 2026-12-22: SHELL_REV "act1" (the Activate BizForce card; HQ's Settings rows and Update progress). BEFORE: "sb1"
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"act1\";", "var SHELL_REV = \"ms\";"]]
 };
 
 const T = H.setup(__filename, MUTATIONS, [REV, SAFETY, MOD, SERVER, MIG, BACKUP, YOURDATA, SCHEMA, THEMECHK, RVJS, FEED, BFSAFE, SHELL, SW, LISTING, SELLER, PROFILE, ORDER, PURCH]);
@@ -169,7 +170,8 @@ function statics() {
   // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
   // PIFX 2026-12-21: SHELL_REV "id3" (the ID card, the support box and donation bag, the Live top bar and bag, photo shapes and rings, the design panel). BEFORE: PIDB's "id2"
   // SB 2026-12-21: SHELL_REV "sb1" (Stage B: the Oracle's READ chips, proposals, brief and alerts; HQ's Freedom, Connections and Activate). BEFORE: "sb1"
-  check("S9. sw.js SHELL_REV is \"fx\" and the shell keeps bf-reviews.js", /var SHELL_REV = "sb1";/.test(FILES[SW] || "") && /"\/scripts\/bf-reviews\.js",/.test(FILES[SW] || ""));
+  // ACT 2026-12-22: SHELL_REV "act1" (the Activate BizForce card; HQ's Settings rows and Update progress). BEFORE: "sb1"
+  check("S9. sw.js SHELL_REV is \"fx\" and the shell keeps bf-reviews.js", /var SHELL_REV = "act1";/.test(FILES[SW] || "") && /"\/scripts\/bf-reviews\.js",/.test(FILES[SW] || ""));
   const tags = [LISTING, SELLER, PROFILE, ORDER, PURCH].filter(f => (FILES[f] || "").indexOf("<script src=\"/scripts/bf-reviews.js\"></script>") === -1);
   check("S10. the listing, the storefront, the profile, the order page and My Purchases load bf-reviews.js", tags.length === 0, J(tags));
   const css = block(js, "var RV_CSS = [", "].join(");

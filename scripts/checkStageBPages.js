@@ -27,7 +27,9 @@
         Run check now and its 429; Activate's readiness, ACTIVATE BIZFORCE and
         Pause, the brief time, Alerts and Phone notifications (a failed save
         reverts); Activate unavailable
-     D  dashboard.html: the Freedom card right after Lessons
+     D  dashboard.html: the Freedom card right after Lessons. ACT 2026-12-22: the Freedom card is gone, and Activate's
+        readiness, ACTIVATE BIZFORCE and Pause with it; the brief time, Alerts and Phone notifications are Settings rows
+        with Council active (scripts/checkActivatePage.js checks the Activate card). BEFORE: D held the card.
      W  sw.js in a sandbox: a push keeps only this site's own path; a tap
         opens it in an open window or a new one; no url keeps the old "/"
      N  nothing traps: after each page's flows nothing covers the page, and no
@@ -66,7 +68,8 @@ const MUTATIONS = {
   "appendmsg-no-return": [[OR, "      return wrap;   // SB 2026-12-21: returned for window.sbAnswer. BEFORE: returned nothing.\n", ""]],
   "lessons-default-freedom": [[LS, "sbShowView(new URLSearchParams(window.location.search).get(\"view\") || \"lessons\");", "sbShowView(new URLSearchParams(window.location.search).get(\"view\") || \"freedom\");"]],
   "view-ignored": [[LS, "sbShowView(new URLSearchParams(window.location.search).get(\"view\") || \"lessons\");", "sbShowView(\"lessons\");"]],
-  "segments-not-shared": [[LS, "  Array.prototype.forEach.call(document.querySelectorAll(\"#bseg button, #aseg button\"), function (x) {", "  Array.prototype.forEach.call(document.querySelectorAll(\"#bseg button\"), function (x) {"]],
+  // ACT 2026-12-22: one segment row now. BEFORE "segments-not-shared" (the #bseg, #aseg selector).
+  "segment-not-pressed": [[LS, "    x.setAttribute(\"aria-pressed\", x.getAttribute(\"data-a\") === view ? \"true\" : \"false\");", "    x.setAttribute(\"aria-pressed\", \"false\");"]],
   "visitors-row": [[LS, "    line(\"That is about\", m.per_day.toLocaleString(\"en-US\") + \" a day\");\n", "    line(\"That is about\", m.per_day.toLocaleString(\"en-US\") + \" a day\");\n    line(\"Visitors needed at your rate\", String(m.visitors_needed));\n"]],
   "goal-title-html": [[LS, "  t.appendChild(el(\"span\", null, String(g.title || \"\")));", "  var tt = el(\"span\"); tt.innerHTML = String(g.title || \"\"); t.appendChild(tt);"]],
   "pace-dropped": [[LS, "  if (g.pace === \"behind\") t.appendChild(el(\"em\", \"be\", \"BEHIND\"));\n", ""]],
@@ -81,12 +84,14 @@ const MUTATIONS = {
   "conn-stays-open": [[LS, "    var open = row.classList.toggle(\"open\");\n    head.setAttribute(\"aria-expanded\", open ? \"true\" : \"false\");", "    row.classList.add(\"open\");\n    head.setAttribute(\"aria-expanded\", \"true\");"]],
   "check-again-missing": [[LS, "  if (c.status === \"needs\") {", "  if (false) {"]],
   "run-429-generic": [[LS, "      if (!res.ok) { toast(res.d && res.d.error ? String(res.d.error) : \"The check did not run. Try again.\"); return; }", "      if (!res.ok) { toast(\"The check did not run. Try again.\"); return; }"]],
-  "activate-no-zone": [[LS, "  if (on) { try { var tz = Intl.DateTimeFormat().resolvedOptions().timeZone; if (tz) body.timezone = String(tz).slice(0, 64); } catch (e) { /* the saved zone stays */ } }\n", ""]],
-  "pause-sends-true": [[LS, "  var body = { active: on };", "  var body = { active: true };"]],
+  // ACT 2026-12-22: Council active in Settings sends the zone. BEFORE: ACTIVATE BIZFORCE did (sbSetActive).
+  "activate-no-zone": [[LS, "    if (next) { try { var tz = Intl.DateTimeFormat().resolvedOptions().timeZone; if (tz) body.timezone = String(tz).slice(0, 64); } catch (e) { /* the saved zone stays */ } }\n", ""]],
+  "pause-sends-true": [[LS, "    var body = { active: next };", "    var body = { active: true };"]],
   "brief-time-no-revert": [[LS, ".catch(function () { sel.disabled = false; sel.value = before; sbActNote(", ".catch(function () { sel.disabled = false; sbActNote("]],
   "switch-no-revert": [[LS, "        b.setAttribute(\"aria-checked\", next ? \"false\" : \"true\");\n        b.disabled = false;\n        sbActNote(", "        b.disabled = false;\n        sbActNote("]],
-  "readiness-all-ok": [[LS, "  if (c && c.total > 0) host.appendChild(sbReadyItem(c.healthy === c.total,", "  if (c && c.total > 0) host.appendChild(sbReadyItem(true,"]],
-  "dash-card-gone": [[DB, "  <h3>Freedom</h3>\n", "  <h3>Goals</h3>\n"]],
+  // ACT 2026-12-22: BEFORE "readiness-all-ok" (the readiness list is gone) and "dash-card-gone" (the Freedom card is gone).
+  "activate-view-dropped": [[LS, "  if (view === \"activate\") view = \"settings\";", "  if (false) view = \"settings\";"]],
+  "dash-freedom-card-back": [[DB, "<!-- ACT 2026-12-22: the Freedom card removed", "<div class=\"bf-feature-card card bf-card\" data-card=\"freedom\"><a href=\"/lessons.html?view=freedom\" class=\"bf-btn\">Open Freedom</a></div>\n<!-- ACT 2026-12-22: the Freedom card removed"]],
   "sw-any-url": [[SW, "  var url = (typeof data.url === \"string\" && /^\\/(?!\\/)/.test(data.url)) ? data.url : \"/\";", "  var url = typeof data.url === \"string\" ? data.url : \"/\";"]],
   "sw-click-ignores-url": [[SW, "          if (target !== \"/\" && \"navigate\" in c) {", "          if (false) {"]],
   "sw-open-root": [[SW, "        return self.clients.openWindow(target);", "        return self.clients.openWindow(\"/\");"]]
@@ -360,21 +365,22 @@ async function oracleFlows(browser, srv, w, h, R) {
   }
 }
 
-const viewState = p => p.evaluate(() => ({ shown: ["freedom", "connections", "activate", "lessons", "settings"].filter(v => !document.getElementById(v).hidden).join(","),
-  pressed: Array.prototype.filter.call(document.querySelectorAll("#bseg button, #aseg button"), b => b.getAttribute("aria-pressed") === "true").map(b => b.textContent).join(",") }));
+// ACT 2026-12-22: four views and one row. BEFORE: five views (activate too) over #bseg and #aseg.
+const viewState = p => p.evaluate(() => ({ shown: ["freedom", "connections", "lessons", "settings"].filter(v => !document.getElementById(v).hidden).join(","),
+  pressed: Array.prototype.filter.call(document.querySelectorAll("#aseg button"), b => b.getAttribute("aria-pressed") === "true").map(b => b.textContent).join(",") }));
 const gsState = p => p.evaluate(() => { const a = document.activeElement; return { open: !document.getElementById("gs").hidden, title: document.getElementById("gsT").textContent, note: document.getElementById("gsNote").textContent, act: a ? (a.id || a.textContent.trim().slice(0, 20)) : null }; });
 async function lessonsFlows(browser, srv, w, h, R) {
   const r = R["l" + w] = {};
   // no ?view: Lessons, as before
   const d = await open(browser, srv, LS, w, h);
   r.def = await viewState(d.p);
-  await tap(d, "#bseg button[data-v=activate]");
+  await tap(d, "#aseg button[data-a=freedom]");   // ACT 2026-12-22: BEFORE #bseg button[data-v=activate]
   r.toAct = await viewState(d.p);
   await tap(d, "#aseg button[data-a=settings]");
   r.toSet = await viewState(d.p);
   r.errors = d.errors.slice();
   await d.ctx.close();
-  for (const v of ["connections", "activate", "lessons", "settings"]) {
+  for (const v of ["connections", "activate", "lessons", "settings", "freedom"]) {   // ACT 2026-12-22: BEFORE without freedom
     const x = await open(browser, srv, LS + "?view=" + v, w, h);
     r["v_" + v] = await viewState(x.p);
     r.errors = r.errors.concat(x.errors);
@@ -488,26 +494,38 @@ async function lessonsFlows(browser, srv, w, h, R) {
   r.errors = r.errors.concat(k.errors);
   await k.ctx.close();
 
-  // Activate
-  STEP = "activate";
-  const a = await open(browser, srv, LS + "?view=activate", w, h, { actFail: b => b && b.brief_time === "08:00" || (b && b.alerts === true && b.__) });
+  // ACT 2026-12-22: Council active, Morning brief, Alerts and Phone notifications in Settings. BEFORE: the Activate screen
+  // (its readiness list, ACTIVATE BIZFORCE, Pause and the same three settings).
+  STEP = "settings";
+  const a = await open(browser, srv, LS + "?view=settings", w, h, { actFail: b => b && b.brief_time === "08:00" });
   await watchToasts(a.p, "tst");
-  await a.p.waitForSelector("#readyList div", { timeout: 6000 }).catch(() => {});
-  r.ready = await a.p.evaluate(() => Array.prototype.map.call(document.querySelectorAll("#readyList > div"), d => [d.querySelector("i").textContent + (d.querySelector("i").className ? ":" + d.querySelector("i").className : ""), d.querySelector("span").firstChild.textContent, d.querySelector("small").textContent]));
-  r.pre = await a.p.evaluate(() => [document.getElementById("actBody").classList.contains("isact"), getComputedStyle(document.getElementById("actBtn")).display !== "none", document.getElementById("briefTime").value,
+  await a.p.waitForSelector("#swActive button", { timeout: 6000 }).catch(() => {});
+  await a.p.waitForSelector("#swReviews button", { timeout: 6000 }).catch(() => {});
+  r.rows = await a.p.evaluate(() => Array.prototype.map.call(document.querySelectorAll("#settings .tgl b"), b => b.textContent));
+  r.pre = await a.p.evaluate(() => [document.getElementById("briefTime").value, document.querySelector("#swActive button").getAttribute("aria-checked"),
     document.querySelector("#swAlerts button").getAttribute("aria-checked"), document.querySelector("#swPush button").getAttribute("aria-checked")]);
+  r.look = await a.p.evaluate(() => {
+    // the shape against Self-reviews' switch; the fill against a switch in the same state (off: Council active and Self-reviews;
+    // on: Alerts and Phone notifications, the old Activate screen's own two)
+    const keyOf = el => { const c = getComputedStyle(el); return [el.className, c.width, c.height, c.borderRadius, el.getAttribute("role")].join("|"); };
+    const fillOf = s => { const c = getComputedStyle(document.querySelector(s + " button")); return c.backgroundColor + "|" + c.backgroundImage; };
+    const rowOf = el => { const c = getComputedStyle(el); return [el.className, c.padding, c.borderRadius, c.borderTopColor, c.backgroundColor, c.marginBottom].join("|"); };
+    const ref = document.querySelector("#swReviews button"), refRow = ref.closest(".tgl");
+    return { switches: ["#swActive", "#swAlerts", "#swPush"].map(s => keyOf(document.querySelector(s + " button")) === keyOf(ref)).concat([fillOf("#swActive") === fillOf("#swReviews"), fillOf("#swAlerts") === fillOf("#swPush")]),
+      rows: ["#swActive", "#briefTime", "#swAlerts", "#swPush"].map(s => rowOf(document.querySelector(s).closest(".tgl")) === rowOf(refRow)) };
+  });
   a.W.writes.length = 0;
-  await tap(a, "#actBtn");
+  await tap(a, "#swActive button");
   await waitFor(() => a.W.writes.length > 0, 4000); await sleep(400);
-  r.on = { writes: a.W.writes.map(x => JSON.stringify(x.body)), isact: await a.p.evaluate(() => document.getElementById("actBody").classList.contains("isact")), orb: await a.p.evaluate(() => getComputedStyle(document.querySelector(".active")).display) };
+  r.on = { writes: a.W.writes.map(x => JSON.stringify(x.body)), now: await a.p.evaluate(() => document.querySelector("#swActive button").getAttribute("aria-checked")) };
   a.W.writes.length = 0;
-  await tap(a, "#pauseBtn");
+  await tap(a, "#swActive button");
   await waitFor(() => a.W.writes.length > 0, 4000); await sleep(400);
-  r.off = { writes: a.W.writes.map(x => JSON.stringify(x.body)), isact: await a.p.evaluate(() => document.getElementById("actBody").classList.contains("isact")), toasts: await toasts(a.p) };
+  r.off = { writes: a.W.writes.map(x => JSON.stringify(x.body)), now: await a.p.evaluate(() => document.querySelector("#swActive button").getAttribute("aria-checked")), toasts: await toasts(a.p) };
   a.W.writes.length = 0;
   await a.p.selectOption("#briefTime", "06:00"); await sleep(500);
   await a.p.selectOption("#briefTime", "08:00"); await sleep(600);
-  r.brief = { writes: a.W.writes.map(x => JSON.stringify(x.body)), value: await a.p.evaluate(() => document.getElementById("briefTime").value), note: await a.p.evaluate(() => document.getElementById("actNote").textContent) };
+  r.brief = { writes: a.W.writes.map(x => JSON.stringify(x.body)), value: await a.p.evaluate(() => document.getElementById("briefTime").value), note: await a.p.evaluate(() => document.getElementById("settingsNote").textContent) };
   a.W.writes.length = 0;
   await tap(a, "#swAlerts button");
   r.alerts = { writes: a.W.writes.map(x => JSON.stringify(x.body)), now: await a.p.evaluate(() => document.querySelector("#swAlerts button").getAttribute("aria-checked")) };
@@ -519,16 +537,16 @@ async function lessonsFlows(browser, srv, w, h, R) {
   r.aTrap = (await sleep(1900), await covered(a.p));
   r.errors = r.errors.concat(a.errors);
   await a.ctx.close();
-  // a failed switch reverts; Activate unavailable
-  const f = await open(browser, srv, LS + "?view=activate", w, h, { actFail: () => true });
+  // a failed switch reverts; the settings unavailable
+  const f = await open(browser, srv, LS + "?view=settings", w, h, { actFail: () => true });
   await f.p.waitForSelector("#swAlerts button", { timeout: 6000 }).catch(() => {});
   await tap(f, "#swAlerts button"); await sleep(400);
-  r.swFail = await f.p.evaluate(() => [document.querySelector("#swAlerts button").getAttribute("aria-checked"), document.getElementById("actNote").textContent]);
+  r.swFail = await f.p.evaluate(() => [document.querySelector("#swAlerts button").getAttribute("aria-checked"), document.getElementById("settingsNote").textContent]);
   r.errors = r.errors.concat(f.errors);
   await f.ctx.close();
-  const z = await open(browser, srv, LS + "?view=activate", w, h, { act: [503, { error: "Activate is not available just now." }] });
+  const z = await open(browser, srv, LS + "?view=settings", w, h, { act: [503, { error: "Activate is not available just now." }] });
   await sleep(700);
-  r.a503 = await z.p.evaluate(() => [document.getElementById("readyList").textContent, document.getElementById("actBtn").disabled]);
+  r.a503 = await z.p.evaluate(() => [["#swActive", "#swAlerts", "#swPush"].map(s => document.querySelector(s + " .tg-unknown") ? "-" : "?").join(""), document.getElementById("briefTime").disabled, document.getElementById("settingsNote").className]);
   r.errors = r.errors.concat(z.errors);
   await z.ctx.close();
 }
@@ -609,9 +627,12 @@ async function swRun() {
   for (const w of (RUN_LS ? SIZES.map(x => x[0]) : [])) {
     const r = R["l" + w] || {};
     console.log("\n== L. lessons.html at " + w + " ==");
-    check("L1." + w + " no ?view shows Lessons, as before; the two rows share one view", !!r.def && r.def.shown === "lessons" && r.def.pressed === "Lessons" && !!r.toAct && r.toAct.shown === "activate" && r.toAct.pressed === "Activate" &&
+    // ACT 2026-12-22: one row; Freedom tapped. BEFORE: Activate tapped in the second row.
+    check("L1." + w + " no ?view shows Lessons, as before; the one row shows one view", !!r.def && r.def.shown === "lessons" && r.def.pressed === "Lessons" && !!r.toAct && r.toAct.shown === "freedom" && r.toAct.pressed === "Freedom" &&
       !!r.toSet && r.toSet.shown === "settings" && r.toSet.pressed === "Settings", J([r.def, r.toAct, r.toSet]));
-    check("L2." + w + " ?view= opens connections, activate, lessons and settings", ["connections", "activate", "lessons", "settings"].every(v => r["v_" + v] && r["v_" + v].shown === v && r["v_" + v].pressed.toLowerCase() === v), J(["connections", "activate", "lessons", "settings"].map(v => r["v_" + v])));
+    // ACT 2026-12-22: ?view=activate lands on Settings; freedom too. BEFORE: activate opened the Activate screen.
+    check("L2." + w + " ?view= opens connections, lessons, settings and freedom; ?view=activate opens Settings", ["connections", "lessons", "settings", "freedom"].every(v => r["v_" + v] && r["v_" + v].shown === v && r["v_" + v].pressed.toLowerCase() === v) &&
+      !!r.v_activate && r.v_activate.shown === "settings" && r.v_activate.pressed === "Settings", J(["connections", "activate", "lessons", "settings", "freedom"].map(v => r["v_" + v])));
     const fz = r.fz || {};
     check("L3." + w + " Freedom: the number, now (30 days), the gap, the bar and 46% of the way", fz.view === "false,true" && fz.lb === "YOUR FREEDOM NUMBER" && fz.big === "$6,200 a month" &&
       J(fz.row) === J(["$2,840Now, measured (30 days)", "$3,360The gap"]) && fz.bar === "46%" && fz.sub === "46% of the way", J(fz));
@@ -635,28 +656,29 @@ async function swRun() {
     check("L16." + w + " Check again runs the check", J(r.again) === J(["POST /api/connections/health/run"]), J(r.again));
     check("L17." + w + " Run check now says Checking..., then how many were checked", J(r.run) === J(["Checking...", "Checked all 4 connections just now"]), J(r.run));
     check("L18." + w + " a 429 shows the server's wait and keeps the rows", !!r.r429 && J(r.r429.toasts) === J(["Checking...", "Checked a moment ago. Try again in 42 seconds."]) && r.r429.rows === 4 && r.r429.btn === false, J(r.r429));
-    check("L19." + w + " Activate: the readiness list from the server", J(r.ready) === J([["✓", "Freedom number set", "$6,200 a month"], ["✓", "Council chosen", "Sales, SEO, Content, Store and 2 more"],
-      ["!:a", "1 of 4 connections healthy", "Fix the others on Connections for full power. You can activate now."], ["✓", "You approve every action", "Nothing goes out without you"]]), J(r.ready));
-    check("L20." + w + " before: ACTIVATE BIZFORCE, 7:00 AM, Alerts and Phone notifications on", J(r.pre) === J([false, true, "07:00", "true", "true"]), J(r.pre));
-    check("L21." + w + " ACTIVATE BIZFORCE sends active with the time zone and shows BIZFORCE ACTIVE; Pause sends active false",
-      !!r.on && r.on.writes.length === 1 && /^\{"active":true,"timezone":"[A-Za-z_\/+-]+"\}$/.test(r.on.writes[0]) && r.on.isact && r.on.orb === "block" &&
-      !!r.off && J(r.off.writes) === J(["{\"active\":false}"]) && !r.off.isact && (r.off.toasts || []).indexOf("BizForce is active") !== -1 && (r.off.toasts || []).indexOf("Paused. Your council is resting.") !== -1, J([r.on, r.off]));
+    // ACT 2026-12-22: L19-L26 are the Settings rows. BEFORE: Activate's readiness, ACTIVATE BIZFORCE and Pause, and the same settings.
+    check("L19." + w + " Settings: Council active, Morning brief, Alerts and Phone notifications first, then the two switches", J(r.rows) === J(["Council active", "Morning brief", "Alerts", "Phone notifications", "Self-reviews", "Analytics autonomy"]), J(r.rows));
+    check("L20." + w + " before: Council active off, 7:00 AM, Alerts and Phone notifications on", J(r.pre) === J(["07:00", "false", "true", "true"]), J(r.pre));
+    check("L20b." + w + " the three new switches and the four rows look exactly like Self-reviews' switch and row", !!r.look && r.look.switches.every(Boolean) && r.look.rows.every(Boolean), J(r.look));
+    check("L21." + w + " Council active on sends active with the time zone; off sends active false (a pause); each says so",
+      !!r.on && r.on.writes.length === 1 && /^\{"active":true,"timezone":"[A-Za-z_\/+-]+"\}$/.test(r.on.writes[0]) && r.on.now === "true" &&
+      !!r.off && J(r.off.writes) === J(["{\"active\":false}"]) && r.off.now === "false" && (r.off.toasts || []).indexOf("BizForce is active") !== -1 && (r.off.toasts || []).indexOf("Paused. Your council is resting.") !== -1, J([r.on, r.off]));
     check("L22." + w + " the brief time saves; a failed save puts it back and says so", !!r.brief && J(r.brief.writes) === J(["{\"brief_time\":\"06:00\"}", "{\"brief_time\":\"08:00\"}"]) && r.brief.value === "06:00" && /did not save/.test(r.brief.note), J(r.brief));
     check("L23." + w + " Alerts off saves alerts:false", !!r.alerts && J(r.alerts.writes) === J(["{\"alerts\":false}"]) && r.alerts.now === "false", J(r.alerts));
     check("L24." + w + " Phone notifications off saves push:false; back on (no push in this browser) saves push:true", !!r.push && J(r.push.writes) === J(["/api/activation {\"push\":false}", "/api/activation {\"push\":true}"]) && r.push.now === "true", J(r.push));
     check("L25." + w + " a failed switch puts it back and says so", !!r.swFail && r.swFail[0] === "true" && /did not save/i.test(r.swFail[1]), J(r.swFail));
-    check("L26." + w + " Activate unavailable: the server's words, and ACTIVATE BIZFORCE cannot be pressed", !!r.a503 && r.a503[0] === "Activate is not available just now." && r.a503[1] === true, J(r.a503));
-    check("N3." + w + " lessons.html: nothing covers the page after Freedom, Connections and Activate", [r.trap, r.cTrap, r.aTrap].every(t => t && t.free), J([r.trap, r.cTrap, r.aTrap]));
+    check("L26." + w + " the settings unavailable: a dash for each switch, the brief time cannot change, an error line", !!r.a503 && r.a503[0] === "---" && r.a503[1] === true && /error/.test(r.a503[2]), J(r.a503));
+    check("N3." + w + " lessons.html: nothing covers the page after Freedom, Connections and Settings", [r.trap, r.cTrap, r.aTrap].every(t => t && t.free), J([r.trap, r.cTrap, r.aTrap]));
     check("N4." + w + " lessons.html: no page error", Array.isArray(r.errors) && r.errors.length === 0, J(r.errors));
   }
   console.log("\n== D. dashboard.html ==");
   {
     const s = FILES[DB] || "";
-    const lessons = s.indexOf("data-card=\"lessons\""), freedom = s.indexOf("data-card=\"freedom\""), next = s.indexOf("data-card=\"integrations\"");
-    const card = freedom === -1 ? "" : s.slice(freedom, s.indexOf("\n</div>\n", freedom));
-    check("D1. the Freedom card sits right after Lessons and before Integrations", lessons !== -1 && freedom > lessons && next > freedom && s.slice(lessons, freedom).split("bf-feature-card").length === 2, J([lessons, freedom, next]));
-    check("D2. it opens Freedom (card and button) and has its title and line", /onclick="window\.location\.href='\/lessons\.html\?view=freedom'"/.test(card) && /<a href="\/lessons\.html\?view=freedom" class="bf-btn" onclick="event\.stopPropagation\(\)">Open Freedom<\/a>/.test(card) &&
-      /<h3>Freedom<\/h3>/.test(card) && /<p>Your freedom number, what you make now and your goals\.<\/p>/.test(card), card.slice(0, 300));
+    // ACT 2026-12-22: the Freedom card and its Open Freedom link are gone; Lessons is followed by Integrations again. BEFORE: D1/D2
+    // held the card right after Lessons.
+    const lessons = s.indexOf("data-card=\"lessons\""), next = s.indexOf("data-card=\"integrations\"");
+    check("D1. the Freedom card is gone: no card, no Open Freedom link, Lessons then Integrations", s.indexOf("data-card=\"freedom\"") === -1 && s.indexOf(">Open Freedom<") === -1 &&
+      lessons !== -1 && next > lessons && s.slice(lessons, next).split("bf-feature-card").length === 2, J([lessons, next]));
   }
   console.log("\n== W. sw.js ==");
   {
@@ -664,7 +686,8 @@ async function swRun() {
     check("W1. a push keeps only this site's own path as its url (else \"/\")", !s.err && J([s.dataGood, s.dataEvil, s.dataNone]) === J([{ url: "/lessons.html?view=connections" }, { url: "/" }, { url: "/" }]), J(s));
     check("W2. a tap opens the url in an open window (navigate, then focus) or a new window", J(s.clickOpenWin) === J(["w1 navigate /oracle.html", "w1 focus"]) && J(s.clickNoWin) === J(["open /oracle.html"]), J([s.clickOpenWin, s.clickNoWin]));
     check("W3. no url keeps the old behaviour: focus an open window, or open \"/\"; another site's url is never opened", J(s.clickRoot) === J(["w1 focus"]) && J(s.clickNoData) === J(["open /"]) && J(s.clickEvil) === J(["open /"]), J([s.clickRoot, s.clickNoData, s.clickEvil]));
-    check("W4. sw.js SHELL_REV \"sb1\"", /\nvar SHELL_REV = "sb1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW] || ""));
+    // ACT 2026-12-22: "act1". BEFORE: "sb1".
+    check("W4. sw.js SHELL_REV \"act1\"", /\nvar SHELL_REV = "act1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW] || ""));
   }
   const calls = Object.keys(R).filter(k => k[0] === "o").map(k => R[k].modelCalls);
   if (RUN_OR) check("Z1. no request left for any host but this page's server and the API host (answered here); the Oracle answered by the stub only", calls.length === SIZES.length && calls.every(n => n === 6), J(calls));

@@ -540,6 +540,13 @@ function allowedAt(f, t, i) {
      only the .sps- rules (lines beginning ".sps-) and the provider mark's fallback (var look = LOOK[l.provider]). The visitor block
      and everything else in that file stay themed. BEFORE: no such exception */
   if (f === "scripts/bf-support.js" && /^\s*"\.sps-|^\s*var look = LOOK\[l\.provider\]/.test(lineAt(t, i))) return "PIFX donation bag: brief Dec 21 2026";
+  /* ACT 2026-12-22: "ACT Activate card: owner approved Dec 22 2026". The ACTIVATE BIZFORCE card keeps the owner's approved
+     spec-16a (style A, ring only) and spec-16b values exactly (the #4ADEB0, #22D3EE and #7C5CFF ring and buttons, the cyan
+     NEXT STEP label, the LIVE pill, the agent dots, the chips, the red alert, the light-ring burst), whatever the member's
+     theme, as the PIFX donation bag does. Limited to exactly the card's block in dashboard.html: from its ACT comment to
+     <section id="businessProfileSection" (its style, section and script). No other file or line. BEFORE: no such exception. */
+  if (f === "dashboard.html") { const a12 = t.indexOf("<!-- ACT 2026-12-22: the ACTIVATE BIZFORCE card"), b12 = t.indexOf("<section id=\"businessProfileSection\"", a12);
+    if (a12 !== -1 && b12 !== -1 && i >= a12 && i < b12) return "ACT Activate card: owner approved Dec 22 2026"; }
   return null;
 }
 const leftover = [], allowedCount = {};

@@ -385,7 +385,8 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
   // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
   // PIFX 2026-12-21: SHELL_REV "id3" (the ID card, the support box and donation bag, the Live top bar and bag, photo shapes and rings, the design panel). BEFORE: PIDB's "id2"
   // SB 2026-12-21: SHELL_REV "sb1" (Stage B: the Oracle's READ chips, proposals, brief and alerts; HQ's Freedom, Connections and Activate). BEFORE: "sb1"
-  check("S4. sw.js SHELL_REV \"sb1\" and the shell precaches every coin file", /\nvar SHELL_REV = "sb1";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
+  // ACT 2026-12-22: SHELL_REV "act1" (the Activate BizForce card; HQ's Settings rows and Update progress). BEFORE: "sb1"
+  check("S4. sw.js SHELL_REV \"act1\" and the shell precaches every coin file", /\nvar SHELL_REV = "act1";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
 
   /* ── T ── */
   console.log("\n══ T. the temporary folders ══");

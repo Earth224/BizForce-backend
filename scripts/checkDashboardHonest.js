@@ -383,7 +383,9 @@ function reachability(html, externals) {
     tmx_presence_active: "Termaximus presence on/off, this browser's own choice",
     bizforce_ai_mailbox: "a cache of the AI Agent Tasks mailbox, refilled from GET /api/ai/tasks",
     bf_agent_memories: "a cache of Agent Memory, refilled from GET /api/memory",
-    bf_main_boxes: "the two tools the member chose with Swap for the main boxes (a display choice; cleared at sign-out)"
+    bf_main_boxes: "the two tools the member chose with Swap for the main boxes (a display choice; cleared at sign-out)",
+    // ACT 2026-12-22: the Activate card's burst, once per member on this device. BEFORE: 6 keys.
+    bf_act_burst: "which members on this device already saw the Activate card's light-ring burst (a display memory)"
     /* NAMED BEFORE → AFTER (Nov 10 2026, orbit top half). BEFORE: the scan read dashboard.html's inline scripts only.
        AFTER: it also reads scripts/bf-orbit.js, the page's top half, so its key bf_main_boxes is listed here. */
     /* BEFORE (backend 48334d9): bf_offline_copy was listed, because logout() removed it by name.

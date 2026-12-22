@@ -568,8 +568,24 @@ const ID_TOKEN = "x." + Buffer.from(JSON.stringify({ id: ROSE.id })).toString("b
 // a 20 s silent mono WAV (16-bit, 8 kHz; long enough to be playing when read), served at /__hq1/tone.wav for the boombox's track
 const TONE = (() => { const n = 160000, b = Buffer.alloc(44 + n * 2); b.write("RIFF", 0); b.writeUInt32LE(36 + n * 2, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16);
   b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(16000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(n * 2, 40); return b; })();
+/* ACTF 2026-12-22: the Activate BizForce card's progress for Rose, so every run measures the card as drawn: 4 of 9 steps
+   (44 percent) by default; PHONE_ACT=active gives 9 of 9 and active, PHONE_ACT=broken the same with a broken Bluesky
+   connection (its red chip and alert). BEFORE: /api/activation/progress was not answered (a 404: the card's failed-read line). */
+function actPhoneProgress(state) {
+  const defs = [["profile", "Business profile", "/dashboard.html#businessProfileSection"], ["store", "Connect your store", "/store-agent.html#storeConnect"],
+    ["socials", "Connect your socials", "/agents/social.html"], ["payments", "Turn on payments", "/profile.html#sec-support"], ["product", "Add your first product or listing", "/marketplace.html?create=product"],
+    ["post", "Make your first post", "/compose.html"], ["email", "Connect your email", "/mailbox.html"], ["goal", "Set your money goal", "/lessons.html?view=freedom"], ["agents", "Switch on all 18 agents", null]];
+  const all = state === "active" || state === "broken", done = all ? defs.map(d => d[0]) : ["profile", "post", "email", "goal"];
+  const steps = defs.map(([key, label, href]) => ({ key, label, done: done.indexOf(key) !== -1, href })), n = steps.filter(s => s.done).length;
+  return { steps, done_count: n, percent: Math.round(n / 9 * 100), active: all, agents_on: all ? 18 : 3,
+    stats: { actions_today: 47, leads_week: 12, revenue_week_cents: 124000 },
+    next_best_move: { id: "p1", text: "Post the new mug video at 6 PM", why: "Your audience peaks then, and three leads asked about mugs this week.", agent_type: "content" },
+    chips: { store: "ok", socials: state === "broken" ? "bad" : "ok", payments: all ? "ok" : "unknown", email: "ok", agents: all ? "ok" : "bad" },
+    broken: state === "broken" ? [{ service: "Bluesky", status: "off", detail: "Lead Radar replies and your posts on Bluesky." }] : [] };
+}
 function api(method, u, request) {
   const p = u.pathname;
+  if (p === "/api/activation/progress") return actPhoneProgress(process.env.PHONE_ACT || "");   // ACTF 2026-12-22 (above)
   if (LR2) { const a = lr2Api(method, u, request); if (a !== undefined) return a; }   // NAMED (Nov 23 2026, LR-2)
   if (LR3) { const a = lr3Api(method, u, request); if (a !== undefined) return a; }   // NAMED (Nov 24 2026, LR-3)
   // NAMED (Nov 25 2026, HOTFIX-G1): PHONE_COMPARE also opens seller.html?u=ana, the real-seller storefront (LR-3's Ana's Ink),

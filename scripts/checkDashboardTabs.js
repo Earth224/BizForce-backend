@@ -64,6 +64,8 @@ const CC_COMMENT = "<!-- COMMAND CENTER. Everything in it is read from GET /api/
 const CC_TAG = "<script src=\"/scripts/bf-command-center.js\"></script>";
 
 const MUTATIONS = {
+  // ACTF 2026-12-22: a line slipped in between the Activate card and Business Profile is caught. BEFORE: no such mutation.
+  "act-line-above-profile": [[DASH, "<section id=\"businessProfileSection\" class=\"bf-section\">", "<p>A new line.</p>\n<section id=\"businessProfileSection\" class=\"bf-section\">"]],
   // something above the Command Center changes (T1)
   "top-half-changed": [[DASH, CC_COMMENT, "<p class=\"cc-muted\">A new line above the Command Center.</p>\n" + CC_COMMENT]],
   // the tab row loses its tablist role (T2)
@@ -327,7 +329,8 @@ async function mountExec(o) {
     cur.split("<script src=\"/scripts/bf-oracle-moon.js\"></script>\n<script src=\"/scripts/bf-hq-views.js\"></script>\n" + TOP_END).length === 2 && cur.indexOf(GRID_OPEN) === -1 &&
     // SA 2026-12-21: BEFORE 37 cards in the template; AFTER 38, the Lessons card after Synastry.
     // SB 2026-12-21: 39, the Freedom card after Lessons. BEFORE: 38.
-    (cur.slice(cur.indexOf(ORBIT_TPL), cur.indexOf("</template>")).match(/ data-card="/g) || []).length === 39);
+    // ACT 2026-12-22: 38, the Freedom card removed. BEFORE: 39.
+    (cur.slice(cur.indexOf(ORBIT_TPL), cur.indexOf("</template>")).match(/ data-card="/g) || []).length === 38);
   /* NAMED (Nov 11 2026, polish): BEFORE this stretch was BASELINE's byte for byte. AFTER it is BASELINE's with one edit and
      nothing else: #taskPrompt spans both columns by class (bf-span-2) instead of an inline grid-column:1/3, which made a
      second column, 400 px wide, on a 390 px phone (checkDashboardOrbit holds the same edit). */
@@ -335,7 +338,16 @@ async function mountExec(o) {
     "<textarea\nid=\"taskPrompt\"\nclass=\"bf-span-2\"\nplaceholder=\"Tell your AI agent what to do...\"\nstyle=\"\npadding:18px;\nfont-size:16px;\nborder-radius:12px;\nborder:none;\nmin-height:180px;\n\"></textarea>"];
   const baseMidRaw = BASE_DASH.slice(BASE_DASH.indexOf(TOP_END), BASE_DASH.indexOf(CC_COMMENT));
   const baseMid = (() => { try { return s.replaceOnce(baseMidRaw, POLISH_TASK[0], POLISH_TASK[1], "polish edit"); } catch (e) { return "polish edit did not apply: " + e.message; } })();
-  const curMid = cur.slice(cur.indexOf(TOP_END), cur.indexOf(CC_COMMENT));
+  /* ACT 2026-12-22: the Activate BizForce card (its comment, style, section and script) sits directly above Business Profile;
+     it is set aside here, whole and only it (scripts/checkActivatePage.js checks it), and the rest is BASELINE's as before.
+     BEFORE: nothing set aside. */
+  const ACT_A = "<!-- ACT 2026-12-22: the ACTIVATE BIZFORCE card, directly above Business Profile", ACT_B = "<section id=\"businessProfileSection\" class=\"bf-section\">";
+  const curMidRaw = cur.slice(cur.indexOf(TOP_END), cur.indexOf(CC_COMMENT));
+  // ACTF 2026-12-22: the block ends only at its own script's close directly followed by Business Profile, so a line slipped in
+  // between is not set aside. BEFORE: set aside up to Business Profile, whatever was between.
+  const ACT_CLOSE = "})();\n</script>\n" + ACT_B;
+  const actAt = curMidRaw.indexOf(ACT_A), closeAt = curMidRaw.indexOf(ACT_CLOSE, actAt), bpAt = closeAt === -1 ? -1 : closeAt + ACT_CLOSE.length - ACT_B.length;
+  const curMid = actAt !== -1 && bpAt > actAt && curMidRaw.indexOf(ACT_A, actAt + 1) === -1 ? curMidRaw.slice(0, actAt) + curMidRaw.slice(bpAt) : curMidRaw;
   check("from the end of the top half (Business Profile down) to the Command Center, byte for byte " + BASELINE + "'s but for the one named #taskPrompt edit (" + baseMid.length + " characters)",
     baseMid.length > 1000 && baseMid.indexOf("<section id=\"businessProfileSection\"") !== -1 && curMid === baseMid, curMid.length + " vs " + baseMid.length);
   const memA = BASE_DASH.indexOf("<section id=\"agentMemorySection\""), memB = BASE_DASH.indexOf("</section>", memA) + "</section>".length;

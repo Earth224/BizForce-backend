@@ -84,7 +84,8 @@ const MUTATIONS = {
   // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
   // PIFX 2026-12-21: SHELL_REV "id3" (the ID card, the support box and donation bag, the Live top bar and bag, photo shapes and rings, the design panel). BEFORE: PIDB's "id2"
   // SB 2026-12-21: SHELL_REV "sb1" (Stage B: the Oracle's READ chips, proposals, brief and alerts; HQ's Freedom, Connections and Activate). BEFORE: "sb1"
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"sb1\";", "var SHELL_REV = \"lg\";"]]
+  // ACT 2026-12-22: SHELL_REV "act1" (the Activate BizForce card; HQ's Settings rows and Update progress). BEFORE: "sb1"
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"act1\";", "var SHELL_REV = \"lg\";"]]
 };
 
 const T = H.setup(__filename, MUTATIONS, [POSTS, GIFS, SERVER, MIG, BACKUP, YOURDATA, SCHEMA, POSTMEDIA, FEED, INBOX, MSGS, SW, HOME]);
@@ -148,7 +149,8 @@ function statics() {
   // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
   // PIFX 2026-12-21: SHELL_REV "id3" (the ID card, the support box and donation bag, the Live top bar and bag, photo shapes and rings, the design panel). BEFORE: PIDB's "id2"
   // SB 2026-12-21: SHELL_REV "sb1" (Stage B: the Oracle's READ chips, proposals, brief and alerts; HQ's Freedom, Connections and Activate). BEFORE: "sb1"
-  check("S12. sw.js SHELL_REV is \"ms\"", /var SHELL_REV = "sb1";/.test(FILES[SW] || ""));
+  // ACT 2026-12-22: SHELL_REV "act1" (the Activate BizForce card; HQ's Settings rows and Update progress). BEFORE: "sb1"
+  check("S12. sw.js SHELL_REV is \"ms\"", /var SHELL_REV = "act1";/.test(FILES[SW] || ""));
   const css = [msBlock(feed, "Talk in the cosmic sheet's black glass", "/* a small dialog (edit, delete) and the photo viewer */"), msBlock(FILES[INBOX] || "", "NAMED (Dec 12 2026, MS, board ms-1 left phone)", "</style>"), msBlock(FILES[MSGS] || "", "NAMED (Dec 12 2026, MS, board ms-1 left phone)", "</style>")];
   const fonts = css.join("\n").match(/font-family:[^;"}]*/g) || [];
   check("S13. NO FONT ADDED: the MS style blocks set font-family only to inherit and use no font shorthand", css.every(x => x.length > 500) && fonts.every(f => f === "font-family:inherit") && !/[{;]font:/.test(css.join("\n")), J(fonts));

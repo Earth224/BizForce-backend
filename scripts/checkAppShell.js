@@ -117,6 +117,9 @@ const SAF_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell
 // SB 2026-12-21: Stage B's hunks (oracle.html: the READ chips, NEXT BEST MOVE, TERMAXIMUS PROPOSES, MORNING BRIEF, ALERT and the Sources sheet;
 // dashboard.html: the Freedom card after Lessons), each proven to undo to SAF's files. BEFORE: SAF's were the newest.
 const SB_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.sb.json"), "utf8"));
+// ACT 2026-12-22: the Activate BizForce card's hunks (dashboard.html: the Freedom card gone, the ACTIVATE BIZFORCE card
+// directly above Business Profile), proven to undo to SB's file. BEFORE: SB's were the newest.
+const ACT_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.act.json"), "utf8"));
 const OB_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.ob.json"), "utf8"));
 const BZC2_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.bzc2.json"), "utf8"));
 // NAMED (Dec 11 2026, AU): Your audience has its own Guide entry (scripts/termaximus-guide.js, 1 hunk: the audience.html entry
@@ -240,7 +243,8 @@ const MUTATIONS = {
   // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
   // PIFX 2026-12-21: SHELL_REV "id3" (the ID card, the support box and donation bag, the Live top bar and bag, photo shapes and rings, the design panel). BEFORE: PIDB's "id2"
   // SB 2026-12-21: SHELL_REV "sb1" (Stage B: the Oracle's READ chips, proposals, brief and alerts; HQ's Freedom, Connections and Activate). BEFORE: "sb1"
-  "sw-old-rev": [[SW, "var SHELL_REV = \"sb1\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
+  // ACT 2026-12-22: SHELL_REV "act1" (the Activate BizForce card; HQ's Settings rows and Update progress). BEFORE: "sb1"
+  "sw-old-rev": [[SW, "var SHELL_REV = \"act1\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
     "var SHELL_REV = \"hq1\";"]],
   "sw-no-bar": [[SW, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n", "  \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"]],
   // NAMED (Nov 20 2026, FX1): BEFORE the anchor had no comma after "inbox.html" (P2-2 added one; a MUTATION ANCHOR ERROR since)
@@ -455,7 +459,8 @@ async function page(pathname, opts) {
   // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
   // PIFX 2026-12-21: SHELL_REV "id3" (the ID card, the support box and donation bag, the Live top bar and bag, photo shapes and rings, the design panel). BEFORE: PIDB's "id2"
   // SB 2026-12-21: SHELL_REV "sb1" (Stage B: the Oracle's READ chips, proposals, brief and alerts; HQ's Freedom, Connections and Activate). BEFORE: "sb1"
-  check("W1. SHELL_REV \"sb1\" in the cache's name", /var SHELL_REV = "sb1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
+  // ACT 2026-12-22: SHELL_REV "act1". BEFORE: "sb1"
+  check("W1. SHELL_REV \"act1\" in the cache's name", /var SHELL_REV = "act1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
   check("W2. the bar, the profile header and Settings, Local are in the shell", has(sw, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"));
   // NAMED (Nov 20 2026, P2-2): BEFORE the line ended the list; AFTER a comma follows it, and P2-2's two pages come next.
   check("W3. Home and the Inbox are offline pages", has(sw, "  \"home.html\", \"inbox.html\",   // NAMED (Nov 19 2026, P2-1)"));
@@ -471,6 +476,7 @@ async function page(pathname, opts) {
     if (f === "dashboard.html") P22_DASH_LINES.forEach(function (l) { now = now.split(l + "\n").length === 2 ? now.replace(l + "\n", "") : now + "\u0000missing"; });
     // NAMED (Nov 26 2026, FX4B): FX4B's hunks undone first of all, the same way
     // NAMED (Dec 10 2026, BZC2): BZC2's hunks undone before all the others, the same way
+    ACT_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " act hunk missing"; });   // ACT 2026-12-22: undone before SB's. BEFORE: SB's came first
     SB_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " sb hunk missing"; });   // SB 2026-12-21: undone before SAF's. BEFORE: SAF's came first
     SAF_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " saf hunk missing"; });   // SAF 2026-12-21: undone before SA's. BEFORE: SA's came first
     SA_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " sa hunk missing"; });   // SA 2026-12-21: undone first. BEFORE: PID's came first

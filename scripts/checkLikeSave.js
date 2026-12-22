@@ -86,7 +86,8 @@ const MUTATIONS = {
   "not-loaded-on-profile": [[PROFILE, "<script src=\"/scripts/bf-pop.js\"></script>", ""]],
   "not-precached": [[SW, "  \"/scripts/bf-pop.js\",", ""]],
   // SB 2026-12-21: SHELL_REV "sb1" (Stage B: the Oracle's READ chips, proposals, brief and alerts; HQ's Freedom, Connections and Activate). BEFORE: "sb1"
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"sb1\";", "var SHELL_REV = \"ld\";"]],
+  // ACT 2026-12-22: SHELL_REV "act1" (the Activate BizForce card; HQ's Settings rows and Update progress). BEFORE: "sb1"
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"act1\";", "var SHELL_REV = \"ld\";"]],
   "reverb-shorter": [[POP, "Math.round(ctx.sampleRate * 2.4)", "Math.round(ctx.sampleRate * 1.2)"]]
 };
 const T = H.setup(__filename, MUTATIONS, [POP, FEED, HTAB, HOME, PROFILE, AUD, SW]);
@@ -104,7 +105,8 @@ function statics() {
   // NAMED (Dec 19 2026, MC): BEFORE "lx1"; AFTER "mc1" (My Chart: Chiron, the living sigil and the Cosmic Calendar; mychart.html, oracle.html)
   // PIFX 2026-12-21: SHELL_REV "id3" (the ID card, the support box and donation bag, the Live top bar and bag, photo shapes and rings, the design panel). BEFORE: PIDB's "id2"
   // SB 2026-12-21: SHELL_REV "sb1" (Stage B: the Oracle's READ chips, proposals, brief and alerts; HQ's Freedom, Connections and Activate). BEFORE: "sb1"
-  check("S2. sw.js SHELL_REV \"sb1\" and bf-pop.js precached", /\nvar SHELL_REV = "sb1";/.test(sw) && has(sw, "  \"/scripts/bf-pop.js\","));
+  // ACT 2026-12-22: SHELL_REV "act1" (the Activate BizForce card; HQ's Settings rows and Update progress). BEFORE: "sb1"
+  check("S2. sw.js SHELL_REV \"act1\" and bf-pop.js precached", /\nvar SHELL_REV = "act1";/.test(sw) && has(sw, "  \"/scripts/bf-pop.js\","));
   const want = ["MOVE = 10, LONG = 600, EAT = 700, TOTAL = 900, SPLIT = .55, SEGS = 40, DOTS = 28, BOX = 240", "EASE = \"cubic-bezier(.3,.7,.4,1)\"",
     "C1 = [0x22, 0xD3, 0xEE], C2 = [0x4F, 0x7B, 0xFF], C3 = [0x7C, 0x5C, 0xFF]", "Math.min(2, window.devicePixelRatio || 1)", "R = 32 * (Math.max(r.width, r.height) / 52)",
     "g.lineWidth = 1.2;", "d = out3(q) * 28, al = .9 * (1 - q)", "1.1, 0, 2 * Math.PI", "mix-blend-mode:screen", "pointer-events:none",

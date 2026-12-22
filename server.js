@@ -61,6 +61,8 @@ const TERMAXIMUS_TOOLS = require("./lib/termaximusTools");
 const FREEDOM = require("./lib/freedom");
 const CONNECTION_HEALTH = require("./lib/connectionHealth");
 const COUNCIL = require("./lib/council");
+// ACT 2026-12-22: the Activate BizForce card's progress and step 9 (lib/activation.js). BEFORE: no such module.
+const ACTIVATION = require("./lib/activation");
 var splitAgentCachedPrefix = require("./config/brain").splitCachedPrefix;
 const { RichText } = require("@atproto/api");
 const { startLeadRadar, bskyGate } = require("./leadRadar");
@@ -47695,6 +47697,18 @@ app.put("/api/goals/:id", requireAuth, async function (req, res, next) {
     var patch = FREEDOM.validateGoal(req.body, true);
     if (!patch.ok) return res.status(400).json({ error: patch.error });
     if (!Object.keys(patch.row).length) return res.status(400).json({ error: "Nothing to change." });
+    /* ACT 2026-12-22: "Update progress" on a manual goal. manual_progress is 0 or more (validateGoal) and at most ten times
+       the goal's target (the target in this same change, or the stored one). BEFORE: no upper bound. */
+    if (patch.row.manual_progress !== undefined && patch.row.manual_progress !== null) {
+      var targetFor = patch.row.target_value;
+      if (targetFor === undefined) {
+        var goalNow = await supabase.from(FREEDOM.GOALS_TABLE).select("target_value").eq("id", req.params.id).eq("user_id", req.user.id).maybeSingle();
+        if (goalNow.error) throw goalNow.error;
+        if (!goalNow.data) return res.status(404).json({ error: "That goal was not found." });
+        targetFor = Number(goalNow.data.target_value);
+      }
+      if (!(patch.row.manual_progress <= targetFor * 10)) return res.status(400).json({ error: "Progress can be at most ten times the target." });
+    }
     if (patch.row.status === "active") {
       var was = await supabase.from(FREEDOM.GOALS_TABLE).select("status").eq("id", req.params.id).eq("user_id", req.user.id).maybeSingle();
       if (was.error) throw was.error;
@@ -47829,6 +47843,26 @@ app.put("/api/activation", requireAuth, async function (req, res, next) {
     return res.status(savedAct.status).json(savedAct.body);
   } catch (error) {
     if (sbMissing(error)) return sbUnavailable(res, "Activate");
+    next(error);
+  }
+});
+/* ACT 2026-12-22: the Activate BizForce card (dashboard.html, spec-16a/16b). GET reads the nine steps, the stats, the next
+   move and the chips, every one measured (lib/activation.js); at nine of nine it sets member_activation.active once.
+   POST agents-on is step 9's "Do it now", the member's own tap: the 18 agents' autonomy switches on for the caller only.
+   Approval-only rules are unchanged: nothing an agent drafts executes without approval. BEFORE: neither route. */
+app.get("/api/activation/progress", requireAuth, async function (req, res, next) {
+  try {
+    return res.json(await ACTIVATION.progress({ supabase: supabase, userId: req.user.id, now: Date.now(), agentKeys: Object.keys(AGENT_SYSTEM_PROMPTS) }));
+  } catch (error) {
+    if (sbMissing(error)) return sbUnavailable(res, "Activate");
+    next(error);
+  }
+});
+app.post("/api/activation/agents-on", requireAuth, requireActiveSubscription, async function (req, res, next) {
+  try {
+    var agentsNowOn = await ACTIVATION.agentsOn({ supabase: supabase, userId: req.user.id, now: Date.now(), agentKeys: Object.keys(AGENT_SYSTEM_PROMPTS) });
+    return res.json({ agents_on: agentsNowOn });
+  } catch (error) {
     next(error);
   }
 });

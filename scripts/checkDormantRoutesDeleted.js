@@ -656,7 +656,10 @@ const ADDED = [
   ["get", "/api/activation"],                                   // SB 2026-12-21, sign-in: Activate BizForce and the readiness (709 -> 710)
   ["put", "/api/activation"],                                   // SB 2026-12-21, sign-in: activate, pause, brief time, alerts and push (710 -> 711)
   ["get", "/api/council/today"],                                // SB 2026-12-21, sign-in: today's brief and unseen alerts (711 -> 712)
-  ["post", "/api/council/alerts/:id/seen"]                      // SB 2026-12-21, sign-in: an alert marked seen, the member's own (712 -> 713)
+  ["post", "/api/council/alerts/:id/seen"],                     // SB 2026-12-21, sign-in: an alert marked seen, the member's own (712 -> 713)
+  // ACT 2026-12-22: the Activate BizForce card. BEFORE: the list ended at /api/council/alerts/:id/seen (713).
+  ["get", "/api/activation/progress"],                          // ACT 2026-12-22, sign-in: the nine setup steps, stats and chips, measured (713 -> 714)
+  ["post", "/api/activation/agents-on"]                         // ACT 2026-12-22, sign-in, active plan: step 9, the 18 agents on for the caller (714 -> 715)
 ];
 /* Routes removed since, each on purpose, by a later change. */
 const REMOVED = new Set([
