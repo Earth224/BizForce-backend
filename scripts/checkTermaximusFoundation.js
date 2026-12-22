@@ -70,7 +70,8 @@ const MUTATIONS = {
   "sender-for-everyone": [[SERVER, "    if (userId === OUTREACH_CREDENTIAL_OWNER_ID) {\n      lines.push(\"- sender: switched \"", "    if (true) {\n      lines.push(\"- sender: switched \""]],
   "doc-unmarked": [[SERVER, "          return TERMAXIMUS_CORE.markData(\"uploaded document: \" + doc.name, doc.text);", "          return \"[UPLOADED DOCUMENT: \" + doc.name + \"]\\n\" + doc.text;"]],
   "no-seal": [[SERVER, "    oracleTrailingDirective = oracleTrailingDirective + \" \" + TERMAXIMUS_CORE.TRAILING_SEAL;", "    oracleTrailingDirective = oracleTrailingDirective;"]],
-  "no-retry": [[SERVER, "        aiResponse = await oracleModelCall(\"claude-sonnet-5\");\n      } catch (retryErr) {", "        throw modelErr;\n      } catch (retryErr) {"]],
+  // SB 2026-12-21: the retry now lives in each tool-loop round (oracleRound). BEFORE: the anchor was aiResponse = await oracleModelCall("claude-sonnet-5") at the route's own indent.
+  "no-retry": [[SERVER, "            roundResponse = await oracleModelCall(\"claude-sonnet-5\", roundMessages, isLast);\n          } catch (retryErr) {", "            throw modelErr;\n          } catch (retryErr) {"]],
   "fallback-unlogged": [[SERVER, "        TERMAXIMUS_CORE.logGuard({ supabase: supabase, userId: req.user.id, surface: oracleGuardSurface, kind: \"model_fallback\"", "        void ({ supabase: supabase, userId: req.user.id, surface: oracleGuardSurface, kind: \"model_fallback\""]],
   "oracle-extraction-unlogged": [[SERVER, "    if (TERMAXIMUS_CORE.detectExtraction(message)) {\n      TERMAXIMUS_CORE.logGuard({ supabase: supabase, userId: req.user.id, surface: oracleGuardSurface,",
     "    if (false) {\n      TERMAXIMUS_CORE.logGuard({ supabase: supabase, userId: req.user.id, surface: oracleGuardSurface,"]],
@@ -601,8 +602,8 @@ const firstText = (c) => {
   check("F1. oracle.html sends tz with its zone line", zoneLine.test(page));
   check("F2. the floating Termaximus sends tz exactly as oracle.html does, before its files", zoneLine.test(presSend), presSend.slice(0, 300));
   // PIDB 2026-12-20: the revision follows the PIDB frontend (the BizForce ID card and its customizer). BEFORE: PID's revision
-  // SA 2026-12-21: SHELL_REV "sa1" (Stage A: the Oracle's rating row, MONEY NOW and What I know; the HQ Lessons page). BEFORE: PIFX's revision
-  check("F3. sw.js SHELL_REV \"sa1\"", /\nvar SHELL_REV = "sa1";/.test(FILES[SW] || ""));
+  // SB 2026-12-21: SHELL_REV "sb1" (Stage B: the Oracle's READ chips, proposals, brief and alerts; HQ's Freedom, Connections and Activate). BEFORE: "sb1"
+  check("F3. sw.js SHELL_REV \"sb1\"", /\nvar SHELL_REV = "sb1";/.test(FILES[SW] || ""));
   check("F4. no fetch was made", FETCHES === 0, FETCHES);
   const realModel = (() => { try { return require.cache[rq.resolve("@anthropic-ai/sdk")] ? 1 : 0; } catch (e) { return 0; } })();
   check("F5. every model call was a stub's (" + STUB_CALLS.anthropic + "), and the real SDK was never loaded", STUB_CALLS.anthropic > 20 && realModel === 0, STUB_CALLS.anthropic + " " + realModel);

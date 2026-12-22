@@ -55,6 +55,12 @@ const ORACLE_RATINGS = require("./lib/oracleRatings");
 const MONEY_NOW = require("./lib/moneyNow");
 const ORACLE_KNOWLEDGE = require("./lib/oracleKnowledge");
 const LEARNING_ENGINE = require("./lib/learningEngine");
+// SB 2026-12-21: Stage B, the Operator: Termaximus's tools and proposals, the freedom number and goals, the connection
+// health check, Activate BizForce, the morning brief and the alerts. BEFORE: none of these modules.
+const TERMAXIMUS_TOOLS = require("./lib/termaximusTools");
+const FREEDOM = require("./lib/freedom");
+const CONNECTION_HEALTH = require("./lib/connectionHealth");
+const COUNCIL = require("./lib/council");
 var splitAgentCachedPrefix = require("./config/brain").splitCachedPrefix;
 const { RichText } = require("@atproto/api");
 const { startLeadRadar, bskyGate } = require("./leadRadar");
@@ -12756,6 +12762,37 @@ const PROPOSAL_EXECUTORS = {
     if (handoff.error) throw new Error("money_now_move: the hand-off could not be saved: " + handoff.error.message);
     return { handed_to: proposal.agent_type, memory_id: handoff.data ? handoff.data.id : null };
   },
+  /* SB 2026-12-21: an action Termaximus proposed and the member approved (or changed), handed to its agent the way an
+     approved MONEY NOW move is: one agent_memory task note the agent reads on its next run, the member's change note
+     with it. No model call, no money, nothing published: what the agent makes comes back as drafts for approval.
+     BEFORE: no such action type. */
+  termaximus_move: async function (proposal) {
+    const payload = proposal.payload || {};
+    const title = safeText(payload.title || proposal.title, 200);
+    if (!title) throw new Error("termaximus_move: payload.title is required");
+    if (Object.keys(AGENT_SYSTEM_PROMPTS).indexOf(proposal.agent_type) === -1) throw new Error("termaximus_move: unknown agent " + proposal.agent_type);
+    const stampedAt = nowIso();
+    const note = safeText(payload.member_note, 200);
+    const handed = await supabase
+      .from("agent_memory")
+      .insert({
+        user_id:      proposal.user_id,
+        agent:        proposal.agent_type,
+        agent_type:   proposal.agent_type,
+        memory_key:   "termaximus_move_" + proposal.id,
+        memory_value: title,
+        memory_type:  "task",
+        title:        "Termaximus's proposal the member approved: " + title,
+        content:      [safeText(payload.why, 600), note ? "The member's change: " + note : ""].filter(Boolean).join(" ") || title,
+        metadata:     normalizeMemoryMetadata({ source: "termaximus", proposal_id: proposal.id, termaximus_proposal_id: payload.termaximus_proposal_id || null }),
+        created_at:   stampedAt,
+        updated_at:   stampedAt
+      })
+      .select("id")
+      .single();
+    if (handed.error) throw new Error("termaximus_move: the hand-off could not be saved: " + handed.error.message);
+    return { handed_to: proposal.agent_type, memory_id: handed.data ? handed.data.id : null, draft_for_approval: true };
+  },
   // Publishes a marketplace listing from the proposal payload. Validation here
   // mirrors POST /api/marketplace/listings exactly — an agent must not be able
   // to create a listing the seller-facing route would have rejected.
@@ -17821,10 +17858,35 @@ async function recordModelCall(details) {
        what they were. */
     var thinkingTokens = readThinkingTokens(d.usage);
     if (thinkingTokens !== null) row.thinking_tokens = thinkingTokens;
+    /* SB 2026-12-21: migration 235's web_searches, named only when the call offered a web search tool (so every other
+       insert is exactly what it was, before and after 235). The count is the response's own
+       usage.server_tool_use.web_search_requests; when it is missing it is recorded as 0 and said out loud, never
+       estimated. BEFORE: no column, nothing recorded. */
+    if (d.webSearchOffered) {
+      var reportedSearches = d.usage && d.usage.server_tool_use && Number(d.usage.server_tool_use.web_search_requests);
+      if (Number.isFinite(reportedSearches) && reportedSearches >= 0) {
+        row.web_searches = Math.floor(reportedSearches);
+      } else {
+        row.web_searches = 0;
+        console.error("[ledger] WEB SEARCH COUNT NOT REPORTED for route " + JSON.stringify(route) + ", model " + modelName +
+          ": usage.server_tool_use.web_search_requests was missing. Recorded as 0; nothing is estimated.");
+      }
+    }
 
     let insertResult = await supabase
       .from("model_calls")
       .insert(row);
+
+    /* SB 2026-12-21: the same rule for migration 235: refused over web_searches, one retry without it. BEFORE: no column. */
+    if (insertResult.error && row.web_searches !== undefined && /web_searches/i.test(insertResult.error.message || "")) {
+      console.error("[ledger] model_calls has no web_searches column — migration 235_stage_b_operator.sql has not been " +
+        "applied to this database. Re-inserting the row WITHOUT it so the spend is still recorded; this call's " +
+        row.web_searches + " web searches are NOT counted toward the monthly cap.");
+      delete row.web_searches;
+      insertResult = await supabase
+        .from("model_calls")
+        .insert(row);
+    }
 
     /* The same rule as the funding columns below, for migration 127: PostgREST
        refuses the whole insert over one unknown column, so one retry without
@@ -17926,7 +17988,11 @@ function agentCallContent(promptText, agentType) {
   return Array.isArray(split) ? split : [{ type: "text", text: text }];
 }
 
-async function callAnthropicText(promptText, maxTokens, userId = null, model = "claude-haiku-4-5-20251001", ledger = {}, thinking = undefined) {
+async function callAnthropicText(promptText, maxTokens, userId = null, model = "claude-haiku-4-5-20251001", ledger = {}, thinking = undefined, extra = undefined) {
+  /* SB 2026-12-21: `extra`, a SEVENTH parameter ({ tools }), passed only by saModelCall for the Money Now weekly brief's
+     web search. Every other caller passes six arguments or fewer, so its request and its ledger row are unchanged.
+     BEFORE: six parameters. */
+  var callOffersWebSearch = !!(extra && Array.isArray(extra.tools) && extra.tools.some(function (t) { return t && t.name === "web_search"; }));
   /* `thinking`, a SIXTH parameter, is sent as thinking: {type: thinking} only
      when given. Every existing caller passes five arguments or fewer, so each
      request it makes is byte-for-byte what it was: no thinking field, the
@@ -18037,6 +18103,8 @@ async function callAnthropicText(promptText, maxTokens, userId = null, model = "
         ]
       };
       if (thinking) request.thinking = { type: thinking };
+      // SB 2026-12-21: tools only when a seventh `extra` names them (the Money Now weekly brief's web search). BEFORE: never
+      if (extra && Array.isArray(extra.tools) && extra.tools.length) request.tools = extra.tools;
       var response = await anthropicClient.messages.create(request);
 
       var text = (response.content || [])
@@ -18080,7 +18148,9 @@ async function callAnthropicText(promptText, maxTokens, userId = null, model = "
         chainId:    ledgerContext.chain_id,
         chainDepth: ledgerContext.chain_depth,
         fundedBy:      resolvedKey.source,
-        fallbackReason: resolvedKey.reason
+        fallbackReason: resolvedKey.reason,
+        // SB 2026-12-21: the web searches, only when a web search tool was offered. BEFORE: not recorded
+        webSearchOffered: callOffersWebSearch
       });
 
       return {
@@ -22377,7 +22447,8 @@ function triggerDeps() {
     scoreFrom: LEARNING.scoreFrom,
     record: recordGateDecision,
     uuid: function () { return crypto.randomUUID(); },
-    log: function (message) { console.log(message); }
+    log: function (message) { console.log(message); },
+    paused: function (userId) { return COUNCIL.isPaused(supabase, userId); }   // SB 2026-12-21: Pause stops triggers. BEFORE: not there
   };
 }
 
@@ -23116,7 +23187,9 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
       TERMAXIMUS_MEMORY.ledgerBlock({ supabase: supabase, userId: req.user.id, map: APP_MAP, tz: oracleTmZone, now: oracleTmNow }),
       TERMAXIMUS_MEMORY.streamBlock({ supabase: supabase, userId: req.user.id, tz: oracleTmZone }),
       TERMAXIMUS_MEMORY.councilBlock({ supabase: supabase, userId: req.user.id, tz: oracleTmZone, now: oracleTmNow }),
-      TERMAXIMUS_MEMORY.webSearchPlan({ env: process.env, owner: isOwnerAccount(req.user.id), supabase: supabase, userId: req.user.id, tz: oracleTmZone, now: oracleTmNow }),
+      // SB 2026-12-21: subscribed: true (this route is behind requireActiveSubscription), the owner no longer exempt, the cap
+      // monthly from the ledger. BEFORE: owner: isOwnerAccount(req.user.id), a daily cap.
+      TERMAXIMUS_MEMORY.webSearchPlan({ env: process.env, subscribed: true, supabase: supabase, userId: req.user.id, tz: oracleTmZone, now: oracleTmNow }),
       // SA 2026-12-21: the counts of this member's last 30 ratings ("" under 3) and this week's MONEY NOW brief ("" when
       // there is none); both data, both fail soft. BEFORE: neither was read.
       ORACLE_RATINGS.feedbackBlock({ supabase: supabase, userId: req.user.id }),
@@ -23130,7 +23203,8 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
       oracleTmReads[2],
       oracleTmReads[3], TERMAXIMUS_MEMORY.COUNCIL_RULE,
       oracleWebPlan.usedUp ? TERMAXIMUS_MEMORY.WEB_SEARCH_USED_UP_LINE : "",
-      oracleTmReads[5], oracleTmReads[6]   // SA 2026-12-21: feedback counts and MONEY NOW, above NO_INVENTION_RULE. BEFORE: not there
+      oracleTmReads[5], oracleTmReads[6],   // SA 2026-12-21: feedback counts and MONEY NOW, above NO_INVENTION_RULE. BEFORE: not there
+      TERMAXIMUS_TOOLS.TOOLS_RULE   // SB 2026-12-21: read with the tools, propose through propose_action, end with next_best_move. BEFORE: not there
     ];
     var oracleAssembled = buildAgentSystemPrompt(oracleSystemPrompt(), businessProfile, oracleLiveStats, oracleMemoriesForBrain, undefined,
       [oracleMemoryNote, TERMAXIMUS_CORE.markData("agent records", oracleAgentRecords)].concat(oracleAwareness),
@@ -23161,64 +23235,81 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
        is retried once after 1.5 s; only a second failure falls back to Haiku, with one model_fallback row in the guard
        log (the error's class and status only). The member sees no note. BEFORE: one string, and any Sonnet error went
        straight to Haiku with a console line only. */
-    function oracleModelCall(modelName) {
+    /* SB 2026-12-21: THE TOOL LOOP. Every request carries Termaximus's read and action tools
+       (TERMAXIMUS_TOOLS.TOOL_DEFS, the same bytes every time, so they sit inside the cached prefix with the system's
+       first block), plus the web search tool when the plan allows it, with max_uses the searches this question has
+       left (WEB_SEARCH_PER_QUESTION in all, across the rounds). At most TERMAXIMUS_TOOLS.MAX_ROUNDS calls per
+       question; the last one is sent with tool_choice none, so it answers in words. Rounds after the first pass
+       enforceDailyModelCallLimit again (the first passed it above), and EVERY round writes its own ledger row. Once a
+       round has fallen back to Haiku, the later rounds stay on Haiku. Tool results go back labelled as data, and each
+       tool-result turn ends with the same trailing directive, TRAILING_SEAL last.
+       BEFORE: one call (Sonnet, retried once, then Haiku), one ledger row, the web search tool alone, and the TM
+       "Sources:" line appended to the reply with a termaximus_web_searches row. */
+    var oracleModelNow = "claude-sonnet-5";
+    var oracleSearchesLeft = oracleWebPlan.tool ? (oracleWebPlan.maxUses || 0) : 0;
+    function oracleModelCall(modelName, roundMessages, isLast) {
       var oracleRequest = {
         model:      modelName,
         max_tokens: 8000,
         system:     oracleSystemBlocks,
-        messages:   messages
+        messages:   roundMessages
       };
-      // TM 2026-12-20: the web search tool only when the plan allows it (switched on and under the daily cap). BEFORE: never a tool.
-      if (oracleWebPlan.tool) oracleRequest.tools = [TERMAXIMUS_MEMORY.webSearchTool(modelName)];
+      oracleRequest.tools = TERMAXIMUS_TOOLS.TOOL_DEFS.slice();
+      if (oracleSearchesLeft > 0) oracleRequest.tools.push(TERMAXIMUS_MEMORY.webSearchTool(modelName, oracleSearchesLeft));
+      if (isLast) oracleRequest.tool_choice = { type: "none" };
       return oracleAnthropicClient.messages.create(oracleRequest);
     }
-    try {
-      aiResponse = await oracleModelCall("claude-sonnet-5");
-    } catch (modelErr) {
-      console.error("[oracle] claude-sonnet-5 failed, retrying once:", oracleErrorClass(modelErr));
-      await new Promise(function (resolve) { setTimeout(resolve, ORACLE_RETRY_WAIT_MS); });
-      try {
-        aiResponse = await oracleModelCall("claude-sonnet-5");
-      } catch (retryErr) {
-        console.error("[oracle] claude-sonnet-5 failed twice, falling back to haiku:", oracleErrorClass(retryErr));
-        TERMAXIMUS_CORE.logGuard({ supabase: supabase, userId: req.user.id, surface: oracleGuardSurface, kind: "model_fallback", excerpt: oracleErrorClass(retryErr) });
-        aiResponse = await oracleModelCall("claude-haiku-4-5-20251001");
+    async function oracleRound(roundMessages, round, isLast) {
+      if (round > 1) await enforceDailyModelCallLimit(req.user.id, "POST /api/oracle");
+      var webOffered = oracleSearchesLeft > 0;
+      var roundResponse;
+      if (oracleModelNow !== "claude-sonnet-5") {
+        roundResponse = await oracleModelCall(oracleModelNow, roundMessages, isLast);
+      } else {
+        try {
+          roundResponse = await oracleModelCall("claude-sonnet-5", roundMessages, isLast);
+        } catch (modelErr) {
+          console.error("[oracle] claude-sonnet-5 failed, retrying once:", oracleErrorClass(modelErr));
+          await new Promise(function (resolve) { setTimeout(resolve, ORACLE_RETRY_WAIT_MS); });
+          try {
+            roundResponse = await oracleModelCall("claude-sonnet-5", roundMessages, isLast);
+          } catch (retryErr) {
+            console.error("[oracle] claude-sonnet-5 failed twice, falling back to haiku:", oracleErrorClass(retryErr));
+            TERMAXIMUS_CORE.logGuard({ supabase: supabase, userId: req.user.id, surface: oracleGuardSurface, kind: "model_fallback", excerpt: oracleErrorClass(retryErr) });
+            oracleModelNow = "claude-haiku-4-5-20251001";
+            roundResponse = await oracleModelCall(oracleModelNow, roundMessages, isLast);
+          }
+        }
       }
+      /* One row per round, for the call that returned (a thrown attempt has no usage and only its log line). */
+      await recordModelCall({
+        userId:    req.user.id,
+        agentType: "oracle",
+        route:     "POST /api/oracle",
+        model:     roundResponse && roundResponse.model,
+        usage:     roundResponse && roundResponse.usage,
+        webSearchOffered: webOffered
+      });
+      if (webOffered) oracleSearchesLeft = Math.max(0, oracleSearchesLeft - TERMAXIMUS_MEMORY.webSearchesUsed(roundResponse && roundResponse.usage));
+      return roundResponse;
     }
-
-    /* ONE row, after the try/catch rather than one inside each branch, because
-       exactly one of the two calls returned: the sonnet attempt either produced
-       this response or threw, and a throw produced no usage to record. The model
-       name is read off the response, so the row says which of the two actually
-       served the call instead of this code guessing from which branch it thinks
-       it is in. The failed sonnet attempt is NOT recorded, for the same reason a
-       thrown attempt inside callAnthropicText is not — there is no usage — and
-       the log line above is the only trace it leaves. */
-    await recordModelCall({
-      userId:    req.user.id,
-      agentType: "oracle",
-      route:     "POST /api/oracle",
-      model:     aiResponse && aiResponse.model,
-      usage:     aiResponse && aiResponse.usage
+    var oracleLoop = await TERMAXIMUS_TOOLS.runLoop({
+      callModel: oracleRound,
+      messages: messages,
+      trailing: oracleTrailingDirective,
+      ctx: { supabase: supabase, userId: req.user.id, now: oracleTmNow, tz: oracleTmZone, agentKeys: Object.keys(AGENT_SYSTEM_PROMPTS) }
     });
+    aiResponse = oracleLoop.response;
 
-    // 5. Extract text + guard empty
-    var aiText = (aiResponse.content || [])
-      .filter(function (block) { return block.type === "text"; })
-      .map(function (block) { return block.text; })
-      .join("");
+    // 5. Extract text + guard empty (SB 2026-12-21: the loop's final words. BEFORE: the one response's text blocks)
+    var aiText = oracleLoop.text;
 
     if (!aiText) {
       return res.status(500).json({ error: "The Oracle fell silent. Ask again." });
     }
-    /* TM 2026-12-20: when the web was searched, the cited sites' names (domains, at most 4) end the reply, and one
-       termaximus_web_searches row counts the searches for the daily cap. BEFORE: no search, no line, no row. */
-    var oracleSearches = oracleWebPlan.on ? TERMAXIMUS_MEMORY.webSearchesUsed(aiResponse.usage) : 0;
-    if (oracleSearches > 0) {
-      var oracleSources = TERMAXIMUS_MEMORY.sourcesLine(aiResponse.content);
-      if (oracleSources) aiText += "\n\n" + oracleSources;
-      await TERMAXIMUS_MEMORY.recordWebSearches({ supabase: supabase, userId: req.user.id, searches: oracleSearches });
-    }
+    /* SB 2026-12-21: the web sources go back as web_sources (READ chips on the page); the reply is the model's words
+       only, and the searches are counted on the ledger rows above (model_calls.web_searches). BEFORE (TM): a
+       "Sources:" line was appended to the reply and a termaximus_web_searches row was written. */
 
     /* SA 2026-12-21: the two history saves now come BEFORE the reply is sent, so the reply can carry the saved
        assistant row's id as message_id (the rating row under each answer). Each save is still fail-soft: a failed
@@ -23266,7 +23357,17 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
 
     // 6. Return the reply to the user. Nothing after this point may affect the response. SA 2026-12-21: with
     //    message_id, additively. BEFORE: { reply } only, sent before the two saves above.
-    res.json({ reply: aiText, message_id: oracleSavedMessageId });
+    /* SB 2026-12-21: the proposal (if any) points at the answer it came with, fail-soft; and the response adds reads,
+       next_best_move, proposal and web_sources. reply and message_id are unchanged. BEFORE: { reply, message_id }. */
+    var oracleToolFields = TERMAXIMUS_TOOLS.responseFields(oracleLoop.turn);
+    if (oracleToolFields.proposal && oracleSavedMessageId) {
+      try {
+        var proposalLink = await supabase.from(TERMAXIMUS_TOOLS.PROPOSALS_TABLE).update({ oracle_message_id: oracleSavedMessageId })
+          .eq("id", oracleToolFields.proposal.id).eq("user_id", req.user.id);
+        if (proposalLink && proposalLink.error) console.error("[oracle] proposal not linked to its answer:", proposalLink.error.message);
+      } catch (linkErr) { console.error("[oracle] proposal not linked to its answer:", linkErr.message || linkErr); }
+    }
+    res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleToolFields));
 
     // 9. Write a concise agent_memory row scoped to agent_type "oracle" —
     //    extends the same central-brain memory table the other agents use
@@ -47523,6 +47624,233 @@ app.post("/api/money-now/start", requireAuth, requireActiveSubscription, async f
   }
 });
 
+/* ══ SB 2026-12-21: Stage B, the Operator. The freedom number and goals (lib/freedom.js), Termaximus's proposals
+   (lib/termaximusTools.js), the connection health check (lib/connectionHealth.js), Activate BizForce, the morning brief
+   and the alerts (lib/council.js). Every route is the signed-in member's own rows only (id AND user_id). Before
+   migration 235 each answers 503 "not available just now". BEFORE: none of these routes. ══ */
+function sbUnavailable(res, what) {
+  return res.status(503).json({ error: what + " is not available just now." });
+}
+function sbMissing(error) {
+  return !!error && (error.missingTable === true || FREEDOM.missingTable(error));
+}
+async function sbMemberZone(userId) {
+  try { return (await COUNCIL.readActivation(supabase, userId)).timezone; } catch (zoneErr) { return FREEDOM.DEFAULT_TZ; }
+}
+
+app.get("/api/freedom", requireAuth, async function (req, res, next) {
+  try {
+    return res.json(await FREEDOM.getFreedom({ supabase: supabase, userId: req.user.id, now: Date.now(), tz: await sbMemberZone(req.user.id) }));
+  } catch (error) {
+    if (sbMissing(error)) return sbUnavailable(res, "Freedom");
+    next(error);
+  }
+});
+
+app.put("/api/freedom", requireAuth, async function (req, res, next) {
+  try {
+    var cents = req.body ? req.body.freedom_cents : undefined;
+    if (!FREEDOM.validFreedomCents(cents)) return res.status(400).json({ error: "freedom_cents must be a whole number of cents above 0." });
+    var saved = await supabase.from(FREEDOM.FREEDOM_TABLE).upsert({ user_id: req.user.id, freedom_cents: cents, updated_at: nowIso() }, { onConflict: "user_id" })
+      .select("freedom_cents, updated_at").single();
+    if (saved.error) throw saved.error;
+    return res.json({ freedom_cents: Number(saved.data.freedom_cents), updated_at: saved.data.updated_at });
+  } catch (error) {
+    if (sbMissing(error)) return sbUnavailable(res, "Freedom");
+    next(error);
+  }
+});
+
+app.get("/api/goals", requireAuth, async function (req, res, next) {
+  try {
+    return res.json({ goals: await FREEDOM.goalsWithProgress({ supabase: supabase, userId: req.user.id, now: Date.now(), tz: await sbMemberZone(req.user.id) }) });
+  } catch (error) {
+    if (sbMissing(error)) return sbUnavailable(res, "Goals");
+    next(error);
+  }
+});
+
+app.post("/api/goals", requireAuth, async function (req, res, next) {
+  try {
+    var checked = FREEDOM.validateGoal(req.body, false);
+    if (!checked.ok) return res.status(400).json({ error: checked.error });
+    if (checked.row.status && checked.row.status !== "active") return res.status(400).json({ error: "A new goal starts active." });
+    if (await FREEDOM.countActiveGoals(supabase, req.user.id) >= FREEDOM.MAX_ACTIVE_GOALS) {
+      return res.status(409).json({ error: "You have " + FREEDOM.MAX_ACTIVE_GOALS + " active goals, the most there can be. Finish or archive one first." });
+    }
+    var stampGoal = nowIso();
+    var made = await supabase.from(FREEDOM.GOALS_TABLE).insert(Object.assign({}, checked.row, { user_id: req.user.id, status: "active", created_at: stampGoal, updated_at: stampGoal }))
+      .select("id, title, target_value, unit, deadline, source, source_ref, manual_progress, status, created_at").single();
+    if (made.error) throw made.error;
+    return res.status(201).json({ goal: made.data });
+  } catch (error) {
+    if (sbMissing(error)) return sbUnavailable(res, "Goals");
+    next(error);
+  }
+});
+
+app.put("/api/goals/:id", requireAuth, async function (req, res, next) {
+  try {
+    if (!SA_UUID.test(String(req.params.id || ""))) return res.status(404).json({ error: "That goal was not found." });
+    var patch = FREEDOM.validateGoal(req.body, true);
+    if (!patch.ok) return res.status(400).json({ error: patch.error });
+    if (!Object.keys(patch.row).length) return res.status(400).json({ error: "Nothing to change." });
+    if (patch.row.status === "active") {
+      var was = await supabase.from(FREEDOM.GOALS_TABLE).select("status").eq("id", req.params.id).eq("user_id", req.user.id).maybeSingle();
+      if (was.error) throw was.error;
+      if (was.data && was.data.status !== "active" && await FREEDOM.countActiveGoals(supabase, req.user.id) >= FREEDOM.MAX_ACTIVE_GOALS) {
+        return res.status(409).json({ error: "You have " + FREEDOM.MAX_ACTIVE_GOALS + " active goals, the most there can be." });
+      }
+    }
+    var changed = await supabase.from(FREEDOM.GOALS_TABLE).update(Object.assign({}, patch.row, { updated_at: nowIso() }))
+      .eq("id", req.params.id).eq("user_id", req.user.id)
+      .select("id, title, target_value, unit, deadline, source, source_ref, manual_progress, status, created_at").maybeSingle();
+    if (changed.error) throw changed.error;
+    if (!changed.data) return res.status(404).json({ error: "That goal was not found." });
+    return res.json({ goal: changed.data });
+  } catch (error) {
+    if (sbMissing(error)) return sbUnavailable(res, "Goals");
+    next(error);
+  }
+});
+
+app.delete("/api/goals/:id", requireAuth, async function (req, res, next) {
+  try {
+    if (!SA_UUID.test(String(req.params.id || ""))) return res.status(404).json({ error: "That goal was not found." });
+    var archived = await supabase.from(FREEDOM.GOALS_TABLE).update({ status: "archived", updated_at: nowIso() })
+      .eq("id", req.params.id).eq("user_id", req.user.id).select("id, status").maybeSingle();
+    if (archived.error) throw archived.error;
+    if (!archived.data) return res.status(404).json({ error: "That goal was not found." });
+    return res.json({ goal: archived.data });
+  } catch (error) {
+    if (sbMissing(error)) return sbUnavailable(res, "Goals");
+    next(error);
+  }
+});
+
+/* An approved (or changed) Termaximus proposal becomes one agent_proposals row (action_type termaximus_move) run
+   through PROPOSAL_EXECUTORS, as an approved agent proposal is: the agent gets its task note and drafts for approval. */
+async function sbHandoff(row, note) {
+  var stampHand = nowIso();
+  var made = await supabase.from("agent_proposals").insert(TERMAXIMUS_TOOLS.agentProposalRow(row, note, stampHand)).select("*").single();
+  if (made.error) throw new Error("the agent proposal could not be saved");
+  var handResult;
+  try {
+    handResult = await PROPOSAL_EXECUTORS.termaximus_move(made.data);
+  } catch (execErr) {
+    await supabase.from("agent_proposals").update({ status: "failed", execution_error: String(execErr.message || execErr).slice(0, 500) }).eq("id", made.data.id).eq("user_id", row.user_id);
+    throw execErr;
+  }
+  var closed = await supabase.from("agent_proposals").update({ status: "executed", executed_at: nowIso(), execution_result: handResult })
+    .eq("id", made.data.id).eq("user_id", row.user_id);
+  if (closed.error) console.error("[termaximus] agent proposal " + made.data.id + " handed off but not closed: " + closed.error.message);
+  return { agent_proposal_id: made.data.id };
+}
+function sbProposalRoute(kind) {
+  return async function (req, res, next) {
+    try {
+      var d = { supabase: supabase, userId: req.user.id, id: req.params.id, now: Date.now(), handoff: sbHandoff, note: req.body ? req.body.note : undefined };
+      var out = kind === "change" ? await TERMAXIMUS_TOOLS.change(d) : (kind === "later" ? await TERMAXIMUS_TOOLS.later(d) : await TERMAXIMUS_TOOLS.approve(d));
+      return res.status(out.status).json(out.body);
+    } catch (error) {
+      if (sbMissing(error)) return sbUnavailable(res, "Proposals");
+      next(error);
+    }
+  };
+}
+app.get("/api/termaximus/proposals", requireAuth, async function (req, res, next) {
+  try {
+    var listed = await TERMAXIMUS_TOOLS.list({ supabase: supabase, userId: req.user.id, now: Date.now(), status: req.query ? req.query.status : undefined });
+    return res.status(listed.status).json(listed.body);
+  } catch (error) {
+    if (sbMissing(error)) return sbUnavailable(res, "Proposals");
+    next(error);
+  }
+});
+app.post("/api/termaximus/proposals/:id/approve", requireAuth, requireActiveSubscription, sbProposalRoute("approve"));
+app.post("/api/termaximus/proposals/:id/change", requireAuth, requireActiveSubscription, sbProposalRoute("change"));
+app.post("/api/termaximus/proposals/:id/later", requireAuth, requireActiveSubscription, sbProposalRoute("later"));
+
+/* The live checks for the two connections that can be tested read only: one Bluesky sign-in with the stored app
+   password, and Mastodon's verify_credentials. The decrypted secret never leaves the call. */
+function sbHealthCheckers() {
+  return {
+    bluesky: function (row) {
+      return require("./lib/memberBluesky").withSession(row, decrypt, async function () { return true; }).then(function (out) {
+        return out && out.ok ? { ok: true } : { ok: false, kind: out && out.reason === "session_failed" ? "rejected" : "unreachable" };
+      });
+    },
+    mastodon: function (row) {
+      var mastodonToken;
+      try { mastodonToken = decrypt({ ciphertext: row.token_ciphertext, iv: row.token_iv, authTag: row.token_auth_tag }); }
+      catch (decryptErr) { return Promise.resolve({ ok: false, kind: "rejected" }); }
+      return require("./lib/memberMastodon").verify(row.instance_host, mastodonToken).then(function (out) {
+        return out && out.ok ? { ok: true } : { ok: false, kind: out && out.kind };
+      });
+    }
+  };
+}
+app.get("/api/connections/health", requireAuth, async function (req, res, next) {
+  try {
+    return res.json({ connections: await CONNECTION_HEALTH.stored({ supabase: supabase, userId: req.user.id }) });
+  } catch (error) {
+    if (sbMissing(error)) return sbUnavailable(res, "The connection check");
+    next(error);
+  }
+});
+app.post("/api/connections/health/run", requireAuth, async function (req, res, next) {
+  try {
+    var nowRun = Date.now();
+    var wait = await CONNECTION_HEALTH.waitSeconds({ supabase: supabase, userId: req.user.id, now: nowRun });
+    if (wait > 0) return res.status(429).json({ error: "Checked a moment ago. Try again in " + wait + " second" + (wait === 1 ? "" : "s") + ".", retry_after_seconds: wait });
+    var run = await CONNECTION_HEALTH.runCheck({ supabase: supabase, userId: req.user.id, now: nowRun, checkers: sbHealthCheckers() });
+    var member = await COUNCIL.readActivation(supabase, req.user.id);
+    await COUNCIL.connectionAlerts({ supabase: supabase, member: Object.assign({ user_id: req.user.id }, member), broke: run.broke, now: nowRun, sendPush: sendPushToUser });
+    return res.json({ connections: run.results, checked_at: run.checked_at });
+  } catch (error) {
+    if (sbMissing(error)) return sbUnavailable(res, "The connection check");
+    next(error);
+  }
+});
+
+app.get("/api/activation", requireAuth, async function (req, res, next) {
+  try {
+    var activation = await COUNCIL.readActivation(supabase, req.user.id);
+    var ready = await COUNCIL.readiness({ supabase: supabase, userId: req.user.id });
+    return res.json({ activation: activation, readiness: ready });
+  } catch (error) {
+    if (sbMissing(error)) return sbUnavailable(res, "Activate");
+    next(error);
+  }
+});
+app.put("/api/activation", requireAuth, async function (req, res, next) {
+  try {
+    var savedAct = await COUNCIL.saveActivation({ supabase: supabase, userId: req.user.id, body: req.body, now: Date.now() });
+    return res.status(savedAct.status).json(savedAct.body);
+  } catch (error) {
+    if (sbMissing(error)) return sbUnavailable(res, "Activate");
+    next(error);
+  }
+});
+
+app.get("/api/council/today", requireAuth, async function (req, res, next) {
+  try {
+    return res.json(await COUNCIL.today({ supabase: supabase, userId: req.user.id, now: Date.now() }));
+  } catch (error) {
+    if (sbMissing(error)) return res.json({ brief: null, alerts: [], available: false });
+    next(error);
+  }
+});
+app.post("/api/council/alerts/:id/seen", requireAuth, async function (req, res, next) {
+  try {
+    var seenOut = await COUNCIL.markSeen({ supabase: supabase, userId: req.user.id, id: req.params.id });
+    return res.status(seenOut.status).json(seenOut.body);
+  } catch (error) {
+    if (sbMissing(error)) return sbUnavailable(res, "Alerts");
+    next(error);
+  }
+});
+
 app.get("/api/lessons", requireAuth, async function (req, res, next) {
   try {
     return res.json(await LEARNING_ENGINE.listForMember({ supabase: supabase, userId: req.user.id }));
@@ -59173,6 +59501,8 @@ async function runStoreProposalPass() {
 
   for (var i = 0; i < userIds.length; i++) {
     var userId = userIds[i];
+    // SB 2026-12-21: a member who paused BizForce gets no store proposals this pass. BEFORE: no pause
+    if (await COUNCIL.isPaused(supabase, userId)) { console.log("[StoreProposals] Skipped user " + userId + " — the member paused BizForce."); continue; }
 
     try {
       /* ── ENTITLEMENT, BEFORE THE BYOK GATE ──────────────────────────────
@@ -59713,7 +60043,10 @@ var selfReviewPassRunning = false;
    platform pays for) and the ledger attribution FIFTH, so enforceDailyModelCallLimit and the model_calls ledger apply
    to every call. BEFORE: none. */
 function saModelCall(agentType) {
-  return function (prompt, maxTokens, model, userId, route) {
+  return function (prompt, maxTokens, model, userId, route, extra) {
+    // SB 2026-12-21: an optional sixth `extra` ({ tools }) goes on as callAnthropicText's seventh; without it the call
+    // is exactly the five-argument call it was (the third and fifth unchanged). BEFORE: five parameters only.
+    if (extra) return callAnthropicText(prompt, maxTokens, userId || null, model, { user_id: userId || null, agent_type: agentType, route: route }, undefined, extra);
     return callAnthropicText(prompt, maxTokens, userId || null, model, { user_id: userId || null, agent_type: agentType, route: route });
   };
 }
@@ -59730,6 +60063,21 @@ function saTickDeps(agentType) {
   };
 }
 function moneyNowTick() { return MONEY_NOW.moneyNowTick(saTickDeps("oracle")); }
+/* SB 2026-12-21: the two hourly Stage B jobs, each switched off unless its variable is exactly "true" (ENABLE_HEALTH_CHECK,
+   ENABLE_COUNCIL_BRIEF), each claimed per hour through job_runs, each only for members with member_activation.active.
+   The brief's model call is saModelCall (the daily cap and the ledger). BEFORE: no such jobs. */
+function sbTickDeps() {
+  // saTickDeps("oracle") underneath: its planLookup (createPassEntitlementCache, fail closed) gates every member. BEFORE: no such deps
+  return Object.assign(saTickDeps("oracle"), {
+    now: Date.now(),
+    sendPush: sendPushToUser,
+    checkers: sbHealthCheckers(),
+    claim: function (jobName, day) { return MONEY_NOW.claimJobDay({ supabase: supabase, jobName: jobName, day: day, nowIso: nowIso }); },
+    finish: function (jobName, errorMessage) { return MONEY_NOW.finishJobRun({ supabase: supabase, jobName: jobName, errorMessage: errorMessage, nowIso: nowIso }); }
+  });
+}
+function healthTick() { return COUNCIL.healthTick(sbTickDeps()); }
+function councilBriefTick() { return COUNCIL.councilTick(sbTickDeps()); }
 function learningTick() { return LEARNING_ENGINE.learningTick(saTickDeps("analytics")); }
 
 async function selfReviewTick() {
@@ -60372,6 +60720,13 @@ async function runAgentSchedulePass(now, maxPerTick) {
        day, not one per hour, and cannot consume the ceiling on every tick. */
     /* The member's own gates, after every platform gate above let it through
        and before the ceiling, so a run their gate stops costs no attempt. */
+    /* SB 2026-12-21: a member who PAUSED BizForce (Activate, then Pause) has every proactive job stopped at once, their
+       scheduled runs included. A member who never used Activate keeps the schedules they already had. Not run, no
+       attempt counted, last_run_on not set. BEFORE: no pause. */
+    if (await COUNCIL.isPaused(supabase, schedule.user_id)) {
+      console.log("[AgentSchedules] Skipped " + schedule.agent_type + " for user " + schedule.user_id + " — the member paused BizForce. Not run.");
+      continue;
+    }
     var scheduleFacts = scheduleGateFacts(schedule);
     var scheduleObserved = { G18: { result: "pass" }, G16: { result: "pass" }, G13: entitlementGateObservation(entitlement.plan) };
     var scheduleBlock = await memberGateCheck(schedule.user_id, "schedule_run", scheduleFacts);
@@ -61208,6 +61563,25 @@ shutdownControl.setServer(app.listen(PORT, function () {
     console.log("[startup] learningTick scheduled — Mondays 07:30 " + MONEY_NOW.TIMEZONE + ", claimed through job_runs." + LEARNING_ENGINE.JOB_NAME);
   } else {
     console.log("[startup] learningTick disabled (ENABLE_LEARNING_ENGINE not exactly \"true\")");
+  }
+
+  /* SB 2026-12-21: the connection health check (hourly, minute 0) and the council's alerts and morning brief (hourly,
+     minute 5), each OFF unless its variable is exactly "true", each claimed per hour through job_runs. BEFORE: none. */
+  if (process.env.ENABLE_HEALTH_CHECK === "true") {
+    cron.schedule("0 * * * *", function () {
+      healthTick().catch(function (err) { console.error("[Health] Scheduled run error:", err.message || err); });
+    }, { timezone: "UTC" });
+    console.log("[startup] healthTick scheduled — hourly at :00 UTC, active members only, claimed through job_runs.hourly_health_hHH");
+  } else {
+    console.log("[startup] healthTick disabled (ENABLE_HEALTH_CHECK not exactly \"true\")");
+  }
+  if (process.env.ENABLE_COUNCIL_BRIEF === "true") {
+    cron.schedule("5 * * * *", function () {
+      councilBriefTick().catch(function (err) { console.error("[Council] Scheduled run error:", err.message || err); });
+    }, { timezone: "UTC" });
+    console.log("[startup] councilBriefTick scheduled — hourly at :05 UTC, active members only, claimed through job_runs.council_brief_hHH");
+  } else {
+    console.log("[startup] councilBriefTick disabled (ENABLE_COUNCIL_BRIEF not exactly \"true\")");
   }
 
   /* Hourly scheduled agent runs. OFF BY DEFAULT.

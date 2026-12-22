@@ -858,17 +858,20 @@ function runTask(agentType, stopReason, opts) {
   const sixArgSites = [];
   for (let at = SERVER.indexOf("callAnthropicText("); at !== -1; at = SERVER.indexOf("callAnthropicText(", at + 1)) {
     if (SERVER.slice(Math.max(0, at - 15), at) === "async function ") continue;
-    let depth = 0, args = 1, i = at + "callAnthropicText".length;
+    let depth = 0, args = 1, sixthFrom = -1, sixthTo = -1, i = at + "callAnthropicText".length;
     for (; i < SERVER.length; i++) {
       const ch = SERVER[i];
       if (ch === "(" || ch === "{" || ch === "[") depth++;
       else if (ch === ")" || ch === "}" || ch === "]") { depth--; if (depth === 0) break; }
-      else if (ch === "," && depth === 1) args++;
+      else if (ch === "," && depth === 1) { args++; if (args === 6) sixthFrom = i + 1; if (args === 7) sixthTo = i; }
     }
+    // SB 2026-12-21: a site whose sixth argument is the literal undefined passes no thinking (saModelCall's web-search call
+    // hands a seventh `extra` only). BEFORE: every site with six or more arguments counted, whatever its sixth was.
+    if (args >= 7 && SERVER.slice(sixthFrom, sixthTo).trim() === "undefined") continue;
     if (args >= 6) sixArgSites.push(SERVER.slice(at, i + 1).replace(/\s+/g, " ").slice(-40));
   }
   check("16. code: no model call sends a thinking field unless one is passed, and only processAiTask passes one (the harness choice), so for customers the wording is what decides",
-    /ledger = \{\}, thinking = undefined\)/.test(def("callAnthropicText")) && sixArgSites.length === 1 && /\}, taskThinking\)$/.test(sixArgSites[0]),
+    /ledger = \{\}, thinking = undefined(, extra = undefined)?\)/.test(def("callAnthropicText")) && sixArgSites.length === 1 && /\}, taskThinking\)$/.test(sixArgSites[0]),
     JSON.stringify(sixArgSites));
   check("16. told: think it through, but the thinking is not part of the reply, which begins with the answer",
     /Before answering, think it through:/.test(reasoningDirective) && /That thinking is not part of the reply\. Begin with the answer itself/.test(reasoningDirective));
@@ -1137,7 +1140,7 @@ function runTask(agentType, stopReason, opts) {
   check("21. code: the default is named in selectTaskModel and nowhere else, and callAnthropicText's own default stays Haiku",
     SERVER.split("TASK_DEFAULT_MODEL").length - 1 === def("selectTaskModel").split("TASK_DEFAULT_MODEL").length - 1 + 1 &&
     SERVER.split("TASK_DEFAULT_THINKING").length - 1 === def("selectTaskModel").split("TASK_DEFAULT_THINKING").length - 1 + 1 &&
-    /model = "claude-haiku-4-5-20251001", ledger = \{\}, thinking = undefined\)/.test(def("callAnthropicText")));
+    /model = "claude-haiku-4-5-20251001", ledger = \{\}, thinking = undefined(, extra = undefined)?\)/.test(def("callAnthropicText")));
   const H = { email: "clean-run-7@bizforceai.invalid" };
   const accepted = [["claude-sonnet-5", "adaptive"], ["claude-sonnet-5", "disabled"], ["claude-sonnet-5-5", "adaptive"], ["claude-sonnet-5-5", "between_tools"]]
     .map(([m, t]) => pick(H, m, t));
@@ -1176,8 +1179,10 @@ function runTask(agentType, stopReason, opts) {
     offRun.model === "claude-sonnet-5-5" && offRun.thinking === "between_tools" && defaultRun.thinking === undefined && sonnetRun.thinking === undefined,
     JSON.stringify([offRun.thinking, defaultRun.thinking, sonnetRun.thinking]));
   const callSrc = def("callAnthropicText");
+  // SB 2026-12-21: the signature pins above (16 and 21) allow the optional seventh `extra = undefined` (web-search tools for the
+  // Money Now brief). BEFORE: they required the parameter list to end at thinking = undefined.
   check("21. code: callAnthropicText sends thinking: {type} only when given, defaulting to none, so every other caller's request is unchanged",
-    /ledger = \{\}, thinking = undefined\)/.test(callSrc) && /if \(thinking\) request\.thinking = \{ type: thinking \};/.test(callSrc) &&
+    /ledger = \{\}, thinking = undefined(, extra = undefined)?\)/.test(callSrc) && /if \(thinking\) request\.thinking = \{ type: thinking \};/.test(callSrc) &&
     /anthropicClient\.messages\.create\(request\)/.test(callSrc));
   check("21. code: the ledger records the model that answered, so a Sonnet task is Sonnet in model_calls",
     /model:\s+response\.model \|\| model,/.test(def("callAnthropicText")) && /model = "claude-haiku-4-5-20251001"/.test(def("callAnthropicText")));

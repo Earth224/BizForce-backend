@@ -63,7 +63,8 @@ const MUTATIONS = {
   "rating-note-201": [[RATINGS, "const NOTE_MAX = 200;", "const NOTE_MAX = 201;"]],
   "rating-insert": [[RATINGS, "    .upsert({\n      user_id: userId,", "    .insert({\n      user_id: userId,"]],
   "rating-not-restored": [[SERVER, "return m && oracleRated[String(m.id)] ? Object.assign({}, m, { rating: oracleRated[String(m.id)] }) : m;", "return m;"]],
-  "reply-no-message-id": [[SERVER, "res.json({ reply: aiText, message_id: oracleSavedMessageId });", "res.json({ reply: aiText, message_id: null });"]],
+  // SB 2026-12-21: the reply now carries the tool fields too (Object.assign). BEFORE: the anchor was res.json({ reply: aiText, message_id: oracleSavedMessageId }).
+  "reply-no-message-id": [[SERVER, "res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleToolFields));", "res.json(Object.assign({ reply: aiText, message_id: null }, oracleToolFields));"]],
   "feedback-not-read": [[SERVER, "oracleTmReads[5], oracleTmReads[6]", "oracleTmReads[6]"]],
   "estimate-no-basis": [[MONEY, "        basis != null && Number.isFinite(basis) && numbers.indexOf(basis) !== -1) {", "        true) {"]],
   "unknown-agent-kept": [[MONEY, "if (typeof m.agent_type !== \"string\" || types.indexOf(m.agent_type) === -1) return;", "if (typeof m.agent_type !== \"string\") return;"]],
@@ -624,8 +625,12 @@ const stubModel = (text) => async () => ({ text, model: "stub" });
   let headSig = "";
   try { headSig = cp.execFileSync("git", ["show", "HEAD:server.js"], { cwd: REPO, encoding: "utf8", maxBuffer: 1 << 28 }).split("\n").find(l => l.indexOf("async function callAnthropicText(") === 0) || ""; } catch (e) { headSig = ""; }
   const nowSig = SRC.split("\n").find(l => l.indexOf("async function callAnthropicText(") === 0) || "";
+  /* SB 2026-12-21: SB adds a seventh parameter, `extra = undefined` (the Money Now brief's web search tool), and nothing
+     else: the first six must be exactly HEAD's (or HEAD already has the seventh). BEFORE: the whole line had to equal HEAD's. */
+  const SB_SEVENTH = ", extra = undefined) {";
+  const sigOf = l => l.trim().replace(SB_SEVENTH, ") {");
   check("G3. callAnthropicText's signature is unchanged (the 3rd parameter still picks whose key pays), and saModelCall passes the member there",
-    !!headSig && headSig.trim() === nowSig.trim() && SRC.indexOf("return callAnthropicText(prompt, maxTokens, userId || null, model, {") !== -1, nowSig);
+    !!headSig && sigOf(headSig) === sigOf(nowSig) && nowSig.indexOf(SB_SEVENTH) !== -1 && SRC.indexOf("return callAnthropicText(prompt, maxTokens, userId || null, model, {") !== -1, nowSig);
 
   console.log("\n== Z ==");
   check("Z1. zero network calls", FETCHES === 0, FETCHES);

@@ -326,7 +326,8 @@ async function mountExec(o) {
     cur.split("</template>\n<script src=\"/scripts/bf-orbit.js\"></script>\n<!-- HQ1 (Nov 19 2026): the phone dashboard's card views").length === 2 &&
     cur.split("<script src=\"/scripts/bf-oracle-moon.js\"></script>\n<script src=\"/scripts/bf-hq-views.js\"></script>\n" + TOP_END).length === 2 && cur.indexOf(GRID_OPEN) === -1 &&
     // SA 2026-12-21: BEFORE 37 cards in the template; AFTER 38, the Lessons card after Synastry.
-    (cur.slice(cur.indexOf(ORBIT_TPL), cur.indexOf("</template>")).match(/ data-card="/g) || []).length === 38);
+    // SB 2026-12-21: 39, the Freedom card after Lessons. BEFORE: 38.
+    (cur.slice(cur.indexOf(ORBIT_TPL), cur.indexOf("</template>")).match(/ data-card="/g) || []).length === 39);
   /* NAMED (Nov 11 2026, polish): BEFORE this stretch was BASELINE's byte for byte. AFTER it is BASELINE's with one edit and
      nothing else: #taskPrompt spans both columns by class (bf-span-2) instead of an inline grid-column:1/3, which made a
      second column, 400 px wide, on a 390 px phone (checkDashboardOrbit holds the same edit). */

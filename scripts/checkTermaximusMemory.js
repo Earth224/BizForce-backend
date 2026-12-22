@@ -105,14 +105,21 @@ const MUTATIONS = {
     [MEM, "    var del = await o.supabase.from(\"agent_memory\").delete()\n      .eq(\"user_id\", o.userId).eq(\"agent_type\", \"oracle\").like(\"memory_key\", o.prefix + \"%\").in(\"id\", ids);", "    var del = await o.supabase.from(\"agent_memory\").delete()\n      .eq(\"user_id\", o.userId).eq(\"agent_type\", \"oracle\").in(\"id\", ids);"]],
   "cap-messages-2000": [[MEM, "var MEMORY_CAPS = { oracle_distilled_: 200, oracle_message_: 200, oracle_stream_: 300 };", "var MEMORY_CAPS = { oracle_distilled_: 200, oracle_message_: 2000, oracle_stream_: 300 };"]],
   "cap-not-called": [[SERVER, "        await TERMAXIMUS_MEMORY.capMemory({ supabase: supabase, userId: req.user.id, prefix: \"oracle_message_\" });\n", ""]],
-  "web-on-by-default": [[MEM, "  return !!env && env.ENABLE_ORACLE_WEB_SEARCH === \"true\";", "  return !!env && env.ENABLE_ORACLE_WEB_SEARCH !== \"false\";"]],
-  "web-cap-off": [[MEM, "    return used >= WEB_SEARCH_DAILY_CAP ?", "    return used >= 99 ?"]],
-  "web-owner-capped": [[MEM, "  if (o.owner) return { tool: true, usedUp: false, used: null, on: true };", "  if (false) return { tool: true, usedUp: false, used: null, on: true };"]],
-  "web-utc-day": [[MEM, "var start = DateTime.fromMillis(typeof o.now === \"number\" ? o.now : Date.now(), { zone: zone }).startOf(\"day\")", "var start = DateTime.fromMillis(typeof o.now === \"number\" ? o.now : Date.now(), { zone: \"UTC\" }).startOf(\"day\")"]],
+  /* SB 2026-12-21: the web search mutations follow the SB switch (owner decision: ENABLE_WEB_SEARCH replaces TM's
+     ENABLE_ORACLE_WEB_SEARCH): web-on-by-default and web-cap-off re-anchored; web-owner-capped became
+     web-unsubscribed-searches (the owner is no longer exempt; subscribers only); web-utc-day became web-month-forever
+     (the cap is the calendar month from model_calls); web-no-sources became web-sources-dropped (web_sources, not a
+     "Sources:" line); web-unrecorded became web-count-unrecorded (model_calls.web_searches, not
+     termaximus_web_searches); web-per-question-ignored is new. BEFORE: the TM anchors. */
+  "web-on-by-default": [[MEM, "  return !!env && env.ENABLE_WEB_SEARCH === \"true\";", "  return !!env && env.ENABLE_WEB_SEARCH !== \"false\";"]],
+  "web-cap-off": [[MEM, "    return used >= webSearchMonthlyCap(o.env) ?", "    return used >= 99 ?"]],
+  "web-unsubscribed-searches": [[MEM, "  if (o.subscribed !== true) return { tool: false, usedUp: false, used: null, on: false };", "  if (false) return { tool: false, usedUp: false, used: null, on: false };"]],
+  "web-month-forever": [[MEM, ".gt(\"web_searches\", 0).gte(\"created_at\", start).limit(1000);", ".gt(\"web_searches\", 0).limit(1000);"]],
   "web-free": [[SERVER, "        input.value += TERMAXIMUS_MEMORY.webSearchInputTokens(", "        input.value += 0 * TERMAXIMUS_MEMORY.webSearchInputTokens("]],
-  "web-no-sources": [[SERVER, "      if (oracleSources) aiText += \"\\n\\n\" + oracleSources;", "      if (false) aiText += \"\\n\\n\" + oracleSources;"]],
+  "web-sources-dropped": [[SERVER, "    res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleToolFields));", "    res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleToolFields, { web_sources: [] }));"]],
   "web-no-used-up-line": [[SERVER, "      oracleWebPlan.usedUp ? TERMAXIMUS_MEMORY.WEB_SEARCH_USED_UP_LINE : \"\"", "      \"\""]],
-  "web-unrecorded": [[SERVER, "      await TERMAXIMUS_MEMORY.recordWebSearches({ supabase: supabase, userId: req.user.id, searches: oracleSearches });", "      void 0;"]],
+  "web-count-unrecorded": [[SERVER, "        row.web_searches = Math.floor(reportedSearches);", "        row.web_searches = 0;"]],
+  "web-per-question-ignored": [[SERVER, "      if (oracleSearchesLeft > 0) oracleRequest.tools.push(TERMAXIMUS_MEMORY.webSearchTool(modelName, oracleSearchesLeft));", "      if (oracleSearchesLeft > 0) oracleRequest.tools.push(TERMAXIMUS_MEMORY.webSearchTool(modelName, 9));"]],
   // TFX 2026-12-20: the residue guard's side-row sweep (section 11). BEFORE: none
   "side-council-unswept": [[RESIDUE, "  { table: \"termaximus_council\" },\n", ""]],
   "side-gates-unswept": [[RESIDUE, "  { table: \"gate_decisions\" },\n", ""]],
@@ -136,6 +143,7 @@ const APP_MAP = rq("./lib/appMap.json");
 /* ── the core, the memory helpers and the brain, from their (possibly mutated) text ── */
 const CORE_MOD = libRequire("./lib/termaximusCore");
 const MEM_MOD = libRequire("./lib/termaximusMemory");
+const TOOLS_MOD = libRequire("./lib/termaximusTools");   // SB 2026-12-21: section 8 compares the read tools. BEFORE: not loaded
 const BRAIN_MOD = (() => {
   const m = { exports: {} };
   const brainRequire = (n) => (/termaximusCore/.test(n) ? CORE_MOD : rq(n.replace(/^\.\.\//, "./")));
@@ -699,42 +707,68 @@ const firstText = (c) => {
   const EMP = await ownerRun("   ");
   check("7.14 an empty reply is logged with its reason and stores nothing", EMP.logs.some(l => /reflection not stored: the model's reply was empty/.test(l)) && soulOf(EMP.db) === "September picture." && markOf(EMP.db) === undefined);
 
-  /* ══ 8. web search ══ */
+  /* ══ 8. web search ══
+     SB 2026-12-21: the owner's decision (Replace TM's): ENABLE_WEB_SEARCH is the Oracle's one web search switch, 20 a
+     member a calendar month (UTC) counted from model_calls.web_searches, 2 a question, subscribers only (the owner no
+     longer exempt), and the sources go back as web_sources (READ chips), never as a "Sources:" line in the reply.
+     Every request now carries the read and action tools (TOOL_DEFS), so "no tool" means no web_search tool.
+     BEFORE: ENABLE_ORACLE_WEB_SEARCH, 10 a member a day in their zone from termaximus_web_searches, the owner exempt,
+     and the "Sources:" line. */
   console.log("\n== 8. web search, switched off ==");
-  const used = (nUsed, at) => ({ termaximus_web_searches: nUsed ? [{ id: 1, user_id: MEMBER, searches: nUsed, created_at: at || iso(NOW - 3600000) }] : [] });
+  const webOf = c => ((c && c.tools) || []).filter(t => t.name === "web_search");
+  const readsOf = c => ((c && c.tools) || []).filter(t => t.name !== "web_search");
+  const used = (nUsed, at, who) => ({ model_calls: nUsed ? [{ id: "mc-used", user_id: who || MEMBER, route: "POST /api/oracle", web_searches: nUsed, created_at: at || iso(NOW - 3600000) }] : [] });
   const OFF = await askOracle({});
-  const OFF2 = await askOracle({ env: { ENABLE_ORACLE_WEB_SEARCH: "TRUE" } });
-  check("8.1 off (unset, or anything but \"true\"): no tool, no row, no read, the same request", !OFF.first.tools && !OFF2.first.tools && J(OFF.first) === J(OFF2.first) &&
-    rowsOf(OFF.db, "termaximus_web_searches").length === 0 && !OFF.db.log.some(q => q.table === "termaximus_web_searches") && !OFF2.db.log.some(q => q.table === "termaximus_web_searches"));
+  const OFF2 = await askOracle({ env: { ENABLE_WEB_SEARCH: "TRUE", ENABLE_ORACLE_WEB_SEARCH: "true" } });
+  const offRow = rowsOf(OFF.db, "model_calls").find(r => r.route === "POST /api/oracle") || {};
+  check("8.1 off (unset, \"TRUE\", or only TM's old switch): no web_search tool, no count read, the same request, no web_searches in the ledger row",
+    webOf(OFF.first).length === 0 && webOf(OFF2.first).length === 0 && J(OFF.first) === J(OFF2.first) &&
+    J(readsOf(OFF.first)) === J(TOOLS_MOD.TOOL_DEFS) && !("web_searches" in offRow) &&
+    !OFF.db.log.some(q => q.table === "termaximus_web_searches") && !OFF2.db.log.some(q => q.table === "termaximus_web_searches"), J(OFF.first.tools && OFF.first.tools.map(t => t.name)));
   const searchContent = [{ type: "server_tool_use", id: "s1", name: "web_search", input: { query: "herb prices" } },
     { type: "web_search_tool_result", tool_use_id: "s1", content: [{ type: "web_search_result", url: "https://www.example-herbs.com/a", title: "A" }] },
     { type: "text", text: "Prices rose this month.", citations: [{ type: "web_search_result_location", url: "https://www.example-herbs.com/a", title: "A" }, { type: "web_search_result_location", url: "https://news.example.org/b", title: "B" }] }];
   const searchUsage = { input_tokens: 1000, output_tokens: 100, server_tool_use: { web_search_requests: 2 } };
-  const ON = { ENABLE_ORACLE_WEB_SEARCH: "true" };
+  const ON = { ENABLE_WEB_SEARCH: "true" };
   const W9 = await askOracle({ env: ON, seed: world(MEMBER, { extra: used(9) }), content: searchContent, usage: searchUsage });
-  check("8.2 on with 9 used today: the web search tool, max_uses 2, on Sonnet the newest version", J(W9.first.tools) === J([{ type: "web_search_20260318", name: "web_search", max_uses: 2 }]), J(W9.first.tools));
-  check("8.3 \"Sources:\" from the citations, domain names only, and one row with the searches", W9.res.body && W9.res.body.reply === "Prices rose this month.\n\nSources: example-herbs.com, news.example.org" &&
-    rowsOf(W9.db, "termaximus_web_searches").length === 2 && rowsOf(W9.db, "termaximus_web_searches").some(r => r.searches === 2 && r.user_id === MEMBER), J(W9.res.body));
-  const ledgerRow = rowsOf(W9.db, "model_calls").find(r => r.route === "POST /api/oracle");
+  check("8.2 on with 9 used this month: the read tools, then the web search tool, max_uses 2, on Sonnet the newest version",
+    J(readsOf(W9.first)) === J(TOOLS_MOD.TOOL_DEFS) && J(webOf(W9.first)) === J([{ type: "web_search_20260318", name: "web_search", max_uses: 2 }]) &&
+    W9.first.tools[W9.first.tools.length - 1].name === "web_search", J(webOf(W9.first)));
+  const ledgerRow = rowsOf(W9.db, "model_calls").find(r => r.route === "POST /api/oracle" && r.id !== "mc-used");
+  check("8.3 the reply is the model's words alone, the sources come back as web_sources, and the ledger row counts the searches",
+    W9.res.body && W9.res.body.reply === "Prices rose this month." &&
+    J(W9.res.body.web_sources) === J([{ title: "A", url: "https://www.example-herbs.com/a" }, { title: "B", url: "https://news.example.org/b" }]) &&
+    ledgerRow && ledgerRow.web_searches === 2 && rowsOf(W9.db, "termaximus_web_searches").length === 0, J(W9.res.body) + " " + J(ledgerRow));
   check("8.4 $0.01 a search: 2 searches add 10,000 input tokens at Sonnet 5's $2 a million", ledgerRow && ledgerRow.input_tokens === 1000 + 10000, J(ledgerRow));
-  const W10 = await askOracle({ env: ON, seed: world(MEMBER, { extra: used(10) }) });
-  check("8.5 10 used today: no tool, and the used-up line in the member part", !W10.first.tools && W10.member.indexOf(MEM_MOD.WEB_SEARCH_USED_UP_LINE) !== -1 && W10.prefix.indexOf("Live web lookups") === -1);
-  const WO = await askOracle({ env: ON, userId: OWNER_ID, seed: world(OWNER_ID, { extra: { termaximus_web_searches: [{ id: 1, user_id: OWNER_ID, searches: 10, created_at: iso(NOW - 3600000) }] } }) });
-  check("8.6 the owner is exempt from the daily cap", !!WO.first.tools && WO.member.indexOf("Live web lookups") === -1);
-  const WT = await askOracle({ env: ON, tz: "America/Los_Angeles", seed: world(MEMBER, { extra: used(10, "2026-12-20T02:00:00.000Z") }) });
-  check("8.7 the day is the member's: 10 searches at 18:00 yesterday in Los Angeles do not count today", !!WT.first.tools);
+  const W20 = await askOracle({ env: ON, seed: world(MEMBER, { extra: used(20) }) });
+  check("8.5 20 used this month: no web search tool, and the used-up line in the member part", webOf(W20.first).length === 0 &&
+    W20.member.indexOf(MEM_MOD.WEB_SEARCH_USED_UP_LINE) !== -1 && W20.prefix.indexOf("Live web lookups") === -1 && /this month/.test(MEM_MOD.WEB_SEARCH_USED_UP_LINE));
+  const WO = await askOracle({ env: ON, userId: OWNER_ID, seed: world(OWNER_ID, { extra: used(20, null, OWNER_ID) }) });
+  check("8.6 the owner is no longer exempt: 20 used this month, no web search tool", webOf(WO.first).length === 0 && WO.member.indexOf(MEM_MOD.WEB_SEARCH_USED_UP_LINE) !== -1);
+  const WT = await askOracle({ env: ON, seed: world(MEMBER, { extra: used(20, "2026-11-30T23:00:00.000Z") }) });
+  check("8.7 the month is the calendar month (UTC): 20 searches on November 30 do not count in December", webOf(WT.first).length === 1);
   const W0 = await askOracle({ env: ON, reply: "No search needed." });
-  check("8.8 on but no search used: no Sources line, no row, nothing added to the cost", W0.res.body && W0.res.body.reply === "No search needed." && rowsOf(W0.db, "termaximus_web_searches").length === 0 &&
-    (rowsOf(W0.db, "model_calls").find(r => r.route === "POST /api/oracle") || {}).input_tokens === 10);
+  const w0Row = rowsOf(W0.db, "model_calls").find(r => r.route === "POST /api/oracle") || {};
+  check("8.8 on but no search used: no sources, nothing added to the cost, and a missing count is recorded as 0 with the log line",
+    W0.res.body && W0.res.body.reply === "No search needed." && J(W0.res.body.web_sources) === "[]" && w0Row.input_tokens === 10 && w0Row.web_searches === 0 &&
+    W0.logs.some(l => /WEB SEARCH COUNT NOT REPORTED/.test(l)), J(w0Row));
   const WH = await askOracle({ env: ON, failures: 2 });
-  check("8.9 the Haiku fallback gets the basic web_search_20250305", J((WH.calls[2] || {}).tools) === J([{ type: "web_search_20250305", name: "web_search", max_uses: 2 }]), J(WH.calls.map(c => c.tools)));
-  check("8.10 nothing is added to the cached prefix when on", W9.prefix === OFF.prefix);
+  check("8.9 the Haiku fallback gets the basic web_search_20250305", J(webOf(WH.calls[2])) === J([{ type: "web_search_20250305", name: "web_search", max_uses: 2 }]), J(WH.calls.map(c => webOf(c))));
+  check("8.10 nothing is added to the cached system prefix when on", W9.prefix === OFF.prefix);
+  const WP = await askOracle({ env: Object.assign({ WEB_SEARCH_PER_QUESTION: "1", WEB_SEARCH_MONTHLY_PER_MEMBER: "10" }, ON), seed: world(MEMBER, { extra: used(9) }) });
+  const WP10 = await askOracle({ env: Object.assign({ WEB_SEARCH_MONTHLY_PER_MEMBER: "10" }, ON), seed: world(MEMBER, { extra: used(10) }) });
+  check("8.11 WEB_SEARCH_PER_QUESTION and WEB_SEARCH_MONTHLY_PER_MEMBER are read", J(webOf(WP.first)) === J([{ type: "web_search_20260318", name: "web_search", max_uses: 1 }]) && webOf(WP10.first).length === 0);
+  const unsubDb = fakeDb(world(MEMBER));
+  const unsub = await MEM_MOD.webSearchPlan({ env: ON, subscribed: false, supabase: unsubDb.client, userId: MEMBER, now: NOW });
+  const sub = await MEM_MOD.webSearchPlan({ env: ON, subscribed: true, supabase: fakeDb(world(MEMBER)).client, userId: MEMBER, now: NOW });
+  check("8.12 subscribers only: without an active subscription there is no web search tool and nothing is read", unsub.tool === false && unsubDb.log.length === 0 && sub.tool === true && sub.maxUses === 2, J([unsub, sub]));
 
   /* ══ 9. NO_INVENTION_RULE last ══ */
   console.log("\n== 9. the order ==");
   const NIR = BRAIN_MOD.NO_INVENTION_RULE;
+  // SB 2026-12-21: W20 (20 used this month, the used-up line). BEFORE: W10 (10 used today)
   check("9.1 NO_INVENTION_RULE is the very last text, with every new block before it",
-    [A, LG, CO, P, W10].every(x => x.system.endsWith(NIR) && x.system.indexOf(NIR) === x.system.length - NIR.length) &&
+    [A, LG, CO, P, W20].every(x => x.system.endsWith(NIR) && x.system.indexOf(NIR) === x.system.length - NIR.length) &&
     [["RECALL:", RW], ["LEDGER:", LG], ["THE MEMBER IS ON", P], ["COUNCIL:", CO], ["STREAM:", SO]].every(([h, x]) => x.system.indexOf(h) > -1 && x.system.indexOf(h) < x.system.length - NIR.length));
 
   /* ══ 10. network and models ══ */

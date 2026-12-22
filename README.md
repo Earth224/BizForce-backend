@@ -73,7 +73,9 @@ A **gate** that says "exactly `true`" is off for `True`, `1`, `yes` or anything 
 | `RESEND_WEBHOOK_SECRET` | none | Verifies Resend's bounce and complaint webhooks. Without it, marketing email is not sent, because a bounce could not be recorded. |
 | `EMAIL_MARKETING_DAILY_CAP` | `50` | Marketing emails one account may send per UTC day. |
 | `ENABLE_EMAIL_SEQUENCES` | off | Exactly `true` starts the hourly email-sequence job. |
-| `ENABLE_ORACLE_WEB_SEARCH` | off | Exactly `true` lets the Oracle search the web (at most 2 searches a question, 10 a member a day, $0.01 each counted in the spend caps). |
+| `ENABLE_WEB_SEARCH` | off | Exactly `true` lets the Oracle search the web for subscribers (at most `WEB_SEARCH_PER_QUESTION` a question, `WEB_SEARCH_MONTHLY_PER_MEMBER` a member a calendar month counted from `model_calls.web_searches`, $0.01 each counted in the spend caps; the sources come back as READ chips) and lets the weekly MONEY NOW brief search (at most 10). Replaces `ENABLE_ORACLE_WEB_SEARCH` (SB, Dec 21 2026). |
+| `WEB_SEARCH_PER_QUESTION` | `2` | Oracle web searches allowed in one question. |
+| `WEB_SEARCH_MONTHLY_PER_MEMBER` | `20` | Oracle web searches allowed a member a calendar month (UTC). |
 | `EMAIL_SEQUENCE_MAX_PER_TICK` | `25` | Sequence steps sent per hourly run. |
 | `OPS_ALERT_EMAIL` | `BACKUP_EMAIL_TO` | Where ops alerts go. |
 | `ENABLE_OPS_ALERTS` | on | On unless exactly `false`: the 30-minute alert scan and every alert email. |
@@ -167,6 +169,10 @@ A **gate** that says "exactly `true`" is off for `True`, `1`, `yes` or anything 
 | `MONEY_NOW_MAX_PER_TICK` | `50` | Members given moves per weekly MONEY NOW run. |
 | `ENABLE_LEARNING_ENGINE` | off | Exactly `true` runs the weekly learning pass (agent scores, then lessons for entitled members). |
 | `LEARNING_MAX_PER_TICK` | `25` | Members given lessons per weekly learning run. |
+| `ENABLE_HEALTH_CHECK` | off | Exactly `true` runs the hourly connection health check for activated, entitled members (a change to needs-attention or off writes an alert). |
+| `HEALTH_MAX_PER_TICK` | `50` | Members checked per hourly health run. |
+| `ENABLE_COUNCIL_BRIEF` | off | Exactly `true` runs the hourly council pass: alerts for activated, entitled members with alerts on, and each one's morning brief at their chosen local hour. |
+| `COUNCIL_BRIEF_MAX_PER_TICK` | `100` | Members handled per hourly council run. |
 | `ENABLE_AGENT_SCHEDULES` | off | Exactly `true` runs members' scheduled agent runs every hour. |
 | `AGENT_SCHEDULE_MAX_PER_TICK` | `25` | Scheduled runs per hourly run. |
 | `ENABLE_STORAGE_DELETION_RETRY` | on | On unless exactly `false`: the daily retry that removes a deleted account's files from Storage. |
@@ -210,6 +216,8 @@ Every job is started by `server.js` only when it is the program (`node server.js
 | `selfReviewTick`: weekly and monthly self-reviews | cron `0 7 * * *`, America/Los_Angeles | `ENABLE_SELF_REVIEW` exactly `true` |
 | `moneyNowTick`: the weekly MONEY NOW brief and moves (job_runs `weekly_money_now`) | cron `30 6 * * 1`, America/Los_Angeles | `ENABLE_MONEY_NOW` exactly `true` |
 | `learningTick`: weekly agent scores and lessons (job_runs `weekly_learning`) | cron `30 7 * * 1`, America/Los_Angeles | `ENABLE_LEARNING_ENGINE` exactly `true` |
+| `healthTick`: the connection health check (job_runs `hourly_health_h00` to `h23`) | cron `0 * * * *`, UTC | `ENABLE_HEALTH_CHECK` exactly `true` |
+| `councilBriefTick`: the council alerts and morning briefs (job_runs `council_brief_h00` to `h23`) | cron `5 * * * *`, UTC | `ENABLE_COUNCIL_BRIEF` exactly `true` |
 | `agentScheduleTick`: members' scheduled agent runs | cron `0 * * * *`, UTC | `ENABLE_AGENT_SCHEDULES` exactly `true` |
 | `emailSequenceTick`: one due step per enrollment | cron `0 * * * *`, UTC | `ENABLE_EMAIL_SEQUENCES` exactly `true` |
 | `youtubeRetentionTick`: delete YouTube data older than 30 days | cron `0 9 * * *`, UTC | on unless `ENABLE_YOUTUBE_RETENTION` is exactly `false` |

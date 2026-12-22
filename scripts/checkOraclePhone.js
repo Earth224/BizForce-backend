@@ -212,7 +212,8 @@ const BOXES = () => {
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   window.scrollTo(0, 0);
   // SA 2026-12-21: Stage A's toast (#saToast, hidden until a Forget or a Start) is set aside like the star and the panels. BEFORE: those three.
-  const skip = ["oracleCornerStar", "oracleProfilePanel", "celestialPanel", "saToast"].map(id => document.getElementById(id)).filter(Boolean);
+  // SB 2026-12-21: the closed Sources sheet and its scrim (#sbSources, #sbScrim; hidden until READ: THE WEB is tapped) are set aside too. BEFORE: the four above.
+  const skip = ["oracleCornerStar", "oracleProfilePanel", "celestialPanel", "saToast", "sbSources", "sbScrim"].map(id => document.getElementById(id)).filter(Boolean);
   const out = [];
   for (const e of document.querySelectorAll("body *")) {
     if (skip.some(k => k.contains(e))) continue;
@@ -283,7 +284,8 @@ const PANEL_BOXES = () => {
     if (star.contains(e) || e.tagName === "STYLE" || e.tagName === "SCRIPT" || e.closest(".shoot-star")) continue;
     // SA 2026-12-21: the closed profile sheet (Stage A gave it the Profile / What I know tabs, so its own contents sit lower, by design;
     // B1 and B2 set the whole sheet aside the same way) and Stage A's hidden toast. BEFORE: both were compared.
-    if (e.closest("#oracleProfilePanel, #saToast")) continue;
+    // SB 2026-12-21: and the closed Sources sheet and its scrim (#sbSources, #sbScrim). BEFORE: the profile sheet and the toast only.
+    if (e.closest("#oracleProfilePanel, #saToast, #sbSources, #sbScrim")) continue;
     const b = e.getBoundingClientRect(), cls = typeof e.className === "string" ? e.className : (e.className && e.className.baseVal) || "";
     out.push(e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (cls ? "." + cls.split(/\s+/)[0] : "") + " " + [b.left, b.top + scrollY, b.width, b.height].map(v => Math.round(v * 10) / 10).join(","));
   }

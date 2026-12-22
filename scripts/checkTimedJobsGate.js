@@ -58,6 +58,9 @@ const INSIDE = {
   // SA 2026-12-21: MONEY NOW and the learning engine, each inside the gate (and so each an out-<job> mutation). BEFORE: not listed.
   "money-now": "  if (process.env.ENABLE_MONEY_NOW === \"true\") {",
   "learning-engine": "  if (process.env.ENABLE_LEARNING_ENGINE === \"true\") {",
+  // SB 2026-12-21: the connection health check and the council, each inside the gate. BEFORE: not listed.
+  "health-check": "  if (process.env.ENABLE_HEALTH_CHECK === \"true\") {",
+  "council-brief": "  if (process.env.ENABLE_COUNCIL_BRIEF === \"true\") {",
   "agent-schedules": "  if (process.env.ENABLE_AGENT_SCHEDULES === \"true\") {",
   "email-sequences": "  if (emailSequencesEnabled()) {",
   "youtube-retention": "  if (youtubeRetentionEnabled(process.env)) {",
@@ -100,6 +103,9 @@ const EXPECTED_CRON = [
   // SA 2026-12-21: BEFORE sixteen; AFTER eighteen, the two weekly Stage A jobs (Mondays, Los Angeles).
   ["30 6 * * 1", LA, "weekly MONEY NOW", "ENABLE_MONEY_NOW=true"],
   ["30 7 * * 1", LA, "weekly learning engine", "ENABLE_LEARNING_ENGINE=true"],
+  // SB 2026-12-21: BEFORE eighteen; AFTER twenty, the two hourly Stage B jobs (UTC).
+  ["0 * * * *", "UTC", "connection health check", "ENABLE_HEALTH_CHECK=true"],
+  ["5 * * * *", "UTC", "council alerts and morning brief", "ENABLE_COUNCIL_BRIEF=true"],
   ["0 * * * *", "UTC", "agent schedules", "ENABLE_AGENT_SCHEDULES=true"],
   ["0 * * * *", "UTC", "email sequences", "ENABLE_EMAIL_SEQUENCES=true"],
   ["0 9 * * *", "UTC", "YouTube retention", "unless ENABLE_YOUTUBE_RETENTION=false"],
@@ -130,7 +136,8 @@ const NO_SWITCH_TIMERS = ["reminderTick", "shopifyWebhookSweepTick", "radarTick"
 /* ── the switches, all set explicitly ── */
 // SA 2026-12-21: ENABLE_MONEY_NOW and ENABLE_LEARNING_ENGINE added (each exactly "true"). BEFORE: nine.
 const ON_TRUE = ["ENABLE_STORE_PROPOSAL_JOB", "ENABLE_SELF_REVIEW", "ENABLE_AGENT_SCHEDULES", "ENABLE_EMAIL_SEQUENCES", "ENABLE_STORE_SYNC",
-  "ENABLE_TRIGGERS", "ENABLE_NIGHTLY_BACKUP", "ENABLE_DRIP_SCHEDULER", "LIVE_ENABLED", "ENABLE_MONEY_NOW", "ENABLE_LEARNING_ENGINE"];
+  "ENABLE_TRIGGERS", "ENABLE_NIGHTLY_BACKUP", "ENABLE_DRIP_SCHEDULER", "LIVE_ENABLED", "ENABLE_MONEY_NOW", "ENABLE_LEARNING_ENGINE",
+  "ENABLE_HEALTH_CHECK", "ENABLE_COUNCIL_BRIEF"];   // SB 2026-12-21: the two Stage B switches. BEFORE: eleven
 const ON_UNLESS_FALSE = ["ENABLE_YOUTUBE_RETENTION", "ENABLE_OPS_ALERTS", "ENABLE_STORAGE_DELETION_RETRY", "ENABLE_GATE_DECISIONS_SWEEP",
   "ENABLE_SCHEMA_CHECK", "ENABLE_VERIFIED_SYNC", "ENABLE_ORDER_AUTOCOMPLETE", "ENABLE_REFUND_DEBTS"];
 const R2_KEYS = ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_LIVE_BUCKET"];

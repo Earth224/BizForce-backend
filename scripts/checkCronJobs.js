@@ -172,7 +172,9 @@ const MUTATE = process.env.MUTATE || "";
 // NAMED (store connections, Nov 3 2026): BEFORE six opt-in gates; AFTER seven, ENABLE_STORE_SYNC (exactly "true") added.
 // SA 2026-12-21: BEFORE seven; AFTER nine, ENABLE_MONEY_NOW and ENABLE_LEARNING_ENGINE (each exactly "true", off by default).
 const GATES = ["ENABLE_STORE_PROPOSAL_JOB", "ENABLE_SELF_REVIEW", "ENABLE_AGENT_SCHEDULES", "ENABLE_EMAIL_SEQUENCES", "ENABLE_NIGHTLY_BACKUP", "ENABLE_TRIGGERS", "ENABLE_STORE_SYNC",
-  "ENABLE_MONEY_NOW", "ENABLE_LEARNING_ENGINE"];
+  "ENABLE_MONEY_NOW", "ENABLE_LEARNING_ENGINE",
+  // SB 2026-12-21: BEFORE nine; AFTER eleven, ENABLE_HEALTH_CHECK and ENABLE_COUNCIL_BRIEF (each exactly "true", off by default).
+  "ENABLE_HEALTH_CHECK", "ENABLE_COUNCIL_BRIEF"];
 // On by default: only the exact value "false" turns it off (lib/youtubeRetention.js).
 const RETENTION_GATE = "ENABLE_YOUTUBE_RETENTION";
 // On by default too: only the exact value "false" turns it off (lib/opsAlert.js).
@@ -475,7 +477,8 @@ const reminderRead = (attempts) => (attempts || []).some(a => /calendar_events/.
     // NAMED (Nov 29 2026, CB3): BEFORE "exactly fourteen"; AFTER "exactly sixteen", the order auto-complete at :35 and the refund
     // debts at :50 every hour UTC (checkOrderFlow H5).
     // SA 2026-12-21: BEFORE "exactly sixteen"; AFTER "exactly eighteen", MONEY NOW (Mondays 06:30) and the learning engine (Mondays 07:30).
-    check("server.js has exactly eighteen cron.schedule calls", calls.length === 18, calls.length);
+    // SB 2026-12-21: BEFORE "exactly eighteen"; AFTER "exactly twenty", the connection health check (:00) and the council (:05), hourly UTC.
+    check("server.js has exactly twenty cron.schedule calls", calls.length === 20, calls.length);
     check("each expression resolves from the source", calls.every(c => typeof c.expression.value === "string"), JSON.stringify(calls.map(c => c.expression)));
     check("each passes exactly one option, a timezone, resolved from the source",
       calls.every(c => typeof c.timezone.value === "string" && c.timezone.value.length > 0), JSON.stringify(calls.map(c => [c.line, c.timezone.from])));
@@ -682,8 +685,9 @@ const reminderRead = (attempts) => (attempts || []).some(a => /calendar_events/.
     // NAMED (Nov 21 2026, P3-2): BEFORE twelve; AFTER thirteen, the Verified badge's reconcile (gates-set).
     // NAMED (Nov 29 2026, CB3): BEFORE thirteen; AFTER fifteen, the two order jobs (gates-set).
     // SA 2026-12-21: BEFORE fifteen; AFTER seventeen, MONEY NOW and the learning engine (gates-set).
-    check("gates set: exactly the seventeen declared schedules other than the program-only purge are registered, with their expressions and timezones",
-      on.listened === true && !on.crashed && registered.length === 17 && JSON.stringify(registered) === JSON.stringify(declared),
+    // SB 2026-12-21: BEFORE seventeen; AFTER nineteen, the health check and the council (gates-set).
+    check("gates set: exactly the nineteen declared schedules other than the program-only purge are registered, with their expressions and timezones",
+      on.listened === true && !on.crashed && registered.length === 19 && JSON.stringify(registered) === JSON.stringify(declared),
       JSON.stringify(on.crashed || on.error || registered.map(r => r.slice(0, 40))) + " vs " + JSON.stringify(declared.map(r => r.slice(0, 40))));
     // NAMED (Dec 13 2026, RVB): BEFORE "…none of them ran while server.js loaded, and still no reminder pass" on `on` (then a
     // load); AFTER the runs are the program, whose reminder pass starts, so the no-reminder half reads the load with gates set.

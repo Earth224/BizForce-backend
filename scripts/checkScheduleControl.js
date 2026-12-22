@@ -104,7 +104,9 @@ let RUNNER = [extractLine("var AGENT_SCHEDULE_FAILURES_TO_PAUSE = "), extract("v
   // NAMED (B2, Nov 1 2026): BEFORE the pass recorded nothing and asked no member gate. AFTER it records G18, G16 and
   // G13 (recordGateDecision) and asks the member's own gates before the ceiling (memberGateCheck); checkGates J8 and M6
   // prove both by output. Here the facts helpers are the real ones; the record and the member gates are stubbed (none).
-  "\n\nfunction recordGateDecision() { return Promise.resolve(true); }\nasync function memberGateCheck() { return null; }\nfunction memberGateSentence(b) { return String(b && b.name); }";
+  "\n\nfunction recordGateDecision() { return Promise.resolve(true); }\nasync function memberGateCheck() { return null; }\nfunction memberGateSentence(b) { return String(b && b.name); }" +
+  // SB 2026-12-21: the pass skips a member who paused BizForce (COUNCIL.isPaused); here no one has paused, and checkStageB proves the skip. BEFORE: not needed
+  "\nvar COUNCIL = { isPaused: async function () { return false; } };";
 
 const FIELDS_DEFS = bodyOf("AGENT_SCHEDULE_FIELDS") + "\n" + bodyOf("AGENT_SCHEDULE_CARD_FIELDS");
 const GET_ROUTE = routeHandler('app.get("/api/agent-schedules", requireAuth, ');
@@ -618,6 +620,10 @@ const deletesIn = db => db.log.filter(l => l.op === "delete");
       // each lib pass skips a member whose plan is not active. BEFORE: 19 jobs; AFTER 21.
       moneyNowTick:         { sa: "lib/moneyNow.js", libTick: "moneyNowTick", libPass: "runMoneyNowPass", agent: "oracle", owner: "MONEY_NOW" },
       learningTick:         { sa: "lib/learningEngine.js", libTick: "learningTick", libPass: "runLearningPass", agent: "analytics", owner: "LEARNING_ENGINE" },
+      // SB 2026-12-21: the connection health check and the council act for members: sbTickDeps is saTickDeps("oracle") underneath
+      // (its fail-closed planLookup), and each lib tick skips a member whose plan is not active. BEFORE: 21 jobs; AFTER 23.
+      healthTick:           { sb: "lib/council.js", libTick: "healthTick" },
+      councilBriefTick:     { sb: "lib/council.js", libTick: "councilTick" },
       // NAMED (Nov 23 2026, LR-1): BEFORE 18 jobs, with salesAutoConvertTick → runSalesAutoConvert (cache gate). AFTER 17:
       // the automatic sales loop is retired by the owner's rule (nothing posts without a person approving the exact text).
       dripTick:             { pass: "runDripForAllUsers",    gate: "cache", why: "D above" },
@@ -667,6 +673,15 @@ const deletesIn = db => db.log.filter(l => l.op === "delete");
     for (const tick of Object.keys(KNOWN)) {
       const k = KNOWN[tick];
       if (k.platform) { console.log("    note  " + tick + ": the platform's own (" + k.platform + "), acts for no member"); continue; }
+      if (k.sb) {   // SB 2026-12-21: the server tick, sbTickDeps over saTickDeps, and the lib tick's per-member plan gate. BEFORE: no such kind.
+        const libSrc = fs.readFileSync(path.join(REPO, k.sb), "utf8");
+        const libTick = MUT.definitionOf(libSrc, k.libTick) || "", sbDeps = bodyOf("sbTickDeps"), depsBody = bodyOf("saTickDeps");
+        check("S. " + tick + " -> " + k.sb + " " + k.libTick + " checks entitlement per member through saTickDeps' planLookup, fail closed",
+          SRC.indexOf("function " + tick + "() { return COUNCIL." + k.libTick + "(sbTickDeps()); }") !== -1 && /return Object\.assign\(saTickDeps\("oracle"\), \{/.test(sbDeps) && !/planLookup\s*:/.test(sbDeps) &&
+          /var got = await entitlement\(userId\); if \(got\.error\) throw got\.error; return got\.plan;/.test(depsBody) &&
+          /try \{\s*(?:\/\/[^\n]*\n\s*)*var plan = await o\.planLookup\(mem\.user_id\);\s*if \(!plan \|\| plan\.active !== true\) \{ stats\.notEntitled\+\+; continue; \}/.test(libTick));
+        continue;
+      }
       if (k.sa) {   // SA 2026-12-21: the server tick, saTickDeps' fail-closed lookup, and the lib pass's active-plan gate. BEFORE: no such kind.
         const libSrc = fs.readFileSync(path.join(REPO, k.sa), "utf8");
         const libPass = MUT.definitionOf(libSrc, k.libPass) || "", libTick = MUT.definitionOf(libSrc, k.libTick) || "", depsBody = bodyOf("saTickDeps");

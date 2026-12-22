@@ -95,7 +95,9 @@ let code = [extractLine("var AGENT_SCHEDULE_FAILURES_TO_PAUSE = "), extract("var
   // NAMED (B2, Nov 1 2026): BEFORE the pass recorded nothing and asked no member gate. AFTER it records G18, G16 and
   // G13 (recordGateDecision) and asks the member's own gates before the ceiling (memberGateCheck); checkGates J8 and M6
   // prove both by output. Here the facts helpers are the real ones; the record and the member gates are stubbed (none).
-  "\n\nfunction recordGateDecision() { return Promise.resolve(true); }\nasync function memberGateCheck() { return null; }\nfunction memberGateSentence(b) { return String(b && b.name); }";
+  "\n\nfunction recordGateDecision() { return Promise.resolve(true); }\nasync function memberGateCheck() { return null; }\nfunction memberGateSentence(b) { return String(b && b.name); }" +
+  // SB 2026-12-21: the pass skips a member who paused BizForce (COUNCIL.isPaused); here no one has paused, and checkStageB proves the skip. BEFORE: not needed
+  "\nvar COUNCIL = { isPaused: async function () { return false; } };";
 
 if (MUTATE === "gate") {
   const GATE = "    if (entitlement.plan.active !== true) {\n";

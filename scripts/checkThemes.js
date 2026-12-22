@@ -1425,6 +1425,10 @@ async function elements() {
       // Self-Reviews card beside it does (its own drawing: an axis and a rising line), once. BEFORE: no dashboard line was allowed.
       .filter(l => !(f === "dashboard.html" && l.indexOf("<path d=\"M3 3v18h18\"/><polyline points=\"7 15 11 11 14 14 20 8\"/>") !== -1 &&
         l.trim().indexOf("<div class=\"bf-neon-icon bf-hq-icon bf-card-icon\" style=\"--bf-icon-stroke:") === 0 && added.filter(x => x.indexOf("M3 3v18h18") !== -1).length === 1))
+      // SB 2026-12-21: the Freedom card's icon line on dashboard.html sets --bf-icon-stroke from var(--bf-accent-b, #a855f7) (its own
+      // drawing: three rings, a target), once. BEFORE: only the Lessons card's line was allowed.
+      .filter(l => !(f === "dashboard.html" && l.indexOf("<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/>") !== -1 &&
+        l.trim().indexOf("<div class=\"bf-neon-icon bf-hq-icon bf-card-icon\" style=\"--bf-icon-stroke:") === 0 && added.filter(x => x.indexOf("r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"") !== -1).length === 1))
       .filter(l => l.indexOf(TAG) !== -1 || /var\(--(?:bf|tmx)-[a-z0-9-]+\)/.test(l) || l.replace(/var\(--(?:bf|tmx)-[a-z0-9-]+, [^()]+?\)/g, "").match(/--(?:bf|tmx)-/))
       .forEach(l => drift.push(f + ": added " + JSON.stringify(l.trim().slice(0, 140))));
   });
