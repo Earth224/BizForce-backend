@@ -1211,7 +1211,8 @@ const tablesRead = text => (text.match(/\.from\("(\w+)"\)/g) || []).map(m => /"(
 const TASK_TABLES = tablesRead(TASK_ROUTE + LIVE_STATS + TASK_COUNTS + NOTES).join(",");
 const NO_PIPELINE = () => TASK_TABLES === "agent_memory,ai_tasks,business_profiles,content_library,sms_campaigns,sms_subscribers,social_post_drafts" &&
   // SA 2026-12-21: the call also passes the member's lessons (their own results, no pipeline). BEFORE: it ended at specialistNotes.
-  /buildAgentSystemPrompt\(agentBrain, businessProfile, liveStats, combinedMemoriesForBrain, specialistNotes, undefined, \{ agentType: agentType, lessons: agentLessons \}\);/.test(TASK_ROUTE) &&
+  // CMD 2026-12-22: the call also passes this week's order. BEFORE: "lessons: agentLessons }" ended the options
+  /buildAgentSystemPrompt\(agentBrain, businessProfile, liveStats, combinedMemoriesForBrain, specialistNotes, undefined, \{ agentType: agentType, lessons: agentLessons, order: agentWeekOrder \}\);/.test(TASK_ROUTE) &&
   /"\\n\\nUSER REQUEST:\\n" \+ userPrompt;/.test(TASK_ROUTE) && />Leads are in Lead Radar<\/h2>/.test(FILES[SALES]);   // NAMED (Nov 23 2026, LR-2): BEFORE >Leads from Lead Radar</h2>
 const DOCX_ONLY = () => /"application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document": true, \/\/ \.docx/.test(SV) && !/application\/msword/.test(SV);
 const C = [

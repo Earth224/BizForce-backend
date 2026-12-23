@@ -120,7 +120,8 @@ const MUTATIONS = {
   // PIFX 2026-12-21: SHELL_REV "id3" (the ID card, the support box and donation bag, the Live top bar and bag, photo shapes and rings, the design panel). BEFORE: PIDB's "id2"
   // SB 2026-12-21: SHELL_REV "sb1" (Stage B: the Oracle's READ chips, proposals, brief and alerts; HQ's Freedom, Connections and Activate). BEFORE: "sb1"
   // ACT 2026-12-22: SHELL_REV "act1" (the Activate BizForce card; HQ's Settings rows and Update progress). BEFORE: "sb1"
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"act1\";", "var SHELL_REV = \"scm\";"]]
+  // CMD 2026-12-22: SHELL_REV "cmd1" (Termaximus's orders this week on HQ Lessons). BEFORE: "act1"
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"cmd1\";", "var SHELL_REV = \"scm\";"]]
 };
 const T = H.setup(__filename, MUTATIONS, [FEED, LIVE, SW, TIPS, SERVER]);
 const { FILES, check, finish, J, has } = T;
@@ -201,7 +202,8 @@ function statics() {
   // PIFX 2026-12-21: SHELL_REV "id3" (the ID card, the support box and donation bag, the Live top bar and bag, photo shapes and rings, the design panel). BEFORE: PIDB's "id2"
   // SB 2026-12-21: SHELL_REV "sb1" (Stage B: the Oracle's READ chips, proposals, brief and alerts; HQ's Freedom, Connections and Activate). BEFORE: "sb1"
   // ACT 2026-12-22: SHELL_REV "act1" (the Activate BizForce card; HQ's Settings rows and Update progress). BEFORE: "sb1"
-  check("S10. sw.js SHELL_REV \"act1\"", /var SHELL_REV = "act1";/.test(FILES[SW] || ""));
+  // CMD 2026-12-22: SHELL_REV "cmd1" (Termaximus's orders this week on HQ Lessons). BEFORE: "act1"
+  check("S10. sw.js SHELL_REV \"cmd1\"", /var SHELL_REV = "cmd1";/.test(FILES[SW] || ""));
   // NAMED (Dec 11 2026, TPB, Fix A): every sheet coin exact. BEFORE (TP) 72, 24 and 18 were drawn from the nearest larger existing files
   const sizes = [...new Set([...c.matchAll(/coinImg\((\d+)\)/g)].map(m => +m[1]))].sort((x, y) => x - y);
   const files = sizes.flatMap(d => [d, 2 * d, 3 * d]), shipped = fs.readdirSync(path.join(FE, "images", "bizcash"));

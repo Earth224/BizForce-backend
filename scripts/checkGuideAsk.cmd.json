@@ -1,0 +1,12 @@
+{
+ "oracle": [
+  [
+   "      MONEY_NOW.briefBlock({ supabase: supabase, now: oracleTmNow }),\n      // CMD 2026-12-22: this week's active orders on one line (\"\" when none); data, fails soft. BEFORE: not read.\n      COMMAND.oracleOrdersLine({ supabase: supabase, userId: req.user.id, now: oracleTmNow })\n",
+   "      MONEY_NOW.briefBlock({ supabase: supabase, now: oracleTmNow })\n"
+  ],
+  [
+   "      oracleTmReads[7],   // CMD 2026-12-22: this week's orders, above NO_INVENTION_RULE. BEFORE: not there\n",
+   ""
+  ]
+ ]
+}

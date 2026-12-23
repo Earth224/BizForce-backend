@@ -174,7 +174,9 @@ const MUTATE = process.env.MUTATE || "";
 const GATES = ["ENABLE_STORE_PROPOSAL_JOB", "ENABLE_SELF_REVIEW", "ENABLE_AGENT_SCHEDULES", "ENABLE_EMAIL_SEQUENCES", "ENABLE_NIGHTLY_BACKUP", "ENABLE_TRIGGERS", "ENABLE_STORE_SYNC",
   "ENABLE_MONEY_NOW", "ENABLE_LEARNING_ENGINE",
   // SB 2026-12-21: BEFORE nine; AFTER eleven, ENABLE_HEALTH_CHECK and ENABLE_COUNCIL_BRIEF (each exactly "true", off by default).
-  "ENABLE_HEALTH_CHECK", "ENABLE_COUNCIL_BRIEF"];
+  "ENABLE_HEALTH_CHECK", "ENABLE_COUNCIL_BRIEF",
+  // CMD 2026-12-22: BEFORE eleven; AFTER twelve, ENABLE_COMMAND_ORDERS (exactly "true", off by default).
+  "ENABLE_COMMAND_ORDERS"];
 // On by default: only the exact value "false" turns it off (lib/youtubeRetention.js).
 const RETENTION_GATE = "ENABLE_YOUTUBE_RETENTION";
 // On by default too: only the exact value "false" turns it off (lib/opsAlert.js).
@@ -478,7 +480,8 @@ const reminderRead = (attempts) => (attempts || []).some(a => /calendar_events/.
     // debts at :50 every hour UTC (checkOrderFlow H5).
     // SA 2026-12-21: BEFORE "exactly sixteen"; AFTER "exactly eighteen", MONEY NOW (Mondays 06:30) and the learning engine (Mondays 07:30).
     // SB 2026-12-21: BEFORE "exactly eighteen"; AFTER "exactly twenty", the connection health check (:00) and the council (:05), hourly UTC.
-    check("server.js has exactly twenty cron.schedule calls", calls.length === 20, calls.length);
+    // CMD 2026-12-22: BEFORE "exactly twenty"; AFTER "exactly twenty-one", Termaximus's weekly orders (Mondays 08:00 Los Angeles).
+    check("server.js has exactly twenty-one cron.schedule calls", calls.length === 21, calls.length);
     check("each expression resolves from the source", calls.every(c => typeof c.expression.value === "string"), JSON.stringify(calls.map(c => c.expression)));
     check("each passes exactly one option, a timezone, resolved from the source",
       calls.every(c => typeof c.timezone.value === "string" && c.timezone.value.length > 0), JSON.stringify(calls.map(c => [c.line, c.timezone.from])));
@@ -686,8 +689,9 @@ const reminderRead = (attempts) => (attempts || []).some(a => /calendar_events/.
     // NAMED (Nov 29 2026, CB3): BEFORE thirteen; AFTER fifteen, the two order jobs (gates-set).
     // SA 2026-12-21: BEFORE fifteen; AFTER seventeen, MONEY NOW and the learning engine (gates-set).
     // SB 2026-12-21: BEFORE seventeen; AFTER nineteen, the health check and the council (gates-set).
-    check("gates set: exactly the nineteen declared schedules other than the program-only purge are registered, with their expressions and timezones",
-      on.listened === true && !on.crashed && registered.length === 19 && JSON.stringify(registered) === JSON.stringify(declared),
+    // CMD 2026-12-22: BEFORE nineteen; AFTER twenty, Termaximus's weekly orders (gates-set).
+    check("gates set: exactly the twenty declared schedules other than the program-only purge are registered, with their expressions and timezones",
+      on.listened === true && !on.crashed && registered.length === 20 && JSON.stringify(registered) === JSON.stringify(declared),
       JSON.stringify(on.crashed || on.error || registered.map(r => r.slice(0, 40))) + " vs " + JSON.stringify(declared.map(r => r.slice(0, 40))));
     // NAMED (Dec 13 2026, RVB): BEFORE "…none of them ran while server.js loaded, and still no reminder pass" on `on` (then a
     // load); AFTER the runs are the program, whose reminder pass starts, so the no-reminder half reads the load with gates set.

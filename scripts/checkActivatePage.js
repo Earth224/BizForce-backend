@@ -56,7 +56,8 @@ const MUTATIONS = {
   "prog-any-goal": [[LS, "  if (g.source === \"manual\" && g.id) {", "  if (g.id) {"]],
   "prog-negative-sent": [[LS, "    if (!isFinite(prog) || prog < 0) return sbSheetError(\"Type a number of 0 or more.\");", "    if (!isFinite(prog)) return sbSheetError(\"Type a number of 0 or more.\");"]],
   "prog-wrong-field": [[LS, "body: { manual_progress: Math.round(prog * 100) / 100 } });", "body: { progress: Math.round(prog * 100) / 100 } });"]],
-  "prog-title-wrong": [[LS, "sbSheetMode === \"prog\" ? \"Update progress\" : \"Add a goal\";", "sbSheetMode === \"prog\" ? \"Add a goal\" : \"Add a goal\";"]],
+  // CMD 2026-12-22: the sheet's title also names "Edit order", so the anchor carries it. BEFORE: ': "Add a goal";' followed "Update progress"
+  "prog-title-wrong": [[LS, "sbSheetMode === \"prog\" ? \"Update progress\" : sbSheetMode === \"order\" ? \"Edit order\" : \"Add a goal\";", "sbSheetMode === \"prog\" ? \"Add a goal\" : sbSheetMode === \"order\" ? \"Edit order\" : \"Add a goal\";"]],
   "iphone-line-everywhere": [[LS, "  return ios && !installed;", "  return true;"]],
   "iphone-installed-ignored": [[LS, "  var installed = navigator.standalone === true || (!!window.matchMedia && window.matchMedia(\"(display-mode: standalone)\").matches);", "  var installed = false;"]]
 };

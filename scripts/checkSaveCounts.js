@@ -103,7 +103,8 @@ const MUTATIONS = {
   // PIFX 2026-12-21: SHELL_REV "id3" (the ID card, the support box and donation bag, the Live top bar and bag, photo shapes and rings, the design panel). BEFORE: PIDB's "id2"
   // SB 2026-12-21: SHELL_REV "sb1" (Stage B: the Oracle's READ chips, proposals, brief and alerts; HQ's Freedom, Connections and Activate). BEFORE: "sb1"
   // ACT 2026-12-22: SHELL_REV "act1" (the Activate BizForce card; HQ's Settings rows and Update progress). BEFORE: "sb1"
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"act1\";", "var SHELL_REV = \"pb\";"]]
+  // CMD 2026-12-22: SHELL_REV "cmd1" (Termaximus's orders this week on HQ Lessons). BEFORE: "act1"
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"cmd1\";", "var SHELL_REV = \"pb\";"]]
 };
 const T = H.setup(__filename, MUTATIONS, [FEED, HTAB, SW]);
 const { FILES, check, finish, J, has } = T;
@@ -154,7 +155,8 @@ function statics() {
   // PIFX 2026-12-21: SHELL_REV "id3" (the ID card, the support box and donation bag, the Live top bar and bag, photo shapes and rings, the design panel). BEFORE: PIDB's "id2"
   // SB 2026-12-21: SHELL_REV "sb1" (Stage B: the Oracle's READ chips, proposals, brief and alerts; HQ's Freedom, Connections and Activate). BEFORE: "sb1"
   // ACT 2026-12-22: SHELL_REV "act1" (the Activate BizForce card; HQ's Settings rows and Update progress). BEFORE: "sb1"
-  check("S6. sw.js SHELL_REV \"act1\"", /\nvar SHELL_REV = "act1";/.test(FILES[SW] || ""));
+  // CMD 2026-12-22: SHELL_REV "cmd1" (Termaximus's orders this week on HQ Lessons). BEFORE: "act1"
+  check("S6. sw.js SHELL_REV \"cmd1\"", /\nvar SHELL_REV = "cmd1";/.test(FILES[SW] || ""));
 }
 
 /* ══ A. a post in jsdom ══ */

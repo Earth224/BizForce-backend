@@ -555,7 +555,9 @@ const LIVE = userId => row(userId, "past_due", { current_period_start: "2026-09-
     // isUncountedAccount (which leaves the owner out) is not the question. BEFORE: neither file existed.
     const SA_TEST_LINES = {
       "lib/moneyNow.js": "  ids = ids.filter(function (id) { if (isTestAccount({ id: id })) { summary.testAccounts++; return false; } return true; });",
-      "lib/learningEngine.js": "      if (isTestAccount({ id: userId })) { summary.testAccounts++; continue; }"
+      "lib/learningEngine.js": "      if (isTestAccount({ id: userId })) { summary.testAccounts++; continue; }",
+      // CMD 2026-12-22: the weekly orders skip test accounts the same way (one require, one call, this skip line). BEFORE: not listed
+      "lib/command.js": "      if (isTestAccount({ id: userId })) { summary.testAccounts++; continue; }"
     };
     const SA_SHAPE = (f, src) => !!SA_TEST_LINES[f] && (src.match(/^const \{ isTestAccount \} = require\("\.\/testAccounts"\);$/gm) || []).length === 1 &&
       (src.match(/require\("\.\/testAccounts"\)/g) || []).length === 1 && (src.match(/isTestAccount\s*\(/g) || []).length === 1 &&

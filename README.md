@@ -169,6 +169,8 @@ A **gate** that says "exactly `true`" is off for `True`, `1`, `yes` or anything 
 | `MONEY_NOW_MAX_PER_TICK` | `50` | Members given moves per weekly MONEY NOW run. |
 | `ENABLE_LEARNING_ENGINE` | off | Exactly `true` runs the weekly learning pass (agent scores, then lessons for entitled members). |
 | `LEARNING_MAX_PER_TICK` | `25` | Members given lessons per weekly learning run. |
+| `ENABLE_COMMAND_ORDERS` | off | Exactly `true` runs Termaximus's weekly orders: one order per enabled agent for activated, entitled members, from measured inputs only. |
+| `COMMAND_MAX_PER_TICK` | `50` | Members given orders (model calls) per weekly orders run. |
 | `ENABLE_HEALTH_CHECK` | off | Exactly `true` runs the hourly connection health check for activated, entitled members (a change to needs-attention or off writes an alert). |
 | `HEALTH_MAX_PER_TICK` | `50` | Members checked per hourly health run. |
 | `ENABLE_COUNCIL_BRIEF` | off | Exactly `true` runs the hourly council pass: alerts for activated, entitled members with alerts on, and each one's morning brief at their chosen local hour. |
@@ -216,6 +218,7 @@ Every job is started by `server.js` only when it is the program (`node server.js
 | `selfReviewTick`: weekly and monthly self-reviews | cron `0 7 * * *`, America/Los_Angeles | `ENABLE_SELF_REVIEW` exactly `true` |
 | `moneyNowTick`: the weekly MONEY NOW brief and moves (job_runs `weekly_money_now`) | cron `30 6 * * 1`, America/Los_Angeles | `ENABLE_MONEY_NOW` exactly `true` |
 | `learningTick`: weekly agent scores and lessons (job_runs `weekly_learning`) | cron `30 7 * * 1`, America/Los_Angeles | `ENABLE_LEARNING_ENGINE` exactly `true` |
+| `commandTick`: Termaximus's weekly orders to each member's enabled agents (job_runs `weekly_command`) | cron `0 8 * * 1`, America/Los_Angeles | `ENABLE_COMMAND_ORDERS` exactly `true` |
 | `healthTick`: the connection health check (job_runs `hourly_health_h00` to `h23`) | cron `0 * * * *`, UTC | `ENABLE_HEALTH_CHECK` exactly `true` |
 | `councilBriefTick`: the council alerts and morning briefs (job_runs `council_brief_h00` to `h23`) | cron `5 * * * *`, UTC | `ENABLE_COUNCIL_BRIEF` exactly `true` |
 | `agentScheduleTick`: members' scheduled agent runs | cron `0 * * * *`, UTC | `ENABLE_AGENT_SCHEDULES` exactly `true` |

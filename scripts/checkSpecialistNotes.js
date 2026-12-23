@@ -136,8 +136,9 @@ if (MUTATE === "limit") SERVER = mutate(SERVER, "var SPECIALIST_NOTE_AGENTS = 3;
 if (MUTATE === "self") SERVER = mutate(SERVER, "    if (!type || type === agentType || seen[type]) continue;", "    if (!type || seen[type]) continue;", "self");
 if (MUTATE === "notrunc") SERVER = mutate(SERVER, "var SPECIALIST_NOTE_CAP = 500;", "var SPECIALIST_NOTE_CAP = 50000;", "notrunc");
 // SA 2026-12-21: the call also passes the member's lessons (options). BEFORE: the call ended at specialistNotes.
-if (MUTATE === "unwired") SERVER = mutate(SERVER, "buildAgentSystemPrompt(agentBrain, businessProfile, liveStats, combinedMemoriesForBrain, specialistNotes, undefined, { agentType: agentType, lessons: agentLessons });",
-  "buildAgentSystemPrompt(agentBrain, businessProfile, liveStats, combinedMemoriesForBrain, undefined, undefined, { agentType: agentType, lessons: agentLessons });", "unwired");
+// CMD 2026-12-22: the call also passes this week's order. BEFORE: "lessons: agentLessons }" ended the options
+if (MUTATE === "unwired") SERVER = mutate(SERVER, "buildAgentSystemPrompt(agentBrain, businessProfile, liveStats, combinedMemoriesForBrain, specialistNotes, undefined, { agentType: agentType, lessons: agentLessons, order: agentWeekOrder });",
+  "buildAgentSystemPrompt(agentBrain, businessProfile, liveStats, combinedMemoriesForBrain, undefined, undefined, { agentType: agentType, lessons: agentLessons, order: agentWeekOrder });", "unwired");
 if (MUTATE) console.log("\n!! MUTATION: " + MUTATE);
 
 const SHARED = require.resolve("./_shared");
@@ -287,7 +288,8 @@ async function pages(table, cols, filter) {
   const callers = (SERVER.match(/fetchSpecialistNotes\(/g) || []).length;
   check("5. fetchSpecialistNotes is called once, in handleAiTaskRequest, and its notes reach the prompt",
     callers === 2 && /var specialistNotes = await fetchSpecialistNotes\(userId, agentType\);/.test(handler) &&
-    /buildAgentSystemPrompt\(agentBrain, businessProfile, liveStats, combinedMemoriesForBrain, specialistNotes, undefined, \{ agentType: agentType, lessons: agentLessons \}\)/.test(handler), callers + " occurrences");
+    // CMD 2026-12-22: + order: agentWeekOrder. BEFORE: "lessons: agentLessons }" ended the options
+    /buildAgentSystemPrompt\(agentBrain, businessProfile, liveStats, combinedMemoriesForBrain, specialistNotes, undefined, \{ agentType: agentType, lessons: agentLessons, order: agentWeekOrder \}\)/.test(handler), callers + " occurrences");
   const fetchSrc = defs(SERVER, ["fetchSpecialistNotes"]);
   check("5. a failed read gives no notes, never a failed task", /if \(read\.error\) \{[\s\S]*?return \[\];/.test(fetchSrc) && /catch \(notesErr\) \{[\s\S]*?return \[\];/.test(fetchSrc));
 

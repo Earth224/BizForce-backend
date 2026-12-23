@@ -98,7 +98,8 @@ const MUTATIONS = {
   "settings-text-accepted": [[LEARN, "typeof body.analytics_autonomy !== \"boolean\"", "body.analytics_autonomy === undefined"]],
   "settings-missing-true": [[LEARN, "return !!(r.data && r.data.analytics_autonomy === true);", "return !(r.data && r.data.analytics_autonomy === false);"]],
   "ledger-no-attribution": [[SERVER, "return callAnthropicText(prompt, maxTokens, userId || null, model, { user_id: userId || null, agent_type: agentType, route: route });", "return callAnthropicText(prompt, maxTokens, userId || null, model);"]],
-  "lessons-unwired": [[SERVER, "specialistNotes, undefined, { agentType: agentType, lessons: agentLessons });", "specialistNotes, undefined, { agentType: agentType });"]]
+  // CMD 2026-12-22: the anchor carries this week's order too; the mutant drops only the lessons. BEFORE: no order in either
+  "lessons-unwired": [[SERVER, "specialistNotes, undefined, { agentType: agentType, lessons: agentLessons, order: agentWeekOrder });", "specialistNotes, undefined, { agentType: agentType, order: agentWeekOrder });"]]
 };
 const T = H.setup(__filename, MUTATIONS, [SERVER, BRAIN, CORE, RATINGS, MONEY, KNOW, LEARN]);
 const { FILES, check, finish, libRequire } = T;
@@ -587,7 +588,8 @@ const stubModel = (text) => async () => ({ text, model: "stub" });
   check("L6. a lesson shared with seo appears in the seo agent's prompt, marked as the sales agent's, and not in social's",
     pSeo.indexOf("Name the price early") !== -1 && pSeo.indexOf("[learned by the sales agent]") !== -1 && pSocial.indexOf("Name the price early") === -1);
   check("L7. handleAiTaskRequest, the sales handoff and SEO pass their lessons to buildAgentSystemPrompt",
-    SRC.indexOf("specialistNotes, undefined, { agentType: agentType, lessons: agentLessons });") !== -1 && /\{ agentType: "sales", lessons: salesLessons \}/.test(SRC) && /\{ agentType: "seo", lessons: seoLessons \}/.test(SRC));
+    // CMD 2026-12-22: each call also passes this week's order beside the lessons. BEFORE: "{ agentType: ..., lessons: ... }" ended at the lessons
+    SRC.indexOf("specialistNotes, undefined, { agentType: agentType, lessons: agentLessons, order: agentWeekOrder });") !== -1 && /\{ agentType: "sales", lessons: salesLessons, order: salesWeekOrder \}/.test(SRC) && /\{ agentType: "seo", lessons: seoLessons, order: seoWeekOrder \}/.test(SRC));
   const sdb2 = fakeDb({ learning_settings: [], agent_autonomy: [{ user_id: MEMBER, agent_type: "analytics", enabled: true }] });
   const putS = route("put", "/api/learning-settings", sdb2), getS = route("get", "/api/learning-settings", sdb2);
   r = await call(getS, {});

@@ -583,9 +583,25 @@ function actPhoneProgress(state) {
     chips: { store: "ok", socials: state === "broken" ? "bad" : "ok", payments: all ? "ok" : "unknown", email: "ok", agents: all ? "ok" : "bad" },
     broken: state === "broken" ? [{ service: "Bluesky", status: "off", detail: "Lead Radar replies and your posts on Bluesky." }] : [] };
 }
+/* CMD 2026-12-22: Termaximus's orders this week for Rose, so every run measures the Lessons view's order cards as drawn: one
+   ACTIVE (with Measured by and Why), one WAITING FOR YOUR OK (with both), one CANCELLED (neither) by default; PHONE_CMD=empty
+   gives none (the empty line). BEFORE: /api/orders was not answered (a 404: the section's failed-read line). */
+function cmdPhoneOrders(state) {
+  if (state === "empty") return { orders: [] };
+  const o = (id, agent, status, title, body, label, base, why) => ({ id: id, agent_type: agent, week_start: "2026-12-21", title: title, body: body,
+    measure_label: label, measure_baseline: base, why: why, status: status, edited: false, created_at: "2026-12-21T16:00:00Z", updated_at: "2026-12-21T16:00:00Z" });
+  return { orders: [
+    o("00000000-0000-4000-8000-0000000000c1", "content", "active", "Post the mug video three evenings this week", "Short clips at 6 PM, when your audience is on.",
+      "Video views", "1,240 last week", "Your two evening clips last week drew most of your views."),
+    o("00000000-0000-4000-8000-0000000000c2", "seo", "waiting", "Rewrite the three weakest product titles", "Lead with what the buyer searches for.",
+      "Search clicks", "38 last week", "Three listings got views but almost no clicks."),
+    o("00000000-0000-4000-8000-0000000000c3", "sales", "cancelled", "Follow up on the five open quotes", "One short note each, by Wednesday.", null, null, null)
+  ] };
+}
 function api(method, u, request) {
   const p = u.pathname;
   if (p === "/api/activation/progress") return actPhoneProgress(process.env.PHONE_ACT || "");   // ACTF 2026-12-22 (above)
+  if (p === "/api/orders" && method === "GET") return cmdPhoneOrders(process.env.PHONE_CMD || "");   // CMD 2026-12-22 (above)
   if (LR2) { const a = lr2Api(method, u, request); if (a !== undefined) return a; }   // NAMED (Nov 23 2026, LR-2)
   if (LR3) { const a = lr3Api(method, u, request); if (a !== undefined) return a; }   // NAMED (Nov 24 2026, LR-3)
   // NAMED (Nov 25 2026, HOTFIX-G1): PHONE_COMPARE also opens seller.html?u=ana, the real-seller storefront (LR-3's Ana's Ink),

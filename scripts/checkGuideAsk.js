@@ -538,6 +538,10 @@ async function main() {
        for word, from scripts/checkGuideAsk.sb.json (after -> before, generated against backend d388019 and proven to undo
        to it). BEFORE: SA's, TFX's, TM's and TF's hunks only. */
     const SB_HUNKS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkGuideAsk.sb.json"), "utf8"));
+    /* CMD 2026-12-22: POST /api/oracle reads this week's active orders on one line (read 7) and sets it above NO_INVENTION_RULE.
+       Read away first, word for word, from scripts/checkGuideAsk.cmd.json (after -> before, generated against backend 232f01b
+       and proven to undo to it). BEFORE: SB's, SA's, TFX's, TM's and TF's hunks only. */
+    const CMD_HUNKS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkGuideAsk.cmd.json"), "utf8"));
     const tfUndo = (x, list) => { if (x === null) return null; for (const [after, before] of list) { if (x.split(after).length !== 2) return null; x = x.split(after).join(before); } return x; };
     const differ = names.filter(n => { const raw = fnOf(require("./_unthemed").unthemed(FILES[PRESENCE]), n); const a = fx3Undo(n, n === "sendMsg" ? tfUndo(tfUndo(raw, TM_HUNKS.sendMsg), TF_HUNKS.sendMsg) : raw), b = fnOf(BASE_PRESENCE, n); return !a || a !== b; });
     check("G6. the Oracle's " + names.length + " functions in the mist are byte-identical to frontend " + FRONT_BASE, differ.length === 0, differ.join(","));
@@ -558,7 +562,7 @@ async function main() {
        must still match. checkOracleChart holds the block. */
     const OB_FROM = "\n\n      /* NAMED (Dec 17 2026, OB): THE CHART BLOCK.", OB_TO = " transits or partners.\";\n      }";
     const obUndo = src => { const i = src ? src.indexOf(OB_FROM) : -1, j = i < 0 ? -1 : src.indexOf(OB_TO, i); return i < 0 || j < 0 ? null : src.slice(0, i) + src.slice(j + OB_TO.length); };
-    check("G6. POST /api/oracle is byte-identical to backend " + BACK_BASE + ", less OB's CHART block and TF's, TM's and TFX's hunks", !!obUndo(tfUndo(tfUndo(tfUndo(tfUndo(tfUndo(oracleOf(SRC), SB_HUNKS.oracle), SA_HUNKS.oracle), TFX_HUNKS.oracle), TM_HUNKS.oracle), TF_HUNKS.oracle)) && obUndo(tfUndo(tfUndo(tfUndo(tfUndo(tfUndo(oracleOf(SRC), SB_HUNKS.oracle), SA_HUNKS.oracle), TFX_HUNKS.oracle), TM_HUNKS.oracle), TF_HUNKS.oracle)) === oracleOf(BASE_SERVER));   // SB 2026-12-21: SB's hunks read away first. BEFORE: SA's came first   // SA 2026-12-21: SA's hunks read away first. BEFORE: TFX's came first   // TFX 2026-12-20: TFX's hunks read away first. BEFORE: TM's then TF's
+    check("G6. POST /api/oracle is byte-identical to backend " + BACK_BASE + ", less OB's CHART block and TF's, TM's and TFX's hunks", !!obUndo(tfUndo(tfUndo(tfUndo(tfUndo(tfUndo(tfUndo(oracleOf(SRC), CMD_HUNKS.oracle), SB_HUNKS.oracle), SA_HUNKS.oracle), TFX_HUNKS.oracle), TM_HUNKS.oracle), TF_HUNKS.oracle)) && obUndo(tfUndo(tfUndo(tfUndo(tfUndo(tfUndo(tfUndo(oracleOf(SRC), CMD_HUNKS.oracle), SB_HUNKS.oracle), SA_HUNKS.oracle), TFX_HUNKS.oracle), TM_HUNKS.oracle), TF_HUNKS.oracle)) === oracleOf(BASE_SERVER));   // CMD 2026-12-22: CMD's hunks read away first. BEFORE: SB's came first   // SB 2026-12-21: SB's hunks read away first. BEFORE: SA's came first   // SA 2026-12-21: SA's hunks read away first. BEFORE: TFX's came first   // TFX 2026-12-20: TFX's hunks read away first. BEFORE: TM's then TF's
   }
 
   console.log("\n══ G7. the Privacy page says what Guide sends ══");

@@ -620,6 +620,9 @@ const deletesIn = db => db.log.filter(l => l.op === "delete");
       // each lib pass skips a member whose plan is not active. BEFORE: 19 jobs; AFTER 21.
       moneyNowTick:         { sa: "lib/moneyNow.js", libTick: "moneyNowTick", libPass: "runMoneyNowPass", agent: "oracle", owner: "MONEY_NOW" },
       learningTick:         { sa: "lib/learningEngine.js", libTick: "learningTick", libPass: "runLearningPass", agent: "analytics", owner: "LEARNING_ENGINE" },
+      // CMD 2026-12-22: Termaximus's weekly orders act for members the same way (saTickDeps("oracle"), the lib pass skips a member
+      // whose plan is not active). BEFORE: 23 jobs; AFTER 24.
+      commandTick:          { sa: "lib/command.js", libTick: "commandTick", libPass: "runCommandPass", agent: "oracle", owner: "COMMAND" },
       // SB 2026-12-21: the connection health check and the council act for members: sbTickDeps is saTickDeps("oracle") underneath
       // (its fail-closed planLookup), and each lib tick skips a member whose plan is not active. BEFORE: 21 jobs; AFTER 23.
       healthTick:           { sb: "lib/council.js", libTick: "healthTick" },

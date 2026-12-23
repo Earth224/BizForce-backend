@@ -63,6 +63,8 @@ const CONNECTION_HEALTH = require("./lib/connectionHealth");
 const COUNCIL = require("./lib/council");
 // ACT 2026-12-22: the Activate BizForce card's progress and step 9 (lib/activation.js). BEFORE: no such module.
 const ACTIVATION = require("./lib/activation");
+// CMD 2026-12-22: Termaximus's weekly orders (lib/command.js). BEFORE: no such module.
+const COMMAND = require("./lib/command");
 var splitAgentCachedPrefix = require("./config/brain").splitCachedPrefix;
 const { RichText } = require("@atproto/api");
 const { startLeadRadar, bskyGate } = require("./leadRadar");
@@ -2229,7 +2231,9 @@ async function orchestrateAgentWorkflow(options) {
 
       // SA 2026-12-21: the member's applied lessons for the sales agent (read every call; none, and the prompt is as it was). BEFORE: none.
       var salesLessons = await LEARNING_ENGINE.lessonsFor({ supabase: supabase, userId: userId, agentType: "sales" });
-      var salesSharedPrompt = buildAgentSystemPrompt(SALES_AGENT_BRAIN, salesBusinessProfile, salesLiveStats, salesMemoriesForBrain, undefined, undefined, { agentType: "sales", lessons: salesLessons });
+      // CMD 2026-12-22: the Sales agent's active order this week. BEFORE: lessons only
+      var salesWeekOrder = await COMMAND.orderFor({ supabase: supabase, userId: userId, agentType: "sales" });
+      var salesSharedPrompt = buildAgentSystemPrompt(SALES_AGENT_BRAIN, salesBusinessProfile, salesLiveStats, salesMemoriesForBrain, undefined, undefined, { agentType: "sales", lessons: salesLessons, order: salesWeekOrder });
       var salesHandoffLanguageTag = await resolvePreferredLanguage(userId);
 
       var salesHandoffPrompt =
@@ -19917,7 +19921,8 @@ if (memoryResult.error) {
     // SA 2026-12-21: the member's applied lessons for this agent, and those shared with it (read every call, so an Undo
     // is gone from the very next run; none, and the prompt is as it was). BEFORE: none.
     var agentLessons = await LEARNING_ENGINE.lessonsFor({ supabase: supabase, userId: userId, agentType: agentType });
-    var sharedSystemPrompt = buildAgentSystemPrompt(agentBrain, businessProfile, liveStats, combinedMemoriesForBrain, specialistNotes, undefined, { agentType: agentType, lessons: agentLessons });
+    var agentWeekOrder = await COMMAND.orderFor({ supabase: supabase, userId: userId, agentType: agentType });   // CMD 2026-12-22: the agent's active order this week. BEFORE: lessons only
+    var sharedSystemPrompt = buildAgentSystemPrompt(agentBrain, businessProfile, liveStats, combinedMemoriesForBrain, specialistNotes, undefined, { agentType: agentType, lessons: agentLessons, order: agentWeekOrder });
     /* The member's own preferences and pinned examples for this agent, placed
        BELOW the system prompt, the safety rules and the approval status, and
        never above them; "" when the member has said nothing, so the prompt is
@@ -23195,7 +23200,9 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
       // SA 2026-12-21: the counts of this member's last 30 ratings ("" under 3) and this week's MONEY NOW brief ("" when
       // there is none); both data, both fail soft. BEFORE: neither was read.
       ORACLE_RATINGS.feedbackBlock({ supabase: supabase, userId: req.user.id }),
-      MONEY_NOW.briefBlock({ supabase: supabase, now: oracleTmNow })
+      MONEY_NOW.briefBlock({ supabase: supabase, now: oracleTmNow }),
+      // CMD 2026-12-22: this week's active orders on one line ("" when none); data, fails soft. BEFORE: not read.
+      COMMAND.oracleOrdersLine({ supabase: supabase, userId: req.user.id, now: oracleTmNow })
     ]);
     var oracleWebPlan = oracleTmReads[4];
     var oracleAwareness = [
@@ -23206,6 +23213,7 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
       oracleTmReads[3], TERMAXIMUS_MEMORY.COUNCIL_RULE,
       oracleWebPlan.usedUp ? TERMAXIMUS_MEMORY.WEB_SEARCH_USED_UP_LINE : "",
       oracleTmReads[5], oracleTmReads[6],   // SA 2026-12-21: feedback counts and MONEY NOW, above NO_INVENTION_RULE. BEFORE: not there
+      oracleTmReads[7],   // CMD 2026-12-22: this week's orders, above NO_INVENTION_RULE. BEFORE: not there
       TERMAXIMUS_TOOLS.TOOLS_RULE   // SB 2026-12-21: read with the tools, propose through propose_action, end with next_best_move. BEFORE: not there
     ];
     var oracleAssembled = buildAgentSystemPrompt(oracleSystemPrompt(), businessProfile, oracleLiveStats, oracleMemoriesForBrain, undefined,
@@ -27626,7 +27634,8 @@ app.post("/api/agents/seo/optimize", requireAuth, requireActiveSubscription, aiL
       "Be specific to the actual extracted content above, not generic advice — quote the actual title, headings, and alt text you are replacing.";
 
     var seoLessons = await LEARNING_ENGINE.lessonsFor({ supabase: supabase, userId: userId, agentType: "seo" });   // SA 2026-12-21: as above. BEFORE: none
-    var sharedSystemPrompt = buildAgentSystemPrompt(seoAgentBrain, businessProfile, liveStats, memoriesForBrain, undefined, undefined, { agentType: "seo", lessons: seoLessons });
+    var seoWeekOrder = await COMMAND.orderFor({ supabase: supabase, userId: userId, agentType: "seo" });   // CMD 2026-12-22: the SEO agent's active order this week. BEFORE: lessons only
+    var sharedSystemPrompt = buildAgentSystemPrompt(seoAgentBrain, businessProfile, liveStats, memoriesForBrain, undefined, undefined, { agentType: "seo", lessons: seoLessons, order: seoWeekOrder });
     var seoOptimizeLanguageTag = await resolvePreferredLanguage(userId);
 
     var finalPrompt =
@@ -47926,6 +47935,34 @@ app.put("/api/learning-settings", requireAuth, async function (req, res, next) {
   }
 });
 
+/* CMD 2026-12-22: TERMAXIMUS'S ORDERS THIS WEEK (lib/command.js). The signed-in member's own orders only (id AND user_id,
+   else 404); a wrong move is 409; GET throws on a failed read. Before migration 236 each answers 503 "not available
+   just now". BEFORE: none of these routes. */
+function cmdUnavailable(res) { return res.status(503).json({ error: "Orders are not available just now." }); }
+app.get("/api/orders", requireAuth, async function (req, res, next) {
+  try {
+    return res.json(await COMMAND.listThisWeek({ supabase: supabase, userId: req.user.id }));
+  } catch (error) {
+    if (COMMAND.missingTable(error)) return cmdUnavailable(res);
+    next(error);
+  }
+});
+function cmdMoveRoute(move) {
+  return async function (req, res, next) {
+    try {
+      var moved = await COMMAND.moveOrder({ supabase: supabase, userId: req.user.id, id: req.params.id, move: move, text: req.body ? req.body.text : undefined });
+      return res.status(moved.status).json(moved.body);
+    } catch (error) {
+      if (COMMAND.missingTable(error)) return cmdUnavailable(res);
+      next(error);
+    }
+  };
+}
+app.post("/api/orders/:id/approve", requireAuth, cmdMoveRoute("approve"));
+app.put("/api/orders/:id", requireAuth, cmdMoveRoute("edit"));
+app.post("/api/orders/:id/cancel", requireAuth, cmdMoveRoute("cancel"));
+app.post("/api/orders/:id/restore", requireAuth, cmdMoveRoute("restore"));
+
 app.get("/api/agent-autonomy", requireAuth, async function (req, res, next) {
   try {
     const { data, error } = await supabase
@@ -60113,6 +60150,8 @@ function sbTickDeps() {
 function healthTick() { return COUNCIL.healthTick(sbTickDeps()); }
 function councilBriefTick() { return COUNCIL.councilTick(sbTickDeps()); }
 function learningTick() { return LEARNING_ENGINE.learningTick(saTickDeps("analytics")); }
+// CMD 2026-12-22: the weekly orders: saTickDeps("oracle") (saModelCall: the daily cap and the ledger; planLookup per member). BEFORE: none
+function commandTick() { return COMMAND.commandTick(saTickDeps("oracle")); }
 
 async function selfReviewTick() {
   // Cheap first check. It only sees this process's own memory, so it cannot
@@ -61597,6 +61636,17 @@ shutdownControl.setServer(app.listen(PORT, function () {
     console.log("[startup] learningTick scheduled — Mondays 07:30 " + MONEY_NOW.TIMEZONE + ", claimed through job_runs." + LEARNING_ENGINE.JOB_NAME);
   } else {
     console.log("[startup] learningTick disabled (ENABLE_LEARNING_ENGINE not exactly \"true\")");
+  }
+  /* CMD 2026-12-22: Termaximus's weekly orders, Mondays 08:00 Los Angeles (after MONEY NOW 06:30 and the learning engine
+   * 07:30). OFF unless ENABLE_COMMAND_ORDERS is exactly "true"; the tick checks it again and claims its day in job_runs
+   * (weekly_command). No boot-time run. BEFORE: no such job. */
+  if (process.env.ENABLE_COMMAND_ORDERS === "true") {
+    cron.schedule("0 8 * * 1", function () {
+      commandTick().catch(function (err) { console.error("[Command] Scheduled run error:", err.message || err); });
+    }, { timezone: "America/Los_Angeles" });   // CMD 2026-12-22: the literal zone, as above. BEFORE: none.
+    console.log("[startup] commandTick scheduled — Mondays 08:00 " + MONEY_NOW.TIMEZONE + ", claimed through job_runs." + COMMAND.JOB_NAME);
+  } else {
+    console.log("[startup] commandTick disabled (ENABLE_COMMAND_ORDERS not exactly \"true\")");
   }
 
   /* SB 2026-12-21: the connection health check (hourly, minute 0) and the council's alerts and morning brief (hourly,
