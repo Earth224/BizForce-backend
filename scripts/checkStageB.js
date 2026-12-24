@@ -68,7 +68,8 @@ const MUTATIONS = {
   "last-round-tools": [[SERVER, "      if (isLast) oracleRequest.tool_choice = { type: \"none\" };\n", ""]],
   "oracle-no-tools": [[SERVER, "      oracleRequest.tools = TERMAXIMUS_TOOLS.TOOL_DEFS.slice();", "      oracleRequest.tools = [];"]],
   "round-cap-skipped": [[SERVER, "      if (round > 1) await enforceDailyModelCallLimit(req.user.id, \"POST /api/oracle\");", "      if (false) await enforceDailyModelCallLimit(req.user.id, \"POST /api/oracle\");"]],
-  "oracle-fields-dropped": [[SERVER, "    res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleToolFields));", "    res.json({ reply: aiText, message_id: oracleSavedMessageId });"]],
+  // SC 2026-12-23: the reply line also carries fallback: true after a fallback. BEFORE: anchored on the line without it
+  "oracle-fields-dropped": [[SERVER, "    res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleToolFields, oracleFellBack ? { fallback: true } : {}));", "    res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleFellBack ? { fallback: true } : {}));"]],
   "oracle-rule-missing": [[SERVER, "      TERMAXIMUS_TOOLS.TOOLS_RULE   // SB 2026-12-21", "      \"\"   // SB 2026-12-21"]],
   "approve-twice": [[TOOLS, "  if (read.data.status !== \"pending\") return { status: 409,", "  if (false) return { status: 409,"],
     [TOOLS, "  var claimed = await d.supabase.from(PROPOSALS_TABLE).update(claim)\n    .eq(\"id\", d.id).eq(\"user_id\", d.userId).eq(\"status\", \"pending\")", "  var claimed = await d.supabase.from(PROPOSALS_TABLE).update(claim)\n    .eq(\"id\", d.id).eq(\"user_id\", d.userId)"]],

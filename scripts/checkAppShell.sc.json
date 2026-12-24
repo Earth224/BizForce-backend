@@ -1,0 +1,7 @@
+[
+ [
+  "oracle.html",
+  "        if (data && data.reply && typeof window.sbAnswer === \"function\") window.sbAnswer(sbWrap, data);\n        // SC 2026-12-23: one short line under an answer the quicker model gave while the deeper one failed (fallback: true),\n        // in the page's small muted text (.sa-priv). BEFORE: nothing showed it.\n        if (data && data.reply && data.fallback === true && sbWrap) {\n          var scFallback = document.createElement(\"div\");\n          scFallback.className = \"sa-priv sc-fallback\";\n          scFallback.textContent = \"Answered by my quicker mind while my deeper one rests. Ask again for full depth.\";\n          sbWrap.appendChild(scFallback);\n        }\n",
+  "        if (data && data.reply && typeof window.sbAnswer === \"function\") window.sbAnswer(sbWrap, data);\n"
+ ]
+]

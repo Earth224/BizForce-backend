@@ -623,6 +623,9 @@ const deletesIn = db => db.log.filter(l => l.op === "delete");
       // CMD 2026-12-22: Termaximus's weekly orders act for members the same way (saTickDeps("oracle"), the lib pass skips a member
       // whose plan is not active). BEFORE: 23 jobs; AFTER 24.
       commandTick:          { sa: "lib/command.js", libTick: "commandTick", libPass: "runCommandPass", agent: "oracle", owner: "COMMAND" },
+      // SC 2026-12-23: the message batch poll applies answers to requests each weekly pass queued for a member whose plan it had
+      // just checked (the sa passes above); it starts no member's work of its own. BEFORE: 24 jobs; AFTER 25.
+      batchPollTick:        { platform: "polls the weekly jobs' message batches; every request in them passed its pass's plan check at submit" },
       // SB 2026-12-21: the connection health check and the council act for members: sbTickDeps is saTickDeps("oracle") underneath
       // (its fail-closed planLookup), and each lib tick skips a member whose plan is not active. BEFORE: 21 jobs; AFTER 23.
       healthTick:           { sb: "lib/council.js", libTick: "healthTick" },
@@ -689,7 +692,11 @@ const deletesIn = db => db.log.filter(l => l.op === "delete");
         const libSrc = fs.readFileSync(path.join(REPO, k.sa), "utf8");
         const libPass = MUT.definitionOf(libSrc, k.libPass) || "", libTick = MUT.definitionOf(libSrc, k.libTick) || "", depsBody = bodyOf("saTickDeps");
         check("S. " + tick + " -> " + k.sa + " " + k.libPass + " checks entitlement through createPassEntitlementCache (saTickDeps), fail closed",
-          SRC.indexOf("function " + tick + "() { return " + k.owner + "." + k.libTick + "(saTickDeps(\"" + k.agent + "\")); }") !== -1 &&
+          // SC 2026-12-23: or through batchRun, whose tick deps are saTickDeps(agentType) unchanged (lib/batch.js runBatched
+          // replaces only callModel). BEFORE: the direct form only.
+          (SRC.indexOf("function " + tick + "() { return " + k.owner + "." + k.libTick + "(saTickDeps(\"" + k.agent + "\")); }") !== -1 ||
+            (new RegExp("^function " + tick + "\\(\\) \\{ return batchRun\\(\"" + k.agent + "\", \"[a-z_]+\", " + k.owner + "\\." + k.libTick + "\\); \\}$", "m").test(SRC) &&
+              /return BATCH\.runBatched\(\{ env: process\.env, tickDeps: saTickDeps\(agentType\), tick: tick,/.test(SRC))) &&
           /var entitlement = createPassEntitlementCache\(\);/.test(depsBody) && /var got = await entitlement\(userId\); if \(got\.error\) throw got\.error; return got\.plan;/.test(depsBody) &&
           libTick.indexOf(k.libPass + "(") !== -1 && /var plan = await planLookup\(userId\);\s*if \(!plan \|\| plan\.active !== true\) \{ summary\.notEntitled\+\+; continue; \}/.test(libPass));
         continue;

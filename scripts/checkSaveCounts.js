@@ -104,7 +104,8 @@ const MUTATIONS = {
   // SB 2026-12-21: SHELL_REV "sb1" (Stage B: the Oracle's READ chips, proposals, brief and alerts; HQ's Freedom, Connections and Activate). BEFORE: "sb1"
   // ACT 2026-12-22: SHELL_REV "act1" (the Activate BizForce card; HQ's Settings rows and Update progress). BEFORE: "sb1"
   // CMD 2026-12-22: SHELL_REV "cmd1" (Termaximus's orders this week on HQ Lessons). BEFORE: "act1"
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"cmd1\";", "var SHELL_REV = \"pb\";"]]
+  // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"sc1\";", "var SHELL_REV = \"pb\";"]]
 };
 const T = H.setup(__filename, MUTATIONS, [FEED, HTAB, SW]);
 const { FILES, check, finish, J, has } = T;
@@ -156,7 +157,8 @@ function statics() {
   // SB 2026-12-21: SHELL_REV "sb1" (Stage B: the Oracle's READ chips, proposals, brief and alerts; HQ's Freedom, Connections and Activate). BEFORE: "sb1"
   // ACT 2026-12-22: SHELL_REV "act1" (the Activate BizForce card; HQ's Settings rows and Update progress). BEFORE: "sb1"
   // CMD 2026-12-22: SHELL_REV "cmd1" (Termaximus's orders this week on HQ Lessons). BEFORE: "act1"
-  check("S6. sw.js SHELL_REV \"cmd1\"", /\nvar SHELL_REV = "cmd1";/.test(FILES[SW] || ""));
+  // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
+  check("S6. sw.js SHELL_REV \"sc1\"", /\nvar SHELL_REV = "sc1";/.test(FILES[SW] || ""));
 }
 
 /* ══ A. a post in jsdom ══ */

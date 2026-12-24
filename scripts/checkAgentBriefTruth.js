@@ -1236,8 +1236,11 @@ function runTask(agentType, stopReason, opts) {
     // TF 2026-12-20: recordModelCall prices cache tokens with lib/termaximusCore.billedInputTokens. BEFORE: no TERMAXIMUS_CORE here
     // TM 2026-12-20: recordModelCall adds web searches' cost (lib/termaximusMemory, modelCallCostUsd). BEFORE: the core alone
     const c = { supabase: sb, console: { log() {}, warn() {}, error() {} }, TERMAXIMUS_CORE: require(path.join(REPO, "lib", "termaximusCore.js")),
-      TERMAXIMUS_MEMORY: require(path.join(REPO, "lib", "termaximusMemory.js")) };
-    vm.runInNewContext([def("MODEL_PRICES_USD_PER_MILLION"), def("modelCallCostUsd"), def("readUsageTokens"), def("readThinkingTokens"), def("recordModelCall")].join("\n\n") +
+      TERMAXIMUS_MEMORY: require(path.join(REPO, "lib", "termaximusMemory.js")),
+      // SC 2026-12-23: recordModelCall names model_route (lib/modelRouter.js ROUTES) and remembers 237's refusal (its memo).
+      // BEFORE: neither in the sandbox
+      MODEL_ROUTER: require(path.join(REPO, "lib", "modelRouter.js")) };
+    vm.runInNewContext([def("MODEL_PRICES_USD_PER_MILLION"), def("modelCallCostUsd"), def("readUsageTokens"), def("readThinkingTokens"), def("MODEL_CALLS_237_MISSING_UNTIL"), def("recordModelCall")].join("\n\n") +
       "\nthis.read = readThinkingTokens; this.record = recordModelCall;", c);
     return c;
   }

@@ -71,7 +71,8 @@ const MUTATIONS = {
   // SB 2026-12-21: SHELL_REV "sb1" (Stage B: the Oracle's READ chips, proposals, brief and alerts; HQ's Freedom, Connections and Activate). BEFORE: "sb1"
   // ACT 2026-12-22: SHELL_REV "act1" (the Activate BizForce card; HQ's Settings rows and Update progress). BEFORE: "sb1"
   // CMD 2026-12-22: SHELL_REV "cmd1" (Termaximus's orders this week on HQ Lessons). BEFORE: "act1"
-  "shell-not-bumped": [[SW, 'var SHELL_REV = "cmd1";', 'var SHELL_REV = "gl";']],
+  // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
+  "shell-not-bumped": [[SW, 'var SHELL_REV = "sc1";', 'var SHELL_REV = "gl";']],
   "no-settings-entry": [[SETTINGS, '          <a class="sidebar-item" href="/audience.html">', '          <a class="sidebar-item" href="/settings.html">']],
   "lead-view-no-member": [[LR, '    member_id: l.source === "member" ? (l.member_id || l.external_id) : null,', "    member_id: null,"]],
   "chips-order": [[AUJS, '["not_contacted", "Not contacted"], ["contacted", "Contacted"], ["replied", "Replied"]]', '["contacted", "Contacted"], ["not_contacted", "Not contacted"], ["replied", "Replied"]]']]
@@ -137,7 +138,8 @@ function statics() {
   // SB 2026-12-21: SHELL_REV "sb1" (Stage B: the Oracle's READ chips, proposals, brief and alerts; HQ's Freedom, Connections and Activate). BEFORE: "sb1"
   // ACT 2026-12-22: SHELL_REV "act1" (the Activate BizForce card; HQ's Settings rows and Update progress). BEFORE: "sb1"
   // CMD 2026-12-22: SHELL_REV "cmd1" (Termaximus's orders this week on HQ Lessons). BEFORE: "act1"
-  check("S11. sw.js SHELL_REV \"cmd1\"", /\nvar SHELL_REV = "cmd1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW] || ""));
+  // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
+  check("S11. sw.js SHELL_REV \"sc1\"", /\nvar SHELL_REV = "sc1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW] || ""));
   check("S12. Settings: \"Your audience\" opens audience.html (last, every item above where it was); Privacy has \"Let members message me\" on /api/audience/messages-setting",
     /<a class="sidebar-item" href="\/audience\.html">\s*<span>Your audience<\/span>/.test(set) && set.indexOf('data-target="privacy"') < set.indexOf('href="/audience.html"') &&
     /id="acceptToggle"/.test(set) && /Let members message me/.test(set) && /\/api\/audience\/messages-setting", \{ method: "PUT"/.test(set) && /if \(!this\.getAttribute\("data-target"\)\) return;/.test(set));

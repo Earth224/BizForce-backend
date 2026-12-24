@@ -387,7 +387,8 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
   // SB 2026-12-21: SHELL_REV "sb1" (Stage B: the Oracle's READ chips, proposals, brief and alerts; HQ's Freedom, Connections and Activate). BEFORE: "sb1"
   // ACT 2026-12-22: SHELL_REV "act1" (the Activate BizForce card; HQ's Settings rows and Update progress). BEFORE: "sb1"
   // CMD 2026-12-22: SHELL_REV "cmd1" (Termaximus's orders this week on HQ Lessons). BEFORE: "act1"
-  check("S4. sw.js SHELL_REV \"cmd1\" and the shell precaches every coin file", /\nvar SHELL_REV = "cmd1";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
+  // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
+  check("S4. sw.js SHELL_REV \"sc1\" and the shell precaches every coin file", /\nvar SHELL_REV = "sc1";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
 
   /* ── T ── */
   console.log("\n══ T. the temporary folders ══");

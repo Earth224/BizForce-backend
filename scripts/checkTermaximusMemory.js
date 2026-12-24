@@ -116,7 +116,8 @@ const MUTATIONS = {
   "web-unsubscribed-searches": [[MEM, "  if (o.subscribed !== true) return { tool: false, usedUp: false, used: null, on: false };", "  if (false) return { tool: false, usedUp: false, used: null, on: false };"]],
   "web-month-forever": [[MEM, ".gt(\"web_searches\", 0).gte(\"created_at\", start).limit(1000);", ".gt(\"web_searches\", 0).limit(1000);"]],
   "web-free": [[SERVER, "        input.value += TERMAXIMUS_MEMORY.webSearchInputTokens(", "        input.value += 0 * TERMAXIMUS_MEMORY.webSearchInputTokens("]],
-  "web-sources-dropped": [[SERVER, "    res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleToolFields));", "    res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleToolFields, { web_sources: [] }));"]],
+  // SC 2026-12-23: the reply line also carries fallback: true after a fallback. BEFORE: anchored on the line without it
+  "web-sources-dropped": [[SERVER, "    res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleToolFields, oracleFellBack ? { fallback: true } : {}));", "    res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleToolFields, { web_sources: [] }, oracleFellBack ? { fallback: true } : {}));"]],
   "web-no-used-up-line": [[SERVER, "      oracleWebPlan.usedUp ? TERMAXIMUS_MEMORY.WEB_SEARCH_USED_UP_LINE : \"\"", "      \"\""]],
   "web-count-unrecorded": [[SERVER, "        row.web_searches = Math.floor(reportedSearches);", "        row.web_searches = 0;"]],
   "web-per-question-ignored": [[SERVER, "      if (oracleSearchesLeft > 0) oracleRequest.tools.push(TERMAXIMUS_MEMORY.webSearchTool(modelName, oracleSearchesLeft));", "      if (oracleSearchesLeft > 0) oracleRequest.tools.push(TERMAXIMUS_MEMORY.webSearchTool(modelName, 9));"]],

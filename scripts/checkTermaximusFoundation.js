@@ -605,7 +605,8 @@ const firstText = (c) => {
   // SB 2026-12-21: SHELL_REV "sb1" (Stage B: the Oracle's READ chips, proposals, brief and alerts; HQ's Freedom, Connections and Activate). BEFORE: "sb1"
   // ACT 2026-12-22: SHELL_REV "act1" (the Activate BizForce card; HQ's Settings rows and Update progress). BEFORE: "sb1"
   // CMD 2026-12-22: SHELL_REV "cmd1" (Termaximus's orders this week on HQ Lessons). BEFORE: "act1"
-  check("F3. sw.js SHELL_REV \"cmd1\"", /\nvar SHELL_REV = "cmd1";/.test(FILES[SW] || ""));
+  // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
+  check("F3. sw.js SHELL_REV \"sc1\"", /\nvar SHELL_REV = "sc1";/.test(FILES[SW] || ""));
   check("F4. no fetch was made", FETCHES === 0, FETCHES);
   const realModel = (() => { try { return require.cache[rq.resolve("@anthropic-ai/sdk")] ? 1 : 0; } catch (e) { return 0; } })();
   check("F5. every model call was a stub's (" + STUB_CALLS.anthropic + "), and the real SDK was never loaded", STUB_CALLS.anthropic > 20 && realModel === 0, STUB_CALLS.anthropic + " " + realModel);

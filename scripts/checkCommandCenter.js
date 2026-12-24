@@ -846,7 +846,8 @@ const SECTIONS = ["needs_you", "plans", "activity", "autopilot", "outbound", "sp
       // SA 2026-12-21: BEFORE 16; AFTER 18, MONEY NOW (Mondays 06:30) and the learning engine (Mondays 07:30), America/Los_Angeles.
       // SB 2026-12-21: BEFORE 18; AFTER 20, connection health (:00) and the council brief and alerts (:05), every hour UTC.
       // CMD 2026-12-22: BEFORE 20; AFTER 21, Termaximus's weekly orders (Mondays 08:00, America/Los_Angeles).
-      crons.length === 21 && regCron.length === crons.length && matched.every(Boolean) && new Set(matched).size === crons.length,
+      // SC 2026-12-23: BEFORE 21; AFTER 22, the message batch poll (every 15 minutes, UTC).
+      crons.length === 22 && regCron.length === crons.length && matched.every(Boolean) && new Set(matched).size === crons.length,
       JSON.stringify(crons.map((c, i) => [c.expr, matched[i] && matched[i].tick])));
     // NAMED (Nov 23 2026, LR-1): BEFORE server.js's three tracked intervals (and salesAutoConvertTick, now retired). AFTER
     // also the radar's own tick, started and tracked in leadRadar.js (setInterval(radarTick, 300000), tracked as leadRadarTick).

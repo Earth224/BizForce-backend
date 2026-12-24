@@ -65,6 +65,11 @@ const COUNCIL = require("./lib/council");
 const ACTIVATION = require("./lib/activation");
 // CMD 2026-12-22: Termaximus's weekly orders (lib/command.js). BEFORE: no such module.
 const COMMAND = require("./lib/command");
+// SC 2026-12-23: Stage C, Efficiency: the Oracle's model routing, the summary of the older conversation, and the weekly
+// jobs' half-price message batches. Each behind its own switch, all off by default. BEFORE: not required
+const MODEL_ROUTER = require("./lib/modelRouter");
+const HISTORY_SUMMARY = require("./lib/historySummary");
+const BATCH = require("./lib/batch");
 var splitAgentCachedPrefix = require("./config/brain").splitCachedPrefix;
 const { RichText } = require("@atproto/api");
 const { startLeadRadar, bskyGate } = require("./leadRadar");
@@ -17792,6 +17797,9 @@ function readThinkingTokens(usage) {
   return raw;
 }
 
+/* SC 2026-12-23: until migration 237 adds model_calls.batched and model_calls.model_route, an insert naming them is
+   refused; one refusal is remembered for 10 minutes so the ledger does not pay two inserts per call meanwhile. */
+var MODEL_CALLS_237_MISSING_UNTIL = 0;
 async function recordModelCall(details) {
   var d = details || {};
   var route = d.route || null;
@@ -17879,9 +17887,31 @@ async function recordModelCall(details) {
       }
     }
 
+    /* SC 2026-12-23: migration 237's two columns on EVERY row: model_route says how the model was chosen ("deep" or
+       "quick" for a routed Oracle answer, "fallback" for a deep answer the quicker model gave because the deep one failed
+       twice, "fixed" for every other call, the default), and batched says whether it was a half-price message batch
+       (lib/batch.js). BEFORE: neither column. */
+    if (Date.now() >= MODEL_CALLS_237_MISSING_UNTIL) {
+      row.model_route = d.modelRoute || MODEL_ROUTER.ROUTES.FIXED;
+      row.batched = d.batched === true;
+    }
+
     let insertResult = await supabase
       .from("model_calls")
       .insert(row);
+
+    /* SC 2026-12-23: the same rule for migration 237: refused over model_route or batched, one retry without both, and
+       the refusal remembered for 10 minutes. BEFORE: no such columns. */
+    if (insertResult.error && row.model_route !== undefined && /model_route|batched/i.test(insertResult.error.message || "")) {
+      console.error("[ledger] model_calls has no model_route/batched column — migration 237_stage_c_efficiency.sql has not " +
+        "been applied to this database. Re-inserting the row WITHOUT them so the spend is still recorded.");
+      MODEL_CALLS_237_MISSING_UNTIL = Date.now() + 10 * 60 * 1000;
+      delete row.model_route;
+      delete row.batched;
+      insertResult = await supabase
+        .from("model_calls")
+        .insert(row);
+    }
 
     /* SB 2026-12-21: the same rule for migration 235: refused over web_searches, one retry without it. BEFORE: no column. */
     if (insertResult.error && row.web_searches !== undefined && /web_searches/i.test(insertResult.error.message || "")) {
@@ -21840,7 +21870,9 @@ app.post("/api/oracle/knowledge/forget-all", requireAuth, async function (req, r
        cleared: {messages, ratings, memories, lessons}. BEFORE: a failed write went to next(error); success was
        {forgotten, memories, lessons} only. */
     if (!forgot.ok) {
-      var done = Object.keys(forgot.cleared);
+      // SC 2026-12-23: the message the page shows lists the four steps it always named; the summary's count is in cleared
+      // only, so no failure the member could already see reads differently. BEFORE: every key of cleared was listed
+      var done = Object.keys(forgot.cleared).filter(function (k) { return k !== "summary"; });
       console.error("[OracleKnowledge] forget-all stopped at " + forgot.step + ":", forgot.error);
       return res.status(500).json({ forgotten: false, step: forgot.step, cleared: forgot.cleared,
         error: "Forgetting stopped at the " + forgot.step + " step. " + (done.length ? "Already cleared: " + done.map(function (k) { return k + " (" + forgot.cleared[k] + ")"; }).join(", ") + "." : "Nothing was cleared.") + " Please try again." });
@@ -23202,7 +23234,10 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
       ORACLE_RATINGS.feedbackBlock({ supabase: supabase, userId: req.user.id }),
       MONEY_NOW.briefBlock({ supabase: supabase, now: oracleTmNow }),
       // CMD 2026-12-22: this week's active orders on one line ("" when none); data, fails soft. BEFORE: not read.
-      COMMAND.oracleOrdersLine({ supabase: supabase, userId: req.user.id, now: oracleTmNow })
+      COMMAND.oracleOrdersLine({ supabase: supabase, userId: req.user.id, now: oracleTmNow }),
+      // SC 2026-12-23: the summary of the conversation older than the last 20 messages ("" when ENABLE_HISTORY_SUMMARY is
+      // off, before 237, or when there is none); data, fails soft. BEFORE: not read.
+      HISTORY_SUMMARY.readBlock({ supabase: supabase, userId: req.user.id, env: process.env })
     ]);
     var oracleWebPlan = oracleTmReads[4];
     var oracleAwareness = [
@@ -23214,6 +23249,7 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
       oracleWebPlan.usedUp ? TERMAXIMUS_MEMORY.WEB_SEARCH_USED_UP_LINE : "",
       oracleTmReads[5], oracleTmReads[6],   // SA 2026-12-21: feedback counts and MONEY NOW, above NO_INVENTION_RULE. BEFORE: not there
       oracleTmReads[7],   // CMD 2026-12-22: this week's orders, above NO_INVENTION_RULE. BEFORE: not there
+      oracleTmReads[8],   // SC 2026-12-23: EARLIER CONVERSATION, SUMMARISED, above NO_INVENTION_RULE. BEFORE: not there
       TERMAXIMUS_TOOLS.TOOLS_RULE   // SB 2026-12-21: read with the tools, propose through propose_action, end with next_best_move. BEFORE: not there
     ];
     var oracleAssembled = buildAgentSystemPrompt(oracleSystemPrompt(), businessProfile, oracleLiveStats, oracleMemoriesForBrain, undefined,
@@ -23255,12 +23291,25 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
        tool-result turn ends with the same trailing directive, TRAILING_SEAL last.
        BEFORE: one call (Sonnet, retried once, then Haiku), one ledger row, the web search tool alone, and the TM
        "Sources:" line appended to the reply with a termaximus_web_searches row. */
-    var oracleModelNow = "claude-sonnet-5";
+    /* SC 2026-12-23: SMART MODEL ROUTING (lib/modelRouter.js), only when ENABLE_MODEL_ROUTING is "true": a deep
+       question keeps claude-sonnet-5 and 8000 tokens; a quick one (a greeting, thanks, yes or no, navigation help, a
+       short factual follow-up) goes to Haiku with 1200; when unsure, deep. Switch off: claude-sonnet-5 and 8000, as
+       before. Every round's ledger row carries model_route ("deep", "quick", "fixed" when the switch is off, or
+       "fallback"). THE FALLBACK IS NO LONGER SILENT: when the deep model fails twice and Haiku answers, the ledger rows
+       say "fallback" and the reply carries fallback: true, which oracle.html shows as one short line under the answer.
+       BEFORE: model "claude-sonnet-5" and max_tokens 8000 always; the fallback showed nothing and the ledger row named
+       only the model. */
+    var oracleRouted = MODEL_ROUTER.enabled(process.env)
+      ? MODEL_ROUTER.routeOracle({ text: String((req.body && req.body.message) || ""), attachments: uploadedFiles, history: messages.slice(0, -1) })
+      : null;
+    var oraclePlan = MODEL_ROUTER.planFor(oracleRouted ? oracleRouted.route : MODEL_ROUTER.ROUTES.DEEP);
+    var oracleFellBack = false;
+    var oracleModelNow = oraclePlan.model;
     var oracleSearchesLeft = oracleWebPlan.tool ? (oracleWebPlan.maxUses || 0) : 0;
     function oracleModelCall(modelName, roundMessages, isLast) {
       var oracleRequest = {
         model:      modelName,
-        max_tokens: 8000,
+        max_tokens: oraclePlan.maxTokens,   // SC 2026-12-23: 8000 deep, 1200 quick. BEFORE: 8000
         system:     oracleSystemBlocks,
         messages:   roundMessages
       };
@@ -23287,6 +23336,7 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
             console.error("[oracle] claude-sonnet-5 failed twice, falling back to haiku:", oracleErrorClass(retryErr));
             TERMAXIMUS_CORE.logGuard({ supabase: supabase, userId: req.user.id, surface: oracleGuardSurface, kind: "model_fallback", excerpt: oracleErrorClass(retryErr) });
             oracleModelNow = "claude-haiku-4-5-20251001";
+            oracleFellBack = true;   // SC 2026-12-23: said out loud (ledger and reply). BEFORE: silent
             roundResponse = await oracleModelCall(oracleModelNow, roundMessages, isLast);
           }
         }
@@ -23298,7 +23348,9 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
         route:     "POST /api/oracle",
         model:     roundResponse && roundResponse.model,
         usage:     roundResponse && roundResponse.usage,
-        webSearchOffered: webOffered
+        webSearchOffered: webOffered,
+        // SC 2026-12-23: how this round's model was chosen. BEFORE: not recorded
+        modelRoute: oracleFellBack ? MODEL_ROUTER.ROUTES.FALLBACK : (oracleRouted ? oracleRouted.route : MODEL_ROUTER.ROUTES.FIXED)
       });
       if (webOffered) oracleSearchesLeft = Math.max(0, oracleSearchesLeft - TERMAXIMUS_MEMORY.webSearchesUsed(roundResponse && roundResponse.usage));
       return roundResponse;
@@ -23377,7 +23429,17 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
         if (proposalLink && proposalLink.error) console.error("[oracle] proposal not linked to its answer:", proposalLink.error.message);
       } catch (linkErr) { console.error("[oracle] proposal not linked to its answer:", linkErr.message || linkErr); }
     }
-    res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleToolFields));
+    // SC 2026-12-23: fallback: true only when the quicker model answered because the deeper one failed. BEFORE: not sent
+    res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleToolFields, oracleFellBack ? { fallback: true } : {}));
+
+    /* SC 2026-12-23: HISTORY COMPRESSION, after the reply, only when ENABLE_HISTORY_SUMMARY is "true": the messages
+       older than the last 20 and not yet summarised are folded into oracle_summaries by one Haiku call (at most once
+       every 10 new messages; saModelCall, so the daily cap and the ledger apply). Never blocks or changes the reply.
+       BEFORE: nothing older than the last 20 messages was kept in view. */
+    if (HISTORY_SUMMARY.enabled(process.env)) {
+      HISTORY_SUMMARY.maybeFold({ supabase: supabase, callModel: saModelCall("oracle"), userId: req.user.id, env: process.env })
+        .catch(function (foldErr) { console.error("[oracle] history summary not written:", (foldErr && foldErr.message) || foldErr); });
+    }
 
     // 9. Write a concise agent_memory row scoped to agent_type "oracle" —
     //    extends the same central-brain memory table the other agents use
@@ -59907,6 +59969,12 @@ async function runSelfReviewPass() {
   var ceilingReached = false;
 
   var maxPerTick = selfReviewMaxPerTick();
+  // SC 2026-12-23: with ENABLE_BATCH_JOBS "true", the narratives go in one message batch (lib/batch.js); queued ones count
+  // toward the ceiling and are not failures. BEFORE: one direct call per review, always.
+  var srQueued = 0;
+  var srBatch = BATCH.enabled(process.env)
+    ? BATCH.collector(Object.assign({ direct: saModelCall("executive") }, batchCollectorDeps("executive", "self_review")))
+    : null;
 
   /* ── THE ENTITLEMENT GATE ───────────────────────────────────────────────
      CONSENT IS NOT ENTITLEMENT, AND THIS PASS USED TO READ ONLY THE FIRST.
@@ -60005,7 +60073,7 @@ async function runSelfReviewPass() {
     for (var p = 0; p < SELF_REVIEW_PERIOD_TYPES.length; p++) {
       var periodType = SELF_REVIEW_PERIOD_TYPES[p];
 
-      if (generated >= maxPerTick) {
+      if (generated + srQueued >= maxPerTick) {   // SC 2026-12-23: queued counted. BEFORE: generated >= maxPerTick
         ceilingReached = true;
         break;
       }
@@ -60046,6 +60114,8 @@ async function runSelfReviewPass() {
         var review = await generateSelfReview({
           supabase:          supabase,
           callAnthropicText: function (selfReviewPrompt, selfReviewMaxTokens) {
+            // SC 2026-12-23: the batch collector when ENABLE_BATCH_JOBS is "true". BEFORE: always the direct call below
+            if (srBatch) return srBatch.callModel(selfReviewPrompt, selfReviewMaxTokens, undefined, userId, "generateSelfReview (" + periodType + ")");
             return callAnthropicText(selfReviewPrompt, selfReviewMaxTokens, userId, undefined, {
               user_id: userId,
               agent_type: "executive",
@@ -60056,6 +60126,9 @@ async function runSelfReviewPass() {
           periodType:        periodType,
           now:               new Date()
         });
+
+        // SC 2026-12-23: queued in the batch: not a failure. BEFORE: no such case
+        if (srBatch && srBatch.wasDeferred(userId, "generateSelfReview (" + periodType + ")")) { srQueued += 1; continue; }
 
         if (!review) {
           noteFailure(userId, periodType, "generateSelfReview returned null; nothing was written");
@@ -60081,11 +60154,14 @@ async function runSelfReviewPass() {
       }
     }
 
-    if (generated >= maxPerTick) {
+    if (generated + srQueued >= maxPerTick) {   // SC 2026-12-23: queued counted. BEFORE: generated >= maxPerTick
       ceilingReached = true;
       break;
     }
   }
+
+  // SC 2026-12-23: the collected narratives go as one batch (a failed submit falls back to direct calls). BEFORE: none
+  var srBatchResult = srBatch ? await srBatch.submit(batchFallBack) : null;
 
   if (ceilingReached) {
     console.log("[SelfReview] Ceiling reached — " + generated + " generation(s) this tick, ceiling " +
@@ -60096,7 +60172,8 @@ async function runSelfReviewPass() {
     " already complete, " + skippedNotEntitled + " skipped for no active subscription, " +
     failed + " failed, across " + userIds.length + " user(s) opted in.");
 
-  return {
+  // SC 2026-12-23: queued and batch only when batching. BEFORE: the object alone
+  return Object.assign({
     users: userIds.length,
     generated: generated,
     skipped: skipped,
@@ -60104,7 +60181,7 @@ async function runSelfReviewPass() {
     failed: failed,
     firstFailure: firstFailure,
     ceilingReached: ceilingReached
-  };
+  }, srBatch ? { queued: srQueued, batch: srBatchResult } : {});
 }
 
 var selfReviewPassRunning = false;
@@ -60133,7 +60210,78 @@ function saTickDeps(agentType) {
     nowIso: nowIso
   };
 }
-function moneyNowTick() { return MONEY_NOW.moneyNowTick(saTickDeps("oracle")); }
+/* SC 2026-12-23: THE WEEKLY JOBS' HALF-PRICE MESSAGE BATCHES (lib/batch.js), only when ENABLE_BATCH_JOBS is "true".
+   The Money Now member moves, the learning lessons, the command orders and the self-review narratives send their
+   per-member requests as one Anthropic message batch, paid by the platform key; a member whose own key pays goes direct.
+   The daily cap is checked per member at submit. batchPollTick (every 15 minutes, the same switch) applies each answer
+   through the job's own per-member function (the same validator and write path), records it on model_calls with
+   batched true and the real tokens, and falls back to one direct call for an errored, expired, changed or late
+   (20 hours) request. The Money Now platform brief and the morning brief stay direct. Switch off: every job exactly as
+   before. BEFORE: one direct call per member, always. */
+async function batchMessages() {
+  var resolved = await resolveAnthropicKey.withSource(null);
+  return new Anthropic({ apiKey: resolved.key, timeout: 300000 }).messages.batches;
+}
+var BATCH_API = {
+  create:   async function (body) { return (await batchMessages()).create(body); },
+  retrieve: async function (id) { return (await batchMessages()).retrieve(id); },
+  results:  async function (id) { return (await batchMessages()).results(id); },
+  cancel:   async function (id) { return (await batchMessages()).cancel(id); }
+};
+var BATCH_AGENT_TYPE = { money_now_moves: "oracle", learning_lessons: "analytics", command_orders: "oracle",
+  self_review_daily: "executive", self_review_weekly: "executive", self_review_monthly: "executive" };
+function batchCollectorDeps(agentType, jobName) {
+  return {
+    supabase: supabase,
+    client: BATCH_API,
+    enforceCap: function (userId, route) { return enforceDailyModelCallLimit(userId, route); },
+    isPlatformFunded: async function (userId) { var k = await resolveAnthropicKey.withSource(userId); return k.source === "platform"; },
+    contentFor: agentCallContent,
+    jobName: jobName,
+    agentType: agentType
+  };
+}
+/* The job's own per-member function for one batched request, run with the given callModel and the submit time. */
+async function batchApply(kind, userId, opts, callModel) {
+  var now = opts && opts.now ? new Date(opts.now) : new Date();
+  var agentTypes = Object.keys(AGENT_SYSTEM_PROMPTS);
+  if (kind === "money_now_moves") {
+    var brief = await MONEY_NOW.readBrief({ supabase: supabase, weekStart: MONEY_NOW.weekStartOf(now) });
+    if (!brief || !brief.body) throw new Error("no MONEY NOW brief for the week of " + MONEY_NOW.weekStartOf(now));
+    return MONEY_NOW.generateMemberMoves({ supabase: supabase, callModel: callModel, userId: userId, brief: brief.body, agentTypes: agentTypes, now: now });
+  }
+  if (kind === "learning_lessons") return LEARNING_ENGINE.generateLessons({ supabase: supabase, callModel: callModel, userId: userId, agentTypes: agentTypes, now: now });
+  if (kind === "command_orders") {
+    var agents = await COMMAND.enabledAgents({ supabase: supabase, userId: userId, agentTypes: agentTypes });
+    if (!agents.length) return null;
+    return COMMAND.generateOrders({ supabase: supabase, callModel: callModel, userId: userId, agents: agents, now: now });
+  }
+  var period = /^self_review_(daily|weekly|monthly)$/.exec(kind);
+  if (period) {
+    return generateSelfReview({ supabase: supabase, userId: userId, periodType: period[1], now: now,
+      callAnthropicText: function (prompt, maxTokens) { return callModel(prompt, maxTokens, undefined, userId, "generateSelfReview (" + period[1] + ")"); } });
+  }
+  throw new Error("unknown batch kind " + kind);
+}
+/* One direct call (saModelCall: the daily cap and the ledger) for a request the batch could not answer. */
+function batchFallBack(kind, userId, opts) {
+  return batchApply(kind, userId, opts, saModelCall(BATCH_AGENT_TYPE[kind] || "oracle"));
+}
+function batchRecord(o) {
+  return recordModelCall({ userId: o.userId, agentType: o.agentType, route: o.route, model: o.model, usage: o.usage,
+    fundedBy: "platform", batched: true, modelRoute: MODEL_ROUTER.ROUTES.FIXED });
+}
+function batchRun(agentType, jobName, tick) {
+  return BATCH.runBatched({ env: process.env, tickDeps: saTickDeps(agentType), tick: tick,
+    collectorDeps: batchCollectorDeps(agentType, jobName), fallBack: batchFallBack });
+}
+function batchPollTick() {
+  return BATCH.batchPollTick({ supabase: supabase, client: BATCH_API, env: process.env, now: new Date(),
+    record: batchRecord, apply: batchApply, fallBack: batchFallBack });
+}
+// SC 2026-12-23: through batchRun (lib/batch.js; with ENABLE_BATCH_JOBS off, exactly the tick as it was).
+// BEFORE: the MONEY NOW lib tick called directly with saTickDeps for the oracle.
+function moneyNowTick() { return batchRun("oracle", "money_now_moves", MONEY_NOW.moneyNowTick); }
 /* SB 2026-12-21: the two hourly Stage B jobs, each switched off unless its variable is exactly "true" (ENABLE_HEALTH_CHECK,
    ENABLE_COUNCIL_BRIEF), each claimed per hour through job_runs, each only for members with member_activation.active.
    The brief's model call is saModelCall (the daily cap and the ledger). BEFORE: no such jobs. */
@@ -60149,9 +60297,11 @@ function sbTickDeps() {
 }
 function healthTick() { return COUNCIL.healthTick(sbTickDeps()); }
 function councilBriefTick() { return COUNCIL.councilTick(sbTickDeps()); }
-function learningTick() { return LEARNING_ENGINE.learningTick(saTickDeps("analytics")); }
+// SC 2026-12-23: through batchRun. BEFORE: the learning engine's lib tick called directly with saTickDeps for analytics.
+function learningTick() { return batchRun("analytics", "learning_lessons", LEARNING_ENGINE.learningTick); }
 // CMD 2026-12-22: the weekly orders: saTickDeps("oracle") (saModelCall: the daily cap and the ledger; planLookup per member). BEFORE: none
-function commandTick() { return COMMAND.commandTick(saTickDeps("oracle")); }
+// SC 2026-12-23: through batchRun. BEFORE: the command lib tick called directly with saTickDeps for the oracle.
+function commandTick() { return batchRun("oracle", "command_orders", COMMAND.commandTick); }
 
 async function selfReviewTick() {
   // Cheap first check. It only sees this process's own memory, so it cannot
@@ -61647,6 +61797,17 @@ shutdownControl.setServer(app.listen(PORT, function () {
     console.log("[startup] commandTick scheduled — Mondays 08:00 " + MONEY_NOW.TIMEZONE + ", claimed through job_runs." + COMMAND.JOB_NAME);
   } else {
     console.log("[startup] commandTick disabled (ENABLE_COMMAND_ORDERS not exactly \"true\")");
+  }
+
+  /* SC 2026-12-23: the message batch poll, every 15 minutes. OFF unless ENABLE_BATCH_JOBS is exactly "true"; the tick
+   * checks it again and claims the quarter hour in job_runs (batch_poll). No boot-time run. BEFORE: no such job. */
+  if (process.env.ENABLE_BATCH_JOBS === "true") {
+    cron.schedule("*/15 * * * *", function () {
+      batchPollTick().catch(function (err) { console.error("[Batch] Scheduled run error:", err.message || err); });
+    }, { timezone: "UTC" });
+    console.log("[startup] batchPollTick scheduled — every 15 minutes, claimed through job_runs." + BATCH.POLL_JOB_NAME);
+  } else {
+    console.log("[startup] batchPollTick disabled (ENABLE_BATCH_JOBS not exactly \"true\")");
   }
 
   /* SB 2026-12-21: the connection health check (hourly, minute 0) and the council's alerts and morning brief (hourly,

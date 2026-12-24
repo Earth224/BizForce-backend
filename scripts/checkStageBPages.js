@@ -688,7 +688,8 @@ async function swRun() {
     check("W3. no url keeps the old behaviour: focus an open window, or open \"/\"; another site's url is never opened", J(s.clickRoot) === J(["w1 focus"]) && J(s.clickNoData) === J(["open /"]) && J(s.clickEvil) === J(["open /"]), J([s.clickRoot, s.clickNoData, s.clickEvil]));
     // ACT 2026-12-22: "act1". BEFORE: "sb1".
     // CMD 2026-12-22: SHELL_REV "cmd1" (Termaximus's orders this week on HQ Lessons). BEFORE: "act1"
-    check("W4. sw.js SHELL_REV \"cmd1\"", /\nvar SHELL_REV = "cmd1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW] || ""));
+    // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
+    check("W4. sw.js SHELL_REV \"sc1\"", /\nvar SHELL_REV = "sc1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW] || ""));
   }
   const calls = Object.keys(R).filter(k => k[0] === "o").map(k => R[k].modelCalls);
   if (RUN_OR) check("Z1. no request left for any host but this page's server and the API host (answered here); the Oracle answered by the stub only", calls.length === SIZES.length && calls.every(n => n === 6), J(calls));

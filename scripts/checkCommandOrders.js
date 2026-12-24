@@ -51,7 +51,8 @@ const MUTATIONS = {
   "no-substance-called": [[CMD, "  if (!gathered.substance) return { rows: [], called: false };\n", ""]],
   "test-account-called": [[CMD, "      if (isTestAccount({ id: userId })) { summary.testAccounts++; continue; }\n", ""]],
   "not-entitled-called": [[CMD, "      if (!plan || plan.active !== true) { summary.notEntitled++; continue; }\n", ""]],
-  "ceiling-ignored": [[CMD, "      if (summary.called >= ceiling) { summary.ceilingReached = true; break; }\n", ""]],
+  // SC 2026-12-23: the ceiling line also counts members queued in a message batch. BEFORE: anchored on "summary.called >= ceiling"
+  "ceiling-ignored": [[CMD, "      if (summary.called + (summary.queued || 0) >= ceiling) { summary.ceilingReached = true; break; }\n", ""]],
   "one-failure-stops": [[CMD, "      say.error(\"[Command] user \" + userId + \" failed: \" + detail);", "      throw err;"]],
   "unknown-agent-kept": [[CMD, "if (typeof o.agent_type !== \"string\" || types.indexOf(o.agent_type) === -1 || seen.indexOf", "if (typeof o.agent_type !== \"string\" || seen.indexOf"]],
   "invented-title-kept": [[CMD, "    if (!numbersKnown(title, allowed) || !numbersKnown(body, allowed)) return;", ""]],
@@ -78,7 +79,8 @@ const MUTATIONS = {
   "oracle-line-any-status": [[CMD, ".eq(\"week_start\", weekOf(now)).eq(\"status\", \"active\")\n      .order(", ".eq(\"week_start\", weekOf(now))\n      .order("],
     [CMD, "return o && o.status === \"active\" && o.title;", "return o && o.title;"]],
   "server-cron-ungated": [[SERVER, "  if (process.env.ENABLE_COMMAND_ORDERS === \"true\") {", "  if (true) {"]],
-  "server-tick-no-ledger": [[SERVER, "function commandTick() { return COMMAND.commandTick(saTickDeps(\"oracle\")); }", "function commandTick() { return COMMAND.commandTick({ supabase: supabase, env: process.env, now: new Date(), nowIso: nowIso }); }"]],
+  // SC 2026-12-23: the tick now goes through batchRun (saTickDeps underneath). BEFORE: anchored on the direct saTickDeps form
+  "server-tick-no-ledger": [[SERVER, "function commandTick() { return batchRun(\"oracle\", \"command_orders\", COMMAND.commandTick); }", "function commandTick() { return COMMAND.commandTick({ supabase: supabase, env: process.env, now: new Date(), nowIso: nowIso }); }"]],
   "move-other-member": [[CMD, "var cur = await supabase.from(ORDERS_TABLE).select(ORDER_COLUMNS).eq(\"id\", id).eq(\"user_id\", userId).maybeSingle();", "var cur = await supabase.from(ORDERS_TABLE).select(ORDER_COLUMNS).eq(\"id\", id).maybeSingle();"]],
   "approve-from-active": [[CMD, "approve: { from: [\"waiting\"],", "approve: { from: [\"waiting\", \"active\"],"]],
   "cancel-from-cancelled": [[CMD, "cancel: { from: [\"waiting\", \"active\"],", "cancel: { from: [\"waiting\", \"active\", \"cancelled\"],"]],
@@ -297,7 +299,10 @@ async function main() {
     ok(survived.failed === 1 && c3.map(c => c.userId).indexOf(secondId) !== -1 && (db3.tables.agent_orders || []).some(r => r.user_id === secondId && r.week_start === WEEK),
       "T12 one member's failure never stops the others", JSON.stringify(survived));
     // the server wiring
-    ok(SRC.indexOf("function commandTick() { return COMMAND.commandTick(saTickDeps(\"oracle\")); }") !== -1 &&
+    // SC 2026-12-23: through batchRun, whose tick deps are saTickDeps(agentType) unchanged (lib/batch.js replaces only callModel,
+    // and only when ENABLE_BATCH_JOBS is "true"). BEFORE: the direct saTickDeps form
+    ok(SRC.indexOf("function commandTick() { return batchRun(\"oracle\", \"command_orders\", COMMAND.commandTick); }") !== -1 &&
+      /function batchRun\(agentType, jobName, tick\) \{\n  return BATCH\.runBatched\(\{ env: process\.env, tickDeps: saTickDeps\(agentType\), tick: tick,/.test(SRC) &&
       /function saTickDeps\(agentType\) \{[\s\S]{0,200}callModel: saModelCall\(agentType\)/.test(SRC) &&
       /function saModelCall\(agentType\) \{[\s\S]{0,700}callAnthropicText\(prompt, maxTokens, userId \|\| null, model, \{ user_id: userId \|\| null, agent_type: agentType, route: route \}\)/.test(SRC),
       "T13 server.js runs the tick with saTickDeps: saModelCall's callAnthropicText (the daily cap and the model_calls ledger) and planLookup");
@@ -391,7 +396,8 @@ async function main() {
     const readsAt = SRC.indexOf("var oracleTmReads = await Promise.all([");
     const reads = SRC.slice(readsAt, SRC.indexOf("]);", readsAt));
     const aw = SRC.slice(SRC.indexOf("var oracleAwareness = ["), SRC.indexOf("TERMAXIMUS_TOOLS.TOOLS_RULE", SRC.indexOf("var oracleAwareness = [")));
-    ok(readsAt !== -1 && /MONEY_NOW\.briefBlock\(\{ supabase: supabase, now: oracleTmNow \}\),\n[^\n]*\n      COMMAND\.oracleOrdersLine\(\{ supabase: supabase, userId: req\.user\.id, now: oracleTmNow \}\)\n {4}$/.test(reads) &&
+    // SC 2026-12-23: the orders stay read 7; SC's summary is read 8 after them. BEFORE: the orders line ended the reads
+    ok(readsAt !== -1 && /MONEY_NOW\.briefBlock\(\{ supabase: supabase, now: oracleTmNow \}\),\n[^\n]*\n      COMMAND\.oracleOrdersLine\(\{ supabase: supabase, userId: req\.user\.id, now: oracleTmNow \}\),\n(?: {6}\/\/[^\n]*\n)*      HISTORY_SUMMARY\.readBlock\([^\n]*\)\n {4}$/.test(reads) &&
       aw.indexOf("oracleTmReads[7],") !== -1, "I17 the Oracle reads this week's orders (read 7) and puts the line in the tail above NO_INVENTION_RULE");
     const line = await COMMAND.oracleOrdersLine({ supabase: fresh, userId: A, now: NOW });
     ok(line.indexOf("sales: Lead with the bundle") !== -1 && line.indexOf("seo: Wait") !== -1 && line.indexOf("Cancelled") === -1 && line.indexOf("Old active") === -1 && line.indexOf("Superseded") === -1,

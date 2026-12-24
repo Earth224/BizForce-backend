@@ -64,7 +64,8 @@ const MUTATIONS = {
   "rating-insert": [[RATINGS, "    .upsert({\n      user_id: userId,", "    .insert({\n      user_id: userId,"]],
   "rating-not-restored": [[SERVER, "return m && oracleRated[String(m.id)] ? Object.assign({}, m, { rating: oracleRated[String(m.id)] }) : m;", "return m;"]],
   // SB 2026-12-21: the reply now carries the tool fields too (Object.assign). BEFORE: the anchor was res.json({ reply: aiText, message_id: oracleSavedMessageId }).
-  "reply-no-message-id": [[SERVER, "res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleToolFields));", "res.json(Object.assign({ reply: aiText, message_id: null }, oracleToolFields));"]],
+  // SC 2026-12-23: the reply line also carries fallback: true after a fallback. BEFORE: anchored on the line without it
+  "reply-no-message-id": [[SERVER, "res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleToolFields, oracleFellBack ? { fallback: true } : {}));", "res.json(Object.assign({ reply: aiText, message_id: null }, oracleToolFields, oracleFellBack ? { fallback: true } : {}));"]],
   "feedback-not-read": [[SERVER, "oracleTmReads[5], oracleTmReads[6]", "oracleTmReads[6]"]],
   "estimate-no-basis": [[MONEY, "        basis != null && Number.isFinite(basis) && numbers.indexOf(basis) !== -1) {", "        true) {"]],
   "unknown-agent-kept": [[MONEY, "if (typeof m.agent_type !== \"string\" || types.indexOf(m.agent_type) === -1) return;", "if (typeof m.agent_type !== \"string\") return;"]],
@@ -539,10 +540,13 @@ const stubModel = (text) => async () => ({ text, model: "stub" });
     !rowsOf(adb, "oracle_messages").some(x => x.user_id === MEMBER) && !rowsOf(adb, "oracle_ratings").some(x => x.user_id === MEMBER) &&
     rowsOf(adb, "oracle_messages").length === 1 && rowsOf(adb, "oracle_messages")[0].id === MSG_OTHER &&
     rowsOf(adb, "oracle_ratings").length === 1 && rowsOf(adb, "oracle_ratings")[0].id === RAT_OTHER, JSON.stringify([rowsOf(adb, "oracle_messages"), rowsOf(adb, "oracle_ratings")]));
-  check("K9. forget-all returns the cleared counts {messages 2, ratings 2, memories 3, lessons 1}",
-    r.body && r.body.forgotten === true && JSON.stringify(r.body.cleared) === JSON.stringify({ messages: 2, ratings: 2, memories: 3, lessons: 1 }), JSON.stringify(r.body));
-  check("K10. the steps run in order: messages, ratings, memories, lessons",
-    JSON.stringify(writesOf(adb).slice(writesBefore).map(q => q.table)) === JSON.stringify(["oracle_messages", "oracle_ratings", "agent_memory", "agent_lessons"]), JSON.stringify(writesOf(adb).slice(writesBefore).map(q => q.table)));
+  // SC 2026-12-23: forget-all also clears the summary of the older conversation (oracle_summaries, a step before memories;
+  // none here, so 0). BEFORE: {messages 2, ratings 2, memories 3, lessons 1}
+  check("K9. forget-all returns the cleared counts {messages 2, ratings 2, summary 0, memories 3, lessons 1}",
+    r.body && r.body.forgotten === true && JSON.stringify(r.body.cleared) === JSON.stringify({ messages: 2, ratings: 2, summary: 0, memories: 3, lessons: 1 }), JSON.stringify(r.body));
+  // SC 2026-12-23: the summary (oracle_summaries) between ratings and memories. BEFORE: messages, ratings, memories, lessons
+  check("K10. the steps run in order: messages, ratings, summary, memories, lessons",
+    JSON.stringify(writesOf(adb).slice(writesBefore).map(q => q.table)) === JSON.stringify(["oracle_messages", "oracle_ratings", "oracle_summaries", "agent_memory", "agent_lessons"]), JSON.stringify(writesOf(adb).slice(writesBefore).map(q => q.table)));
   const failAt = (table) => (q) => q.table === table && q.op !== "select" ? { code: "XX000", message: "stubbed failure" } : null;
   const realErr = console.error; console.error = () => {};
   let kf1, kf2, kfdb1, kfdb2;
@@ -557,7 +561,8 @@ const stubModel = (text) => async () => ({ text, model: "stub" });
     JSON.stringify(kf1.body.cleared) === "{}" && rowsOf(kfdb1, "oracle_ratings").length === 3 && rowsOf(kfdb1, "agent_memory").length === 4 && rowsOf(kfdb1, "agent_lessons")[0].status === "applied", JSON.stringify(kf1.body));
   check("K12. a failure at the memories step: 500 naming it and what was already cleared (messages 2, ratings 2); lessons untouched",
     kf2.status === 500 && kf2.body && kf2.body.forgotten !== true && kf2.body.step === "memories" && /memories step/.test(kf2.body.error || "") &&
-    /Already cleared: messages \(2\), ratings \(2\)\./.test(kf2.body.error || "") && JSON.stringify(kf2.body.cleared) === JSON.stringify({ messages: 2, ratings: 2 }) &&
+    // SC 2026-12-23: cleared counts the summary too (0 here); the message the page shows is word for word as before. BEFORE: { messages 2, ratings 2 }
+    /Already cleared: messages \(2\), ratings \(2\)\./.test(kf2.body.error || "") && JSON.stringify(kf2.body.cleared) === JSON.stringify({ messages: 2, ratings: 2, summary: 0 }) &&
     rowsOf(kfdb2, "agent_memory").length === 4 && rowsOf(kfdb2, "agent_lessons")[0].status === "applied", JSON.stringify(kf2.body));
 
   console.log("\n== L: the learning engine ==");

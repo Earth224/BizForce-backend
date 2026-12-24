@@ -1,0 +1,32 @@
+{
+ "oracle": [
+  [
+   "      // CMD 2026-12-22: this week's active orders on one line (\"\" when none); data, fails soft. BEFORE: not read.\n      COMMAND.oracleOrdersLine({ supabase: supabase, userId: req.user.id, now: oracleTmNow }),\n      // SC 2026-12-23: the summary of the conversation older than the last 20 messages (\"\" when ENABLE_HISTORY_SUMMARY is\n      // off, before 237, or when there is none); data, fails soft. BEFORE: not read.\n      HISTORY_SUMMARY.readBlock({ supabase: supabase, userId: req.user.id, env: process.env })\n    ]);\n",
+   "      // CMD 2026-12-22: this week's active orders on one line (\"\" when none); data, fails soft. BEFORE: not read.\n      COMMAND.oracleOrdersLine({ supabase: supabase, userId: req.user.id, now: oracleTmNow })\n    ]);\n"
+  ],
+  [
+   "      oracleTmReads[7],   // CMD 2026-12-22: this week's orders, above NO_INVENTION_RULE. BEFORE: not there\n      oracleTmReads[8],   // SC 2026-12-23: EARLIER CONVERSATION, SUMMARISED, above NO_INVENTION_RULE. BEFORE: not there\n      TERMAXIMUS_TOOLS.TOOLS_RULE   // SB 2026-12-21: read with the tools, propose through propose_action, end with next_best_move. BEFORE: not there\n",
+   "      oracleTmReads[7],   // CMD 2026-12-22: this week's orders, above NO_INVENTION_RULE. BEFORE: not there\n      TERMAXIMUS_TOOLS.TOOLS_RULE   // SB 2026-12-21: read with the tools, propose through propose_action, end with next_best_move. BEFORE: not there\n"
+  ],
+  [
+   "       \"Sources:\" line appended to the reply with a termaximus_web_searches row. */\n    /* SC 2026-12-23: SMART MODEL ROUTING (lib/modelRouter.js), only when ENABLE_MODEL_ROUTING is \"true\": a deep\n       question keeps claude-sonnet-5 and 8000 tokens; a quick one (a greeting, thanks, yes or no, navigation help, a\n       short factual follow-up) goes to Haiku with 1200; when unsure, deep. Switch off: claude-sonnet-5 and 8000, as\n       before. Every round's ledger row carries model_route (\"deep\", \"quick\", \"fixed\" when the switch is off, or\n       \"fallback\"). THE FALLBACK IS NO LONGER SILENT: when the deep model fails twice and Haiku answers, the ledger rows\n       say \"fallback\" and the reply carries fallback: true, which oracle.html shows as one short line under the answer.\n       BEFORE: model \"claude-sonnet-5\" and max_tokens 8000 always; the fallback showed nothing and the ledger row named\n       only the model. */\n    var oracleRouted = MODEL_ROUTER.enabled(process.env)\n      ? MODEL_ROUTER.routeOracle({ text: String((req.body && req.body.message) || \"\"), attachments: uploadedFiles, history: messages.slice(0, -1) })\n      : null;\n    var oraclePlan = MODEL_ROUTER.planFor(oracleRouted ? oracleRouted.route : MODEL_ROUTER.ROUTES.DEEP);\n    var oracleFellBack = false;\n    var oracleModelNow = oraclePlan.model;\n    var oracleSearchesLeft = oracleWebPlan.tool ? (oracleWebPlan.maxUses || 0) : 0;\n",
+   "       \"Sources:\" line appended to the reply with a termaximus_web_searches row. */\n    var oracleModelNow = \"claude-sonnet-5\";\n    var oracleSearchesLeft = oracleWebPlan.tool ? (oracleWebPlan.maxUses || 0) : 0;\n"
+  ],
+  [
+   "        model:      modelName,\n        max_tokens: oraclePlan.maxTokens,   // SC 2026-12-23: 8000 deep, 1200 quick. BEFORE: 8000\n        system:     oracleSystemBlocks,\n",
+   "        model:      modelName,\n        max_tokens: 8000,\n        system:     oracleSystemBlocks,\n"
+  ],
+  [
+   "            oracleModelNow = \"claude-haiku-4-5-20251001\";\n            oracleFellBack = true;   // SC 2026-12-23: said out loud (ledger and reply). BEFORE: silent\n            roundResponse = await oracleModelCall(oracleModelNow, roundMessages, isLast);\n",
+   "            oracleModelNow = \"claude-haiku-4-5-20251001\";\n            roundResponse = await oracleModelCall(oracleModelNow, roundMessages, isLast);\n"
+  ],
+  [
+   "        usage:     roundResponse && roundResponse.usage,\n        webSearchOffered: webOffered,\n        // SC 2026-12-23: how this round's model was chosen. BEFORE: not recorded\n        modelRoute: oracleFellBack ? MODEL_ROUTER.ROUTES.FALLBACK : (oracleRouted ? oracleRouted.route : MODEL_ROUTER.ROUTES.FIXED)\n      });\n",
+   "        usage:     roundResponse && roundResponse.usage,\n        webSearchOffered: webOffered\n      });\n"
+  ],
+  [
+   "    }\n    // SC 2026-12-23: fallback: true only when the quicker model answered because the deeper one failed. BEFORE: not sent\n    res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleToolFields, oracleFellBack ? { fallback: true } : {}));\n\n    /* SC 2026-12-23: HISTORY COMPRESSION, after the reply, only when ENABLE_HISTORY_SUMMARY is \"true\": the messages\n       older than the last 20 and not yet summarised are folded into oracle_summaries by one Haiku call (at most once\n       every 10 new messages; saModelCall, so the daily cap and the ledger apply). Never blocks or changes the reply.\n       BEFORE: nothing older than the last 20 messages was kept in view. */\n    if (HISTORY_SUMMARY.enabled(process.env)) {\n      HISTORY_SUMMARY.maybeFold({ supabase: supabase, callModel: saModelCall(\"oracle\"), userId: req.user.id, env: process.env })\n        .catch(function (foldErr) { console.error(\"[oracle] history summary not written:\", (foldErr && foldErr.message) || foldErr); });\n    }\n\n",
+   "    }\n    res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleToolFields));\n\n"
+  ]
+ ]
+}
