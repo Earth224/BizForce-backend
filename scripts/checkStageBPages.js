@@ -689,7 +689,8 @@ async function swRun() {
     // ACT 2026-12-22: "act1". BEFORE: "sb1".
     // CMD 2026-12-22: SHELL_REV "cmd1" (Termaximus's orders this week on HQ Lessons). BEFORE: "act1"
     // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
-    check("W4. sw.js SHELL_REV \"sc1\"", /\nvar SHELL_REV = "sc1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW] || ""));
+    // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
+    check("W4. sw.js SHELL_REV \"fw1\"", /\nvar SHELL_REV = "fw1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW] || ""));
   }
   const calls = Object.keys(R).filter(k => k[0] === "o").map(k => R[k].modelCalls);
   if (RUN_OR) check("Z1. no request left for any host but this page's server and the API host (answered here); the Oracle answered by the stub only", calls.length === SIZES.length && calls.every(n => n === 6), J(calls));

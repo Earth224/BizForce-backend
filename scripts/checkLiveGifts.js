@@ -61,7 +61,8 @@ const MUTATIONS = {
   // ACT 2026-12-22: SHELL_REV "act1" (the Activate BizForce card; HQ's Settings rows and Update progress). BEFORE: "sb1"
   // CMD 2026-12-22: SHELL_REV "cmd1" (Termaximus's orders this week on HQ Lessons). BEFORE: "act1"
   // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"sc1\";", "var SHELL_REV = \"au\";"]],
+  // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"fw1\";", "var SHELL_REV = \"au\";"]],
   "translate-big": [[BFG, "82%{transform:translateX(12px) scale(1.07)}", "82%{transform:translateX(40px) scale(1.07)}"]],
   "pin-stays": [[BFG, "    if (rec.el.parentNode) { var w = rec.el.parentNode; w.removeChild(rec.el);", "    if (rec.el.parentNode) { var w = rec.el.parentNode; rec.el.hidden = true;"]],
   "note-stays": [[BFG, "    setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, NOTE_MS);", "    setTimeout(function () { n.hidden = true; }, NOTE_MS);"]],
@@ -141,7 +142,8 @@ function statics() {
   // ACT 2026-12-22: SHELL_REV "act1" (the Activate BizForce card; HQ's Settings rows and Update progress). BEFORE: "sb1"
   // CMD 2026-12-22: SHELL_REV "cmd1" (Termaximus's orders this week on HQ Lessons). BEFORE: "act1"
   // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
-  check("S8. sw.js SHELL_REV \"sc1\"; bf-gifts.js and /assets/gifts/ are not in the shell's precache", /\nvar SHELL_REV = "sc1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw) &&
+  // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
+  check("S8. sw.js SHELL_REV \"fw1\"; bf-gifts.js and /assets/gifts/ are not in the shell's precache", /\nvar SHELL_REV = "fw1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw) &&
     !/["']\/scripts\/bf-gifts\.js["']|["']\/assets\/gifts/.test(code(sw)));
   check("S9. bf-gifts.js loads only with a Live screen (a script element made by bf-live.js, never a page's script tag); the gift files only when the picker opens or a gift plays",
     /s\.src = "\/scripts\/bf-gifts\.js";/.test(bfl) && !/bf-gifts\.js/.test(FILES[HOME] || "") && /var BASE = "\/assets\/gifts\/"/.test(bfg) && /giftsJs\(\)\.catch/.test(bfl));

@@ -351,7 +351,12 @@ const LIVE = userId => row(userId, "past_due", { current_period_start: "2026-09-
       // the once-at-start ID backfill inside the program-only gate, named after emailSequenceTick above it. All three read .active === true
       // only, so the owner's pass and an admin count as members, a lookup that throws counts as not a member, and none grants anything.
       // BEFORE: the list ended at leadRadarStatLine.
-      "getUserPlan in pidChartOf", "getUserPlan in pidChartOf", "getUserPlan in emailSequenceTick"];
+      "getUserPlan in pidChartOf", "getUserPlan in pidChartOf", "getUserPlan in emailSequenceTick",
+      // FW 2026-12-23: one more reader (30). GET /api/first-win asks whether to show the first-visit flow: .active === true only, so the
+      // owner's pass and an admin count as members; a lookup that throws answers an error and the Oracle page stays as it is (the flow
+      // is not shown). It grants nothing: Begin, the answers and the run sit behind requireActiveSubscription (checkFirstWin S2).
+      // BEFORE: the list ended at emailSequenceTick (29).
+      "getUserPlan in /api/first-win"];
     const extra = callers.filter(c => KNOWN.indexOf(c) === -1), missing = KNOWN.filter(c => callers.indexOf(c) === -1);
     check("A. the entitlement readers are exactly the " + KNOWN.length + " listed (a new one must be added here and reviewed)",
       extra.length === 0 && missing.length === 0, "new: " + extra.join(", ") + "; gone: " + missing.join(", "));

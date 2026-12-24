@@ -70,6 +70,7 @@ const COMMAND = require("./lib/command");
 const MODEL_ROUTER = require("./lib/modelRouter");
 const HISTORY_SUMMARY = require("./lib/historySummary");
 const BATCH = require("./lib/batch");
+const FIRST_WIN = require("./lib/firstWin");   // FW 2026-12-23: the first win in 10 minutes (Stage E1). BEFORE: not required
 var splitAgentCachedPrefix = require("./config/brain").splitCachedPrefix;
 const { RichText } = require("@atproto/api");
 const { startLeadRadar, bskyGate } = require("./leadRadar");
@@ -47855,6 +47856,74 @@ app.get("/api/termaximus/proposals", requireAuth, async function (req, res, next
 app.post("/api/termaximus/proposals/:id/approve", requireAuth, requireActiveSubscription, sbProposalRoute("approve"));
 app.post("/api/termaximus/proposals/:id/change", requireAuth, requireActiveSubscription, sbProposalRoute("change"));
 app.post("/api/termaximus/proposals/:id/later", requireAuth, requireActiveSubscription, sbProposalRoute("later"));
+
+/* FW 2026-12-23: THE FIRST WIN IN 10 MINUTES (Stage E1, spec-18; lib/firstWin.js, migration 238). The first-visit flow on the
+   Oracle page: GET /api/first-win says whether to show it (ENABLE_FIRST_WIN, an active subscription, no finished or skipped
+   row); Begin starts the clock once; Skip for now ends it for good; the three answers fill only empty profile fields and an
+   unset freedom number; the run works the four council steps in order (at most three model calls through saModelCall: the
+   daily cap and the ledger) while the page polls the status. Off, or before 238: show false, and the rest answer 403 or 503.
+   BEFORE: none of these routes. */
+function fwOff(res) { return res.status(403).json({ error: "The first win is not switched on." }); }
+function fwFail(res, error, next) {
+  if (error && error.firstWinMissing) return res.status(503).json({ error: error.message });
+  if (error && (error.status === 409 || error.status === 400)) return res.status(error.status).json({ error: error.message });
+  if (sbMissing(error)) return sbUnavailable(res, "The first win");
+  return next(error);
+}
+function fwDeps(req) {
+  return { supabase: supabase, env: process.env, userId: req.user.id, now: function () { return Date.now(); } };
+}
+/* Lead Radar's own Bluesky capture for this one member, with their Fingerprint words: the radar's search gate (its back-off),
+   its keyword cache (each word at most once every 30 minutes) and its per-tick cap. No Fingerprint, no search. */
+async function fwSearchOwnWords(userId) {
+  var fpRow = await supabase.from("lead_fingerprints").select("*").eq("user_id", userId).maybeSingle();
+  if (fpRow.error) throw fpRow.error;
+  if (!fpRow.data) return { searched: 0, reason: "no Fingerprint yet" };
+  var member = { user_id: userId, fp: require("./lib/leadFingerprint").shape(fpRow.data) };
+  return require("./lib/memberRadar").captureBluesky(Object.assign({}, leadRadarMemberDeps, { sb: supabase, bskySearch: require("./leadRadar").bskySearchFor({ logins: 1 }) }), [member], Date.now());
+}
+var fwRunning = {};
+app.get("/api/first-win", requireAuth, async function (req, res, next) {
+  try {
+    return res.json(await FIRST_WIN.getShow(Object.assign(fwDeps(req), {
+      planActive: async function () { return (await getUserPlan(req.user.id, req.user)).active === true; }
+    })));
+  } catch (error) { return fwFail(res, error, next); }
+});
+app.get("/api/first-win/status", requireAuth, async function (req, res, next) {
+  if (!FIRST_WIN.enabled(process.env)) return fwOff(res);
+  try { return res.json(await FIRST_WIN.getStatus(fwDeps(req))); } catch (error) { return fwFail(res, error, next); }
+});
+app.post("/api/first-win/start", requireAuth, requireActiveSubscription, async function (req, res, next) {
+  if (!FIRST_WIN.enabled(process.env)) return fwOff(res);
+  try { return res.json(await FIRST_WIN.start(fwDeps(req))); } catch (error) { return fwFail(res, error, next); }
+});
+app.post("/api/first-win/skip", requireAuth, async function (req, res, next) {
+  if (!FIRST_WIN.enabled(process.env)) return fwOff(res);
+  try { return res.json(await FIRST_WIN.skip(fwDeps(req))); } catch (error) { return fwFail(res, error, next); }
+});
+app.post("/api/first-win/answers", requireAuth, requireActiveSubscription, async function (req, res, next) {
+  if (!FIRST_WIN.enabled(process.env)) return fwOff(res);
+  var answers = FIRST_WIN.validateAnswers(req.body);
+  if (answers.error) return res.status(400).json({ error: answers.error });
+  try { return res.json(await FIRST_WIN.saveAnswers(fwDeps(req), answers)); } catch (error) { return fwFail(res, error, next); }
+});
+app.post("/api/first-win/run", requireAuth, requireActiveSubscription, aiLimiter, async function (req, res, next) {
+  if (!FIRST_WIN.enabled(process.env)) return fwOff(res);
+  var uid = req.user.id;
+  if (fwRunning[uid]) return res.status(409).json({ error: "Your council is already working." });
+  try {
+    var deps = Object.assign(fwDeps(req), { callModelFor: saModelCall, searchOwnWords: fwSearchOwnWords });
+    var claim = await FIRST_WIN.claimRun(deps);
+    if (claim.already) return res.json(claim.status);
+    fwRunning[uid] = true;
+    // the steps carry on after this answer; the page polls GET /api/first-win/status
+    FIRST_WIN.runSteps(deps, claim.row)
+      .catch(function (err) { console.error("[firstWin] run stopped for " + uid + ":", err && err.message ? err.message : err); })
+      .then(function () { delete fwRunning[uid]; });
+    return res.status(202).json(FIRST_WIN.statusOf(claim.row, Date.now()));
+  } catch (error) { delete fwRunning[uid]; return fwFail(res, error, next); }
+});
 
 /* The live checks for the two connections that can be tested read only: one Bluesky sign-in with the stored app
    password, and Mastodon's verify_credentials. The decrypted secret never leaves the call. */

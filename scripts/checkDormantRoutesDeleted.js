@@ -664,7 +664,14 @@ const ADDED = [
   ["post", "/api/orders/:id/approve"],                          // CMD 2026-12-22, sign-in: waiting -> active, the member's own (716 -> 717)
   ["put", "/api/orders/:id"],                                   // CMD 2026-12-22, sign-in: edit the order's text, the member's own (717 -> 718)
   ["post", "/api/orders/:id/cancel"],                           // CMD 2026-12-22, sign-in: waiting or active -> cancelled (718 -> 719)
-  ["post", "/api/orders/:id/restore"]                           // CMD 2026-12-22, sign-in: cancelled -> its previous status (719 -> 720)
+  ["post", "/api/orders/:id/restore"],                          // CMD 2026-12-22, sign-in: cancelled -> its previous status (719 -> 720)
+  // FW 2026-12-23: the first win in 10 minutes. BEFORE: the list ended at /api/orders/:id/restore (720).
+  ["get", "/api/first-win"],                                      // FW 2026-12-23, sign-in: show the first win or not (switch, plan, not finished or skipped) (720 -> 721)
+  ["get", "/api/first-win/status"],                               // FW 2026-12-23, sign-in: where the first win stands, the member's own (721 -> 722)
+  ["post", "/api/first-win/start"],                               // FW 2026-12-23, sign-in, active plan: Begin, the clock starts once (722 -> 723)
+  ["post", "/api/first-win/skip"],                                // FW 2026-12-23, sign-in: Skip for now, never shown again (723 -> 724)
+  ["post", "/api/first-win/answers"],                             // FW 2026-12-23, sign-in, active plan: the three answers, empty fields only (724 -> 725)
+  ["post", "/api/first-win/run"]                                  // FW 2026-12-23, sign-in, active plan, aiLimiter: the council's run, at most 3 model calls (725 -> 726)
 ];
 /* Routes removed since, each on purpose, by a later change. */
 const REMOVED = new Set([
