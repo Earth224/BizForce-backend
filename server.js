@@ -55,6 +55,11 @@ const ORACLE_RATINGS = require("./lib/oracleRatings");
 const MONEY_NOW = require("./lib/moneyNow");
 const ORACLE_KNOWLEDGE = require("./lib/oracleKnowledge");
 const LEARNING_ENGINE = require("./lib/learningEngine");
+// SD 2026-12-24: Stage D, the moat: Across BizForce (lib/collective.js), Buyers inside BizForce (lib/insideBuyers.js) and Invite and
+// earn (lib/referrals.js), migration 239. BEFORE: none of the three.
+const COLLECTIVE = require("./lib/collective");
+const INSIDE_BUYERS = require("./lib/insideBuyers");
+const REFERRALS = require("./lib/referrals");
 // SB 2026-12-21: Stage B, the Operator: Termaximus's tools and proposals, the freedom number and goals, the connection
 // health check, Activate BizForce, the morning brief and the alerts. BEFORE: none of these modules.
 const TERMAXIMUS_TOOLS = require("./lib/termaximusTools");
@@ -5667,6 +5672,10 @@ app.post("/api/auth/register", authLimiter, async function (req, res, next) {
       }
     }
 
+    // SD 2026-12-24: a referral code from bizforceai.net/join/<code> (ref, and when it was kept, ref_at) is recorded for this NEW
+    // account only (lib/referrals.js attachOnSignup: switched off, invalid, own or older-than-the-visit codes are ignored, and
+    // it never throws, so sign-up never fails for it). BEFORE: no referrals.
+    await REFERRALS.attachOnSignup({ sb: supabase, env: process.env, inviteeId: user.id, inviteeCreatedAt: user.created_at, ref: req.body.ref, refAt: req.body.ref_at });
     const registrationSession = await createSession(user, req);
     const token = createToken(user, registrationSession.sessionId);
 
@@ -9478,6 +9487,9 @@ app.delete("/api/listings/:id/like", requireAuth, postRoute(function (req) { ret
 app.post("/api/listings/:id/save", requireAuth, postRoute(function (req) { return require("./lib/homeTabs").saveListing(homeDeps(), req.user.id, req.params.id, true); }));
 app.delete("/api/listings/:id/save", requireAuth, postRoute(function (req) { return require("./lib/homeTabs").saveListing(homeDeps(), req.user.id, req.params.id, false); }));
 app.get("/api/search", requireAuth, searchLimiter, postRoute(function (req) {
+  // SD 2026-12-24: a search of All or Listings is logged server-side for Buyers inside BizForce (counts only, never shown; fire and
+  // forget, nothing written until migration 239 runs). BEFORE: not recorded.
+  if (INSIDE_BUYERS.shouldLogSearch("search", req.query)) INSIDE_BUYERS.logSearch(supabase, req.user.id, req.query.q);
   return require("./lib/search").search(homeDeps(), req.user.id, { q: req.query.q, scope: req.query.scope, cursor: req.query.cursor });
 }));
 
@@ -48048,6 +48060,59 @@ function saMoveLessonRoute(to) {
 app.post("/api/lessons/:id/undo", requireAuth, saMoveLessonRoute("undone"));
 app.post("/api/lessons/:id/apply", requireAuth, saMoveLessonRoute("applied"));
 
+/* SD 2026-12-24: STAGE D, THE MOAT (migration 239). Each route is the caller's own: requireAuth, and every read and write is
+   scoped to req.user.id. Until 239 runs: the GETs answer available false and the writes answer 503.
+   GET /api/collective (lib/collective.js): this week's anonymous insights for the member's category and all categories,
+   less the ones they hid. POST /api/collective/:id/apply: one applied lesson (Undo is POST /api/lessons/:id/undo).
+   POST /api/collective/:id/hide: Not for me. GET /api/inside-buyers (lib/insideBuyers.js): counts and up to 3 public posts,
+   never who. GET /api/referrals and the public POST /api/referrals/visit (lib/referrals.js). BEFORE: none of these. */
+app.get("/api/collective", requireAuth, async function (req, res, next) {
+  try {
+    return res.json(await COLLECTIVE.listForMember({ supabase: supabase, userId: req.user.id, now: Date.now() }));
+  } catch (error) {
+    if (sbMissing(error)) return res.json({ available: false, insights: [] });
+    next(error);
+  }
+});
+function sdCollectiveRoute(move) {
+  return async function (req, res, next) {
+    try {
+      if (!SA_UUID.test(String(req.params.id || ""))) return res.status(404).json({ error: "That insight was not found." });
+      var out = await move({ supabase: supabase, userId: req.user.id, id: req.params.id, now: Date.now() });
+      if (out.status === 404) return res.status(404).json({ error: "That insight was not found." });
+      if (out.status === 409) return res.status(409).json({ error: "You chose Not for me on that insight." });
+      return res.json(out.lesson_id ? { lesson_id: out.lesson_id } : { hidden: true });
+    } catch (error) {
+      if (sbMissing(error)) return sbUnavailable(res, "Across BizForce");
+      next(error);
+    }
+  };
+}
+app.post("/api/collective/:id/apply", requireAuth, sdCollectiveRoute(COLLECTIVE.applyInsight));
+app.post("/api/collective/:id/hide", requireAuth, sdCollectiveRoute(COLLECTIVE.hideInsight));
+app.get("/api/inside-buyers", requireAuth, async function (req, res, next) {
+  try {
+    return res.json(await INSIDE_BUYERS.forMember({ sb: supabase, userId: req.user.id, env: process.env, now: Date.now() }));
+  } catch (error) {
+    if (sbMissing(error)) return res.json({ available: false });
+    next(error);
+  }
+});
+app.get("/api/referrals", requireAuth, async function (req, res, next) {
+  try {
+    return res.json(await REFERRALS.forMember({ sb: supabase, env: process.env, userId: req.user.id }));
+  } catch (error) {
+    if (sbMissing(error)) return res.json({ available: false });
+    next(error);
+  }
+});
+// Public: join.html counts one visit that reached sign-up on the code, with no identity. Always 204, so it tells nobody
+// whether a code exists. Behind the global rate limiter.
+app.post("/api/referrals/visit", async function (req, res) {
+  await REFERRALS.recordVisit({ sb: supabase, env: process.env, code: req.body && typeof req.body.code === "string" ? req.body.code.toLowerCase() : "" });
+  return res.status(204).end();
+});
+
 app.get("/api/learning-settings", requireAuth, async function (req, res, next) {
   try {
     return res.json({ analytics_autonomy: await LEARNING_ENGINE.readAutonomy({ supabase: supabase, userId: req.user.id }) });
@@ -51389,6 +51454,8 @@ app.get("/api/marketplace/listings", requireAuth, async function (req, res, next
       .limit(100);
     if (category && category !== "all") query = query.eq("category_slug", category);
     if (q) query = query.or("title.ilike.%" + q + "%,description.ilike.%" + q + "%");
+    // SD 2026-12-24: a Market search is logged server-side for Buyers inside BizForce (counts only, never shown). BEFORE: not recorded.
+    if (INSIDE_BUYERS.shouldLogSearch("listings", req.query)) INSIDE_BUYERS.logSearch(supabase, req.user.id, q);
     const { data, error } = await query;
     if (error) throw error;
     // NAMED (Nov 20 2026, P2-2): leaving out what moderation hid and the listings of members blocked either way or muted
@@ -60371,6 +60438,21 @@ function learningTick() { return batchRun("analytics", "learning_lessons", LEARN
 // CMD 2026-12-22: the weekly orders: saTickDeps("oracle") (saModelCall: the daily cap and the ledger; planLookup per member). BEFORE: none
 // SC 2026-12-23: through batchRun. BEFORE: the command lib tick called directly with saTickDeps for the oracle.
 function commandTick() { return batchRun("oracle", "command_orders", COMMAND.commandTick); }
+/* SD 2026-12-24: the three Stage D jobs, each OFF unless its switch is exactly "true" (ENABLE_COLLECTIVE, ENABLE_INSIDE_BUYERS,
+   ENABLE_REFERRALS), each claimed in job_runs. No model call in any of them. The referral reward is the existing wallet
+   credit function (bfc_credit, type "reward", the description "referral_reward:<id>"), to the referrer only. BEFORE: none. */
+function collectiveTick() { return COLLECTIVE.collectiveTick({ supabase: supabase, env: process.env, now: new Date(), nowIso: nowIso }); }
+function insideBuyersTick() {
+  return INSIDE_BUYERS.insideBuyersTick(Object.assign({}, leadRadarMemberDeps, { sb: supabase, env: process.env, now: Date.now(), nowIso: nowIso }));
+}
+function referralTick() {
+  return REFERRALS.referralTick({
+    sb: supabase, env: process.env, now: Date.now(), nowIso: nowIso,
+    userRow: async function (id) { var u = await supabase.from("users").select("id, email").eq("id", id).maybeSingle(); if (u.error) throw u.error; return u.data; },
+    planOf: function (id) { return getUserPlan(id); },
+    credit: function (userId, amount, type, description) { return supabase.rpc("bfc_credit", { p_user_id: userId, p_amount: amount, p_type: type, p_description: description }); }
+  });
+}
 
 async function selfReviewTick() {
   // Cheap first check. It only sees this process's own memory, so it cannot
@@ -61866,6 +61948,34 @@ shutdownControl.setServer(app.listen(PORT, function () {
     console.log("[startup] commandTick scheduled — Mondays 08:00 " + MONEY_NOW.TIMEZONE + ", claimed through job_runs." + COMMAND.JOB_NAME);
   } else {
     console.log("[startup] commandTick disabled (ENABLE_COMMAND_ORDERS not exactly \"true\")");
+  }
+  /* SD 2026-12-24: Across BizForce, Mondays 07:45 Los Angeles (after the learning engine 07:30, before the orders 08:00); Buyers
+   * inside BizForce daily 06:15; the referrals daily 06:45. Each OFF unless its switch is exactly "true"; each tick checks it
+   * again and claims its day in job_runs (weekly_collective, daily_inside_buyers, daily_referrals). No boot-time run.
+   * BEFORE: no such jobs. */
+  if (process.env.ENABLE_COLLECTIVE === "true") {
+    cron.schedule("45 7 * * 1", function () {
+      collectiveTick().catch(function (err) { console.error("[Collective] Scheduled run error:", err.message || err); });
+    }, { timezone: "America/Los_Angeles" });   // SD 2026-12-24: the literal zone, as above. BEFORE: none.
+    console.log("[startup] collectiveTick scheduled — Mondays 07:45 " + MONEY_NOW.TIMEZONE + ", claimed through job_runs." + COLLECTIVE.JOB_NAME);
+  } else {
+    console.log("[startup] collectiveTick disabled (ENABLE_COLLECTIVE not exactly \"true\")");
+  }
+  if (process.env.ENABLE_INSIDE_BUYERS === "true") {
+    cron.schedule("15 6 * * *", function () {
+      insideBuyersTick().catch(function (err) { console.error("[InsideBuyers] Scheduled run error:", err.message || err); });
+    }, { timezone: "America/Los_Angeles" });   // SD 2026-12-24: the literal zone, as above. BEFORE: none.
+    console.log("[startup] insideBuyersTick scheduled — daily 06:15 " + MONEY_NOW.TIMEZONE + ", claimed through job_runs." + INSIDE_BUYERS.JOB_NAME);
+  } else {
+    console.log("[startup] insideBuyersTick disabled (ENABLE_INSIDE_BUYERS not exactly \"true\")");
+  }
+  if (process.env.ENABLE_REFERRALS === "true") {
+    cron.schedule("45 6 * * *", function () {
+      referralTick().catch(function (err) { console.error("[Referrals] Scheduled run error:", err.message || err); });
+    }, { timezone: "America/Los_Angeles" });   // SD 2026-12-24: the literal zone, as above. BEFORE: none.
+    console.log("[startup] referralTick scheduled — daily 06:45 " + MONEY_NOW.TIMEZONE + ", claimed through job_runs." + REFERRALS.JOB_NAME);
+  } else {
+    console.log("[startup] referralTick disabled (ENABLE_REFERRALS not exactly \"true\")");
   }
 
   /* SC 2026-12-23: the message batch poll, every 15 minutes. OFF unless ENABLE_BATCH_JOBS is exactly "true"; the tick

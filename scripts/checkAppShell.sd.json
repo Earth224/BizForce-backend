@@ -1,0 +1,37 @@
+[
+ [
+  "oracle.html",
+  "    .sb-mb li i.r { background: #FF6B83; }\n    /* SD 2026-12-24: BUYERS INSIDE BIZFORCE (spec-19): the MORNING BRIEF card's list, a source line under a post and the gold button.\n       BEFORE: none. */\n    .sb-mb li small.sd-src { display: block; color: #8A93AD; font-size: 11px; }\n    .sd-inb { margin-top: 10px; height: 34px; padding: 0 16px; border-radius: 17px; border: 0; background: linear-gradient(135deg, var(--bf-btn-a, #E8C46A), var(--bf-btn-b, #B8862E)); color: var(--bf-btn-text, #1a1204); font-family:inherit; font-weight: 800; font-size: 12px; cursor: pointer; }\n    .sb-alert { align-self: stretch; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(245,181,74,.45); background: rgba(245,181,74,.07); font-size: 14px; color: #F1E6C8; text-align: left; overflow-wrap: anywhere; }\n",
+  "    .sb-mb li i.r { background: #FF6B83; }\n    .sb-alert { align-self: stretch; padding: 12px 14px; border-radius: 16px; border: 1px solid rgba(245,181,74,.45); background: rgba(245,181,74,.07); font-size: 14px; color: #F1E6C8; text-align: left; overflow-wrap: anywhere; }\n"
+ ],
+ [
+  "oracle.html",
+  "      if (!sbToken()) return;\n      return sbFetch(\"/api/council/today\")   // SD 2026-12-24: returned, so the buyers card follows the brief. BEFORE: not returned\n        .then(function (r) { return r.ok ? r.json() : null; })\n",
+  "      if (!sbToken()) return;\n      sbFetch(\"/api/council/today\")\n        .then(function (r) { return r.ok ? r.json() : null; })\n"
+ ],
+ [
+  "oracle.html",
+  "    }\n    /* SD 2026-12-24: BUYERS INSIDE BIZFORCE (spec-19), after the MORNING BRIEF card, in its list style, from GET /api/inside-buyers:\n       how many members searched the Market for the member's own words, up to 3 public posts asking for it, and how many\n       members saved the member's listing without buying. Counts only, never who. Shown only when a number or a post exists\n       (and only while ENABLE_INSIDE_BUYERS is on: the server answers available false otherwise). Every text from the server is\n       set with textContent. \"See them in Lead Radar\" opens Lead Radar on its BizForce leads. BEFORE: no such card. */\n    function sdAgo(iso) {\n      var t = Date.parse(iso);\n      if (!isFinite(t)) return \"\";\n      var m = Math.max(0, Math.round((Date.now() - t) / 60000));\n      if (m < 60) return m < 2 ? \"just now\" : m + \" minutes ago\";\n      var h = Math.round(m / 60);\n      if (h < 24) return h === 1 ? \"1 hour ago\" : h + \" hours ago\";\n      var d = Math.round(h / 24);\n      return d === 1 ? \"1 day ago\" : d + \" days ago\";\n    }\n    function sdMembers(n) { return n === 1 ? \"1 member\" : n + \" members\"; }\n    function sdRenderBuyers(d) {\n      var greeting = document.getElementById(\"greetingMsg\");\n      var greetingWrap = greeting && greeting.parentNode;\n      if (!greetingWrap || !greetingWrap.parentNode || document.getElementById(\"sdBuyers\")) return;\n      var searches = Number(d.searches_count) || 0, saves = Number(d.saves_not_bought) || 0;\n      var posts = Array.isArray(d.posts) ? d.posts.filter(function (p) { return p && typeof p.text === \"string\" && p.text.trim(); }).slice(0, 3) : [];\n      if (!searches && !saves && !posts.length) return;\n      var card = sbEl(\"div\", \"sb-mb\");\n      card.id = \"sdBuyers\";\n      card.setAttribute(\"role\", \"region\");\n      card.setAttribute(\"aria-label\", \"BUYERS INSIDE BIZFORCE\");\n      var hd = sbEl(\"div\", \"sb-hd\");\n      hd.appendChild(sbEl(\"b\", null, \"BUYERS INSIDE BIZFORCE\"));\n      hd.appendChild(sbEl(\"span\", null, \"This week\"));\n      card.appendChild(hd);\n      var ul = sbEl(\"ul\");\n      function line(text, small) {\n        var li = sbEl(\"li\");\n        var dot = sbEl(\"i\");\n        dot.setAttribute(\"aria-hidden\", \"true\");\n        li.appendChild(dot);\n        var span = sbEl(\"span\", null, text);\n        if (small) span.appendChild(sbEl(\"small\", \"sd-src\", small));\n        li.appendChild(span);\n        ul.appendChild(li);\n      }\n      if (searches) line(sdMembers(searches) + \" searched the Market for \" + (d.searches_word ? \"\\u201C\" + String(d.searches_word) + \"\\u201D.\" : \"what you offer.\"));\n      posts.forEach(function (p) {\n        var text = String(p.text).trim();\n        line(\"A member posted: \\u201C\" + text + (/[.!?]$/.test(text) ? \"\" : \".\") + \"\\u201D \", \"BizForce feed\" + (sdAgo(p.time) ? \", \" + sdAgo(p.time) : \"\"));\n      });\n      if (saves) line(sdMembers(saves) + \" saved \" + (d.saves_listing && Number(d.saves_listing_count) === saves ? String(d.saves_listing) : \"your listings\") + \" but \" + (saves === 1 ? \"has\" : \"have\") + \" not bought.\");\n      card.appendChild(ul);\n      var go = sbEl(\"button\", \"sd-inb\", \"See them in Lead Radar\");\n      go.type = \"button\";\n      go.id = \"inbBtn\";\n      go.addEventListener(\"click\", function () { window.location.href = \"/agents/lead-radar.html?source=bizforce\"; });\n      card.appendChild(go);\n      sbAfter(card, document.getElementById(\"sbBrief\") || document.getElementById(\"saMoneyNow\") || greetingWrap);\n    }\n    function sdLoadBuyers() {\n      if (!sbToken()) return;\n      sbFetch(\"/api/inside-buyers\")\n        .then(function (r) { return r.ok ? r.json() : null; })\n        .then(function (d) { if (d && d.available === true) sdRenderBuyers(d); })\n        .catch(function () { /* no card */ });\n    }\n    Promise.resolve(sbLoadToday()).then(sdLoadBuyers, sdLoadBuyers);   // SD 2026-12-24: the buyers card after the brief. BEFORE: sbLoadToday();\n  })();\n",
+  "    }\n    sbLoadToday();\n  })();\n"
+ ],
+ [
+  "oracle.html",
+  "      var f2 = screens.fwF2;\n      // SD 2026-12-24: no counting-down chip here; it shows on the welcome screen only. BEFORE: the chip counted down here too (question 1).\n      f2.appendChild(fwEl(\"div\", \"qn\", \"1 OF 3\"));\n",
+  "      var f2 = screens.fwF2;\n      f2.appendChild(chipEl());\n      f2.appendChild(fwEl(\"div\", \"qn\", \"1 OF 3\"));\n"
+ ],
+ [
+  "oracle.html",
+  "      var f3 = screens.fwF3;\n      // SD 2026-12-24: no counting-down chip here; it shows on the welcome screen only. BEFORE: the chip counted down here too (question 2).\n      f3.appendChild(fwEl(\"div\", \"qn\", \"2 OF 3\"));\n",
+  "      var f3 = screens.fwF3;\n      f3.appendChild(chipEl());\n      f3.appendChild(fwEl(\"div\", \"qn\", \"2 OF 3\"));\n"
+ ],
+ [
+  "oracle.html",
+  "      var f4 = screens.fwF4;\n      // SD 2026-12-24: no counting-down chip here; it shows on the welcome screen only. BEFORE: the chip counted down here too (question 3).\n      f4.appendChild(fwEl(\"div\", \"qn\", \"3 OF 3\"));\n",
+  "      var f4 = screens.fwF4;\n      f4.appendChild(chipEl());\n      f4.appendChild(fwEl(\"div\", \"qn\", \"3 OF 3\"));\n"
+ ],
+ [
+  "oracle.html",
+  "      var f5 = screens.fwF5;\n      // SD 2026-12-24: no counting-down chip here; it shows on the welcome screen only. BEFORE: the chip counted down here too (the council screen).\n      f5.appendChild(bubble([\"Your council is working. Stay with me, this takes about a minute.\"]));\n",
+  "      var f5 = screens.fwF5;\n      f5.appendChild(chipEl());\n      f5.appendChild(bubble([\"Your council is working. Stay with me, this takes about a minute.\"]));\n"
+ ]
+]

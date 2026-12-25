@@ -90,7 +90,8 @@ const MUTATIONS = {
   // CMD 2026-12-22: SHELL_REV "cmd1" (Termaximus's orders this week on HQ Lessons). BEFORE: "act1"
   // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"fw1\";", "var SHELL_REV = \"ld\";"]],
+  // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"sd1\";", "var SHELL_REV = \"ld\";"]],
   "reverb-shorter": [[POP, "Math.round(ctx.sampleRate * 2.4)", "Math.round(ctx.sampleRate * 1.2)"]]
 };
 const T = H.setup(__filename, MUTATIONS, [POP, FEED, HTAB, HOME, PROFILE, AUD, SW]);
@@ -112,7 +113,8 @@ function statics() {
   // CMD 2026-12-22: SHELL_REV "cmd1" (Termaximus's orders this week on HQ Lessons). BEFORE: "act1"
   // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
-  check("S2. sw.js SHELL_REV \"fw1\" and bf-pop.js precached", /\nvar SHELL_REV = "fw1";/.test(sw) && has(sw, "  \"/scripts/bf-pop.js\","));
+  // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
+  check("S2. sw.js SHELL_REV \"sd1\" and bf-pop.js precached", /\nvar SHELL_REV = "sd1";/.test(sw) && has(sw, "  \"/scripts/bf-pop.js\","));
   const want = ["MOVE = 10, LONG = 600, EAT = 700, TOTAL = 900, SPLIT = .55, SEGS = 40, DOTS = 28, BOX = 240", "EASE = \"cubic-bezier(.3,.7,.4,1)\"",
     "C1 = [0x22, 0xD3, 0xEE], C2 = [0x4F, 0x7B, 0xFF], C3 = [0x7C, 0x5C, 0xFF]", "Math.min(2, window.devicePixelRatio || 1)", "R = 32 * (Math.max(r.width, r.height) / 52)",
     "g.lineWidth = 1.2;", "d = out3(q) * 28, al = .9 * (1 - q)", "1.1, 0, 2 * Math.PI", "mix-blend-mode:screen", "pointer-events:none",

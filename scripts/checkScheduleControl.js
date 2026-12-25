@@ -626,6 +626,21 @@ const deletesIn = db => db.log.filter(l => l.op === "delete");
       // SC 2026-12-23: the message batch poll applies answers to requests each weekly pass queued for a member whose plan it had
       // just checked (the sa passes above); it starts no member's work of its own. BEFORE: 24 jobs; AFTER 25.
       batchPollTick:        { platform: "polls the weekly jobs' message batches; every request in them passed its pass's plan check at submit" },
+      // SD 2026-12-24: the three Stage D jobs. BEFORE: 25 jobs; AFTER 28.
+      // The collective pass writes anonymous totals (10 or more counted members in each figure, never a name or one member's
+      // numbers) to collective_insights; it changes no member's data and acts for no member (checkStageD C).
+      collectiveTick:       { platform: "writes this week's anonymous collective totals, 10 or more members in each, no names; it changes no member's data and acts for no member" },
+      // Buyers inside BizForce makes BizForce-feed leads for a member only through Lead Radar's own member gate: activeMembers keeps a
+      // member only when tierOf answers "member" (accessTier(getUserPlan).active === true), and a lookup that throws leaves them out.
+      insideBuyersTick:     { sd: "lib/insideBuyers.js", tick: "function insideBuyersTick() {\n  return INSIDE_BUYERS.insideBuyersTick(Object.assign({}, leadRadarMemberDeps, {",
+                              gates: [["lib/insideBuyers.js", /var members = await RADAR\.activeMembers\(deps\);/], ["lib/memberRadar.js", /try \{ tier = await deps\.tierOf\(row\.user_id\); \} catch \(e\) \{ tier = null; \}\s*if \(tier === "member"\) out\.push/],
+                                      ["server.js", /tierOf: async function \(userId\) \{ return accessTier\(await getUserPlan\(userId\)\); \}/], ["server.js", /function accessTier\(planState\) \{\s*return planState && planState\.active === true \? "member" : "free";/]] },
+      // The referral pass pays 250 BizCash only to a referrer who pays for real, and moves a referral on only for an invitee who
+      // does: getUserPlan active, not exempt (never the owner's pass or an admin), a Stripe subscription and a real payment; a lookup
+      // that throws fails that row and writes nothing for it (checkStageD R).
+      referralTick:         { sd: "lib/referrals.js", tick: "function referralTick() {\n  return REFERRALS.referralTick({",
+                              gates: [["lib/referrals.js", /if \(!plan \|\| plan\.active !== true \|\| plan\.exempt === true\) return \{ paid: false, reason: "not_entitled" \};/],
+                                      ["lib/referrals.js", /var ref = await paidState\(deps, row\.referrer_id\);\s*if \(!ref\.paid\)/], ["server.js", /planOf: function \(id\) \{ return getUserPlan\(id\); \},/]] },
       // SB 2026-12-21: the connection health check and the council act for members: sbTickDeps is saTickDeps("oracle") underneath
       // (its fail-closed planLookup), and each lib tick skips a member whose plan is not active. BEFORE: 21 jobs; AFTER 23.
       healthTick:           { sb: "lib/council.js", libTick: "healthTick" },
@@ -679,6 +694,11 @@ const deletesIn = db => db.log.filter(l => l.op === "delete");
     for (const tick of Object.keys(KNOWN)) {
       const k = KNOWN[tick];
       if (k.platform) { console.log("    note  " + tick + ": the platform's own (" + k.platform + "), acts for no member"); continue; }
+      if (k.sd) {   // SD 2026-12-24: the server tick as written, and each gate it relies on, in the file named. BEFORE: no such kind.
+        const bad = k.gates.filter(([f, re]) => !re.test(f === "server.js" ? SRC : fs.readFileSync(path.join(REPO, f), "utf8").replace(/\r\n/g, "\n"))).map(([f, re]) => f + " " + String(re).slice(0, 50));
+        check("S. " + tick + " -> " + k.sd + " acts only for members its gate lets through, fail closed", SRC.indexOf(k.tick) !== -1 && bad.length === 0, bad.join(" | "));
+        continue;
+      }
       if (k.sb) {   // SB 2026-12-21: the server tick, sbTickDeps over saTickDeps, and the lib tick's per-member plan gate. BEFORE: no such kind.
         const libSrc = fs.readFileSync(path.join(REPO, k.sb), "utf8");
         const libTick = MUT.definitionOf(libSrc, k.libTick) || "", sbDeps = bodyOf("sbTickDeps"), depsBody = bodyOf("saTickDeps");

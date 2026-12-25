@@ -117,7 +117,8 @@ const MUTATIONS = {
   // CMD 2026-12-22: SHELL_REV "cmd1" (Termaximus's orders this week on HQ Lessons). BEFORE: "act1"
   // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"fw1\";", "var SHELL_REV = \"ms\";"]]
+  // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"sd1\";", "var SHELL_REV = \"ms\";"]]
 };
 
 const T = H.setup(__filename, MUTATIONS, [REV, SAFETY, MOD, SERVER, MIG, BACKUP, YOURDATA, SCHEMA, THEMECHK, RVJS, FEED, BFSAFE, SHELL, SW, LISTING, SELLER, PROFILE, ORDER, PURCH]);
@@ -177,7 +178,8 @@ function statics() {
   // CMD 2026-12-22: SHELL_REV "cmd1" (Termaximus's orders this week on HQ Lessons). BEFORE: "act1"
   // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
-  check("S9. sw.js SHELL_REV is \"fx\" and the shell keeps bf-reviews.js", /var SHELL_REV = "fw1";/.test(FILES[SW] || "") && /"\/scripts\/bf-reviews\.js",/.test(FILES[SW] || ""));
+  // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
+  check("S9. sw.js SHELL_REV is \"fx\" and the shell keeps bf-reviews.js", /var SHELL_REV = "sd1";/.test(FILES[SW] || "") && /"\/scripts\/bf-reviews\.js",/.test(FILES[SW] || ""));
   const tags = [LISTING, SELLER, PROFILE, ORDER, PURCH].filter(f => (FILES[f] || "").indexOf("<script src=\"/scripts/bf-reviews.js\"></script>") === -1);
   check("S10. the listing, the storefront, the profile, the order page and My Purchases load bf-reviews.js", tags.length === 0, J(tags));
   const css = block(js, "var RV_CSS = [", "].join(");

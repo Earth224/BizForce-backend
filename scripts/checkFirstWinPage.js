@@ -65,6 +65,7 @@ const MUTATIONS = {
   "fw-no-resume": [[OR, "      if (!g.started_at) { show(\"fwF1\"); return; }", "      show(\"fwF1\"); return;"]],
   "fw-resume-reruns": [[OR, "      show(\"fwF5\"); paintSteps(steps); poll();\n    }).catch(", "      runCouncil();\n    }).catch("]],
   "fw-skip-not-under-begin": [[OR, "      f1.appendChild(begin);\n      var skipB = fwEl(\"button\", \"sa-priv fw-skip\", \"Skip for now\"); skipB.type = \"button\";\n      f1.appendChild(skipB);", "      var skipB = fwEl(\"button\", \"sa-priv fw-skip\", \"Skip for now\"); skipB.type = \"button\";\n      f1.appendChild(skipB);\n      f1.appendChild(begin);"]],
+  "sd-chip-on-questions": [[OR, "      var f2 = screens.fwF2;\n", "      var f2 = screens.fwF2;\n      f2.appendChild(chipEl());\n"]],   // SD 2026-12-24: the chip back on question 1. BEFORE: no such mutation
   "fw-skip-small-target": [[OR, "    #fwFlow .fw-skip { display: block; margin: 8px auto 0; min-height: 44px;", "    #fwFlow .fw-skip { display: block; margin: 8px auto 0; min-height: 20px;"]]
 };
 const T = H.setup(__filename, MUTATIONS, [OR]);
@@ -207,7 +208,9 @@ async function fullFlow(browser, srv, w, h, R) {
   await typeIn(o, "#fwF2 textarea", "Herbal oil for men, and esoteric books");
   r.next1On = await p.evaluate(() => !document.querySelector("#fwF2 .go").disabled);
   await sleep(1300);
-  r.chipLater = await p.evaluate(() => document.querySelector("#fwF2 .clockchip span").textContent);
+  // SD 2026-12-24: the counting-down chip is on the welcome screen only; the running clock is read there. BEFORE: read on question 1
+  r.chipLater = await p.evaluate(() => document.querySelector("#fwF1 .clockchip span").textContent);
+  r.chipsAfter = await p.evaluate(() => ["fwF2", "fwF3", "fwF4", "fwF5"].map(i => document.querySelectorAll("#" + i + " .clockchip").length).join(","));
   await tap(o, "#fwF2 .go");
   r.f3 = await state(p);
   r.next2Off = await p.evaluate(() => document.querySelector("#fwF3 .go").disabled);
@@ -292,6 +295,8 @@ async function fullFlow(browser, srv, w, h, R) {
       check("F3 " + W + " Skip for now is the page's own small muted text (.sa-priv), 44 px tall, the page's font", r.skipLook.size === r.skipLook.refSize && r.skipLook.color === r.skipLook.refColor && r.skipLook.font && r.f1Skip.h >= 44, J([r.skipLook, r.f1Skip]));
       check("F4 " + W + " Begin starts the clock once, and 1 OF 3 asks what they sell; Next only with words", r.started === 1 && r.f2.on === "fwF2" && r.next1Off && r.next1Blank && r.next1On, J([r.started, r.f2, r.next1Off, r.next1Blank, r.next1On]));
       check("F5 " + W + " the chip counts down from 10:00", /^9:5[0-9]$/.test(r.chipLater), r.chipLater);
+      // SD 2026-12-24: a new row. BEFORE: the chip also counted down on the three questions and the council screen
+      check("F5b " + W + " SD: the counting-down chip shows only on the welcome screen: none on 1 OF 3, 2 OF 3, 3 OF 3 or the council screen", r.chipsAfter === "0,0,0,0", r.chipsAfter);
       check("F6 " + W + " 2 OF 3: the six buyers; a chip toggles on and off; Next only with one chosen", r.f3.on === "fwF3" && r.next2Off && J(r.chipLabels) === J(["Men 30 to 55", "Couples", "Spiritual seekers", "Gift buyers", "Wellness shops", "Other"]) &&
         J(r.pressed) === J(["true", "false", "true", "false", "false", "false"]) && r.next2On, J([r.chipLabels, r.pressed, r.next2On]));
       check("F7 " + W + " 3 OF 3: whole dollars only; letters never enter; zero is not a freedom number", r.f4.on === "fwF4" && /3 OF 3/.test(r.f4Text) && /freedom number/.test(r.f4Text) && r.zeroOff && J(r.money) === J(["6,200", false]), J([r.money, r.zeroOff, r.f4Text]));
@@ -330,7 +335,7 @@ async function fullFlow(browser, srv, w, h, R) {
     // R: resume after a reload
     {
       const a = await open(browser, srv, 390, 844, { show: [200, Object.assign({}, FRESH, { started_at: "2026-12-23T18:00:00Z", since_start_seconds: 125 })] });
-      R.r1 = await state(a.p); R.r1chip = await a.p.evaluate(() => document.querySelector("#fwF2 .clockchip span").textContent); await a.ctx.close();
+      R.r1 = await state(a.p); R.r1chip = await a.p.evaluate(() => document.querySelector("#fwF1 .clockchip span").textContent);   // SD 2026-12-24: the clock read on the welcome chip. BEFORE: on question 1's await a.ctx.close();
       const b = await open(browser, srv, 390, 844, { show: [200, Object.assign({}, FRESH, { started_at: "2026-12-23T18:00:00Z", answered: true, since_start_seconds: 200 })], status: [[200, WORKING({ sales: "working", leads: "waiting", seo: "waiting", move: "waiting" })]] });   // still working, so a slow load cannot reach the first win first
       R.r2 = await state(b.p); R.r2run = firstWinCalls(b.W, "/api/first-win/run").length; await b.ctx.close();
       const c = await open(browser, srv, 390, 844, { show: [200, { show: true, started_at: "2026-12-23T18:00:00Z", answered: true, steps: { sales: "done", leads: "working", seo: "waiting", move: "waiting" }, since_start_seconds: 240 }],

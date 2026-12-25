@@ -111,6 +111,10 @@ const EXPECTED_CRON = [
   ["0 8 * * 1", LA, "weekly Termaximus orders", "ENABLE_COMMAND_ORDERS=true"],
   // SC 2026-12-23: BEFORE twenty-one; AFTER twenty-two, the message batch poll (every 15 minutes, UTC).
   ["*/15 * * * *", "UTC", "message batch poll", "ENABLE_BATCH_JOBS=true"],
+  // SD 2026-12-24: BEFORE twenty-two; AFTER twenty-five, the three Stage D jobs (Los Angeles).
+  ["45 7 * * 1", LA, "weekly collective totals", "ENABLE_COLLECTIVE=true"],
+  ["15 6 * * *", LA, "daily buyers inside BizForce", "ENABLE_INSIDE_BUYERS=true"],
+  ["45 6 * * *", LA, "daily referral rewards", "ENABLE_REFERRALS=true"],
   // SB 2026-12-21: BEFORE eighteen; AFTER twenty, the two hourly Stage B jobs (UTC).
   ["0 * * * *", "UTC", "connection health check", "ENABLE_HEALTH_CHECK=true"],
   ["5 * * * *", "UTC", "council alerts and morning brief", "ENABLE_COUNCIL_BRIEF=true"],
@@ -147,7 +151,8 @@ const ON_TRUE = ["ENABLE_STORE_PROPOSAL_JOB", "ENABLE_SELF_REVIEW", "ENABLE_AGEN
   "ENABLE_TRIGGERS", "ENABLE_NIGHTLY_BACKUP", "ENABLE_DRIP_SCHEDULER", "LIVE_ENABLED", "ENABLE_MONEY_NOW", "ENABLE_LEARNING_ENGINE",
   "ENABLE_HEALTH_CHECK", "ENABLE_COUNCIL_BRIEF",   // SB 2026-12-21: the two Stage B switches. BEFORE: eleven
   "ENABLE_COMMAND_ORDERS",   // CMD 2026-12-22: the weekly orders switch. BEFORE: thirteen
-  "ENABLE_BATCH_JOBS"];   // SC 2026-12-23: the message batch switch. BEFORE: fourteen
+  "ENABLE_BATCH_JOBS",   // SC 2026-12-23: the message batch switch. BEFORE: fourteen
+  "ENABLE_COLLECTIVE", "ENABLE_INSIDE_BUYERS", "ENABLE_REFERRALS"];   // SD 2026-12-24: the three Stage D switches. BEFORE: fifteen
 const ON_UNLESS_FALSE = ["ENABLE_YOUTUBE_RETENTION", "ENABLE_OPS_ALERTS", "ENABLE_STORAGE_DELETION_RETRY", "ENABLE_GATE_DECISIONS_SWEEP",
   "ENABLE_SCHEMA_CHECK", "ENABLE_VERIFIED_SYNC", "ENABLE_ORDER_AUTOCOMPLETE", "ENABLE_REFUND_DEBTS"];
 const R2_KEYS = ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_LIVE_BUCKET"];

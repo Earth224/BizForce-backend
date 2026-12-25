@@ -126,6 +126,9 @@ const SC_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.
 // FW 2026-12-23: the first win's three hunks (oracle.html: its CSS, window.sbProposalCard and its script), proven to undo to
 // SC's file (dbe0ca0). BEFORE: SC's were the newest.
 const FW_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.fw.json"), "utf8"));
+// SD 2026-12-24: Stage D's seven hunks (oracle.html: the buyers card's CSS and script, the first-win chip on the welcome screen only), proven to undo to
+// FW's file (898219d). BEFORE: FW's were the newest.
+const SD_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.sd.json"), "utf8"));
 const OB_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.ob.json"), "utf8"));
 const BZC2_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.bzc2.json"), "utf8"));
 // NAMED (Dec 11 2026, AU): Your audience has its own Guide entry (scripts/termaximus-guide.js, 1 hunk: the audience.html entry
@@ -253,7 +256,8 @@ const MUTATIONS = {
   // CMD 2026-12-22: SHELL_REV "cmd1" (Termaximus's orders this week on HQ Lessons). BEFORE: "act1"
   // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
-  "sw-old-rev": [[SW, "var SHELL_REV = \"fw1\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
+  // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
+  "sw-old-rev": [[SW, "var SHELL_REV = \"sd1\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
     "var SHELL_REV = \"hq1\";"]],
   "sw-no-bar": [[SW, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n", "  \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"]],
   // NAMED (Nov 20 2026, FX1): BEFORE the anchor had no comma after "inbox.html" (P2-2 added one; a MUTATION ANCHOR ERROR since)
@@ -472,7 +476,8 @@ async function page(pathname, opts) {
   // CMD 2026-12-22: SHELL_REV "cmd1" (Termaximus's orders this week on HQ Lessons). BEFORE: "act1"
   // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
-  check("W1. SHELL_REV \"fw1\" in the cache's name", /var SHELL_REV = "fw1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
+  // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
+  check("W1. SHELL_REV \"sd1\" in the cache's name", /var SHELL_REV = "sd1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
   check("W2. the bar, the profile header and Settings, Local are in the shell", has(sw, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"));
   // NAMED (Nov 20 2026, P2-2): BEFORE the line ended the list; AFTER a comma follows it, and P2-2's two pages come next.
   check("W3. Home and the Inbox are offline pages", has(sw, "  \"home.html\", \"inbox.html\",   // NAMED (Nov 19 2026, P2-1)"));
@@ -488,6 +493,7 @@ async function page(pathname, opts) {
     if (f === "dashboard.html") P22_DASH_LINES.forEach(function (l) { now = now.split(l + "\n").length === 2 ? now.replace(l + "\n", "") : now + "\u0000missing"; });
     // NAMED (Nov 26 2026, FX4B): FX4B's hunks undone first of all, the same way
     // NAMED (Dec 10 2026, BZC2): BZC2's hunks undone before all the others, the same way
+    SD_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " fw hunk missing"; });   // SD 2026-12-24: undone before FW's. BEFORE: FW's first
     FW_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " fw hunk missing"; });   // FW 2026-12-23: undone before SC's. BEFORE: SC's first
     SC_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " sc hunk missing"; });   // SC 2026-12-23: undone first. BEFORE: ACT's first
     ACT_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " act hunk missing"; });   // ACT 2026-12-22: undone before SB's. BEFORE: SB's came first

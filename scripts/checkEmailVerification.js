@@ -185,6 +185,9 @@ function buildRegister(source, sendBehaviour) {
     FRONTEND_URL: "https://bizforceai.net",
     findOrCreateUserContact: async function () { return "contact-1"; },
     createSession: async function () { return { sessionId: "sid-1", refreshToken: "refresh-1" }; },
+    // SD 2026-12-24: register carries an invite code; stubbed, the sign-up is this check's subject. BEFORE: no such step
+    REFERRALS: { attachOnSignup: async function () { return { attached: false }; } },
+    process: { env: {} },   // SD 2026-12-24: the invite step reads process.env (the stub ignores it). BEFORE: none
     createToken: function () { return "jwt-1"; },
     sendEmail: async function (opts) {
       sends.push(opts);

@@ -671,7 +671,13 @@ const ADDED = [
   ["post", "/api/first-win/start"],                               // FW 2026-12-23, sign-in, active plan: Begin, the clock starts once (722 -> 723)
   ["post", "/api/first-win/skip"],                                // FW 2026-12-23, sign-in: Skip for now, never shown again (723 -> 724)
   ["post", "/api/first-win/answers"],                             // FW 2026-12-23, sign-in, active plan: the three answers, empty fields only (724 -> 725)
-  ["post", "/api/first-win/run"]                                  // FW 2026-12-23, sign-in, active plan, aiLimiter: the council's run, at most 3 model calls (725 -> 726)
+  ["post", "/api/first-win/run"],                                 // FW 2026-12-23, sign-in, active plan, aiLimiter: the council's run, at most 3 model calls (725 -> 726)
+  ["get", "/api/collective"],                                     // SD 2026-12-24, sign-in: this week's collective insights, 10+ members each, no names (726 -> 727)
+  ["post", "/api/collective/:id/apply"],                          // SD 2026-12-24, sign-in: one applied lesson, with Undo (727 -> 728)
+  ["post", "/api/collective/:id/hide"],                           // SD 2026-12-24, sign-in: Not for me (728 -> 729)
+  ["get", "/api/inside-buyers"],                                  // SD 2026-12-24, sign-in, switch: counts and public posts only (729 -> 730)
+  ["get", "/api/referrals"],                                      // SD 2026-12-24, sign-in: the member's own code, link and counts (730 -> 731)
+  ["post", "/api/referrals/visit"]                                // SD 2026-12-24, public, switch: counts one visit to a known code, 204 always (731 -> 732)
 ];
 /* Routes removed since, each on purpose, by a later change. */
 const REMOVED = new Set([

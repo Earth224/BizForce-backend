@@ -334,7 +334,9 @@ const LIVE_ROWS = [
     // out of its paid model calls (isTestAccount, never the owner); neither is a gate on any member.
     // CMD 2026-12-22: BEFORE nine requirers. AFTER lib/command.js too: the weekly orders leave test accounts out of their paid model
     // calls the same way (isTestAccount, never the owner); no gate on any member.
-    check("4. only lib/command.js, lib/forYou.js, lib/learningEngine.js, lib/liveGifts.js, lib/memberWelcome.js, lib/moneyNow.js, lib/renewalEmails.js, lib/selfReview.js, lib/verified.js and server.js require lib/testAccounts.js", JSON.stringify(requirers) === JSON.stringify(["lib/command.js", "lib/forYou.js", "lib/learningEngine.js", "lib/liveGifts.js", "lib/memberWelcome.js", "lib/moneyNow.js", "lib/renewalEmails.js", "lib/selfReview.js", "lib/verified.js", "server.js"]), requirers.join(", "));
+    // SD 2026-12-24: BEFORE ten requirers. AFTER lib/collective.js and lib/referrals.js too: the collective totals never count a test
+    // or owner account (isUncountedAccount), and a referral never pays through one; no gate on any member.
+    check("4. only lib/collective.js, lib/command.js, lib/forYou.js, lib/learningEngine.js, lib/liveGifts.js, lib/memberWelcome.js, lib/moneyNow.js, lib/referrals.js, lib/renewalEmails.js, lib/selfReview.js, lib/verified.js and server.js require lib/testAccounts.js", JSON.stringify(requirers) === JSON.stringify(["lib/collective.js", "lib/command.js", "lib/forYou.js", "lib/learningEngine.js", "lib/liveGifts.js", "lib/memberWelcome.js", "lib/moneyNow.js", "lib/referrals.js", "lib/renewalEmails.js", "lib/selfReview.js", "lib/verified.js", "server.js"]), requirers.join(", "));
     const askers = Object.keys(FNS_ASKING_TEST(SERVER));
     // NAMED (Nov 28 2026, CB1, the owner's decision: test accounts never receive BizCash): BEFORE only platformSpendTestAccounts. AFTER
     // bfcReceiverIsTest too: the receiver of a transfer, support, donation, purchase or certification credit is refused when it is a

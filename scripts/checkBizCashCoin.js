@@ -389,7 +389,8 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
   // CMD 2026-12-22: SHELL_REV "cmd1" (Termaximus's orders this week on HQ Lessons). BEFORE: "act1"
   // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
-  check("S4. sw.js SHELL_REV \"fw1\" and the shell precaches every coin file", /\nvar SHELL_REV = "fw1";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
+  // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
+  check("S4. sw.js SHELL_REV \"sd1\" and the shell precaches every coin file", /\nvar SHELL_REV = "sd1";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
 
   /* ── T ── */
   console.log("\n══ T. the temporary folders ══");

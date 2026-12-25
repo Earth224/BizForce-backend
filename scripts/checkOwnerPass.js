@@ -356,7 +356,12 @@ const LIVE = userId => row(userId, "past_due", { current_period_start: "2026-09-
       // owner's pass and an admin count as members; a lookup that throws answers an error and the Oracle page stays as it is (the flow
       // is not shown). It grants nothing: Begin, the answers and the run sit behind requireActiveSubscription (checkFirstWin S2).
       // BEFORE: the list ended at emailSequenceTick (29).
-      "getUserPlan in /api/first-win"];
+      "getUserPlan in /api/first-win",
+      // SD 2026-12-24: one more reader (31). The daily referral pass (OFF unless ENABLE_REFERRALS) asks whether an invitee and the
+      // referrer pay for real: .active === true AND not exempt, with a Stripe subscription and a real payment, so the owner's pass
+      // and an admin are never "paid" (no reward is earned or paid through them); a lookup that throws leaves the row as it was.
+      // It grants nothing but the 250 BizCash reward to a paying referrer. BEFORE: the list ended at /api/first-win (30).
+      "getUserPlan in referralTick"];
     const extra = callers.filter(c => KNOWN.indexOf(c) === -1), missing = KNOWN.filter(c => callers.indexOf(c) === -1);
     check("A. the entitlement readers are exactly the " + KNOWN.length + " listed (a new one must be added here and reviewed)",
       extra.length === 0 && missing.length === 0, "new: " + extra.join(", ") + "; gone: " + missing.join(", "));

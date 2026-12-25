@@ -446,7 +446,7 @@ const TEXTS = { "firstWin sales offer": "War Horse Xtreme and Be And It Is toget
       /\| `ENABLE_FIRST_WIN` \| off \|/.test(FILES[RM]));
     const Y = FILES[YD];
     check("M6 Your Data: member data (export and delete), deleted first, and pending-safe until 238 runs", Y.indexOf("{ table: \"first_win\", group: \"agents\"") !== -1 && /\{ table: "first_win"[^\n]*owner: \["user_id"\], key: "user_id", onDelete: "delete" \}/.test(Y) &&
-      /const DELETE_ORDER = \[\n  "first_win",/.test(Y) && Y.indexOf("var PENDING_238 = [\"first_win\"];") !== -1 && Y.indexOf(" || PENDING_238.indexOf(table) !== -1 /* FW 2026-12-23: 238. BEFORE: 230 to 237 */") !== -1);
+      /const DELETE_ORDER = \[\n(  "collective_choices", "market_searches", "referral_codes", "referrals",[^\n]*\n)?  "first_win",/.test(Y) /* SD 2026-12-24: 239's four member tables may come first. BEFORE: first_win first */ && Y.indexOf("var PENDING_238 = [\"first_win\"];") !== -1 && Y.indexOf(" || PENDING_238.indexOf(table) !== -1 /* FW 2026-12-23: 238. BEFORE: 230 to 237 */") !== -1);
   }
   finish();
 })().catch(e => { check("the check ran to the end", false, e && e.stack ? e.stack.split("\n").slice(0, 4).join(" | ") : e); finish(); });

@@ -848,6 +848,9 @@ async function oracleChecks() {
   // FW 2026-12-23: the first win's three hunks (oracle.html: its CSS, window.sbProposalCard and its script), proven to undo to
   // SC's file (dbe0ca0). BEFORE: SC's were the newest.
   const FW_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.fw.json"), "utf8"));
+  // SD 2026-12-24: Stage D's seven hunks (oracle.html: the buyers card's CSS and script, the first-win chip on the welcome screen only), proven to undo to
+  // FW's file (898219d). BEFORE: FW's were the newest.
+  const SD_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.sd.json"), "utf8"));
   const PID_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.pid.json"), "utf8"));
   const TM_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.tm.json"), "utf8"));
   const MC_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.mc.json"), "utf8"));
@@ -874,6 +877,7 @@ async function oracleChecks() {
     const was = gitShow(BEFORE, f);
     let now = FILES[f];
     if (was === null || now === null) return true;
+    SD_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " fw hunk missing"; });   // SD 2026-12-24: undone before FW's. BEFORE: FW's first
     FW_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " fw hunk missing"; });   // FW 2026-12-23: undone before SC's. BEFORE: SC's first
     SC_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " sc hunk missing"; });   // SC 2026-12-23: undone before SB's. BEFORE: SB's first
     SB_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " sb hunk missing"; });   // SB 2026-12-21: undone before SAF's. BEFORE: SAF's came first

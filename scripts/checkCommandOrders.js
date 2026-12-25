@@ -536,7 +536,8 @@ async function pageChecks() {
   });
   const { d, w } = page;
   const heads = Array.prototype.map.call(d.querySelectorAll("#lessons .sh2"), x => x.textContent);
-  ok(heads[0] === "Termaximus's orders this week" && heads[1] === "What your council learned", "F3 the orders section comes directly above What your council learned", heads.join(" | "));
+  // SD 2026-12-24: Across BizForce this week (spec-19) sits between the orders and What your council learned. BEFORE: the orders came directly above
+  ok(heads[0] === "Termaximus's orders this week" && heads[1] === "Across BizForce this week" && heads[2] === "What your council learned", "F3 the orders section comes above Across BizForce this week, then What your council learned", heads.join(" | "));
   const sub = d.querySelector("#lessons > p.small");
   ok(sub && sub.textContent === "Written Monday from your council's results. Each agent follows its order all week.", "F4 the sub line is spec-17's");
   const cards = Array.prototype.slice.call(d.querySelectorAll("#orderList .ls"));

@@ -965,8 +965,16 @@ const MW_LIB = fs.readFileSync(path.join(REPO, "lib/memberWelcome.js"), "utf8").
 const WELCOME = () => /\nconst WELCOME_BONUS_BFC = 1000;/.test(SV) && /\nconst MEMBER_WELCOME_BFC = 1000;/.test(MW_LIB) &&
   /\.in\("description", WELCOME_DESCRIPTIONS\)/.test(MW_LIB) && /p_amount: MEMBER_WELCOME_BFC,/.test(MW_LIB) &&
   /The member welcome, now that the subscription row says active \(P3-1C\)\.[\s\S]{0,300}?await grantMemberWelcomeLogged\(userId, "checkout\.session\.completed/.test(SV);
+// SD 2026-12-24: one more bfc_credit RPC in server.js, the referral reward (250, type reward, to the referrer only), passed to
+// lib/referrals.js as its credit and used only by the daily pass, which does nothing unless ENABLE_REFERRALS is exactly "true"
+// (off). The wallet's How to Earn BFC and these tips stay true while it is off; they must name referrals before it is turned on.
+// BEFORE: exactly one bfc_credit RPC in server.js (inside creditWallet).
+const RF_LIB = fs.readFileSync(path.join(REPO, "lib/referrals.js"), "utf8").replace(/\r\n/g, "\n");
+const REFERRAL_CREDIT_OFF = () => (SV.match(/credit: function \(userId, amount, type, description\) \{ return supabase\.rpc\("bfc_credit", \{ p_user_id: userId, p_amount: amount, p_type: type, p_description: description \}\); \}/g) || []).length === 1 &&
+  (SV.match(/deps\.credit|\.credit\(/g) || []).length === 0 && (RF_LIB.match(/deps\.credit\(/g) || []).length === 1 && (RF_LIB.match(/rpc\(/g) || []).length === 0 &&
+  /\n  if \(env\.ENABLE_REFERRALS !== "true"\) return \{ skipped: "disabled" \};/.test(RF_LIB) && /\nconst REWARD_BIZCASH = 250;/.test(RF_LIB);
 const ONLY_TWO_CREDITS = () => (SV.match(/creditWallet\(/g) || []).length === 2 && (SV.match(/async function creditWallet\(/g) || []).length === 1 &&
-  (SV.match(/rpc\("bfc_credit"/g) || []).length === 1 && (MW_LIB.match(/rpc\("bfc_credit"/g) || []).length === 1;
+  (SV.match(/rpc\("bfc_credit"/g) || []).length === 2 && REFERRAL_CREDIT_OFF() && (MW_LIB.match(/rpc\("bfc_credit"/g) || []).length === 1;
 const HISTORY_50 = () => /\.from\("wallet_transactions"\)\s*\.select\("id, type, amount, description, created_at"\)\s*\.eq\("user_id", req\.user\.id\)\s*\.order\("created_at", \{ ascending: false \}\)\s*\.limit\(50\);/.test(SV) &&
   /var txns = data\.transactions \|\| \[\];[\s\S]{0,200}?txns\.forEach\(function\(t\) \{\s*if \(t\.type === "credit" \|\| t\.type === "reward"\) earned \+= t\.amount;\s*else if \(t\.type === "debit"\) spent \+= t\.amount;/.test(FILES[WALLET]);
 const SEND_BFC = () => /<button type="button" id="send-btn" class="send-btn">Send BFC<\/button>/.test(FILES[WALLET]) &&
