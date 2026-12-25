@@ -500,12 +500,14 @@ const gridSlugs = d => Array.prototype.map.call(d.querySelectorAll("#orbitGrid >
   const unFx4a = t => FX4A_DASH.reduce((u, [, a, b]) => { const i = u.indexOf(a); return i >= 0 && u.indexOf(a, i + 1) < 0 ? u.slice(0, i) + b + u.slice(i + a.length) : u + " fx4a hunk missing"; }, t);
   // ACT 2026-12-22: the ACTIVATE BIZFORCE card (its comment, style, section and script, directly above Business Profile) is set
   // aside here, found exactly once; scripts/checkActivatePage.js checks it. BEFORE: nothing was set aside above Business Profile.
+  // SNH 2026-12-25: the dashboard's one new line (a paused account's 423 shows the pause card), found once and undone. BEFORE: none
+  const unSnh = t => JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.snh.json"), "utf8")).filter(x => x[0] === "dashboard.html").reduce((u, [, a, b]) => u.split(a).length === 2 ? u.split(a).join(b) : u + " snh hunk missing", t);
   const ACT_START = "<!-- ACT 2026-12-22: the ACTIVATE BIZFORCE card", ACT_END = "<section id=\"businessProfileSection\" class=\"bf-section\">";
   // ACTF 2026-12-22: the block ends only at its own script's close directly followed by Business Profile, so a line slipped in
   // between is not set aside (it survived below-top-half-changed). BEFORE: set aside up to Business Profile, whatever was between.
   const ACT_CLOSE = "})();\n</script>\n" + ACT_END;
   const unAct = u => { const i = u.indexOf(ACT_START), j = u.indexOf(ACT_CLOSE, i); return i < 0 || j < 0 || u.indexOf(ACT_START, i + 1) >= 0 ? u + " act block missing" : u.slice(0, i) + u.slice(j + ACT_CLOSE.length - ACT_END.length); };
-  check("everything after the top half, Business Profile down, is BASELINE's byte for byte, but for the two named phone-fit edits (and FX4A's AI Agent Tasks rule)", below(BASE).length > 10000 && below(unAct(unFx4a(FILES[DASH]))) === basePolished &&
+  check("everything after the top half, Business Profile down, is BASELINE's byte for byte, but for the two named phone-fit edits (and FX4A's AI Agent Tasks rule)", below(BASE).length > 10000 && below(unAct(unFx4a(unSnh(FILES[DASH])))) === basePolished &&
     below(FILES[DASH]).indexOf("<section id=\"businessProfileSection\"") !== -1, basePolished.slice(0, 80));
 
   /* ── O2. badges and beams ── */

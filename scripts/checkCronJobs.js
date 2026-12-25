@@ -487,7 +487,8 @@ const reminderRead = (attempts) => (attempts || []).some(a => /calendar_events/.
     // CMD 2026-12-22: BEFORE "exactly twenty"; AFTER "exactly twenty-one", Termaximus's weekly orders (Mondays 08:00 Los Angeles).
     // SC 2026-12-23: BEFORE "exactly twenty-one"; AFTER "exactly twenty-two", the message batch poll (every 15 minutes).
     // SD 2026-12-24: BEFORE "exactly twenty-two"; AFTER "exactly twenty-five", the collective pass, buyers inside BizForce and the referral rewards.
-    check("server.js has exactly twenty-five cron.schedule calls", calls.length === 25, calls.length);
+    // SNH 2026-12-25: BEFORE "exactly twenty-five"; AFTER "exactly twenty-six", expired stories (:40 every hour UTC, no switch: it only removes).
+    check("server.js has exactly twenty-six cron.schedule calls", calls.length === 26, calls.length);
     check("each expression resolves from the source", calls.every(c => typeof c.expression.value === "string"), JSON.stringify(calls.map(c => c.expression)));
     check("each passes exactly one option, a timezone, resolved from the source",
       calls.every(c => typeof c.timezone.value === "string" && c.timezone.value.length > 0), JSON.stringify(calls.map(c => [c.line, c.timezone.from])));
@@ -572,7 +573,8 @@ const reminderRead = (attempts) => (attempts || []).some(a => /calendar_events/.
     // NAMED (Dec 13 2026, RVB): every run below is server.js as the program, where the 04:45 purge always registers; the task
     // lists set it aside (it is proved on its own further down). BEFORE the runs were loads, where it never registered.
     const PURGE_TASK = convertExpression("45 4 * * *") + " @ UTC";
-    const taskList = (r) => (r.tasks || []).map(x => x.pattern + " @ " + x.timezone).filter(t => t !== PURGE_TASK).sort();
+    const STORY_TASK = convertExpression("40 * * * *") + " @ UTC";   // SNH 2026-12-25: expired stories, registered whatever the switches say, set aside as the purge is and proved further down. BEFORE: none
+    const taskList = (r) => (r.tasks || []).map(x => x.pattern + " @ " + x.timezone).filter(t => t !== PURGE_TASK && t !== STORY_TASK).sort();
     // NAMED BEFORE → AFTER: was "gates unset: registers no node-cron task" and "each of the five says it is disabled";
     // then exactly the retention task; then it and the ops alert scan; then those and the storage retry; then those and the
     // gate decisions sweep; NAMED (Nov 3 2026): BEFORE exactly four tasks; AFTER five, adding the schema check (gates-unset).
@@ -682,7 +684,7 @@ const reminderRead = (attempts) => (attempts || []).some(a => /calendar_events/.
     const on = loadServer(true);
     const asTask = c => (fieldsOf(c.expression.value) ? convertExpression(c.expression.value) : c.expression.value) + " @ " + c.timezone.value;
     const PROGRAM_ONLY = calls.filter(c => c.expression.value === "45 4 * * *" && c.timezone.value === "UTC").map(asTask);
-    const declared = calls.map(asTask).filter(t => PROGRAM_ONLY.indexOf(t) === -1).sort();
+    const declared = calls.map(asTask).filter(t => PROGRAM_ONLY.indexOf(t) === -1 && t !== STORY_TASK).sort();   // SNH 2026-12-25: the stories job aside. BEFORE: the purge alone
     const registered = taskList(on);   // NAMED (Dec 13 2026, RVB): the purge aside. BEFORE (on.tasks || []).map(t => t.pattern + " @ " + t.timezone).sort()
     // NAMED BEFORE → AFTER: was "exactly the five declared schedules", then six, seven, eight, nine, ten;
     // NAMED (Nov 3 2026): BEFORE ten; AFTER eleven, the schema check (gates-set).
@@ -707,6 +709,10 @@ const reminderRead = (attempts) => (attempts || []).some(a => /calendar_events/.
       on.listened === true && on.runs === 0 && off.runs === 0 && !reminderRead(asCheckOn.attempts), JSON.stringify({ runs: on.runs, offRuns: off.runs, attempts: asCheckOn.attempts }));
     check("run as the program, gates set and unset: the 04:45 purge is registered once in each",
       [on, off].every(r => (r.tasks || []).filter(t => t.pattern + " @ " + t.timezone === PURGE_TASK).length === 1), JSON.stringify([on.tasks, off.tasks].map(ts => (ts || []).length)));
+    // SNH 2026-12-25: BEFORE: no such job
+    check("run as the program, gates set and unset: the expired-stories job is registered once in each, at :40 UTC, and is one call",
+      calls.filter(c => asTask(c) === STORY_TASK).length === 1 && [on, off].every(r => (r.tasks || []).filter(t => t.pattern + " @ " + t.timezone === STORY_TASK).length === 1));
+    check("loaded as a check: the expired-stories job is never registered", ![asCheck, asCheckOn].some(r => (r.tasks || []).some(t => t.pattern + " @ " + t.timezone === STORY_TASK)));
     const prog = runServerAsProgram();
     check("run as the program (node server.js, as production starts it): the reminder pass starts (it reads calendar_events, blocked here)",
       prog.listened === true && reminderRead(prog.attempts) && !(prog.reminderLogs || []).some(l => /not started/.test(l)),

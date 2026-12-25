@@ -552,6 +552,10 @@ async function main() {
        from scripts/checkGuideAsk.se.json (after -> before, generated against backend 8fd6aff and frontend 19c47d4; the mist's functions too). BEFORE: SC's
        hunks were the newest. */
     const SE_HUNKS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkGuideAsk.se.json"), "utf8"));
+    /* SNH 2026-12-25: the Oracle's route asks lib/neverHarm.js before and after the model (ENABLE_SAFETY_GATE), undone first from
+       scripts/checkGuideAsk.snh.json (proven to undo to backend 2d725ea). BEFORE: SE's hunks were the newest. */
+    const SNH_HUNKS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkGuideAsk.snh.json"), "utf8"));
+    Object.keys(SNH_HUNKS).forEach(k => { SE_HUNKS[k] = SNH_HUNKS[k].concat(SE_HUNKS[k] || []); });
     const seUndo = (n, x) => (x === null || !SE_HUNKS[n]) ? x : (function () { for (const [after, before] of SE_HUNKS[n]) { if (x.split(after).length !== 2) return null; x = x.split(after).join(before); } return x; })();
     const tfUndo = (x, list) => { if (x === null) return null; for (const [after, before] of list) { if (x.split(after).length !== 2) return null; x = x.split(after).join(before); } return x; };
     const differ = names.filter(n => { const raw = seUndo(n, fnOf(require("./_unthemed").unthemed(FILES[PRESENCE]), n)); const a = fx3Undo(n, n === "sendMsg" ? tfUndo(tfUndo(raw, TM_HUNKS.sendMsg), TF_HUNKS.sendMsg) : raw), b = fnOf(BASE_PRESENCE, n); return !a || a !== b; });

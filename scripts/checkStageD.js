@@ -564,8 +564,12 @@ const WEEK = "2026-12-21";
     // SE 2026-12-24: lib/termaximusTools.js may differ by SE's navigate tool alone, exactly 20 lines added and 4 changed (the list
     // and the answer's fields); checkStageE T8 proves its rule, data label and first ten tools as they were. BEFORE: it had to be untouched
     if (stat) stat = stat.filter(r => !(r[2] === "lib/termaximusTools.js" && r[0] === "20" && r[1] === "4"));
+    // SNH 2026-12-25: server.js may lose the lines SNH named (each now asks lib/neverHarm.js, or carries a member's id for their photo), and only those. BEFORE: none
+    const SNH_GONE = ["        seller: seller ? { username: seller.username, display_name: seller.display_name, avatar_url: seller.avatar_url, verified: require(\"./lib/verified\").reasonOf(seller) } : null","      if (isLast) oracleRequest.tool_choice = { type: \"none\" };","      return res.status(403).json({ error: \"Account banned\" });","      return res.status(403).json({ error: \"Account banned\" });","      return res.status(403).json({ error: \"Account banned\" });","      return res.status(403).json({ error: \"Account banned\" });","    messages.push({ role: \"user\", content: currentUserContent });","    next();","    res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleToolFields, oracleFellBack ? { fallback: true } : {}));","    var businessChatSent = res.json({ reply: aiText });","    var deps = Object.assign(fwDeps(req), { callModelFor: saModelCall, searchOwnWords: fwSearchOwnWords });"];
+    let snhGone = null;
+    try { snhGone = execFileSync("git", ["-C", H.REPO, "diff", "-U0", "27e7843", "--", "server.js"], { encoding: "utf8", maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "ignore"] }).replace(/\r/g, "").split("\n").filter(l => /^-[^-]/.test(l)).map(l => l.slice(1)).sort(); } catch (e) { snhGone = null; }
     const srvRow = stat && stat.find(r => r[2] === "server.js");
-    check("S7 prompt order unchanged: the prompt-building files and Lead Radar are untouched since 27e7843, and server.js only gains lines", !!stat && stat.length === 1 && !!srvRow && srvRow[1] === "0" && Number(srvRow[0]) > 0, J(stat));
+    check("S7 prompt order unchanged: the prompt-building files and Lead Radar are untouched since 27e7843, and server.js only gains lines", !!stat && stat.length === 1 && !!srvRow && J(snhGone) === J(SNH_GONE) && Number(srvRow[0]) > 0, J(stat));
   }
 
   /* ── M: migration 239 and the lists ── */
@@ -591,7 +595,7 @@ const WEEK = "2026-12-21";
     check("M7 Your Data: the four member tables export and delete (pending-safe until 239), collective_insights is not member data, and a referral never names the other member",
       ["collective_choices", "market_searches", "referral_codes", "referrals"].every(t => Y.indexOf("{ table: \"" + t + "\", group: ") !== -1) && Y.indexOf("{ table: \"collective_insights\"") === -1 &&
       Y.indexOf("var PENDING_239 = [\"collective_choices\", \"market_searches\", \"referral_codes\", \"referrals\"];") !== -1 && Y.indexOf(" || PENDING_239.indexOf(table) !== -1 /* SD 2026-12-24: 239. BEFORE: 230 to 238 */") !== -1 &&
-      /const DELETE_ORDER = \[\n  "collective_choices", "market_searches", "referral_codes", "referrals",/.test(Y) && /\{ table: "referrals"[^\n]*select: "status, void_reason, reward_bizcash, rewarded_at, created_at"/.test(Y));
+      /const DELETE_ORDER = \[\n(?:  "story_views",[^\n]*\n)?  "collective_choices", "market_searches", "referral_codes", "referrals",/.test(Y) && /\{ table: "referrals"[^\n]*select: "status, void_reason, reward_bizcash, rewarded_at, created_at"/.test(Y));
   }
   finish();
 })().catch(e => { check("the check ran to the end", false, e && e.stack ? e.stack.split("\n").slice(0, 4).join(" | ") : e); finish(); });

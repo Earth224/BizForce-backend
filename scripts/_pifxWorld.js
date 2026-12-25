@@ -58,6 +58,9 @@ const STAGE = (scripts, extra) => '<!DOCTYPE html><html><head><meta charset="utf
   '<script>window.API_URL=location.origin;var q=new URLSearchParams(location.search);localStorage.setItem("bf_token",q.get("as"));localStorage.setItem("bf_user",JSON.stringify({id:q.get("as"),name:q.get("name")||"Earth Rose"}));</script>' +
   (extra || "") + scripts.map(s => '<script src="/' + s + '"></script>').join("") + "</body></html>";
 function body(req) { return new Promise(ok => { const c = []; req.on("data", x => c.push(x)); req.on("end", () => ok(Buffer.concat(c))); }); }
+/* SNH 2026-12-25: with W.jwt the member's token has the real three parts, so the phone profile knows its owner. BEFORE: none */
+const tokenOf = who => "h." + Buffer.from(JSON.stringify({ id: who })).toString("base64") + ".s";
+const whoOf = t => { const m = /^h\.([^.]+)\.s$/.exec(t); return m ? JSON.parse(Buffer.from(m[1], "base64").toString()).id : t; };
 function serve(W) {
   const ROUTES = [
     ["GET", /^\/api\/live$/, async who => L.liveNow(W.deps, who)],
@@ -92,7 +95,7 @@ function serve(W) {
   ];
   return new Promise(ok => {
     const s = http.createServer(async (req, res) => {
-      const url = new URL(req.url, "http://x"), p = url.pathname, who = String(req.headers.authorization || "").replace(/^Bearer /, "");
+      const url = new URL(req.url, "http://x"), p = url.pathname, who = whoOf(String(req.headers.authorization || "").replace(/^Bearer /, ""));   // SNH 2026-12-25: + a token shaped like the real one (W.jwt). BEFORE: the bare id
       try {
         if (p === "/__stage_live.html") { res.writeHead(200, { "Content-Type": "text/html" }); res.end(STAGE(["scripts/bf-live.js"], '<script>window.BFFeed={cosStars:""};</script>')); return; }
         if (p === "/__stage_post.html") { res.writeHead(200, { "Content-Type": "text/html" }); res.end(STAGE(["scripts/bf-feed.js"])); return; }
@@ -142,9 +145,9 @@ async function launch() {
     if (!browser) return null;
     const W = world(), srv = await serve(W), base = "http://127.0.0.1:" + srv.address().port, errs = [], ctxs = [];
   async function open(who, file, vp, phone) {
-    const ctx = await browser.newContext(Object.assign({ viewport: vp || { width: 390, height: 844 }, deviceScaleFactor: 1, serviceWorkers: "block" }, phone !== false ? { isMobile: true, hasTouch: true } : {})); ctxs.push(ctx);
+    const ctx = await browser.newContext(Object.assign({ viewport: vp || { width: 390, height: 844 }, deviceScaleFactor: 1, serviceWorkers: "block", reducedMotion: W.still ? "reduce" : "no-preference" /* SNH 2026-12-25: W.still. BEFORE: always no-preference */ }, phone !== false ? { isMobile: true, hasTouch: true } : {})); ctxs.push(ctx);
     await ctx.addInitScript(initScript);
-    await ctx.addInitScript(a => { try { localStorage.setItem("bf_token", a.who); localStorage.setItem("bf_user", JSON.stringify({ id: a.who, name: a.name })); } catch (e) { /* none */ } }, { who, name: NAMES[who] });
+    await ctx.addInitScript(a => { try { localStorage.setItem("bf_token", a.token); Object.keys(a.store).forEach(k => localStorage.setItem(k, a.store[k])); localStorage.setItem("bf_user", JSON.stringify({ id: a.who, name: a.name })); } catch (e) { /* none */ } }, { who, name: NAMES[who], token: W.jwt ? tokenOf(who) : who, store: W.store || {} });   // SNH 2026-12-25: + W.store, more saved values. BEFORE: the token and the user
     ctx.setDefaultTimeout(15000);
     /* the pages' API host is answered by this server; every other outside host is refused and recorded */
     await ctx.route("**/*", async r => {
@@ -161,6 +164,8 @@ async function launch() {
     const page = await ctx.newPage();
     page.on("pageerror", e => errs.push(file + " " + String(e.message || e).split("\n")[0]));
     // a fresh context's first page can stall: up to 60 s, then once more
+    // SNH 2026-12-25: W.quick: up to three tries of 15 s before those two. BEFORE: the two only
+    for (let i = 0; W.quick && i < 3; i++) if (await page.goto(base + "/" + file, { waitUntil: "load", timeout: 15000 }).then(() => true, () => false)) return page;
     await page.goto(base + "/" + file, { waitUntil: "load", timeout: 60000 }).catch(() => page.goto(base + "/" + file, { waitUntil: "load", timeout: 60000 }));
     return page;
   }

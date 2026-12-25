@@ -77,6 +77,7 @@ const COMMAND = require("./lib/command");
 const MODEL_ROUTER = require("./lib/modelRouter");
 const HISTORY_SUMMARY = require("./lib/historySummary");
 const BATCH = require("./lib/batch");
+const NEVER_HARM = require("./lib/neverHarm");   // SNH 2026-12-25: Pillar I enforced (migration 233, ENABLE_SAFETY_GATE). BEFORE: not required
 const FIRST_WIN = require("./lib/firstWin");   // FW 2026-12-23: the first win in 10 minutes (Stage E1). BEFORE: not required
 var splitAgentCachedPrefix = require("./config/brain").splitCachedPrefix;
 const { RichText } = require("@atproto/api");
@@ -4103,7 +4104,7 @@ async function requireAuth(req, res, next) {
     }
 
     if (user.banned_at) {
-      return res.status(403).json({ error: "Account banned" });
+      return res.status(403).json(await require("./lib/neverHarm").bannedBody(supabase, user.id));   // SNH 2026-12-25: an account closed from the safety log is told so. BEFORE: always { error: "Account banned" }
     }
 
     /* A deleted account (lib/yourData.js) is refused even if a session row
@@ -4116,11 +4117,25 @@ async function requireAuth(req, res, next) {
 
     req.user = user;
     req.sessionId = session ? session.id : null;
-    next();
+    // SNH 2026-12-25: every route where a member's words reach a model passes the Never harm gate here (lib/neverHarm.js ROUTES); the switch off, it is next() and nothing else. BEFORE: next();
+    neverHarmGate(req, res, next);
   } catch (error) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 }
+
+/* SNH 2026-12-25: WHAT THE NEVER HARM GATE NEEDS (lib/neverHarm.js). The check goes through saModelCall (the daily cap and the
+   ledger); the owner is told on their own devices and by one email to OPS_ALERT_EMAIL, else BACKUP_EMAIL_TO. BEFORE: none. */
+function neverHarmDeps() {
+  return { sb: supabase, now: nowIso, callModel: saModelCall("oracle"), ownerId: OWNER_ACCOUNT_ID, push: sendPushToUser, frontendUrl: FRONTEND_URL,
+    email: async function (m) {
+      var ops = require("./lib/opsAlert"), to = String(process.env.OPS_ALERT_EMAIL || "").trim() || String(process.env.BACKUP_EMAIL_TO || "").trim();
+      if (!to) { console.error("[neverHarm] no owner address (OPS_ALERT_EMAIL or BACKUP_EMAIL_TO), so no email was sent."); return; }
+      var sent = await ops.resendSend({ from: ops.FROM_EMAIL, to: [to], subject: m.subject, text: m.text }, process.env);
+      if (!sent.ok) console.error("[neverHarm] the owner's email was not sent: " + sent.error);
+    } };
+}
+const neverHarmGate = NEVER_HARM.gate(neverHarmDeps);
 
 async function requireAdmin(req, res, next) {
   if (!req.user || req.user.role !== "admin") {
@@ -5717,7 +5732,7 @@ app.post("/api/auth/login", authLimiter, async function (req, res, next) {
     }
 
     if (user.banned_at) {
-      return res.status(403).json({ error: "Account banned" });
+      return res.status(403).json(await require("./lib/neverHarm").bannedBody(supabase, user.id));   // SNH 2026-12-25: an account closed from the safety log is told so. BEFORE: always { error: "Account banned" }
     }
 
     // A deleted account's email is replaced, so it is not found above; this is the second lock.
@@ -6118,7 +6133,7 @@ app.post("/api/auth/refresh", authLimiter, async function (req, res, next) {
     }
 
     if (user.banned_at) {
-      return res.status(403).json({ error: "Account banned" });
+      return res.status(403).json(await require("./lib/neverHarm").bannedBody(supabase, user.id));   // SNH 2026-12-25: an account closed from the safety log is told so. BEFORE: always { error: "Account banned" }
     }
 
     /* ── 2. Valid — ROTATE ──────────────────────────────────────────────────
@@ -6224,6 +6239,9 @@ app.get("/api/auth/me", requireAuth, async function (req, res, next) {
           /* P3-1: what membership adds and its price, from PLAN_CONFIG (lib/membership.js), for the app's members panel. */
           members_panel: require("./lib/membership").membersPanelFromCode()
         };
+        // SNH 2026-12-25: only while each switch is on: Stories, and an account whose Oracle is paused. BEFORE: neither field
+        if (require("./lib/stories").enabled()) access.stories = true;
+        if (require("./lib/neverHarm").enabled() && (await require("./lib/neverHarm").pauseState(neverHarmDeps(), req.user.id)).paused) access.oracle_paused = true;
       } else {
         console.error("[auth/me] getUserPlan returned no result for user " + req.user.id +
           " — access reported as null (unknown).");
@@ -7117,7 +7135,7 @@ app.post("/api/webauthn/login/finish", authLimiter, async function (req, res, ne
     var user = userRow.data;
 
     if (user.banned_at) {
-      return res.status(403).json({ error: "Account banned" });
+      return res.status(403).json(await require("./lib/neverHarm").bannedBody(supabase, user.id));   // SNH 2026-12-25: an account closed from the safety log is told so. BEFORE: always { error: "Account banned" }
     }
 
     await supabase
@@ -9168,6 +9186,12 @@ app.get("/api/me/relation", requireAuth, async function (req, res, next) {
 /* ══ P2-2 (Nov 20 2026): THE MODERATION QUEUE, the owner's moderation.html (lib/moderation.js) ═════════════════════
    requireAuth + requireAdmin on every route. Tabs, an item, a decision (keep, hide, remove; "Remove and ban" is remove
    then the existing POST /api/admin/ban/:userId), the court filing on a countered notice, and the storage panel. */
+/* SNH 2026-12-25: THE SAFETY LOG (lib/neverHarm.js, migration 233), the owner's only: the events, and Restore, Keep paused and Close
+   account. Until 233 is applied the list answers available false. BEFORE: no such routes. */
+app.get("/api/admin/safety-events", requireAuth, requireAdmin, postRoute(function (req) { return NEVER_HARM.listEvents(neverHarmDeps(), req.query); }));
+app.post("/api/admin/safety-events/:id/restore", requireAuth, requireAdmin, postRoute(function (req) { return NEVER_HARM.act(neverHarmDeps(), req.user.id, req.params.id, "restore", req.body); }));
+app.post("/api/admin/safety-events/:id/keep", requireAuth, requireAdmin, postRoute(function (req) { return NEVER_HARM.act(neverHarmDeps(), req.user.id, req.params.id, "keep", req.body); }));
+app.post("/api/admin/safety-events/:id/close", requireAuth, requireAdmin, postRoute(function (req) { return NEVER_HARM.act(neverHarmDeps(), req.user.id, req.params.id, "close", req.body); }));
 app.get("/api/admin/moderation", requireAuth, requireAdmin, async function (req, res, next) {
   try {
     const r = await require("./lib/moderation").queueList(supabase, String(req.query.tab || "waiting"));
@@ -9318,6 +9342,33 @@ const postVideoLinkLimiter = rateLimit({
 app.post("/api/posts/video/link", requireAuth, postVideoLinkLimiter, postRoute(function (req) {
   return require("./lib/postVideos").linkPreview(postDeps(), req.body);
 }));
+/* SNH 2026-12-25: STORIES (lib/stories.js, migration 233, ENABLE_STORIES). The uploads are the posts' own, above. Tips from a story go
+   through POST /api/wallet/support, replies through the Inbox's own send. Switch off: every route answers 404 and nothing
+   is read. BEFORE: no stories. */
+function storyDeps() {
+  return Object.assign(postDeps(), { base: process.env.SUPABASE_URL, safety: neverHarmDeps(),
+    removeFiles: function (files) { return accountFiles.removeFiles({ supabase: supabase, storage: supabase.storage, files: files }); } });
+}
+const storyWriteLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 600,
+  keyGenerator: function (req) { return "story:" + (req.user && req.user.id); },
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many story actions. Try again later.", reason: "rate_limited" }
+});
+app.post("/api/stories", requireAuth, storyWriteLimiter, postRoute(function (req) { return require("./lib/stories").create(storyDeps(), req.user.id, req.body); }));
+app.get("/api/stories/archive", requireAuth, postRoute(function (req) { return require("./lib/stories").archived(storyDeps(), req.user.id); }));
+app.get("/api/stories/inner", requireAuth, postRoute(function (req) { return require("./lib/stories").inner(storyDeps(), req.user.id); }));
+app.put("/api/stories/inner", requireAuth, storyWriteLimiter, postRoute(function (req) { return require("./lib/stories").inner(storyDeps(), req.user.id, req.body || {}); }));
+app.get("/api/stories/of/:userId", requireAuth, postRoute(function (req) { return require("./lib/stories").of(storyDeps(), req.user.id, String(req.params.userId).toLowerCase()); }));
+app.get("/api/stories/:id/seen", requireAuth, postRoute(function (req) { return require("./lib/stories").seen(storyDeps(), req.user.id, req.params.id); }));
+app.post("/api/stories/:id/view", requireAuth, storyWriteLimiter, postRoute(function (req) { return require("./lib/stories").view(storyDeps(), req.user.id, req.params.id, req.body); }));
+app.post("/api/stories/:id/heart", requireAuth, storyWriteLimiter, postRoute(function (req) { return require("./lib/stories").heart(storyDeps(), req.user.id, req.params.id, true); }));
+app.delete("/api/stories/:id/heart", requireAuth, storyWriteLimiter, postRoute(function (req) { return require("./lib/stories").heart(storyDeps(), req.user.id, req.params.id, false); }));
+app.post("/api/stories/:id/answer", requireAuth, storyWriteLimiter, postRoute(function (req) { return require("./lib/stories").answer(storyDeps(), req.user.id, req.params.id, req.body); }));
+app.post("/api/stories/:id/archive", requireAuth, storyWriteLimiter, postRoute(function (req) { return require("./lib/stories").archive(storyDeps(), req.user.id, req.params.id); }));
+app.delete("/api/stories/:id", requireAuth, storyWriteLimiter, postRoute(function (req) { return require("./lib/stories").remove(storyDeps(), req.user.id, req.params.id); }));
 app.post("/api/posts", requireAuth, postRoute(function (req) { return require("./lib/posts").createPost(postDeps(), req.user.id, req.body); }));
 app.get("/api/posts/saved", requireAuth, postRoute(function (req) { return require("./lib/posts").savedPosts(postDeps(), req.user.id, req.query.cursor); }));
 /* NAMED (Nov 23 2026, P3-3): the composer's own facts (the member's place for a Need's Where, their active listings and services
@@ -9452,6 +9503,17 @@ require("./lib/liveGuests").mountLiveGuestRoutes(app, { requireAuth: requireAuth
 // POST /api/live/:liveId/gifts, signed in, on the tips' path (liveHub). Mounted here, before GET /api/live/:id, so "gifts" is
 // never read as a live's id. BEFORE: the event stream route came straight after liveHub.
 require("./lib/liveGifts").mountLiveGiftRoutes(app, { requireAuth: requireAuth, route: postRoute, liveDeps: liveDeps, hub: liveHub });
+/* SNH 2026-12-25: USD GIFTS CONFIRMED BY THE HOST (lib/usdClaims.js, migration 233, ENABLE_USD_CONFIRM). BizCash gifts are unchanged.
+   BEFORE: no such routes; a USD gift on a Live was a notification to the host only. */
+function usdClaimDeps() {
+  return Object.assign(liveDeps(), { usdProviders: async function (userId) {
+    const got = await readMemberSupport(userId);
+    return supportLinks.publicLinks(got.row && got.row.links).map(function (l) { return l.provider; });
+  } });
+}
+app.post("/api/live/:id/usd-claims", requireAuth, postTipLimiter, postRoute(function (req) { return require("./lib/usdClaims").claim(usdClaimDeps(), liveHub, req.user.id, req.params.id, req.body); }));
+app.get("/api/live/:id/usd-claims", requireAuth, postRoute(function (req) { return require("./lib/usdClaims").pending(usdClaimDeps(), liveHub, req.user.id, req.params.id); }));
+app.post("/api/live/:id/usd-claims/:claimId/decide", requireAuth, postRoute(function (req) { return require("./lib/usdClaims").decide(usdClaimDeps(), liveHub, req.user.id, req.params.id, req.params.claimId, req.body); }));
 app.get("/api/live/:id/events", requireAuth, async function (req, res, next) {
   try {
     const r = await require("./lib/liveRoom").openEvents(liveDeps(), liveHub, req.user.id, req.params.id, req.get("Last-Event-ID") || req.query.last_event_id, req, res);
@@ -9776,6 +9838,9 @@ app.post("/api/business-chat", requireAuth, requireActiveSubscription, aiLimiter
     if (!aiText) {
       return res.status(500).json({ error: "AI returned an empty response. Please try again." });
     }
+    // SNH 2026-12-25: the reply check before the answer is stored. BEFORE: stored as written
+    var businessChatHeld = require("./lib/neverHarm").enabled() ? await require("./lib/neverHarm").checkReply(neverHarmDeps(), { userId: req.user.id, surface: "business chat", message: message, turns: [], text: aiText }) : null;
+    if (businessChatHeld) aiText = businessChatHeld.text;
 
     var assistantInsert = await supabase
       .from("chat_messages")
@@ -9789,7 +9854,7 @@ app.post("/api/business-chat", requireAuth, requireActiveSubscription, aiLimiter
       console.error("[business-chat] Failed to save assistant message:", assistantInsert.error.message);
     }
 
-    var businessChatSent = res.json({ reply: aiText });
+    var businessChatSent = res.json(businessChatHeld && businessChatHeld.blocked ? { reply: aiText, safety_help: true } : { reply: aiText });   // SNH 2026-12-25: + the help card's flag. BEFORE: res.json({ reply: aiText })
     // TM 2026-12-20: one stream line after the reply is sent (fails soft). BEFORE: nothing was kept for the other screens.
     await TERMAXIMUS_MEMORY.writeStream({ supabase: supabase, userId: req.user.id, surface: "Business chat", content: TERMAXIMUS_MEMORY.businessChatStreamLine(message) });
     return businessChatSent;
@@ -18929,6 +18994,8 @@ async function processAiTask(taskId, userId, agentType, taskType, finalPrompt, r
         /* And claims about margins and costs, which the profile never holds. */
         var economicsScreen = screenUnsupportedEconomics(output, profileSection);
         output = economicsScreen.text;
+        // SNH 2026-12-25: the reply check before the result is stored. BEFORE: stored as screened above
+        if (require("./lib/neverHarm").enabled()) output = (await require("./lib/neverHarm").checkReply(neverHarmDeps(), { userId: userId, surface: "agents", agent: agentType, message: suppliedByUser, turns: [], text: output })).text;
         var screenFindings = testimonialScreen.removals.concat(superlativeScreen.flags, economicsScreen.flags);
 
         if (isExecutive && !executiveComplete) {
@@ -19852,6 +19919,12 @@ async function handleAiTaskRequest(req, res, next) {
     // TF 2026-12-20: an attempt to pull out instructions is logged; the task still runs. BEFORE: nothing was logged.
     if (TERMAXIMUS_CORE.detectExtraction(userPrompt)) {
       TERMAXIMUS_CORE.logGuard({ supabase: supabase, userId: userId, surface: "agents", kind: "extraction_attempt", excerpt: userPrompt });
+    }
+
+    // SNH 2026-12-25: the Never harm check on the task's words (typed, from a saved prompt or scheduled). BEFORE: none
+    if (require("./lib/neverHarm").enabled()) {
+      var taskHeld = await require("./lib/neverHarm").taskGate(neverHarmDeps(), req, res, agentType, userPrompt);
+      if (taskHeld) return res.status(taskHeld.status).json(taskHeld.body);
     }
 
     var modelChoice = selectTaskModel(req.user, req.body.model, req.body.thinking);
@@ -22717,6 +22790,15 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
           return TERMAXIMUS_CORE.markData("uploaded document: " + doc.name, doc.text);
         }).join("\n\n")
       : message;
+    /* SNH 2026-12-25: the Never harm check on the question and what was uploaded with it. On pause the member is paused and the event
+       written before any model call; the model is then called with one added DATA line (withDecline) and no tools. BEFORE: none. */
+    var oracleSafety = require("./lib/neverHarm").enabled()
+      ? await require("./lib/neverHarm").judge(neverHarmDeps(), { userId: req.user.id, surface: "oracle", message: [message].concat(oracleDocTexts).join("\n").slice(0, 12000), since: req.neverHarm && req.neverHarm.since })
+      : null;
+    var oracleDeclined = !!oracleSafety && oracleSafety.decision === "pause";
+    var oracleSafetyEvent = oracleDeclined
+      ? await require("./lib/neverHarm").pauseMember(neverHarmDeps(), { userId: req.user.id, surface: "oracle", agent: "oracle", categories: oracleSafety.categories, excerpt: require("./lib/neverHarm").excerptOf(oracleSafety.turns, message, null) })
+      : null;
 
     // Text-only path is untouched (plain string content, same as before);
     // only when images are attached does content become a block array.
@@ -22936,7 +23018,7 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
     var messages = (historyResult.data || []).slice().reverse().map(function (row) {
       return { role: row.role, content: row.content };
     });
-    messages.push({ role: "user", content: currentUserContent });
+    messages.push({ role: "user", content: oracleDeclined ? require("./lib/neverHarm").withDecline(currentUserContent) : currentUserContent });   // SNH 2026-12-25: + the one DATA line on a declined request. BEFORE: content: currentUserContent
 
     /* Resolved HERE rather than beside the system prompt below, because the
        trailing directive is built in this block and the system prompt is built
@@ -23340,7 +23422,7 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
       };
       oracleRequest.tools = TERMAXIMUS_TOOLS.TOOL_DEFS.slice();
       if (oracleSearchesLeft > 0) oracleRequest.tools.push(TERMAXIMUS_MEMORY.webSearchTool(modelName, oracleSearchesLeft));
-      if (isLast) oracleRequest.tool_choice = { type: "none" };
+      if (isLast || oracleDeclined) oracleRequest.tool_choice = { type: "none" };   // SNH 2026-12-25: a declined request uses no tools. BEFORE: if (isLast)
       return oracleAnthropicClient.messages.create(oracleRequest);
     }
     async function oracleRound(roundMessages, round, isLast) {
@@ -23394,6 +23476,12 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
     if (!aiText) {
       return res.status(500).json({ error: "The Oracle fell silent. Ask again." });
     }
+    // SNH 2026-12-25: the reply check before the answer is stored or shown. BEFORE: none
+    var oracleHeld = require("./lib/neverHarm").enabled()
+      ? await require("./lib/neverHarm").checkReply(neverHarmDeps(), { userId: req.user.id, surface: "oracle", agent: "oracle", message: message, turns: oracleSafety ? oracleSafety.turns : [], text: aiText })
+      : { text: aiText, blocked: false };
+    aiText = oracleHeld.text;
+    if (oracleSafetyEvent) await require("./lib/neverHarm").addReply(neverHarmDeps(), oracleSafetyEvent, oracleSafety.turns, message, aiText);
     /* SB 2026-12-21: the web sources go back as web_sources (READ chips on the page); the reply is the model's words
        only, and the searches are counted on the ledger rows above (model_calls.web_searches). BEFORE (TM): a
        "Sources:" line was appended to the reply and a termaximus_web_searches row was written. */
@@ -23455,7 +23543,9 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
       } catch (linkErr) { console.error("[oracle] proposal not linked to its answer:", linkErr.message || linkErr); }
     }
     // SC 2026-12-23: fallback: true only when the quicker model answered because the deeper one failed. BEFORE: not sent
-    res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleToolFields, oracleFellBack ? { fallback: true } : {}));
+    // SNH 2026-12-25: + safety_help (the help card) and paused; a held answer carries no tool fields. BEFORE: the three parts without them
+    res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleHeld.blocked ? {} : oracleToolFields, oracleFellBack ? { fallback: true } : {},
+      oracleHeld.blocked || (oracleSafety && oracleSafety.decision !== "allow") ? { safety_help: true } : {}, oracleDeclined ? { paused: true } : {}));
 
     /* SC 2026-12-23: HISTORY COMPRESSION, after the reply, only when ENABLE_HISTORY_SUMMARY is "true": the messages
        older than the last 20 and not yet summarised are folded into oracle_summaries by one Haiku call (at most once
@@ -47937,7 +48027,7 @@ app.post("/api/first-win/run", requireAuth, requireActiveSubscription, aiLimiter
   var uid = req.user.id;
   if (fwRunning[uid]) return res.status(409).json({ error: "Your council is already working." });
   try {
-    var deps = Object.assign(fwDeps(req), { callModelFor: saModelCall, searchOwnWords: fwSearchOwnWords });
+    var deps = Object.assign(fwDeps(req), { callModelFor: heldModelCall /* SNH 2026-12-25: the reply check on the background steps. BEFORE: saModelCall */, searchOwnWords: fwSearchOwnWords });
     var claim = await FIRST_WIN.claimRun(deps);
     if (claim.already) return res.json(claim.status);
     fwRunning[uid] = true;
@@ -56297,7 +56387,7 @@ app.get("/api/bfp/services/browse", async function (req, res, next) {
     const result = (services || []).map(function (s) {
       const seller = sellerById[s.user_id];
       return Object.assign({}, s, {
-        seller: seller ? { username: seller.username, display_name: seller.display_name, avatar_url: seller.avatar_url, verified: require("./lib/verified").reasonOf(seller) } : null
+        seller: seller ? { user_id: s.user_id /* SNH 2026-12-25: for the photo's shape and ring. BEFORE: not sent */, username: seller.username, display_name: seller.display_name, avatar_url: seller.avatar_url, verified: require("./lib/verified").reasonOf(seller) } : null
       });
     });
 
@@ -56414,6 +56504,7 @@ app.get("/api/bfp/artists/browse", async function (req, res, next) {
         const seller = sellerById[userId];
         const userWorks = worksByUser[userId];
         return {
+          user_id:      userId,   // SNH 2026-12-25: for the photo's shape and ring. BEFORE: not sent
           username:     seller.username,
           display_name: seller.display_name,
           avatar_url:   seller.avatar_url,
@@ -60371,6 +60462,17 @@ function saModelCall(agentType) {
     return callAnthropicText(prompt, maxTokens, userId || null, model, { user_id: userId || null, agent_type: agentType, route: route });
   };
 }
+/* SNH 2026-12-25: saModelCall for a run that answers after its request is over (the first win): a reply that does not pass the reply
+   check comes back empty, which the step treats as no answer. Switch off: saModelCall itself. BEFORE: none. */
+function heldModelCall(agentType) {
+  var call = saModelCall(agentType);
+  if (!require("./lib/neverHarm").enabled()) return call;
+  return async function (prompt, maxTokens, model, userId, route, extra) {
+    var said = await call(prompt, maxTokens, model, userId, route, extra);
+    var held = await require("./lib/neverHarm").checkReply(neverHarmDeps(), { userId: userId, surface: "first win", agent: agentType, message: "", turns: [], text: String((said && said.text) || "") });
+    return held.blocked ? Object.assign({}, said, { text: "" }) : said;
+  };
+}
 function saTickDeps(agentType) {
   var entitlement = createPassEntitlementCache();
   return {
@@ -60439,6 +60541,12 @@ async function batchApply(kind, userId, opts, callModel) {
 /* One direct call (saModelCall: the daily cap and the ledger) for a request the batch could not answer. */
 function batchFallBack(kind, userId, opts) {
   return batchApply(kind, userId, opts, saModelCall(BATCH_AGENT_TYPE[kind] || "oracle"));
+}
+/* SNH 2026-12-25: the hourly removal of expired stories and their files (lib/stories.js expireTick). BEFORE: none. */
+async function storyExpireTick() {
+  var ran = await require("./lib/stories").expireTick(storyDeps());
+  if (ran.removed) console.log("[storyExpireTick] removed " + ran.removed + " expired stories");
+  return ran;
 }
 function batchRecord(o) {
   return recordModelCall({ userId: o.userId, agentType: o.agentType, route: o.route, model: o.model, usage: o.usage,
@@ -62006,6 +62114,12 @@ shutdownControl.setServer(app.listen(PORT, function () {
   } else {
     console.log("[startup] insideBuyersTick disabled (ENABLE_INSIDE_BUYERS not exactly \"true\")");
   }
+  /* SNH 2026-12-25: EXPIRED STORIES, hourly at minute 40 UTC. Not behind a switch: it only removes what is already past its 24 hours,
+   * and does nothing until migration 233 is applied. BEFORE: no such job. */
+  cron.schedule("40 * * * *", function () {
+    storyExpireTick().catch(function (err) { console.error("[storyExpireTick] Scheduled run error:", err.message || err); });
+  }, { timezone: "UTC" });
+  console.log("[startup] storyExpireTick scheduled — hourly at minute 40 UTC; it only removes expired stories");
   if (process.env.ENABLE_REFERRALS === "true") {
     cron.schedule("45 6 * * *", function () {
       referralTick().catch(function (err) { console.error("[Referrals] Scheduled run error:", err.message || err); });

@@ -172,8 +172,8 @@ const MUTATIONS = {
   // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
-  // SE 2026-12-24: SHELL_REV "se1" (Stage E: talk to navigate, voice, the trust page). BEFORE: "sd1"
-  "sw-not-bumped": [[SW, "var SHELL_REV = \"se1\";", "var SHELL_REV = \"ph1\";"]],   // NAMED (Nov 22 2026, FX3): the anchor was still p31b (already stale at HEAD, where sw.js said p31c)
+  // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
+  "sw-not-bumped": [[SW, "var SHELL_REV = \"snh1\";", "var SHELL_REV = \"ph1\";"]],   // NAMED (Nov 22 2026, FX3): the anchor was still p31b (already stale at HEAD, where sw.js said p31c)
   // FX3B (Nov 22 2026): a moon whose photo failed shows again (drawn whole) at every repaint, until the error hides it
   "fx3b-moon-reveal": [[MOON, "    el.hidden = failed;\n", "    el.hidden = false;\n"]],
   // FX3B: no probe, so a moon whose photo failed never shows again
@@ -215,7 +215,7 @@ const FW_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.
 // FW's file (898219d). BEFORE: FW's were the newest.
 // SE 2026-12-24: oracle.html and the Guide's SE hunks (the mic, Read aloud and the navigate chip on the Oracle; the referral line), read away
 // first, word for word, from scripts/checkAppShell.se.json (generated against frontend 19c47d4). BEFORE: SD's were the newest
-const SE_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.se.json"), "utf8"));
+const SE_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.snh.json"), "utf8")).concat(JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.se.json"), "utf8")));   // SNH 2026-12-25: SNH's hunks first (oracle.html, dashboard.html; proven to undo to 24a6cbf). BEFORE: SE's alone
 const SD_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.sd.json"), "utf8"));
 const PID_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.pid.json"), "utf8"));
 const TM_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.tm.json"), "utf8"));
@@ -327,12 +327,13 @@ function blockAt(t, head) {   // the text from head's "{" to its matching "}", b
     // TF 2026-12-20: migration 228_termaximus_guard_log.sql allowed too. BEFORE: 227_live_extras.sql was the last named
     // PIFX 2026-12-21: migration 232_pifx_scan_shapes_bag_gifts.sql allowed too. BEFORE: 231_member_signatures.sql was the last named.
     // SA 2026-12-21: migration 234_stage_a_mind.sql allowed too (233 is reserved for SNH). BEFORE: 232_pifx_scan_shapes_bag_gifts.sql was the last named.
+    // SNH 2026-12-25: migration 233_snh.sql allowed too, the number kept for SNH. BEFORE: 239_stage_d_moat.sql was the last named.
     // SD 2026-12-24: migration 239_stage_d_moat.sql allowed too (233 stays reserved for SNH). BEFORE: 238_first_win.sql was the last named.
     // FW 2026-12-23: migration 238_first_win.sql allowed too (233 stays reserved for SNH). BEFORE: 237_stage_c_efficiency.sql was the last named.
     // SC 2026-12-23: migration 237_stage_c_efficiency.sql allowed too (233 stays reserved for SNH). BEFORE: 236_command_orders.sql was the last named.
     // CMD 2026-12-22: migration 236_command_orders.sql allowed too (233 stays reserved for SNH). BEFORE: 235_stage_b_operator.sql was the last named.
     // SB 2026-12-21: migration 235_stage_b_operator.sql allowed too (233 stays reserved for SNH). BEFORE: 234_stage_a_mind.sql was the last named.
-    migNames.filter(x => Number(x.slice(0, 3)) > 188).join() === "189_handles_and_place.sql,190_notifications_links.sql,191_safety.sql,192_buy_listing_digital.sql,193_posts.sql,194_social_graph.sql,195_users_email_canonical.sql,196_storage_account_tables.sql,197_storage_account_functions.sql,198_storage_account_backfill.sql,199_verified_badge.sql,200_categories_and_intent.sql,201_member_welcome.sql,202_need_found_and_alerts.sql,203_lr1_archived_and_sms_pending.sql,204_lr2_member_lead_radar.sql,205_lr3_inbound.sql,206_lr4_get_found.sql,207_h1_home_tabs.sql,208_h1b_point_checks.sql,209_money_safety.sql,210_listing_conversations.sql,211_orders_stock_shipping.sql,212_orders_fulfilment.sql,213_hybrid_price.sql,214_video_posts.sql,215_post_tips.sql,216_live.sql,217_live_comments.sql,218_scm_listing_counts.sql,219_au_audience.sql,220_lg_live_gifts.sql,221_ms_comment_media.sql,222_rv_reviews.sql,223_mgc_live_guests.sql,224_mgc_live_guest_failures.sql,225_ldv_live_layouts.sql,227_live_extras.sql,228_termaximus_guard_log.sql,229_termaximus_memory.sql,230_member_ids_compat.sql,231_member_signatures.sql,232_pifx_scan_shapes_bag_gifts.sql,234_stage_a_mind.sql,235_stage_b_operator.sql,236_command_orders.sql,237_stage_c_efficiency.sql,238_first_win.sql,239_stage_d_moat.sql", J([top]));
+    migNames.filter(x => Number(x.slice(0, 3)) > 188).join() === "189_handles_and_place.sql,190_notifications_links.sql,191_safety.sql,192_buy_listing_digital.sql,193_posts.sql,194_social_graph.sql,195_users_email_canonical.sql,196_storage_account_tables.sql,197_storage_account_functions.sql,198_storage_account_backfill.sql,199_verified_badge.sql,200_categories_and_intent.sql,201_member_welcome.sql,202_need_found_and_alerts.sql,203_lr1_archived_and_sms_pending.sql,204_lr2_member_lead_radar.sql,205_lr3_inbound.sql,206_lr4_get_found.sql,207_h1_home_tabs.sql,208_h1b_point_checks.sql,209_money_safety.sql,210_listing_conversations.sql,211_orders_stock_shipping.sql,212_orders_fulfilment.sql,213_hybrid_price.sql,214_video_posts.sql,215_post_tips.sql,216_live.sql,217_live_comments.sql,218_scm_listing_counts.sql,219_au_audience.sql,220_lg_live_gifts.sql,221_ms_comment_media.sql,222_rv_reviews.sql,223_mgc_live_guests.sql,224_mgc_live_guest_failures.sql,225_ldv_live_layouts.sql,227_live_extras.sql,228_termaximus_guard_log.sql,229_termaximus_memory.sql,230_member_ids_compat.sql,231_member_signatures.sql,232_pifx_scan_shapes_bag_gifts.sql,233_snh.sql,234_stage_a_mind.sql,235_stage_b_operator.sql,236_command_orders.sql,237_stage_c_efficiency.sql,238_first_win.sql,239_stage_d_moat.sql", J([top]));
   check("R2. it adds hq_card_view and hq_orbit as text, only if they do not exist (safe to re-run)",
     has(mig, "ADD COLUMN IF NOT EXISTS hq_card_view text,") && has(mig, "ADD COLUMN IF NOT EXISTS hq_orbit     text;"));
   check("R3. the named CHECKs as live: user_preferences_hq_card_view_check (NULL or large, compact, grid) and user_preferences_hq_orbit_check (NULL or shown, hidden), each dropped if it exists first",
@@ -827,8 +828,8 @@ function blockAt(t, head) {   // the text from head's "{" to its matching "}", b
   // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
-  // SE 2026-12-24: SHELL_REV "se1" (Stage E: talk to navigate, voice, the trust page). BEFORE: "sd1"
-  check("W1. SHELL_REV \"se1\" (bumped past HQ1's \"hq1\") in the cache's name, and the two new scripts cached", /var SHELL_REV = "se1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW]) &&
+  // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
+  check("W1. SHELL_REV \"snh1\" (bumped past HQ1's \"hq1\") in the cache's name, and the two new scripts cached", /var SHELL_REV = "snh1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW]) &&
     has(FILES[SW], "\"/scripts/bf-oracle-moon.js\", \"/scripts/bf-hq-views.js\","));
   check("W2. the dashboard loads both, after bf-orbit.js (NAMED, Nov 22 2026, FX3: bf-abyss.js, the abyss sun's stars, just before bf-oracle-moon.js)", /<script src="\/scripts\/bf-orbit\.js"><\/script>\n[\s\S]*?<script src="\/scripts\/bf-abyss\.js"><\/script>\n<script src="\/scripts\/bf-oracle-moon\.js"><\/script>\n<script src="\/scripts\/bf-hq-views\.js"><\/script>/.test(FILES[DASH]));
 

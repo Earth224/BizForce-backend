@@ -426,7 +426,8 @@ const VIDEO_AFTER = VIDEO_BEFORE
   console.log("\n══ I. the Create sheet and the composer's two ways ══");
   let sh = await sheet(FILES[BAR]);
   const items = Array.from(sh.doc.querySelectorAll("#bf-create [data-create]"));
-  check("I1. the board's ten, in its order, each a title and one line", J(items.map(x => x.getAttribute("data-create"))) === J(["post", "video", "offer", "need", "product", "service", "garage", "campaign", "card", "agent"]) &&
+  // SNH 2026-12-25: Story after Post (hidden until Stories is on). BEFORE: ten, Post then Video
+  check("I1. the board's ten and Story, in its order, each a title and one line", J(items.map(x => x.getAttribute("data-create"))) === J(["post", "story", "video", "offer", "need", "product", "service", "garage", "campaign", "card", "agent"]) &&
     items.every(x => x.querySelector(".bf-create-t") && x.querySelector(".bf-create-s")) && /Member items unlock with membership/.test(sh.doc.getElementById("bf-create").textContent), J(items.map(x => x.getAttribute("data-create"))));
   const video = sh.doc.querySelector('#bf-create [data-create="video"]');
   check("I2. NAMED (CB6): the Video item is CB4's byte for byte but for three changes: a link to compose.html?video=1, the line \"Up to 60 seconds\", no Coming soon",

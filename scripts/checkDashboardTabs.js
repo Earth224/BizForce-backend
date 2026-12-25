@@ -293,7 +293,9 @@ async function mountExec(o) {
 (async () => {
   /* ── T1. the top half ── */
   console.log("\n══ T1. everything around the Command Center is unchanged ══");
-  const cur = FILES[DASH];
+  // SNH 2026-12-25: the dashboard's one new line (a paused account's 423 shows the pause card), found once and undone. BEFORE: none
+  const unSnh = t => JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.snh.json"), "utf8")).filter(x => x[0] === "dashboard.html").reduce((u, [, a, b]) => u.split(a).length === 2 ? u.split(a).join(b) : u + " snh hunk missing", t);
+  const cur = unSnh(FILES[DASH]);
   /* NAMED BEFORE → AFTER (Nov 10 2026, orbit top half). BEFORE: one snapshot, everything above the Command Center byte for
      byte BASELINE's. AFTER: the frontend's orbit replaced the feature grid and the AI Agent Directory card (the tiles are
      kept byte for byte in its template; checkDashboardOrbit O1 holds them), so that one snapshot is split around the

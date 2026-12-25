@@ -178,6 +178,9 @@ A **gate** that says "exactly `true`" is off for `True`, `1`, `yes` or anything 
 | `ENABLE_COLLECTIVE` | off | Exactly `true` runs Across BizForce on Mondays: a fixed list of patterns measured over real members' last four weeks (test and owner accounts never counted), written only when every compared group has 10 or more members and the difference is at least 10 percent; never a name or one member's numbers. Needs migration 239. |
 | `ENABLE_INSIDE_BUYERS` | off | Exactly `true` runs Buyers inside BizForce daily (public need posts that match a member's words become BizForce leads under Lead Radar's daily cap; Market searches and saves of the member's listings are counted, never who) and shows its card on the Oracle page. Needs migration 239. |
 | `ENABLE_REFERRALS` | off | Exactly `true` shows Invite and earn (one code per member, bizforceai.net/join/<code>), records a referral for a new account, and runs the daily pass that pays the referrer 250 BizCash once the invitee's first paid month has held 30 days (real Stripe payment only, never the invitee, at most 50 a month per referrer). Needs migration 239. |
+| `ENABLE_SAFETY_GATE` | off | Exactly `true` turns on Never harm: every free-text request to a model is checked, a request to harm someone is declined and pauses Termaximus on that account until the owner acts (safety-log.html), and answers are checked before they are sent. Needs migration 233. |
+| `ENABLE_STORIES` | off | Exactly `true` turns on Stories on the profile page (24 hours, then removed). Needs migration 233. |
+| `ENABLE_USD_CONFIRM` | off | Exactly `true` makes a viewer's "I sent it" on Live wait for the host to press Received before the chat shows it. Needs migration 233. |
 | `ENABLE_HEALTH_CHECK` | off | Exactly `true` runs the hourly connection health check for activated, entitled members (a change to needs-attention or off writes an alert). |
 | `HEALTH_MAX_PER_TICK` | `50` | Members checked per hourly health run. |
 | `ENABLE_COUNCIL_BRIEF` | off | Exactly `true` runs the hourly council pass: alerts for activated, entitled members with alerts on, and each one's morning brief at their chosen local hour. |
@@ -229,6 +232,7 @@ Every job is started by `server.js` only when it is the program (`node server.js
 | `collectiveTick`: Across BizForce, the weekly anonymous patterns (job_runs `weekly_collective`) | cron `45 7 * * 1`, America/Los_Angeles | `ENABLE_COLLECTIVE` exactly `true` |
 | `insideBuyersTick`: Buyers inside BizForce, public need posts as BizForce leads (job_runs `daily_inside_buyers`) | cron `15 6 * * *`, America/Los_Angeles | `ENABLE_INSIDE_BUYERS` exactly `true` |
 | `referralTick`: the referrals, paid and rewarded once (job_runs `daily_referrals`) | cron `45 6 * * *`, America/Los_Angeles | `ENABLE_REFERRALS` exactly `true` |
+| `storyExpireTick`: expired stories removed, with the files of those not archived (no `job_runs` row; it is idempotent) | cron `40 * * * *`, UTC | none; it only removes, and does nothing before migration 233 |
 | `batchPollTick`: applies the weekly jobs' message batches and falls back to direct calls (job_runs `batch_poll`, claimed per quarter hour) | cron `*/15 * * * *`, UTC | `ENABLE_BATCH_JOBS` exactly `true` |
 | `healthTick`: the connection health check (job_runs `hourly_health_h00` to `h23`) | cron `0 * * * *`, UTC | `ENABLE_HEALTH_CHECK` exactly `true` |
 | `councilBriefTick`: the council alerts and morning briefs (job_runs `council_brief_h00` to `h23`) | cron `5 * * * *`, UTC | `ENABLE_COUNCIL_BRIEF` exactly `true` |

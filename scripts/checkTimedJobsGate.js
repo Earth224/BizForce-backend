@@ -115,6 +115,8 @@ const EXPECTED_CRON = [
   ["45 7 * * 1", LA, "weekly collective totals", "ENABLE_COLLECTIVE=true"],
   ["15 6 * * *", LA, "daily buyers inside BizForce", "ENABLE_INSIDE_BUYERS=true"],
   ["45 6 * * *", LA, "daily referral rewards", "ENABLE_REFERRALS=true"],
+  // SNH 2026-12-25: BEFORE twenty-five; AFTER twenty-six, expired stories (hourly, no switch: it only removes).
+  ["40 * * * *", "UTC", "expired stories", "none"],
   // SB 2026-12-21: BEFORE eighteen; AFTER twenty, the two hourly Stage B jobs (UTC).
   ["0 * * * *", "UTC", "connection health check", "ENABLE_HEALTH_CHECK=true"],
   ["5 * * * *", "UTC", "council alerts and morning brief", "ENABLE_COUNCIL_BRIEF=true"],
@@ -142,7 +144,7 @@ const EXPECTED_TIMERS = [
   ["setInterval", 45000, "", "server.js", "Live lost streams", "LIVE_ENABLED=true and the four R2 keys"],
   ["setInterval", 300000, "radarTick", "leadRadar.js", "Lead Radar", "none"]
 ];
-const NO_SWITCH_CRON = ["45 4 * * *"];
+const NO_SWITCH_CRON = ["40 * * * *", "45 4 * * *"];   // SNH 2026-12-25: + expired stories. BEFORE: the purge chain alone
 const NO_SWITCH_TIMERS = ["reminderTick", "shopifyWebhookSweepTick", "radarTick"];
 
 /* ── the switches, all set explicitly ── */

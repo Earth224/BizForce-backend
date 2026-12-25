@@ -417,7 +417,7 @@ const TEXTS = { "firstWin sales offer": "War Horse Xtreme and Be And It Is toget
     check("S4 show asks the real subscription (getUserPlan(...).active === true)", (st("get", "/api/first-win") || "").indexOf("planActive: async function () { return (await getUserPlan(req.user.id, req.user)).active === true; }") !== -1);
     const runSt = st("post", "/api/first-win/run") || "";
     check("S5 the run's model calls go through saModelCall (the daily cap, the key, the ledger) and its leads search through the radar's own capture",
-      runSt.indexOf("{ callModelFor: saModelCall, searchOwnWords: fwSearchOwnWords }") !== -1 && /async function fwSearchOwnWords\(userId\) \{[\s\S]{0,700}require\("\.\/lib\/memberRadar"\)\.captureBluesky\([\s\S]{0,200}bskySearchFor\(\{ logins: 1 \}\)/.test(S));
+      runSt.indexOf("{ callModelFor: heldModelCall ") !== -1 && runSt.indexOf(", searchOwnWords: fwSearchOwnWords }") !== -1 && /function heldModelCall\(agentType\) \{\n[\s\S]{0,160}saModelCall\(agentType\)/.test(S) /* SNH 2026-12-25: through heldModelCall, which is saModelCall with the reply check. BEFORE: saModelCall itself */ && /async function fwSearchOwnWords\(userId\) \{[\s\S]{0,700}require\("\.\/lib\/memberRadar"\)\.captureBluesky\([\s\S]{0,200}bskySearchFor\(\{ logins: 1 \}\)/.test(S));
     check("S6 the run answers 202 at once and carries on (the page polls the status); one run at a time per member", /fwRunning\[uid\] = true;\n\s*\/\/ the steps carry on after this answer[^\n]*\n\s*FIRST_WIN\.runSteps\(deps, claim\.row\)/.test(runSt) &&
       runSt.indexOf("return res.status(202).json(FIRST_WIN.statusOf(claim.row, Date.now()));") !== -1 && runSt.indexOf("if (fwRunning[uid]) return res.status(409)") !== -1);
     check("S7 validation answers 400 with the lib's sentence; a 409 is passed on; a missing table is 503", (st("post", "/api/first-win/answers") || "").indexOf("if (answers.error) return res.status(400).json({ error: answers.error });") !== -1 &&
@@ -428,10 +428,14 @@ const TEXTS = { "firstWin sales offer": "War Horse Xtreme and Be And It Is toget
     try { stat = execFileSync("git", ["-C", H.REPO, "diff", "--numstat", "dfa5afd", "--", "server.js"].concat(PROMPT_FILES), { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim().split("\n").filter(Boolean).map(l => l.split("\t")); } catch (e) { stat = null; }
     // SE 2026-12-24: lib/termaximusTools.js may differ by SE's navigate tool alone, exactly 20 lines added and 4 changed (the list
     // and the answer's fields); checkStageE T8 proves its rule, data label and first ten tools as they were. BEFORE: it had to be untouched
+    // SNH 2026-12-25: server.js may lose the ten lines SNH named (each now asks lib/neverHarm.js, or carries a member's id for their photo), and only those. BEFORE: none
+    const SNH_GONE = ["        seller: seller ? { username: seller.username, display_name: seller.display_name, avatar_url: seller.avatar_url, verified: require(\"./lib/verified\").reasonOf(seller) } : null","      if (isLast) oracleRequest.tool_choice = { type: \"none\" };","      return res.status(403).json({ error: \"Account banned\" });","      return res.status(403).json({ error: \"Account banned\" });","      return res.status(403).json({ error: \"Account banned\" });","      return res.status(403).json({ error: \"Account banned\" });","    messages.push({ role: \"user\", content: currentUserContent });","    next();","    res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleToolFields, oracleFellBack ? { fallback: true } : {}));","    var businessChatSent = res.json({ reply: aiText });"];
+    let gone = null;
+    try { gone = execFileSync("git", ["-C", H.REPO, "diff", "-U0", "dfa5afd", "--", "server.js"], { encoding: "utf8", maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "ignore"] }).replace(/\r/g, "").split("\n").filter(l => /^-[^-]/.test(l)).map(l => l.slice(1)).sort(); } catch (e) { gone = null; }
     if (stat) stat = stat.filter(r => !(r[2] === "lib/termaximusTools.js" && r[0] === "20" && r[1] === "4"));
     const srvRow = stat && stat.find(r => r[2] === "server.js");
     check("S8 prompt order unchanged: the seven prompt-building files are untouched since dfa5afd and server.js only gains lines (none removed or changed)",
-      !!stat && stat.length === 1 && !!srvRow && srvRow[1] === "0" && Number(srvRow[0]) > 0, J(stat));
+      !!stat && stat.length === 1 && !!srvRow && J(gone) === J(SNH_GONE) && Number(srvRow[0]) > 0, J(stat));
   }
 
   /* ── M: migration 238 and the lists ── */
@@ -449,7 +453,7 @@ const TEXTS = { "firstWin sales offer": "War Horse Xtreme and Be And It Is toget
       /\| `ENABLE_FIRST_WIN` \| off \|/.test(FILES[RM]));
     const Y = FILES[YD];
     check("M6 Your Data: member data (export and delete), deleted first, and pending-safe until 238 runs", Y.indexOf("{ table: \"first_win\", group: \"agents\"") !== -1 && /\{ table: "first_win"[^\n]*owner: \["user_id"\], key: "user_id", onDelete: "delete" \}/.test(Y) &&
-      /const DELETE_ORDER = \[\n(  "collective_choices", "market_searches", "referral_codes", "referrals",[^\n]*\n)?  "first_win",/.test(Y) /* SD 2026-12-24: 239's four member tables may come first. BEFORE: first_win first */ && Y.indexOf("var PENDING_238 = [\"first_win\"];") !== -1 && Y.indexOf(" || PENDING_238.indexOf(table) !== -1 /* FW 2026-12-23: 238. BEFORE: 230 to 237 */") !== -1);
+      /const DELETE_ORDER = \[\n(?:  "story_views",[^\n]*\n)?(  "collective_choices", "market_searches", "referral_codes", "referrals",[^\n]*\n)?  "first_win",/.test(Y) /* SD 2026-12-24: 239's four member tables may come first. BEFORE: first_win first */ && Y.indexOf("var PENDING_238 = [\"first_win\"];") !== -1 && Y.indexOf(" || PENDING_238.indexOf(table) !== -1 /* FW 2026-12-23: 238. BEFORE: 230 to 237 */") !== -1);
   }
   finish();
 })().catch(e => { check("the check ran to the end", false, e && e.stack ? e.stack.split("\n").slice(0, 4).join(" | ") : e); finish(); });

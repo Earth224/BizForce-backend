@@ -686,6 +686,8 @@ const deletesIn = db => db.log.filter(l => l.op === "delete");
       // sale and its dispute already decided (the 14-day auto-complete; the rest of an owner-decided refund) and needs no
       // membership: a lapsed member's order still completes and a lapsed buyer is still refunded (checkOrderFlow D, F).
       "require(\"./lib/orderFlow\").autoCompleteTick": { platform: "marks orders delivered, picked up or done 14 days on and closes them at 30, the owner's rule for every order; it moves no BizCash and acts for no member's plan" },
+      // SNH 2026-12-25: expired stories, removed hourly. BEFORE: no such job
+      storyExpireTick: { platform: "removes stories past their 24 hours and the files of those not archived; it only removes, and acts for no member's plan" },
       "require(\"./lib/orderFlow\").debtTick": { platform: "pays the rest of an owner-decided refund as soon as the seller has it and puts their listings back on sale; it acts for no member's plan" }
     };
     const extra = [...scheduled].filter(n => !KNOWN[n]), missing = Object.keys(KNOWN).filter(n => !scheduled.has(n));

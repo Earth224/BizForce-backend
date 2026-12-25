@@ -79,7 +79,7 @@ const MUTATIONS = {
   "tp-calls-api": [[TR, "<script src=\"/scripts/bf-legal-footer.js\"></script>", "<script src=\"/scripts/bf-legal-footer.js\"></script>\n<script>fetch(\"https://dynamic-prosperity-production-5382.up.railway.app/api/auth/me\");</script>"]],
   "lf-no-trust": [[LF, "    [\"Trust\", \"/trust.html\"],   // SE", "    // [\"Trust\", \"/trust.html\"],   // SE"]],
   "lf-trust-last": [[LF, "    [\"Trust\", \"/trust.html\"],   // SE 2026-12-24: the trust page, beside Privacy. BEFORE: Terms, Privacy, Refunds, Contact, Your data\n    [\"Refunds\", \"/refund\"],", "    [\"Refunds\", \"/refund\"],\n    [\"Trust\", \"/trust.html\"],"]],
-  "sw-rev": [[SW, "var SHELL_REV = \"se1\";", "var SHELL_REV = \"sd1\";"]],
+  "sw-rev": [[SW, "var SHELL_REV = \"snh1\";", "var SHELL_REV = \"sd1\";"]],
   "sw-no-trust": [[SW, "  \"trust.html\"   // SE 2026-12-24: the trust page.", "  // \"trust.html\"   // SE 2026-12-24: the trust page."]],
   /* the referral line */
   "rf-card-shown": [[WL, "<div class=\"earn-grid\" id=\"seReferralEarn\" style=\"display:none\">", "<div class=\"earn-grid\" id=\"seReferralEarn\">"]],
@@ -166,6 +166,12 @@ function resObj() { return { statusCode: 200, body: null, status(c) { this.statu
     let stat = null;
     const PROMPT_FILES = ["lib/termaximusCore.js", "lib/council.js", "lib/command.js", "lib/learningEngine.js", "lib/moneyNow.js", "config/brain.js", "lib/memberRadar.js", "lib/termaximusMemory.js"];
     try { stat = execFileSync("git", ["-C", H.REPO, "diff", "--numstat", "8fd6aff", "--", "server.js"].concat(PROMPT_FILES), { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim().split("\n").filter(Boolean).map(l => l.split("\t")); } catch (e) { stat = null; }
+    // SNH 2026-12-25: server.js may lose the lines SNH named (each now asks lib/neverHarm.js, or carries a member's id for their photo), and only those. BEFORE: none
+    const SNH_GONE = ["        seller: seller ? { username: seller.username, display_name: seller.display_name, avatar_url: seller.avatar_url, verified: require(\"./lib/verified\").reasonOf(seller) } : null","      if (isLast) oracleRequest.tool_choice = { type: \"none\" };","      return res.status(403).json({ error: \"Account banned\" });","      return res.status(403).json({ error: \"Account banned\" });","      return res.status(403).json({ error: \"Account banned\" });","      return res.status(403).json({ error: \"Account banned\" });","    messages.push({ role: \"user\", content: currentUserContent });","    next();","    res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleToolFields, oracleFellBack ? { fallback: true } : {}));","    var businessChatSent = res.json({ reply: aiText });","    var deps = Object.assign(fwDeps(req), { callModelFor: saModelCall, searchOwnWords: fwSearchOwnWords });"];
+    let snhGone = null;
+    try { snhGone = execFileSync("git", ["-C", H.REPO, "diff", "-U0", "8fd6aff", "--", "server.js"], { encoding: "utf8", maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "ignore"] }).replace(/\r/g, "").split("\n").filter(l => /^-[^-]/.test(l)).map(l => l.slice(1)).sort(); } catch (e) { snhGone = null; }
+    // SNH 2026-12-25: lib/termaximusMemory.js may differ by one line, the owner's pages kept out of the map (+ safety-log.html). BEFORE: untouched
+    if (stat && require("fs").readFileSync(path.join(H.REPO, "lib/termaximusMemory.js"), "utf8").split("var SLIM_MAP_OWNER_PAGES = [\"moderation.html\", \"shopify-requests.html\", \"safety-log.html\"];   // SNH 2026-12-25: + safety-log.html, the owner's Safety log. BEFORE: the two").length === 2) stat = stat.filter(x => !(x[2] === "lib/termaximusMemory.js" && x[0] === "1" && x[1] === "1"));
     const srvRow = stat && stat.find(x => x[2] === "server.js");
     let head = null;
     try {
@@ -175,7 +181,7 @@ function resObj() { return { statusCode: 200, body: null, status(c) { this.statu
       head = mod.exports;
     } catch (e) { head = null; }
     check("T8 prompt order unchanged: the prompt-building files untouched since 8fd6aff, server.js only gains lines, and the tools' rule, data label and first ten tools are as they were",
-      !!stat && stat.length === 1 && !!srvRow && srvRow[1] === "0" && !!head && head.TOOLS_RULE === TOOLS.TOOLS_RULE && head.DATA_LABEL === TOOLS.DATA_LABEL &&
+      !!stat && stat.length === 1 && !!srvRow && J(snhGone) === J(SNH_GONE) && !!head && head.TOOLS_RULE === TOOLS.TOOLS_RULE && head.DATA_LABEL === TOOLS.DATA_LABEL &&
       J(head.TOOL_DEFS) === J(TOOLS.TOOL_DEFS.slice(0, head.TOOL_DEFS.length)) && TOOLS.TOOL_DEFS.length === head.TOOL_DEFS.length + 1, J(stat));
   }
 
@@ -260,7 +266,7 @@ function resObj() { return { statusCode: 200, body: null, status(c) { this.statu
     const links = fl ? (fl[1].replace(/^\s*\/\/.*$/gm, "").match(/\["[^"]+", "[^"]+"\]/g) || []) : [];
     check("P7 the footer: Trust right after Privacy, in the same row and style", J(links) === J(["[\"Terms\", \"/terms\"]", "[\"Privacy\", \"/privacy\"]", "[\"Trust\", \"/trust.html\"]", "[\"Refunds\", \"/refund\"]", "[\"Contact\", \"/contact\"]", "[\"Your data\", \"/your-data.html\"]"]), J(links));
     const W = FILES[SW];
-    check("P8 sw.js: SHELL_REV se1, trust.html among the offline pages, bf-navigate.js and bf-voice.js precached", /var SHELL_REV = "se1";   \/\/ SE 2026-12-24: /.test(W) && /\n  "trust\.html"   \/\/ SE 2026-12-24/.test(W) && has(W, "\"/scripts/bf-navigate.js\", \"/scripts/bf-voice.js\",") && /BEFORE "sd1"/.test(W));
+    check("P8 sw.js: SHELL_REV snh1, trust.html among the offline pages, bf-navigate.js and bf-voice.js precached", /var SHELL_REV = "snh1";   \/\/ SNH 2026-12-25: /.test(W) && /\n  "trust\.html"   \/\/ SE 2026-12-24/.test(W) && has(W, "\"/scripts/bf-navigate.js\", \"/scripts/bf-voice.js\",") && /BEFORE "sd1"/.test(W));
     check("P9 the trust page is in the destinations and in lib/appMap.json", !!NAV.byKey("trust") && !!MAP.pages["trust.html"] && MAP.pages["trust.html"].p === "/trust.html");
   }
 

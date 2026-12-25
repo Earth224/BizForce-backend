@@ -63,8 +63,8 @@ const MUTATIONS = {
   // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
-  // SE 2026-12-24: SHELL_REV "se1" (Stage E: talk to navigate, voice, the trust page). BEFORE: "sd1"
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"se1\";", "var SHELL_REV = \"au\";"]],
+  // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"snh1\";", "var SHELL_REV = \"au\";"]],
   "translate-big": [[BFG, "82%{transform:translateX(12px) scale(1.07)}", "82%{transform:translateX(40px) scale(1.07)}"]],
   "pin-stays": [[BFG, "    if (rec.el.parentNode) { var w = rec.el.parentNode; w.removeChild(rec.el);", "    if (rec.el.parentNode) { var w = rec.el.parentNode; rec.el.hidden = true;"]],
   "note-stays": [[BFG, "    setTimeout(function () { if (n.parentNode) n.parentNode.removeChild(n); }, NOTE_MS);", "    setTimeout(function () { n.hidden = true; }, NOTE_MS);"]],
@@ -128,7 +128,7 @@ function statics() {
   check("S6. Your Data, the backup and the schema check know live_gift_sends (the sender's and the host's rows, deleted with the account; migration 220)",
     /\{ table: "live_gift_sends", group: "business", what: "Gifts on Live: [^"]*", owner: \["sender_id", ?"host_id"\], members: \["sender_id", ?"host_id"\], onDelete: "delete" \}/.test(FILES[YOURDATA] || "") &&
     /"live_gift_sends"/.test(FILES[BACKUP] || "") && /\["live_gift_sends", "220_lg_live_gifts\.sql"\]/.test(FILES[SCHEMA] || ""));
-  check("S7. a gift event is filtered like a tip: a viewer who hid or blocked its sender never gets it (liveRoom wants)", has(room, "(ev.type === \"comment\" || ev.type === \"tip\" || ev.type === \"gift\")"));
+  check("S7. a gift event is filtered like a tip: a viewer who hid or blocked its sender never gets it (liveRoom wants)", has(room, "(ev.type === \"comment\" || ev.type === \"tip\" || ev.type === \"gift\" || ev.type === \"usd\""));   // SNH 2026-12-25: + a confirmed USD gift's line. BEFORE: the three
   // NAMED (Dec 12 2026, MS): BEFORE "lg"; AFTER "ms" (messages and comments: the starry black glass, photos and GIFs in comments)
   // NAMED (Dec 14 2026, FXB): BEFORE "rv"; AFTER "fx" (FX's fixes: 44 px tap areas in the comments sheet, storefront Support on slow loads)
   // NAMED (Dec 14 2026, MGC): BEFORE "fx"; AFTER "mg" (Live guests in bf-live.js, Talk's photo tap beside GIF in bf-feed.js)
@@ -146,8 +146,8 @@ function statics() {
   // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
-  // SE 2026-12-24: SHELL_REV "se1" (Stage E: talk to navigate, voice, the trust page). BEFORE: "sd1"
-  check("S8. sw.js SHELL_REV \"se1\"; bf-gifts.js and /assets/gifts/ are not in the shell's precache", /\nvar SHELL_REV = "se1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw) &&
+  // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
+  check("S8. sw.js SHELL_REV \"snh1\"; bf-gifts.js and /assets/gifts/ are not in the shell's precache", /\nvar SHELL_REV = "snh1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw) &&
     !/["']\/scripts\/bf-gifts\.js["']|["']\/assets\/gifts/.test(code(sw)));
   check("S9. bf-gifts.js loads only with a Live screen (a script element made by bf-live.js, never a page's script tag); the gift files only when the picker opens or a gift plays",
     /s\.src = "\/scripts\/bf-gifts\.js";/.test(bfl) && !/bf-gifts\.js/.test(FILES[HOME] || "") && /var BASE = "\/assets\/gifts\/"/.test(bfg) && /giftsJs\(\)\.catch/.test(bfl));

@@ -287,7 +287,7 @@ function msgs(userId, n, startMs) {
   ok(/catch \(retryErr\) \{[\s\S]{0,700}?oracleModelNow = "claude-haiku-4-5-20251001";\n\s+oracleFellBack = true;/.test(oracleRoute), "F1 the second Sonnet failure marks the answer as a fallback");
   ok(oracleRoute.indexOf("var oracleFellBack = false;") !== -1 && (oracleRoute.match(/oracleFellBack = true/g) || []).length === 1, "F1 nothing else marks it");
   ok(oracleRoute.indexOf("modelRoute: oracleFellBack ? MODEL_ROUTER.ROUTES.FALLBACK : (oracleRouted ? oracleRouted.route : MODEL_ROUTER.ROUTES.FIXED)") !== -1, "F2 every Oracle ledger row says fallback, deep, quick or fixed");
-  ok(oracleRoute.indexOf("res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleToolFields, oracleFellBack ? { fallback: true } : {}));") !== -1, "F3 the reply carries fallback: true only after a fallback");
+  ok(oracleRoute.indexOf("res.json(Object.assign({ reply: aiText, message_id: oracleSavedMessageId }, oracleHeld.blocked ? {} : oracleToolFields, oracleFellBack ? { fallback: true } : {},") !== -1 /* SNH 2026-12-25: the help card's fields follow. BEFORE: the call ended here */, "F3 the reply carries fallback: true only after a fallback");
   ok(R.ROUTES.FALLBACK === "fallback" && R.FALLBACK_NOTE === "Answered by my quicker mind while my deeper one rests. Ask again for full depth.", "F4 the router names the fallback route and the line");
   const fe = text(FE);
   const fStart = fe.indexOf("        // SC 2026-12-23: one short line under an answer");

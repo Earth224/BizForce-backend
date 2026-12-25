@@ -130,7 +130,7 @@ const FW_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.
 // FW's file (898219d). BEFORE: FW's were the newest.
 // SE 2026-12-24: oracle.html and the Guide's SE hunks (the mic, Read aloud and the navigate chip on the Oracle; the referral line), read away
 // first, word for word, from scripts/checkAppShell.se.json (generated against frontend 19c47d4). BEFORE: SD's were the newest
-const SE_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.se.json"), "utf8"));
+const SE_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.snh.json"), "utf8")).concat(JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.se.json"), "utf8")));   // SNH 2026-12-25: SNH's hunks first (oracle.html, dashboard.html; proven to undo to 24a6cbf). BEFORE: SE's alone
 const SD_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.sd.json"), "utf8"));
 const OB_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.ob.json"), "utf8"));
 const BZC2_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.bzc2.json"), "utf8"));
@@ -260,8 +260,8 @@ const MUTATIONS = {
   // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
-  // SE 2026-12-24: SHELL_REV "se1" (Stage E: talk to navigate, voice, the trust page). BEFORE: "sd1"
-  "sw-old-rev": [[SW, "var SHELL_REV = \"se1\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
+  // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
+  "sw-old-rev": [[SW, "var SHELL_REV = \"snh1\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
     "var SHELL_REV = \"hq1\";"]],
   "sw-no-bar": [[SW, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n", "  \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"]],
   // NAMED (Nov 20 2026, FX1): BEFORE the anchor had no comma after "inbox.html" (P2-2 added one; a MUTATION ANCHOR ERROR since)
@@ -384,10 +384,11 @@ async function page(pathname, opts) {
   check("C1. a modal dialog, titled Create", sheet && !sheet.hidden && sheet.getAttribute("role") === "dialog" && sheet.getAttribute("aria-modal") === "true" && d.doc.getElementById("bf-create-title").textContent === "Create");
   // NAMED (Nov 20 2026, P2-3): BEFORE Post was Coming soon too. AFTER Post opens the composer (/compose.html; a desktop opens it as a modal); Video stays Coming soon.
   // NAMED (Nov 30 2026, CB6): BEFORE Video was Coming soon and went nowhere. AFTER it opens the composer in video mode (compose.html?video=1).
+  // SNH 2026-12-25: + Story after Post (shown only while the server has stories on). BEFORE: Post, then Video
   check("C2. Video opens the composer in video mode; Post opens the composer; the rest open their real creators",
     // NAMED (Nov 30 2026, CB4, the owner's board CB4Hub): BEFORE eight items (post, video, product, service, agent, campaign, garage, card).
     // AFTER the board's ten in its order: + offer (the composer on Offer) and need (the composer on Need); agent moves last. Video is unchanged.
-    J(opts) === J(["post:/compose.html", "video:/compose.html?video=1", "offer:/compose.html?intent=offer", "need:/compose.html?intent=need", "product:/marketplace.html?create=product",
+    J(opts) === J(["post:/compose.html", "story:/profile.html?story=new", "video:/compose.html?video=1", "offer:/compose.html?intent=offer", "need:/compose.html?intent=need", "product:/marketplace.html?create=product",
       "service:/marketplace.html?create=service", "garage:/garage-sale.html?create=item", "campaign:/campaigns.html?create=campaign", "card:/digital-cards.html", "agent:/dashboard.html#aiTaskSection"]), J(opts));   // NAMED (Dec 3 2026, CF1): BEFORE "agent:/run.html" (a run's viewer, which needs a run id); AFTER HQ's AI Agent Tasks
   const soon = Array.from(sheet.querySelectorAll(".is-soon"));
   // NAMED (Nov 30 2026, CB6): BEFORE one Coming soon item (Video). AFTER none; Video says "Video" and "Up to 60 seconds" (the board's line), no Coming soon.
@@ -481,8 +482,8 @@ async function page(pathname, opts) {
   // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
-  // SE 2026-12-24: SHELL_REV "se1" (Stage E: talk to navigate, voice, the trust page). BEFORE: "sd1"
-  check("W1. SHELL_REV \"se1\" in the cache's name", /var SHELL_REV = "se1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
+  // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
+  check("W1. SHELL_REV \"snh1\" in the cache's name", /var SHELL_REV = "snh1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
   check("W2. the bar, the profile header and Settings, Local are in the shell", has(sw, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"));
   // NAMED (Nov 20 2026, P2-2): BEFORE the line ended the list; AFTER a comma follows it, and P2-2's two pages come next.
   check("W3. Home and the Inbox are offline pages", has(sw, "  \"home.html\", \"inbox.html\",   // NAMED (Nov 19 2026, P2-1)"));

@@ -36,13 +36,15 @@ const KEYS = {
   live_usage: ["month"],
   geo_cache: ["place_key"],
   listing_likes: ["listing_id", "user_id"],
-  listing_saves: ["listing_id", "user_id"]
+  listing_saves: ["listing_id", "user_id"],
+  // SNH 2026-12-25: migration 233's keyed tables. BEFORE: listing_saves ended the list
+  safety_pauses: ["user_id"], story_views: ["story_id", "viewer_id"], story_reactions: ["story_id", "user_id"], story_answers: ["story_id", "user_id", "sticker_id"], story_settings: ["user_id"]
 };
 // NAMED (Dec 11 2026, SCM-2, migration 218): as 218's triggers do, listing_likes and listing_saves move the listing's like_count and
 // save_count (PARENT names the row each counter lives on). BEFORE only the post counters.
 const COUNTERS = { post_likes: "like_count", post_saves: "save_count", post_share_days: "share_count", post_comments: "comment_count", listing_likes: "like_count", listing_saves: "save_count" };
 const PARENT = { listing_likes: ["marketplace_listings", "listing_id"], listing_saves: ["marketplace_listings", "listing_id"] };
-const NO_ID = new Set(["follows", "post_likes", "post_saves", "post_share_days", "post_media", "job_runs", "home_prefs", "geo_cache", "listing_likes", "listing_saves", "live_watch", "live_usage"]);   // NAMED (Dec 4 2026, FL1): + live_watch, live_usage
+const NO_ID = new Set(["safety_pauses", "story_views", "story_reactions", "story_settings", /* SNH 2026-12-25: the four before. BEFORE: "follows" came first */ "follows", "post_likes", "post_saves", "post_share_days", "post_media", "job_runs", "home_prefs", "geo_cache", "listing_likes", "listing_saves", "live_watch", "live_usage"]);   // NAMED (Dec 4 2026, FL1): + live_watch, live_usage
 
 function unquote(v) { v = String(v); return v.length > 1 && v.charAt(0) === '"' && v.charAt(v.length - 1) === '"' ? v.slice(1, -1) : v; }
 function cmp(a, b) {

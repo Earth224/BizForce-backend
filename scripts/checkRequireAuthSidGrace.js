@@ -119,6 +119,8 @@ function build(plan) {
       error: m => logs.push(["error", String(m)])
     },
     nowIso: () => "2026-09-19T12:00:00.000Z",
+    // SNH 2026-12-25: requireAuth ends in the Never harm gate (its own check is checkSafety.js); switched off it is next() and nothing else. BEFORE: next() itself
+    neverHarmGate: require("../lib/neverHarm").gate(() => { throw new Error("the gate is off here"); }),
     jwt: {
       verify() {
         if (plan.verifyThrows) throw new Error("jwt expired");

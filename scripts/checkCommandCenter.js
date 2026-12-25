@@ -849,7 +849,8 @@ const SECTIONS = ["needs_you", "plans", "activity", "autopilot", "outbound", "sp
       // SC 2026-12-23: BEFORE 21; AFTER 22, the message batch poll (every 15 minutes, UTC).
       // SD 2026-12-24: BEFORE 22; AFTER 25, the collective pass (Mondays 07:45), buyers inside BizForce (daily 06:15) and the
       // referral rewards (daily 06:45), America/Los_Angeles.
-      crons.length === 25 && regCron.length === crons.length && matched.every(Boolean) && new Set(matched).size === crons.length,
+      // SNH 2026-12-25: BEFORE 25; AFTER 26, expired stories removed (hourly at :20).
+      crons.length === 26 && regCron.length === crons.length && matched.every(Boolean) && new Set(matched).size === crons.length,
       JSON.stringify(crons.map((c, i) => [c.expr, matched[i] && matched[i].tick])));
     // NAMED (Nov 23 2026, LR-1): BEFORE server.js's three tracked intervals (and salesAutoConvertTick, now retired). AFTER
     // also the radar's own tick, started and tracked in leadRadar.js (setInterval(radarTick, 300000), tracked as leadRadarTick).

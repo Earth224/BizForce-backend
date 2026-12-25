@@ -373,7 +373,11 @@ function withoutAuRow(text) {
   const add = "      if (r.member) row(\"Your audience\", r.member);   // NAMED (Dec 11 2026, AU, Part 5): members from Your audience. BEFORE none\n";
   return text.split(add).length === 2 ? text.replace(add, "") : null;
 }
-const profilePolish = withoutPolishWrap(withoutPh1(withLr1MastodonRows(withoutLr2Rows(withoutAuRow(FILES[PROFILE_JS])))));
+/* SNH 2026-12-25: the wrapper round the task input (the pause card stands in its place) and the one line a paused account's 423 runs, undone
+   first, each found exactly once. BEFORE: no SNH line. */
+const SNH_PROFILE = [["          '<h2 class=\"ap-section-label\">Run ' + esc(AGENT_LABEL) + ' Task</h2>',\n          // SNH 2026-12-25: the task input in one wrapper that takes no box of its own, so the pause card can stand in its place. BEFORE: no wrapper\n          '<div data-bf-oracle-input style=\"display:contents\">',\n          '<div class=\"ap-row\">',\n","          '<h2 class=\"ap-section-label\">Run ' + esc(AGENT_LABEL) + ' Task</h2>',\n          '<div class=\"ap-row\">',\n"],["          '<button type=\"button\" class=\"ap-btn\" id=\"apLaunchBtn\">Launch Task</button>',\n          '</div>',\n          '<div class=\"ap-msg\" id=\"apMsg\"></div>',\n","          '<button type=\"button\" class=\"ap-btn\" id=\"apLaunchBtn\">Launch Task</button>',\n          '<div class=\"ap-msg\" id=\"apMsg\"></div>',\n"],["    .then(function (res) {\n      if (res.data && res.data.paused === true) { var hs = document.createElement(\"script\"); hs.src = \"/scripts/bf-help.js\"; hs.onload = function () { if (window.BFHelp) window.BFHelp.paused(); }; document.head.appendChild(hs); }   // SNH 2026-12-25: 423. BEFORE: the error line only\n      if (!res.ok) throw new Error(res.data.error || (\"Server error \" + res.status));\n","    .then(function (res) {\n      if (!res.ok) throw new Error(res.data.error || (\"Server error \" + res.status));\n"]];
+function withoutSnh(text) { return SNH_PROFILE.reduce((t, [a, b]) => t === null || t.split(a).length !== 2 ? null : t.split(a).join(b), text); }
+const profilePolish = withoutPolishWrap(withoutPh1(withLr1MastodonRows(withoutLr2Rows(withoutAuRow(withoutSnh(FILES[PROFILE_JS]))))));
 const profileNow = profilePolish === null ? null : withoutStoreSource(withoutB8(withoutB5(withoutB2(withoutAgentTabs(profilePolish)))));
 check("S2. " + PROFILE_JS + ": the one hand edit is sigTheme's colour reader, which hands a chart a colour, never var(); the rest reads as it did (B2's four \"Why?\" additions, B5's trigger pause words, B8/B9's four lesson additions, the Stock source tile, the agent tabs and the polish's status-line wrap set aside)",
   profileNow !== null && NEW_V.test(profileNow) && unthemed(profileNow.replace(NEW_V, () => OLD_V)) === oldProfile && oldProfile.indexOf(OLD_V) !== -1);
@@ -540,6 +544,9 @@ function allowedAt(f, t, i) {
      only the .sps- rules (lines beginning ".sps-) and the provider mark's fallback (var look = LOOK[l.provider]). The visitor block
      and everything else in that file stay themed. BEFORE: no such exception */
   if (f === "scripts/bf-support.js" && /^\s*"\.sps-|^\s*var look = LOOK\[l\.provider\]/.test(lineAt(t, i))) return "PIFX donation bag: brief Dec 21 2026";
+  /* SNH 2026-12-25: "SNH Safety log, help card and Stories: owner approved Dec 25 2026". The three new files keep the approved values of spec-21
+     and spec-11 exactly, as the block says (copy them exactly). BEFORE: no such files. */
+  if (/^(?:safety-log\.html|scripts\/bf-help\.js|scripts\/bf-stories\.js)$/.test(f)) return "SNH Safety log, help card and Stories: owner approved Dec 25 2026";
   /* ACT 2026-12-22: "ACT Activate card: owner approved Dec 22 2026". The ACTIVATE BIZFORCE card keeps the owner's approved
      spec-16a (style A, ring only) and spec-16b values exactly (the #4ADEB0, #22D3EE and #7C5CFF ring and buttons, the cyan
      NEXT STEP label, the LIVE pill, the agent dots, the chips, the red alert, the light-ring burst), whatever the member's

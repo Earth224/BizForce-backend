@@ -632,7 +632,8 @@ const canon = tables => JSON.stringify(Object.keys(tables).sort().map(t => [t, t
     const reqAuthSrc = sliceFrom(SERVER, "async function requireAuth(req, res, next) {", "requireAuth");
     async function authAs(tables, sid) {
       const authDb = makeDb(tables);
-      const fn = new Function("jwt", "supabase", "getUserById", "touchSession", "process", reqAuthSrc + "\nreturn requireAuth;")(
+      // SNH 2026-12-25: + require (an account closed from the safety log is told so, lib/neverHarm.js bannedBody). BEFORE: no require
+      const fn = new Function("neverHarmGate", "require", "jwt", "supabase", "getUserById", "touchSession", "process", reqAuthSrc + "\nreturn requireAuth;")((q, r, next) => next() /* the gate has its own check, checkSafety.js */, n => require(n.replace("./lib/", "../lib/")),
         { verify: () => ({ id: A, sid: sid }) }, authDb.client, async () => null, () => {}, { env: { JWT_SECRET: "x" } });
       const res = fakeRes(); let passed = false;
       await fn({ headers: { authorization: "Bearer token" } }, res, () => { passed = true; });

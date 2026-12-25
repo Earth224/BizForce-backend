@@ -470,6 +470,8 @@ function runTask(agentType, stopReason, opts) {
     /* No memory row is wanted unless asked for; an empty roster skips the write. */
     MEMORY_AGENT_TYPES: opts.memory ? [agentType] : []
   };
+  // SNH 2026-12-25: processAiTask requires lib/neverHarm inline (the reply check; its switch is off here). BEFORE: no require in this context
+  ctx.require = (name) => { if (name !== "./lib/neverHarm") throw new Error("not in this harness: " + name); return { enabled: () => false }; };
   vm.createContext(ctx);
   vm.runInContext([ceilingSrc, def("TASK_OUTPUT_TOKEN_DEFAULT"), def("TASK_OUTPUT_TOKENIZER_FACTOR"), def("TASK_OUTPUT_THINKING_ALLOWANCE"),
     def("TASK_THINKING_OFF"), def("taskOutputTokenCeiling"), def("nowIso"),
