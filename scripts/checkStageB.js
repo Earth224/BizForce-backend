@@ -484,7 +484,8 @@ const order = (total, currency, at, who) => ({ id: crypto.randomUUID(), user_id:
   check("T7. every tool-result turn ends with the trailing directive, TRAILING_SEAL last", loopCalls.slice(1).every(c => lastText({ messages: c.messages }).endsWith(SEAL)), J(loopCalls.map(c => lastText({ messages: c.messages }).slice(-40))));
   const P = await TOOLS_MOD.runLoop({ messages: [{ role: "user", content: "Q" }], ctx, callModel: async (m, round) => round === 1 ? { stop_reason: "pause_turn", content: [{ type: "server_tool_use", id: "s", name: "web_search", input: {} }] } : { stop_reason: "end_turn", content: [{ type: "text", text: "Answer." }] } });
   check("T8. pause_turn continues to the answer", P.rounds === 2 && P.text === "Answer.", J(P.text));
-  check("T9. ten tools, the eight reads read-only by name, each schema closed", TOOLS_MOD.TOOL_DEFS.length === 10 && TOOLS_MOD.READ_TOOL_NAMES.length === 8 &&
+  // SE 2026-12-24: eleven tools, SE's navigate the last (its key one of lib/navigate.js's curated keys); still eight reads. BEFORE: ten tools
+  check("T9. eleven tools (navigate the last), the eight reads read-only by name, each schema closed", TOOLS_MOD.TOOL_DEFS.length === 11 && TOOLS_MOD.TOOL_DEFS[10].name === "navigate" && TOOLS_MOD.READ_TOOL_NAMES.length === 8 && TOOLS_MOD.READ_TOOL_NAMES.indexOf("navigate") === -1 &&
     TOOLS_MOD.TOOL_DEFS.every(t => t.input_schema && t.input_schema.additionalProperties === false));
 
   /* ══ O. POST /api/oracle ══ */

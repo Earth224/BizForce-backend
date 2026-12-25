@@ -1,0 +1,32 @@
+[
+ [
+  "oracle.html",
+  "\n  <!-- SE 2026-12-24: talk to navigate (the \"Going to ... in 3\" chip) and voice (the mic, Read aloud). BEFORE: not loaded -->\n  <script src=\"/scripts/bf-navigate.js\"></script>\n  <script src=\"/scripts/bf-voice.js\"></script>\n  <script>\n",
+  "\n  <script>\n"
+ ],
+ [
+  "oracle.html",
+  "    });\n    /* SE 2026-12-24: THE MIC, left of Send (scripts/bf-voice.js), only where the browser can listen; otherwise nothing is\n       added. The final words fill the field and send; an error is one line in the attach notice, the page's small line\n       under the box. BEFORE: typing only. */\n    var seMic = window.bfVoice ? window.bfVoice.attachMic({ bar: sendBtn.parentNode, input: chatInput, before: sendBtn,\n      onFinal: function () { sendMessage(); },\n      onError: function (said) { attachNotice.textContent = said; } }) : null;\n    /* NAMED (Dec 19 2026, MC): A QUESTION READY FROM MY CHART. BEFORE the Oracle always opened with an empty field. AFTER\n",
+  "    });\n    /* NAMED (Dec 19 2026, MC): A QUESTION READY FROM MY CHART. BEFORE the Oracle always opened with an empty field. AFTER\n"
+ ],
+ [
+  "oracle.html",
+  "\n      /* SE 2026-12-24: a new message stops a countdown, the mic and Read aloud; \"take me to Lead Radar\" with no file is\n         answered here by the same rule as the server's (scripts/bf-navigate.js), with no request and no model call.\n         BEFORE: every message went to POST /api/oracle. */\n      if (window.bfNavigate) window.bfNavigate.cancel();\n      if (window.bfVoice) window.bfVoice.stopReading();\n      if (seMic) seMic.stop();\n      var seNav = (!hasFiles && window.bfNavigate) ? window.bfNavigate.resolve(text, true) : null;\n      if (seNav && seNav.navigate) {\n        chatInput.value = \"\";\n        appendMsg(\"user\", text);\n        chatHistory.push({ role: \"user\", content: text });\n        chatHistory.push({ role: \"assistant\", content: seNav.note });\n        seAnswerExtras(appendMsg(\"oracle\", seNav.note), seNav.note, seNav.navigate);\n        return;\n      }\n\n      chatInput.value = \"\";\n",
+  "\n      chatInput.value = \"\";\n"
+ ],
+ [
+  "oracle.html",
+  "        }\n        // SE 2026-12-24: the \"Going to ... in 3\" chip when the answer opens a page, otherwise Read aloud. BEFORE: neither\n        if (data && data.reply) seAnswerExtras(sbWrap, reply, data.navigate || null);\n      })\n",
+  "        }\n      })\n"
+ ],
+ [
+  "oracle.html",
+  "\n    /* SE 2026-12-24: under an answer, the navigate chip (it counts 3, 2, 1 and opens the page; Cancel keeps the member here)\n       or, when it opens nothing, Read aloud where the browser can speak. BEFORE: nothing under the answer for these. */\n    function seAnswerExtras(wrap, text, nav) {\n      if (!wrap) return;\n      if (nav && window.bfNavigate) { window.bfNavigate.countdown(wrap, nav); messageArea.scrollTop = messageArea.scrollHeight; return; }\n      var seRead = window.bfVoice ? window.bfVoice.readAloud(function () { return text; }) : null;\n      if (seRead) { wrap.appendChild(seRead); messageArea.scrollTop = messageArea.scrollHeight; }\n    }\n\n    // SA 2026-12-21: a third argument, the saved answer's id, adds the rating row (window.saRatingRow). BEFORE: who and text only.\n",
+  "\n    // SA 2026-12-21: a third argument, the saved answer's id, adds the rating row (window.saRatingRow). BEFORE: who and text only.\n"
+ ],
+ [
+  "scripts/termaximus-guide.js",
+  "\n  /* SE 2026-12-24: on the wallet, the earning tip adds \"Invite a member: 250 BizCash when their first month's membership\n     clears.\" only when GET /api/referrals answers available (wallet.html's window.bfReferralsAvailable, or asked here);\n     otherwise the tips are exactly as before. BEFORE: certifications and the welcome bonus only. */\n  if (currentPageKey() === \"wallet.html\") {\n    var seReferralsAsked = window.bfReferralsAvailable || fetch(\"https://dynamic-prosperity-production-5382.up.railway.app/api/referrals\", { headers: { \"Authorization\": \"Bearer \" + (localStorage.getItem(\"bf_token\") || \"\") } })\n      .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) { return !!(d && d.available === true); }).catch(function () { return false; });\n    seReferralsAsked.then(function (on) {\n      if (!on) return;\n      var tips = panel.querySelectorAll(\".tmx-guide-list li\");\n      for (var i = 0; i < tips.length; i++) {\n        if ((tips[i].textContent || \"\").indexOf(\"Your first pass of each certification\") === 0) {\n          tips[i].appendChild(document.createTextNode(\" Invite a member: 250 BizCash when their first month's membership clears.\"));\n          break;\n        }\n      }\n    });\n  }\n\n  /* ── the insight, fetched on demand and cached for the sitting ──────────────\n",
+  "\n  /* ── the insight, fetched on demand and cached for the sitting ──────────────\n"
+ ]
+]

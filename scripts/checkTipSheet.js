@@ -124,7 +124,8 @@ const MUTATIONS = {
   // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"sd1\";", "var SHELL_REV = \"scm\";"]]
+  // SE 2026-12-24: SHELL_REV "se1" (Stage E: talk to navigate, voice, the trust page). BEFORE: "sd1"
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"se1\";", "var SHELL_REV = \"scm\";"]]
 };
 const T = H.setup(__filename, MUTATIONS, [FEED, LIVE, SW, TIPS, SERVER]);
 const { FILES, check, finish, J, has } = T;
@@ -209,7 +210,8 @@ function statics() {
   // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
-  check("S10. sw.js SHELL_REV \"sd1\"", /var SHELL_REV = "sd1";/.test(FILES[SW] || ""));
+  // SE 2026-12-24: SHELL_REV "se1" (Stage E: talk to navigate, voice, the trust page). BEFORE: "sd1"
+  check("S10. sw.js SHELL_REV \"se1\"", /var SHELL_REV = "se1";/.test(FILES[SW] || ""));
   // NAMED (Dec 11 2026, TPB, Fix A): every sheet coin exact. BEFORE (TP) 72, 24 and 18 were drawn from the nearest larger existing files
   const sizes = [...new Set([...c.matchAll(/coinImg\((\d+)\)/g)].map(m => +m[1]))].sort((x, y) => x - y);
   const files = sizes.flatMap(d => [d, 2 * d, 3 * d]), shipped = fs.readdirSync(path.join(FE, "images", "bizcash"));

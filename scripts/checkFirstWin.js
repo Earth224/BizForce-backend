@@ -426,6 +426,9 @@ const TEXTS = { "firstWin sales offer": "War Horse Xtreme and Be And It Is toget
     const PROMPT_FILES = ["lib/termaximusCore.js", "lib/council.js", "lib/command.js", "lib/learningEngine.js", "lib/moneyNow.js", "lib/termaximusTools.js", "config/brain.js"];
     let stat = null;
     try { stat = execFileSync("git", ["-C", H.REPO, "diff", "--numstat", "dfa5afd", "--", "server.js"].concat(PROMPT_FILES), { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim().split("\n").filter(Boolean).map(l => l.split("\t")); } catch (e) { stat = null; }
+    // SE 2026-12-24: lib/termaximusTools.js may differ by SE's navigate tool alone, exactly 20 lines added and 4 changed (the list
+    // and the answer's fields); checkStageE T8 proves its rule, data label and first ten tools as they were. BEFORE: it had to be untouched
+    if (stat) stat = stat.filter(r => !(r[2] === "lib/termaximusTools.js" && r[0] === "20" && r[1] === "4"));
     const srvRow = stat && stat.find(r => r[2] === "server.js");
     check("S8 prompt order unchanged: the seven prompt-building files are untouched since dfa5afd and server.js only gains lines (none removed or changed)",
       !!stat && stat.length === 1 && !!srvRow && srvRow[1] === "0" && Number(srvRow[0]) > 0, J(stat));

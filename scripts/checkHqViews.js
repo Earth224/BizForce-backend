@@ -172,7 +172,8 @@ const MUTATIONS = {
   // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
-  "sw-not-bumped": [[SW, "var SHELL_REV = \"sd1\";", "var SHELL_REV = \"ph1\";"]],   // NAMED (Nov 22 2026, FX3): the anchor was still p31b (already stale at HEAD, where sw.js said p31c)
+  // SE 2026-12-24: SHELL_REV "se1" (Stage E: talk to navigate, voice, the trust page). BEFORE: "sd1"
+  "sw-not-bumped": [[SW, "var SHELL_REV = \"se1\";", "var SHELL_REV = \"ph1\";"]],   // NAMED (Nov 22 2026, FX3): the anchor was still p31b (already stale at HEAD, where sw.js said p31c)
   // FX3B (Nov 22 2026): a moon whose photo failed shows again (drawn whole) at every repaint, until the error hides it
   "fx3b-moon-reveal": [[MOON, "    el.hidden = failed;\n", "    el.hidden = false;\n"]],
   // FX3B: no probe, so a moon whose photo failed never shows again
@@ -212,6 +213,9 @@ const SC_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.
 const FW_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.fw.json"), "utf8"));
 // SD 2026-12-24: Stage D's seven hunks (oracle.html: the buyers card's CSS and script, the first-win chip on the welcome screen only), proven to undo to
 // FW's file (898219d). BEFORE: FW's were the newest.
+// SE 2026-12-24: oracle.html and the Guide's SE hunks (the mic, Read aloud and the navigate chip on the Oracle; the referral line), read away
+// first, word for word, from scripts/checkAppShell.se.json (generated against frontend 19c47d4). BEFORE: SD's were the newest
+const SE_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.se.json"), "utf8"));
 const SD_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.sd.json"), "utf8"));
 const PID_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.pid.json"), "utf8"));
 const TM_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.tm.json"), "utf8"));
@@ -720,6 +724,7 @@ function blockAt(t, head) {   // the text from head's "{" to its matching "}", b
     // as it stood; AFTER FX4A's own hunks (checkAppShell.fx4a.json, [file, now, was], each found exactly once) are undone first, so
     // oracle.html, mychart.html and calendar.html differ from PH1_COMMIT by those hunks alone, and synastry and the-third by nothing.
     let now = FILES[f];
+    SE_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " se hunk missing"; });
     SD_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " fw hunk missing"; });   // SD 2026-12-24: undone before FW's. BEFORE: FW's first
     FW_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " fw hunk missing"; });   // FW 2026-12-23: undone before SC's. BEFORE: SC's first
     SC_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " sc hunk missing"; });   // SC 2026-12-23: undone before SB's. BEFORE: SB's first
@@ -822,7 +827,8 @@ function blockAt(t, head) {   // the text from head's "{" to its matching "}", b
   // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
-  check("W1. SHELL_REV \"sd1\" (bumped past HQ1's \"hq1\") in the cache's name, and the two new scripts cached", /var SHELL_REV = "sd1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW]) &&
+  // SE 2026-12-24: SHELL_REV "se1" (Stage E: talk to navigate, voice, the trust page). BEFORE: "sd1"
+  check("W1. SHELL_REV \"se1\" (bumped past HQ1's \"hq1\") in the cache's name, and the two new scripts cached", /var SHELL_REV = "se1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW]) &&
     has(FILES[SW], "\"/scripts/bf-oracle-moon.js\", \"/scripts/bf-hq-views.js\","));
   check("W2. the dashboard loads both, after bf-orbit.js (NAMED, Nov 22 2026, FX3: bf-abyss.js, the abyss sun's stars, just before bf-oracle-moon.js)", /<script src="\/scripts\/bf-orbit\.js"><\/script>\n[\s\S]*?<script src="\/scripts\/bf-abyss\.js"><\/script>\n<script src="\/scripts\/bf-oracle-moon\.js"><\/script>\n<script src="\/scripts\/bf-hq-views\.js"><\/script>/.test(FILES[DASH]));
 

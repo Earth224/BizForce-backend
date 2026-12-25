@@ -850,6 +850,9 @@ async function oracleChecks() {
   const FW_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.fw.json"), "utf8"));
   // SD 2026-12-24: Stage D's seven hunks (oracle.html: the buyers card's CSS and script, the first-win chip on the welcome screen only), proven to undo to
   // FW's file (898219d). BEFORE: FW's were the newest.
+  // SE 2026-12-24: oracle.html and the Guide's SE hunks (the mic, Read aloud and the navigate chip on the Oracle; the referral line), read away
+  // first, word for word, from scripts/checkAppShell.se.json (generated against frontend 19c47d4). BEFORE: SD's were the newest
+  const SE_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.se.json"), "utf8"));
   const SD_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.sd.json"), "utf8"));
   const PID_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.pid.json"), "utf8"));
   const TM_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.tm.json"), "utf8"));
@@ -877,6 +880,7 @@ async function oracleChecks() {
     const was = gitShow(BEFORE, f);
     let now = FILES[f];
     if (was === null || now === null) return true;
+    SE_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " se hunk missing"; });
     SD_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " fw hunk missing"; });   // SD 2026-12-24: undone before FW's. BEFORE: FW's first
     FW_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " fw hunk missing"; });   // FW 2026-12-23: undone before SC's. BEFORE: SC's first
     SC_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " sc hunk missing"; });   // SC 2026-12-23: undone before SB's. BEFORE: SB's first

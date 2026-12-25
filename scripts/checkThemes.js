@@ -362,7 +362,8 @@ const THEMED = ALL_PAGES.filter(f => FILES[f].indexOf(TAG) !== -1);
 // NAMED (Nov 20 2026, P2-3): compose.html, the composer page. BEFORE 65 pages and NEW_PAGES ending at copyright.html.
 /* NAMED (Nov 24 2026, LR-2B): a new public page built from another's head (UNTHEMED, no engine tag) is held to that page as
    built: threads-deletion.html to verify-email.html (H3's theme lines, H8's "as it was through the theme work"). */
-const PUBLIC_BUILT_FROM = { "threads-deletion.html": "verify-email.html" };
+// SE 2026-12-24: + trust.html, whose only theme-bearing lines are your-data.html's shared scrollbar block. BEFORE: threads-deletion.html only
+const PUBLIC_BUILT_FROM = { "threads-deletion.html": "verify-email.html", "trust.html": "your-data.html" };
 // SA 2026-12-21: + lessons.html, HQ Lessons. BEFORE: ends at id.html.
 const NEW_PAGES = ["music-popout.html", "media.html", "mailbox.html", "shopify-requests.html", "home.html", "inbox.html", "moderation.html", "copyright.html", "compose.html", "order.html", "audience.html", "bizforce-id.html", "id.html", "lessons.html"];   // PID 2026-12-20: + My BizForce ID and the ID check page. BEFORE ends at audience.html.   // NAMED (Dec 11 2026, AU): + audience.html, Your audience. BEFORE ends at order.html. NAMED (Nov 28 2026, CB2): + order.html, the order page
 const RULE = (() => { const m = /var RULE =\n([\s\S]*?);\n/.exec(FILES[THEME]); try { return m ? vm.runInNewContext(m[1]) : ""; } catch (e) { return ""; } })();

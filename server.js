@@ -63,6 +63,8 @@ const REFERRALS = require("./lib/referrals");
 // SB 2026-12-21: Stage B, the Operator: Termaximus's tools and proposals, the freedom number and goals, the connection
 // health check, Activate BizForce, the morning brief and the alerts. BEFORE: none of these modules.
 const TERMAXIMUS_TOOLS = require("./lib/termaximusTools");
+// SE 2026-12-24: talk to navigate (lib/navigate.js). BEFORE: not required
+const NAVIGATE = require("./lib/navigate");
 const FREEDOM = require("./lib/freedom");
 const CONNECTION_HEALTH = require("./lib/connectionHealth");
 const COUNCIL = require("./lib/council");
@@ -22110,6 +22112,8 @@ app.post("/api/guide/ask", requireAuth, aiLimiter, guideAskRecorded(guardedGuide
   /* TM 2026-12-20: the Guide reads "WHO THIS MEMBER IS TO YOU" and writes one stream line per answer. BEFORE: it read
      nothing about the member and kept nothing. */
   whoBlock: function (userId) { return TERMAXIMUS_MEMORY.whoBlock({ supabase: supabase, userId: userId }); },
+  // SE 2026-12-24: "take me to ..." answered by rule, before the count and the model. BEFORE: no navigate
+  navigate: function (question, member) { return NAVIGATE.resolve(question, member); },
   afterAnswer: function (userId, question, answer) {
     return TERMAXIMUS_MEMORY.writeStream({ supabase: supabase, userId: userId, surface: "Guide", content: TERMAXIMUS_MEMORY.guideStreamLine(question, answer, APP_MAP) });
   }
@@ -22669,6 +22673,14 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
       ? "oracle" : "floating";
     if (TERMAXIMUS_CORE.detectExtraction(message)) {
       TERMAXIMUS_CORE.logGuard({ supabase: supabase, userId: req.user.id, surface: oracleGuardSurface, kind: "extraction_attempt", excerpt: message });
+    }
+
+    /* SE 2026-12-24: TALK TO NAVIGATE by rule. A message that is only "take me to Lead Radar" (lib/navigate.js), with no
+       file, is answered here: no model call, no ledger row, nothing saved. The member is a member (this route needs the
+       subscription), so every curated page may open. BEFORE: every message went to the model. */
+    var oracleNavigated = uploadedFiles.length ? null : NAVIGATE.resolve(req.body && req.body.message, true);
+    if (oracleNavigated && oracleNavigated.navigate) {
+      return res.json({ reply: oracleNavigated.note, message_id: null, reads: [], next_best_move: null, proposal: null, web_sources: [], navigate: oracleNavigated.navigate });
     }
 
     for (var fi = 0; fi < uploadedFiles.length; fi++) {
@@ -48106,6 +48118,31 @@ app.get("/api/referrals", requireAuth, async function (req, res, next) {
     next(error);
   }
 });
+/* SE 2026-12-24: THE MARKET BOX'S SEARCHES. marketplace.html sends a settled search (3 or more characters, after 1.5 s
+   without typing, or on Enter) here, signed in or out. 3 to 120 characters are logged through lib/insideBuyers.js
+   logSearch (a member's with their id, a signed-out one with none); shorter is ignored and longer is cut to 120. Always 204,
+   even when limited (30 in 10 minutes per address, express-rate-limit's own key: apiLimitKey stays apiLimiter's alone) or when 239
+   has not run: the page never sees an error.
+   BEFORE: the Market box filtered in the browser and its searches were not counted. */
+const marketSearchLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 30,
+  handler: function (req, res) { return res.status(204).end(); },
+  standardHeaders: false,
+  legacyHeaders: false
+});
+app.post("/api/market-searches", marketSearchLimiter, async function (req, res, next) {
+  try {
+    var searched = req.body && typeof req.body.q === "string" ? req.body.q.replace(/\s+/g, " ").trim() : "";
+    if (searched.length >= 3) {
+      var searcherKey = apiLimitKey(req);
+      var searcherId = searcherKey.indexOf("member:") === 0 ? searcherKey.slice(7) : null;
+      await INSIDE_BUYERS.logSearch(supabase, searcherId, searched.slice(0, 120), { signedOut: !searcherId });
+    }
+  } catch (e) { /* never an error to the page */ }
+  return res.status(204).end();
+});
+
 // Public: join.html counts one visit that reached sign-up on the code, with no identity. Always 204, so it tells nobody
 // whether a code exists. Behind the global rate limiter.
 app.post("/api/referrals/visit", async function (req, res) {

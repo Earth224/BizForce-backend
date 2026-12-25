@@ -1583,6 +1583,9 @@ function oracleAttachRun(how, names) {
   const ctx = {
     document: { getElementById: id => els[id] || (els[id] = el(id)), createElement: () => el("") },
     messageArea: el("messageArea"), chatInput: el("chatInput"), sendBtn: el("sendBtn"), token: "t", API_URL: "https://api.test",
+    // SE 2026-12-24: an empty window, as the page always has one: the attach block now reaches window.bfVoice and window.bfNavigate
+    // (both absent here, so the mic and the navigate rule stay off), and seMic, which the page declares after this block. BEFORE: no window
+    window: {}, seMic: null,
     chatHistory: [], appendMsg() {}, setLoading() {}, String, Math,
     FormData: function () { this.parts = []; this.append = (k, v) => { this.parts.push([k, v]); }; },
     fetch: (url, opts) => { sent.push({ url, parts: opts.body.parts }); return new Promise(() => {}); }

@@ -677,7 +677,8 @@ const ADDED = [
   ["post", "/api/collective/:id/hide"],                           // SD 2026-12-24, sign-in: Not for me (728 -> 729)
   ["get", "/api/inside-buyers"],                                  // SD 2026-12-24, sign-in, switch: counts and public posts only (729 -> 730)
   ["get", "/api/referrals"],                                      // SD 2026-12-24, sign-in: the member's own code, link and counts (730 -> 731)
-  ["post", "/api/referrals/visit"]                                // SD 2026-12-24, public, switch: counts one visit to a known code, 204 always (731 -> 732)
+  ["post", "/api/referrals/visit"],                               // SD 2026-12-24, public, switch: counts one visit to a known code, 204 always (731 -> 732)
+  ["post", "/api/market-searches"]                                // SE 2026-12-24, public, limited: the Market box's settled search, logged through logSearch, 204 always (732 -> 733)
 ];
 /* Routes removed since, each on purpose, by a later change. */
 const REMOVED = new Set([

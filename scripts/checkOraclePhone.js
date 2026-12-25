@@ -208,7 +208,9 @@ const GEO = () => {
 };
 // every element's box in page coordinates, animations and transitions off, less the star and the two panels
 const BOXES = () => {
-  const st = document.createElement("style"); st.textContent = "*,*::before,*::after{animation:none!important;transition:none!important}"; document.head.appendChild(st);
+  // SE 2026-12-24: SE's mic and its waveform (.se-mic, .se-wave, left of Send) are set aside with display:none, and left out of the list, so the input bar
+  // measures as before; scripts/checkStageEPage.js holds their place and size. BEFORE: animations and transitions only
+  const st = document.createElement("style"); st.textContent = "*,*::before,*::after{animation:none!important;transition:none!important}.se-mic,.se-wave{display:none!important}"; document.head.appendChild(st);
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   window.scrollTo(0, 0);
   // SA 2026-12-21: Stage A's toast (#saToast, hidden until a Forget or a Start) is set aside like the star and the panels. BEFORE: those three.
@@ -218,6 +220,7 @@ const BOXES = () => {
   for (const e of document.querySelectorAll("body *")) {
     if (skip.some(k => k.contains(e))) continue;
     if (e.tagName === "STYLE" || e.tagName === "SCRIPT" || e.closest(".shoot-star")) continue;   // the shooting star: placed at random by its script
+    if (e.closest(".se-mic, .se-wave")) continue;   // SE 2026-12-24: the mic and its waveform, set aside (above). BEFORE: listed
     const b = e.getBoundingClientRect(), cls = typeof e.className === "string" ? e.className : (e.className && e.className.baseVal) || "";
     out.push(e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (cls ? "." + cls.split(/\s+/)[0] : "") + " " + [b.left, b.top + scrollY, b.width, b.height].map(v => Math.round(v * 10) / 10).join(","));
   }
@@ -276,7 +279,8 @@ const PIXELS = async (b64) => {
   return { n, litFrac: n ? lit / n : 0, side: lit ? sx / lit / rad : 0, sd: lit ? Math.sqrt(Math.max(0, s2 / lit - mean * mean)) : 0, mean, tex: tn ? ts / tn : 0, texN: tn };
 };
 const PANEL_BOXES = () => {
-  const st = document.createElement("style"); st.textContent = "*,*::before,*::after{animation:none!important;transition:none!important}"; document.head.appendChild(st);
+  // SE 2026-12-24: SE's mic and waveform set aside as in BOXES. BEFORE: animations and transitions only
+  const st = document.createElement("style"); st.textContent = "*,*::before,*::after{animation:none!important;transition:none!important}.se-mic,.se-wave{display:none!important}"; document.head.appendChild(st);
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   const tsvg = document.querySelector("#celMoonSvg svg"), star = document.getElementById("oracleCornerStar"), out = [];
   for (const e of document.querySelectorAll("body *")) {
@@ -286,6 +290,7 @@ const PANEL_BOXES = () => {
     // B1 and B2 set the whole sheet aside the same way) and Stage A's hidden toast. BEFORE: both were compared.
     // SB 2026-12-21: and the closed Sources sheet and its scrim (#sbSources, #sbScrim). BEFORE: the profile sheet and the toast only.
     if (e.closest("#oracleProfilePanel, #saToast, #sbSources, #sbScrim")) continue;
+    if (e.closest(".se-mic, .se-wave")) continue;   // SE 2026-12-24: as in BOXES. BEFORE: listed
     const b = e.getBoundingClientRect(), cls = typeof e.className === "string" ? e.className : (e.className && e.className.baseVal) || "";
     out.push(e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (cls ? "." + cls.split(/\s+/)[0] : "") + " " + [b.left, b.top + scrollY, b.width, b.height].map(v => Math.round(v * 10) / 10).join(","));
   }

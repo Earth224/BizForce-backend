@@ -458,7 +458,8 @@ function sendWorld(lead, opts) {
     // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
     // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
     // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
-    check("G8. sw.js SHELL_REV is \"ct\"", /var SHELL_REV = "sd1";/.test(FILES["sw.js"]));
+    // SE 2026-12-24: SHELL_REV "se1" (Stage E: talk to navigate, voice, the trust page). BEFORE: "sd1"
+    check("G8. sw.js SHELL_REV is \"ct\"", /var SHELL_REV = "se1";/.test(FILES["sw.js"]));
     check("G9. the Privacy Policy no longer says Mastodon receives outreach replies", !/Bluesky and Mastodon: replies sent through outreach/.test(FILES["privacy.html"]));
     const smsPage = FILES[SMS] || "";
     check("G10. sms.html sends where and when consent was given, or no consent", /consent_source: source, consent_at: day \+ "T00:00:00\.000Z"/.test(smsPage) && /id="sms-add-source"/.test(smsPage) && /id="sms-bulk-source"/.test(smsPage));

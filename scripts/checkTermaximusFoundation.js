@@ -608,7 +608,8 @@ const firstText = (c) => {
   // SC 2026-12-23: SHELL_REV "sc1" (the Oracle's fallback line). BEFORE: "cmd1"
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
-  check("F3. sw.js SHELL_REV \"sd1\"", /\nvar SHELL_REV = "sd1";/.test(FILES[SW] || ""));
+  // SE 2026-12-24: SHELL_REV "se1" (Stage E: talk to navigate, voice, the trust page). BEFORE: "sd1"
+  check("F3. sw.js SHELL_REV \"se1\"", /\nvar SHELL_REV = "se1";/.test(FILES[SW] || ""));
   check("F4. no fetch was made", FETCHES === 0, FETCHES);
   const realModel = (() => { try { return require.cache[rq.resolve("@anthropic-ai/sdk")] ? 1 : 0; } catch (e) { return 0; } })();
   check("F5. every model call was a stub's (" + STUB_CALLS.anthropic + "), and the real SDK was never loaded", STUB_CALLS.anthropic > 20 && realModel === 0, STUB_CALLS.anthropic + " " + realModel);

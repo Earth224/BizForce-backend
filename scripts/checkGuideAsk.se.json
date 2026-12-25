@@ -1,0 +1,26 @@
+{
+ "oracle": [
+  [
+   "    /* SE 2026-12-24: TALK TO NAVIGATE by rule. A message that is only \"take me to Lead Radar\" (lib/navigate.js), with no\n       file, is answered here: no model call, no ledger row, nothing saved. The member is a member (this route needs the\n       subscription), so every curated page may open. BEFORE: every message went to the model. */\n    var oracleNavigated = uploadedFiles.length ? null : NAVIGATE.resolve(req.body && req.body.message, true);\n    if (oracleNavigated && oracleNavigated.navigate) {\n      return res.json({ reply: oracleNavigated.note, message_id: null, reads: [], next_best_move: null, proposal: null, web_sources: [], navigate: oracleNavigated.navigate });\n    }\n\n",
+   ""
+  ]
+ ],
+ "openChat": [
+  [
+   "    tmxSeLoad();   // SE 2026-12-24: the chip and the mic, loaded on the first open. BEFORE: not loaded\n",
+   ""
+  ]
+ ],
+ "closeChat": [
+  [
+   "    tmxSeStop();   // SE 2026-12-24: closing stops a countdown and the mic. BEFORE: nothing to stop\n",
+   ""
+  ]
+ ],
+ "sendMsg": [
+  [
+   "      // SE 2026-12-24: an answer that opens a page shows the chip here too, so \"Opening ...\" is never said without it. BEFORE: none\n      if (data && data.reply && data.navigate) tmxSeNavigate(chatMsgs, data.navigate);\n",
+   ""
+  ]
+ ]
+}
