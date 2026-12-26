@@ -318,7 +318,7 @@ function liftRoutes(fake) {
     // NAMED (Nov 20 2026, P2-2): BEFORE only ./lib/profileDesign. AFTER the public profile route also asks ./lib/safety whether the
     // viewer is blocked and whether the page is hidden (the real module, against this check's client).
     // NAMED (Nov 21 2026, P3-2): AFTER ./lib/verified too (the real module: reasonOf reads the badge from the profile row).
-    require: name => { if (name === "./lib/profileDesign") return L; if (name === "./lib/safety") return require("../lib/safety"); if (name === "./lib/verified") return require("../lib/verified"); throw new Error("unexpected require " + name); },
+    require: name => { if (name === "./lib/profileDesign") return L; if (name === "./lib/safety") return require("../lib/safety"); if (name === "./lib/verified") return require("../lib/verified"); /* POL 2026-12-25: + the header photo's own rules (the real module). BEFORE: refused */ if (name === "./lib/headerPhoto") return require("../lib/headerPhoto"); throw new Error("unexpected require " + name); },
     supabase: fake.client, Promise: Promise, Object: Object, Array: Array, String: String, JSON: JSON,
     requireAuth: (req, res, next) => next(), themesWriteLimiter: (req, res, next) => next(),
     THEME_ID_PATTERN: /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,

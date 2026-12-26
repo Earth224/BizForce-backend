@@ -1,4 +1,5 @@
 "use strict";
+// POL 2026-12-25: sw.js SHELL_REV "pol1" (the loading screen, the header photo, the theme, the profile's Side look, the help card). BEFORE: "snh1"
 /* ════════════════════════════════════════════════════════════════════════
    checkStageBPages.js — SB (Dec 21 2026): the SB pages in headless Chromium.
 
@@ -692,7 +693,7 @@ async function swRun() {
     // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
     // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
     // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-    check("W4. sw.js SHELL_REV \"snh1\"", /\nvar SHELL_REV = "snh1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW] || ""));
+    check("W4. sw.js SHELL_REV \"pol1\"", /\nvar SHELL_REV = "pol1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW] || ""));
   }
   const calls = Object.keys(R).filter(k => k[0] === "o").map(k => R[k].modelCalls);
   if (RUN_OR) check("Z1. no request left for any host but this page's server and the API host (answered here); the Oracle answered by the stub only", calls.length === SIZES.length && calls.every(n => n === 6), J(calls));

@@ -89,8 +89,8 @@ function key(w, el, k) { el.dispatchEvent(new w.KeyboardEvent("keydown", { key: 
     /@media \(min-width:761px\)\{#pfsh\{align-items:center;padding:24px\}#pfsh \.pfsh-panel\{width:480px;/.test(FILES[SHEET]) && /#pfsh\{position:fixed;inset:0;/.test(FILES[SHEET]));
   check("A1. Save is the brief's gradient with dark text", /\.pfsh-save\{[^}]*background:linear-gradient\(90deg,#22D3EE,#4F7BFF,#7C5CFF\);color:#05070f/.test(FILES[SHEET]));
   const heads = Array.prototype.map.call(S.doc.querySelectorAll(".pfsh-h"), h => h.textContent);
-  check("A2. the sections in order: Layout, Banner, Profile photo, About you, Accent colour, Sections (no BizForce ID for a free account)",
-    J(heads) === J(["Layout", "Banner", "Profile photo", "About you", "Accent colour", "Sections"]), J(heads));
+  check("A2. the sections in order: Layout, Top (POL 2026-12-25; BEFORE Banner), Profile photo, About you, Accent colour, Sections (no BizForce ID for a free account)",
+    J(heads) === J(["Layout", "Top", "Profile photo", "About you", "Accent colour", "Sections"]), J(heads));
   check("A2. the headings are cyan uppercase", /\.pfsh-h\{[^}]*text-transform:uppercase;color:#22D3EE\}/.test(FILES[SHEET]));
   check("A2. the live preview is at the top, with the name, the @handle and the bio",
     S.$(".pfsh-scroll").firstElementChild === S.$("#pfshPrev") && S.$(".pv-name").textContent === "Ada Stone" && S.$(".pv-handle").textContent === "@ada_stone" && S.$(".pv-bio").textContent === "Builder of quiet things.");
@@ -107,7 +107,7 @@ function key(w, el, k) { el.dispatchEvent(new w.KeyboardEvent("keydown", { key: 
   S.$(".pfsh-lc[data-layout=standard]").click();
   check("A3. back to Centered, nothing is changed: Save is disabled again", S.$("#pfshSave").disabled === true);
   const pills = Array.prototype.map.call(S.doc.querySelectorAll(".pfsh-pill"), b => b.textContent);
-  check("A4. the pills: Show banner, Blank; Standard size, Large; Circle, Rounded square", J(pills) === J(["Show banner", "Blank", "Standard size", "Large", "Circle", "Rounded square"]), J(pills));
+  check("A4. the pills: Banner, Blank (POL 2026-12-25; BEFORE Show banner, Blank); Standard size, Large; Circle, Rounded square", J(pills) === J(["Banner", "Blank", "Standard size", "Large", "Circle", "Rounded square"]), J(pills));
   check("A4. Banner and Profile photo each have Adjust and Change", S.doc.querySelectorAll("[data-adjust=banner]").length === 1 && S.doc.querySelectorAll("[data-change=banner]").length === 1 &&
     S.doc.querySelectorAll("[data-adjust=avatar]").length === 1 && S.doc.querySelectorAll("[data-change=avatar]").length === 1);
   S.$(".pfsh-pill[data-pill=banner][data-v=true]").click(); S.$(".pfsh-pill[data-pill=shape][data-v=rounded]").click();
@@ -254,7 +254,7 @@ function key(w, el, k) { el.dispatchEvent(new w.KeyboardEvent("keydown", { key: 
     /var LAYOUTS = \["standard", "classic", "split", "magazine", "minimal", "side"\];/.test(FILES[PD]), J(L.LAYOUTS));
   check("D4. Side puts the photo on the right, larger, and the name on the left (desktop and phone)",
     has(FILES[PD], "\"html[data-pd-layout=side] .pf-header{flex-direction:row-reverse;justify-content:space-between;align-items:flex-end;flex-wrap:nowrap}\",") &&
-    has(FILES[SHELL], "\"html[data-pd-layout=side] .pfs-av{width:116px;height:116px}\",") && has(FILES[SHELL], "\"html[data-pd-layout=side] .pfs-sideid{display:block;"));
+    has(FILES[SHELL], "\"html[data-pd-layout=side] .pfs-av{flex:none;align-self:flex-start;margin-bottom:26px;width:128px;height:128px}\",") /* POL 2026-12-25, spec-22. BEFORE 116px */ && has(FILES[SHELL], "\"html[data-pd-layout=side] .pfs-sideid{display:block;"));
   const D = L.validateDesign ? L.validateDesign({ v: 1, layout: "side", banner: { blank: true } }) : null;
   check("D4. Blank is kept only when true, and hides the banner picture", has(FILES[PD], "if (part === \"banner\" && src.blank === true) d.banner.blank = true;") &&
     has(FILES[PD], "if (b.blank === true) root.setAttribute(\"data-pd-banner-blank\", \"on\");") && has(FILES[SHELL], "\"html[data-pd-banner-blank=on] .pfs-banner{display:none!important}\","));

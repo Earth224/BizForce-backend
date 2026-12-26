@@ -18,7 +18,7 @@ const MUTATIONS = {
   "unban-keeps-reason": [[SRV, `        banned_at: null,\n        ban_reason: null,\n`, `        banned_at: null,\n`]],
   "ban-open": [[SRV, `app.post("/api/admin/ban/:userId", requireAuth, requireAdmin,`, `app.post("/api/admin/ban/:userId", requireAuth,`]],
   "unban-open": [[SRV, `app.post("/api/admin/unban/:userId", requireAuth, requireAdmin,`, `app.post("/api/admin/unban/:userId", requireAuth,`]],
-  "schema-unlisted": [[SC, `  ["users", ["ban_reason"], "240_ban_reason.sql"]\n`, ``]],
+  "schema-unlisted": [[SC, `  ["users", ["ban_reason"], "240_ban_reason.sql"],\n`, ``]],
   "mig-no-check": [[MIG, `ALTER TABLE public.users ADD CONSTRAINT users_ban_reason_len_chk CHECK (ban_reason IS NULL OR char_length(ban_reason) < 501);\n`, ``]],
   "mig-no-drop": [[MIG, `ALTER TABLE public.users DROP CONSTRAINT IF EXISTS users_ban_reason_len_chk;\n`, ``]],
   "mig-not-null": [[MIG, `ban_reason text NULL;`, `ban_reason text NOT NULL;`]],

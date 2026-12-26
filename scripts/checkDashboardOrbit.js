@@ -501,7 +501,7 @@ const gridSlugs = d => Array.prototype.map.call(d.querySelectorAll("#orbitGrid >
   // ACT 2026-12-22: the ACTIVATE BIZFORCE card (its comment, style, section and script, directly above Business Profile) is set
   // aside here, found exactly once; scripts/checkActivatePage.js checks it. BEFORE: nothing was set aside above Business Profile.
   // SNH 2026-12-25: the dashboard's one new line (a paused account's 423 shows the pause card), found once and undone. BEFORE: none
-  const unSnh = t => JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.snh.json"), "utf8")).filter(x => x[0] === "dashboard.html").reduce((u, [, a, b]) => u.split(a).length === 2 ? u.split(a).join(b) : u + " snh hunk missing", t);
+  const unSnh = t => /* POL 2026-12-25: POL's hunks undone first. BEFORE: SNH's alone */ JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.pol.json"), "utf8")).concat(JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.snh.json"), "utf8"))).filter(x => x[0] === "dashboard.html").reduce((u, [, a, b]) => u.split(a).length === 2 ? u.split(a).join(b) : u + " snh hunk missing", t);
   const ACT_START = "<!-- ACT 2026-12-22: the ACTIVATE BIZFORCE card", ACT_END = "<section id=\"businessProfileSection\" class=\"bf-section\">";
   // ACTF 2026-12-22: the block ends only at its own script's close directly followed by Business Profile, so a line slipped in
   // between is not set aside (it survived below-top-half-changed). BEFORE: set aside up to Business Profile, whatever was between.

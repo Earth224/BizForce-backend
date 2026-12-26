@@ -60,6 +60,8 @@ const ALLOWED = [
 /* PIFX 2026-12-21: a control the brief changes but keeps counts as present when its stand-in is in the same scene: one with the
    same id (a new label from the spec), or the named stand-in below. BEFORE: a changed label counted as a missing control */
 const KEPT = [
+  /* POL 2026-12-25: Edit profile's Top choice: the pill reads "Banner". BEFORE: "Show banner" */
+  ["pol", "the Banner pill, was Show banner", c => /^profile-owner\/edit/.test(c.scene) && c.role === "button" && c.label === "Show banner", c => c.role === "button" && c.label === "Banner"],
   ["B.2", "Adjust shows only with an ID photo (no default photo now); without one the card offers ADD PHOTO", c => c.id === "idcAdjust", c => c.id === "idcAdjust" || /add photo/i.test(c.label)],
   ["E", "the panel's Close is now Cancel, at the top", c => c.sec === "pdEditor" && c.label === "Close", c => c.sec === "pdEditor" && c.id === "pdeCancel"],
   ["E", "each section's Show tick is now a switch, same label", c => c.sec === "pdEditor" && c.role === "checkbox" && /^Show /.test(c.label), (c, g) => c.sec === "pdEditor" && c.role === "switch" && c.label === g.label]

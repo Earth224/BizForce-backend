@@ -1,4 +1,5 @@
 "use strict";
+// POL 2026-12-25: sw.js SHELL_REV "pol1" (the loading screen, the header photo, the theme, the profile's Side look, the help card). BEFORE: "snh1"
 /* ═════════════════════════════════════════════════════════════════════════
    checkTipSheet.js — TP (Dec 11 2026): Tip BFC fixed and redesigned, exactly
    as the owner's boards (Downloads\tp-boards\project: TPOwn, TPOwnAll, TPSend,
@@ -125,7 +126,7 @@ const MUTATIONS = {
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
   // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"snh1\";", "var SHELL_REV = \"scm\";"]]
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"pol1\";", "var SHELL_REV = \"scm\";"]]
 };
 const T = H.setup(__filename, MUTATIONS, [FEED, LIVE, SW, TIPS, SERVER]);
 const { FILES, check, finish, J, has } = T;
@@ -211,7 +212,7 @@ function statics() {
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
   // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-  check("S10. sw.js SHELL_REV \"snh1\"", /var SHELL_REV = "snh1";/.test(FILES[SW] || ""));
+  check("S10. sw.js SHELL_REV \"pol1\"", /var SHELL_REV = "pol1";/.test(FILES[SW] || ""));
   // NAMED (Dec 11 2026, TPB, Fix A): every sheet coin exact. BEFORE (TP) 72, 24 and 18 were drawn from the nearest larger existing files
   const sizes = [...new Set([...c.matchAll(/coinImg\((\d+)\)/g)].map(m => +m[1]))].sort((x, y) => x - y);
   const files = sizes.flatMap(d => [d, 2 * d, 3 * d]), shipped = fs.readdirSync(path.join(FE, "images", "bizcash"));

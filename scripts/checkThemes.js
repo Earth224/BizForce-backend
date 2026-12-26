@@ -178,7 +178,7 @@ const MUTATIONS = {
      follows it, so the anchor is "bf_theme", "bf_music"]; the same mutation: bf_theme dropped, bf_music kept. */
   // NAMED (Nov 25 2026, H1): BEFORE the anchor ended at "bf_music"];. AFTER "bf_recent_searches" follows it.
   // NAMED (Dec 11 2026, AU): checkOfflineMode's PER_USER gained "bf_au_hint_seen". BEFORE the anchor ended at "bf_recent_searches"];
-  "offline-inventory-missing": [[OFFCHECK, "\"mcTargetGoalConversions\", \"bf_theme\", \"bf_music\", \"bf_recent_searches\", \"bf_au_hint_seen\"];", "\"mcTargetGoalConversions\", \"bf_music\", \"bf_recent_searches\", \"bf_au_hint_seen\"];"]],
+  "offline-inventory-missing": [[OFFCHECK, "\"mcTargetGoalConversions\", \"bf_theme\", ", "\"mcTargetGoalConversions\", "]]   /* POL 2026-12-25: the anchor. BEFORE: it ended at bf_au_hint_seen, no longer the last key */,
   // ── Block 4b ──
   // the mist keeping a hard-coded colour (H4)
   "mist-hard-coded": [[PRESENCE, "    \"    rgba(var(--tmx-haze-1, 48,12,150),0.88)   0%,\",", "    \"    rgba(48,12,150,0.88)   0%,\","]],
@@ -231,6 +231,13 @@ const ALL_PAGES = fs.readdirSync(FRONTEND).filter(f => f.endsWith(".html")).conc
   fs.readdirSync(path.join(FRONTEND, "agents")).filter(f => f.endsWith(".html")).map(f => "agents/" + f));
 ALL_PAGES.forEach(f => { FILES[f] = frontFile(f); });
 [THEME, STUDIO, SESSION, UI, SHELL, PRESENCE, GUIDE].forEach(f => { FILES[f] = frontFile(f); });
+/* POL 2026-12-25: POL's named hunks in dashboard.html and scripts/termaximus-guide.js (the switch's two off tokens, the Guide tab's fall back to
+   the accents, the header photo) are undone first, each found exactly once; what they do is checked in a browser by checkPolPages part T.
+   BEFORE: both files as they are. */
+JSON.parse(fs.readFileSync(path.join(REPO, "scripts/checkAppShell.pol.json"), "utf8")).forEach(([f, a, b]) => {
+  if (FILES[f] === undefined || FILES[f].split(a).length !== 2) { console.log("    FAIL  a POL hunk is not found exactly once in " + f); process.exit(1); }
+  FILES[f] = FILES[f].split(a).join(b);
+});
 const APP_MAP = JSON.parse(fs.readFileSync(path.join(REPO, "lib/appMap.json"), "utf8"));
 
 if (MUTATE) {

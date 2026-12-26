@@ -56012,6 +56012,8 @@ app.get("/api/bfp/profile/me", requireAuth, async function (req, res, next) {
     if (error) throw error;
     const design = profileDesignReply(data && data.profile_design, req.user.id);
     if (data) data.profile_design = design.design;
+    // POL 2026-12-25: the account button's own photo, as an address (lib/headerPhoto.js, migration 241). BEFORE: not sent
+    if (data) data.header_photo_url = require("./lib/headerPhoto").urlOf(data, req.user.id, function (p) { return supabase.storage.from("bf-public").getPublicUrl(p).data.publicUrl; });
     // NAMED (Nov 21 2026, P3-2): verified, the Verified badge's reason (lib/verified.js), or null
     return res.json({ profile: data, design_photo_url: design.photo_url, verified: require("./lib/verified").reasonOf(data) });
   } catch (error) { next(error); }
@@ -56166,6 +56168,17 @@ app.put("/api/bfp/profile/me", requireAuth, async function (req, res, next) {
       var prefix = supabase.storage.from("bf-public").getPublicUrl(pidOriginals[key] + "/" + req.user.id + "/").data.publicUrl;
       if (v === null || (typeof v === "string" && v.length < 601 && v.indexOf(prefix) === 0)) updates[key] = v;
     });
+    // POL 2026-12-25: the account button's photo choice (lib/headerPhoto.js, migration 241; 503 until it runs). BEFORE: no such choice
+    const headerPhoto = require("./lib/headerPhoto");
+    if (headerPhoto.asked(req.body)) {
+      const chosen = await headerPhoto.plan(req.body, req.user.id, async function () {
+        const r = await supabase.from("bf_profiles").select("*").eq("user_id", req.user.id).maybeSingle();
+        if (r.error) throw r.error;
+        return r.data;
+      });
+      if (!chosen.updates) return res.status(chosen.status).json(chosen.body);
+      Object.assign(updates, chosen.updates);
+    }
 
     let { data, error } = await supabase.from("bf_profiles")
       .upsert(updates, { onConflict: "user_id" }).select("*").single();
@@ -56173,6 +56186,8 @@ app.put("/api/bfp/profile/me", requireAuth, async function (req, res, next) {
       delete updates.avatar_original_url; delete updates.banner_original_url;
       ({ data, error } = await supabase.from("bf_profiles").upsert(updates, { onConflict: "user_id" }).select("*").single());
     }
+    if (headerPhoto.missing(error)) return res.status(503).json(headerPhoto.UNAVAILABLE);   // POL 2026-12-25: migration 241 not run yet. BEFORE: none
+    if (data) data.header_photo_url = headerPhoto.urlOf(data, req.user.id, function (p) { return supabase.storage.from("bf-public").getPublicUrl(p).data.publicUrl; });   // POL 2026-12-25. BEFORE: not sent
     if (error) {
       if (require("./lib/handles").isUniqueViolation(error)) return res.status(409).json({ error: require("./lib/handles").TAKEN_MESSAGE, reason: "handle_taken" });
       throw error;

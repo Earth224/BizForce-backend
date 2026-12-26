@@ -1,4 +1,5 @@
 "use strict";
+// POL 2026-12-25: sw.js SHELL_REV "pol1" (the loading screen, the header photo, the theme, the profile's Side look, the help card). BEFORE: "snh1"
 /* ══════════════════════════════════════════════════════════════════════════
    checkPhoneLayout — PH1 (Nov 19 2026): every member page on a phone, read from
    the files (no browser; scripts/browserCheckPhone.js measures the pages in
@@ -151,7 +152,7 @@ const MUTATIONS = {
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
   // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-  "sw-not-bumped": [[SW, "var SHELL_REV = \"snh1\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
+  "sw-not-bumped": [[SW, "var SHELL_REV = \"pol1\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
     "var SHELL_REV = \"\";"]],
   // bf-phone.css is not cached for offline (S)
   "sw-without-phone-css": [[SW, "  \"/css/bf-phone.css\",", ""]],
@@ -233,9 +234,10 @@ const MENU = (/\(function avatarMenu\(\) \{[\s\S]*?\n\}\(\)\);/.exec(FILES[DASH]
 check("A3. the avatar's menu (#bfAvatarMenu, role menu): a Settings link to settings.html and a Sign Out button that calls logout()",
   has(MENU, "menu.id = \"bfAvatarMenu\";") && has(MENU, "menu.setAttribute(\"role\", \"menu\");") && has(MENU, "settings.href = \"settings.html\";") && has(MENU, "settings.textContent = \"Settings\";") &&
   has(MENU, "out.textContent = \"Sign Out\";") && has(MENU, "out.addEventListener(\"click\", function () { close(false); logout(); });"));
-check("A4. the menu only on a phone: the avatar becomes a button (aria-haspopup, aria-expanded) only under (max-width: 760px), and above it every attribute it added is removed",
+// POL 2026-12-25: the menu holds the header photo's choices, so it opens at every width once scripts/bf-header-photo.js is there. BEFORE: only on a phone
+check("A4. the menu on a phone, and at every width when the header photo's script is there; without either, every attribute it added is removed",
   has(MENU, "window.matchMedia(\"(max-width: 760px)\")") && has(MENU, "function onPhone() { return !!mq && mq.matches; }") &&
-  has(MENU, "if (!onPhone()) return;") && has(MENU, "[\"role\", \"tabindex\", \"aria-haspopup\", \"aria-controls\", \"aria-expanded\", \"aria-label\"].forEach(function (k) { av.removeAttribute(k); });"));
+  has(MENU, "function opens() { return onPhone() || !!window.BFHeaderPhoto; }") && has(MENU, "if (!opens()) return;") && has(MENU, "[\"role\", \"tabindex\", \"aria-haspopup\", \"aria-controls\", \"aria-expanded\", \"aria-label\"].forEach(function (k) { av.removeAttribute(k); });"));
 check("A5. Escape and a tap outside close it", has(MENU, "if (e.key === \"Escape\") close(true);") && has(MENU, "if (!menu.contains(e.target) && e.target !== av) close(false);"));
 
 /* ── B. the orbit ── */
@@ -368,7 +370,7 @@ const W = FILES[SW] || "";
 // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
 // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
 // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-check("S1. the shell's cache version is bumped: SHELL_REV \"snh1\" (PH1's \"ph1\", bumped by HQ1, P2-1, P2-2, P2-3, FX1 and LR-1) in the cache's name", /var SHELL_REV = "snh1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(W));
+check("S1. the shell's cache version is bumped: SHELL_REV \"pol1\" (PH1's \"ph1\", bumped by HQ1, P2-1, P2-2, P2-3, FX1 and LR-1) in the cache's name", /var SHELL_REV = "pol1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(W));
 check("S2. css/bf-phone.css is cached with the shell, for a page opened offline", /\n  "\/css\/bf-phone\.css",/.test(W));
 
 /* ── N. no emoji ── */

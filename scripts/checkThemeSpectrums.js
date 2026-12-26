@@ -377,7 +377,18 @@ function withoutAuRow(text) {
    first, each found exactly once. BEFORE: no SNH line. */
 const SNH_PROFILE = [["          '<h2 class=\"ap-section-label\">Run ' + esc(AGENT_LABEL) + ' Task</h2>',\n          // SNH 2026-12-25: the task input in one wrapper that takes no box of its own, so the pause card can stand in its place. BEFORE: no wrapper\n          '<div data-bf-oracle-input style=\"display:contents\">',\n          '<div class=\"ap-row\">',\n","          '<h2 class=\"ap-section-label\">Run ' + esc(AGENT_LABEL) + ' Task</h2>',\n          '<div class=\"ap-row\">',\n"],["          '<button type=\"button\" class=\"ap-btn\" id=\"apLaunchBtn\">Launch Task</button>',\n          '</div>',\n          '<div class=\"ap-msg\" id=\"apMsg\"></div>',\n","          '<button type=\"button\" class=\"ap-btn\" id=\"apLaunchBtn\">Launch Task</button>',\n          '<div class=\"ap-msg\" id=\"apMsg\"></div>',\n"],["    .then(function (res) {\n      if (res.data && res.data.paused === true) { var hs = document.createElement(\"script\"); hs.src = \"/scripts/bf-help.js\"; hs.onload = function () { if (window.BFHelp) window.BFHelp.paused(); }; document.head.appendChild(hs); }   // SNH 2026-12-25: 423. BEFORE: the error line only\n      if (!res.ok) throw new Error(res.data.error || (\"Server error \" + res.status));\n","    .then(function (res) {\n      if (!res.ok) throw new Error(res.data.error || (\"Server error \" + res.status));\n"]];
 function withoutSnh(text) { return SNH_PROFILE.reduce((t, [a, b]) => t === null || t.split(a).length !== 2 ? null : t.split(a).join(b), text); }
-const profilePolish = withoutPolishWrap(withoutPh1(withLr1MastodonRows(withoutLr2Rows(withoutAuRow(withoutSnh(FILES[PROFILE_JS]))))));
+/* POL 2026-12-25: the help card under a decline (its helper, and the three places that use it), undone first, each found exactly once; checkPolPages
+   part A checks what it does. BEFORE: no POL line. */
+function withoutPol(text) {
+  const a = text.indexOf("  /* POL 2026-12-25: THE HELP CARD under a decline"), end = "  window.bfHelpUnder = helpUnder;\n\n", b = text.indexOf(end);
+  if (a === -1 || b < a) return null;
+  return [["          helpUnder(document.getElementById(toolDomId(tool.id, \"msg\")), res.data);   // POL 2026-12-25. BEFORE: the words only\n", ""],
+    ["      helpUnder(document.getElementById(\"apMsg\"), e.answer);   // POL 2026-12-25. BEFORE: the words only\n", ""],
+    ["      if (!res.ok) { var no = new Error(res.data.error || (\"Server error \" + res.status)); no.answer = res.data; throw no; }   // POL 2026-12-25: + the answer, for the help card. BEFORE: the words only\n",
+      "      if (!res.ok) throw new Error(res.data.error || (\"Server error \" + res.status));\n"]
+  ].reduce((t, [x, y]) => t === null || t.split(x).length !== 2 ? null : t.split(x).join(y), text.slice(0, a) + text.slice(b + end.length));
+}
+const profilePolish = withoutPolishWrap(withoutPh1(withLr1MastodonRows(withoutLr2Rows(withoutAuRow(withoutSnh(withoutPol(FILES[PROFILE_JS]) || ""))))));
 const profileNow = profilePolish === null ? null : withoutStoreSource(withoutB8(withoutB5(withoutB2(withoutAgentTabs(profilePolish)))));
 check("S2. " + PROFILE_JS + ": the one hand edit is sigTheme's colour reader, which hands a chart a colour, never var(); the rest reads as it did (B2's four \"Why?\" additions, B5's trigger pause words, B8/B9's four lesson additions, the Stock source tile, the agent tabs and the polish's status-line wrap set aside)",
   profileNow !== null && NEW_V.test(profileNow) && unthemed(profileNow.replace(NEW_V, () => OLD_V)) === oldProfile && oldProfile.indexOf(OLD_V) !== -1);

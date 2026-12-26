@@ -852,7 +852,7 @@ async function oracleChecks() {
   // FW's file (898219d). BEFORE: FW's were the newest.
   // SE 2026-12-24: oracle.html and the Guide's SE hunks (the mic, Read aloud and the navigate chip on the Oracle; the referral line), read away
   // first, word for word, from scripts/checkAppShell.se.json (generated against frontend 19c47d4). BEFORE: SD's were the newest
-  const SE_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.snh.json"), "utf8")).concat(JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.se.json"), "utf8")));   // SNH 2026-12-25: SNH's hunks first (oracle.html, dashboard.html; proven to undo to 24a6cbf). BEFORE: SE's alone
+  /* POL 2026-12-25: POL's dashboard.html hunks first (proven to undo to f128425). BEFORE: SNH's first */ const SE_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.pol.json"), "utf8")).concat(JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.snh.json"), "utf8"))).concat(JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.se.json"), "utf8")));   // SNH 2026-12-25: SNH's hunks first (oracle.html, dashboard.html; proven to undo to 24a6cbf). BEFORE: SE's alone
   const SD_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.sd.json"), "utf8"));
   const PID_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.pid.json"), "utf8"));
   const TM_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.tm.json"), "utf8"));

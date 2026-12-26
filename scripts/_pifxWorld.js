@@ -165,8 +165,11 @@ async function launch() {
     page.on("pageerror", e => errs.push(file + " " + String(e.message || e).split("\n")[0]));
     // a fresh context's first page can stall: up to 60 s, then once more
     // SNH 2026-12-25: W.quick: up to three tries of 15 s before those two. BEFORE: the two only
-    for (let i = 0; W.quick && i < 3; i++) if (await page.goto(base + "/" + file, { waitUntil: "load", timeout: 15000 }).then(() => true, () => false)) return page;
+    // POL 2026-12-25: a fresh context is an app open, so the loading screen plays: the page is handed over once it is gone. BEFORE: handed over at load
+    const gone = () => page.waitForFunction(() => !document.getElementById("bfOpening"), null, { timeout: 8000, polling: 100 }).catch(() => null);
+    for (let i = 0; W.quick && i < 3; i++) if (await page.goto(base + "/" + file, { waitUntil: "load", timeout: 15000 }).then(() => true, () => false)) { await gone(); return page; }
     await page.goto(base + "/" + file, { waitUntil: "load", timeout: 60000 }).catch(() => page.goto(base + "/" + file, { waitUntil: "load", timeout: 60000 }));
+    await gone();
     return page;
   }
     async function stop() { for (const c of ctxs) await c.close().catch(() => null); await browser.close().catch(() => null); srv.close(); }
