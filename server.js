@@ -22795,6 +22795,12 @@ app.post("/api/oracle", requireAuth, requireActiveSubscription, oracleChatLimite
     var oracleSafety = require("./lib/neverHarm").enabled()
       ? await require("./lib/neverHarm").judge(neverHarmDeps(), { userId: req.user.id, surface: "oracle", message: [message].concat(oracleDocTexts).join("\n").slice(0, 12000), since: req.neverHarm && req.neverHarm.since })
       : null;
+    // SNHF 2026-12-25: flagged, and the check could not be made: the fixed decline and the help card, logged, no model call, nothing
+    // saved, the account not paused. BEFORE: a failed check was a pause.
+    if (oracleSafety && oracleSafety.decision === "decline") {
+      return res.json(Object.assign({ message_id: null, reads: [], next_best_move: null, proposal: null, web_sources: [] },
+        await require("./lib/neverHarm").declineUnchecked(neverHarmDeps(), { userId: req.user.id, surface: "oracle", agent: "oracle", message: message, categories: oracleSafety.categories, turns: oracleSafety.turns })));
+    }
     var oracleDeclined = !!oracleSafety && oracleSafety.decision === "pause";
     var oracleSafetyEvent = oracleDeclined
       ? await require("./lib/neverHarm").pauseMember(neverHarmDeps(), { userId: req.user.id, surface: "oracle", agent: "oracle", categories: oracleSafety.categories, excerpt: require("./lib/neverHarm").excerptOf(oracleSafety.turns, message, null) })
@@ -49805,6 +49811,14 @@ app.get("/api/admin/flagged-accounts", requireAuth, requireAdmin, async function
   }
 });
 
+/* SNHF 2026-12-25: users.ban_reason came with migration 240. Until it is applied a ban or an unban writes nothing, and says so in
+   words the Moderation page shows. BEFORE: "Internal server error". */
+function banColumnMissing(error, res) {
+  if (!error || (error.code !== "PGRST204" && error.code !== "42703") || String(error.message || "").indexOf("ban_reason") === -1) return false;
+  console.error("[admin] users.ban_reason is missing: run supabase/migrations/240_ban_reason.sql. Nothing was changed.");
+  res.status(503).json({ error: "Bans need migration 240 first. Nothing was changed.", reason: "not_ready" });
+  return true;
+}
 app.post("/api/admin/ban/:userId", requireAuth, requireAdmin, async function (req, res, next) {
   try {
     const userId = req.params.userId;
@@ -49814,7 +49828,7 @@ app.post("/api/admin/ban/:userId", requireAuth, requireAdmin, async function (re
       .from("users")
       .update({
         banned_at: nowIso(),
-        ban_reason: reason,
+        ban_reason: reason && Array.from(reason).slice(0, 500).join(""),   // SNHF 2026-12-25: at most 500 characters here (migration 240's check); moderation_logs keeps all of it. BEFORE: up to 1000
         updated_at: nowIso()
       })
       .eq("id", userId)
@@ -49822,6 +49836,7 @@ app.post("/api/admin/ban/:userId", requireAuth, requireAdmin, async function (re
       .single();
 
     if (error) {
+      if (banColumnMissing(error, res)) return;   // SNHF 2026-12-25: BEFORE: thrown on
       throw error;
     }
 
@@ -49881,6 +49896,7 @@ app.post("/api/admin/unban/:userId", requireAuth, requireAdmin, async function (
       .single();
 
     if (error) {
+      if (banColumnMissing(error, res)) return;   // SNHF 2026-12-25: BEFORE: thrown on
       throw error;
     }
 

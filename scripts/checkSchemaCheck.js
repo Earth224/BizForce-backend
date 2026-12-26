@@ -76,6 +76,9 @@ const MUTATIONS = {
     "    if (!(await claimSchemaCheckDay(supabase, startedMs))) {\n", "    if (false) {\n"],
   "boot-runs-every-call": ["schema",
     "  if (bootRan) return { ran: false };\n", ""],
+  // SNHF 2026-12-25: users' ban_reason left off. BEFORE: none
+  "ban-reason-unlisted": ["schema",
+    "  [\"users\", [\"ban_reason\"], \"240_ban_reason.sql\"]\n", ""],
   // NAMED (Nov 30 2026, CB6)
   "columns-not-probed": ["schema",
     "  for (var c = 0; c < SCHEMA_COLUMNS.length; c++) {\n", "  for (var c = 0; c < 0; c++) {\n"],
@@ -324,10 +327,13 @@ const NAMED = "member_support (run " + MIG150 + ")";
   const want231 = ["sig_mode", "sig_svg", "sig_png", "sig_w", "sig_h", "sig_fp_hash", "sig_fp_grid", "sig_phash", "sig_attested_at", "sig_saved_at", "sig_protected_png", "sig_protected_key"],
     sql231 = read("supabase/migrations/231_member_signatures.sql");
   check("C1b. ... and member_ids' twelve signature columns, tagged 231_member_signatures.sql; 231 adds each one",
-    S.SCHEMA_COLUMNS.length === 4 && S.SCHEMA_COLUMNS[3][0] === "member_ids" && S.SCHEMA_COLUMNS[3][2] === "231_member_signatures.sql" && J(S.SCHEMA_COLUMNS[3][1]) === J(want231) &&
+    S.SCHEMA_COLUMNS.length === 5 && S.SCHEMA_COLUMNS[3][0] === "member_ids" && S.SCHEMA_COLUMNS[3][2] === "231_member_signatures.sql" && J(S.SCHEMA_COLUMNS[3][1]) === J(want231) &&
     want231.every(function (c) { return new RegExp("ADD COLUMN IF NOT EXISTS " + c + " ").test(sql231); }), J(S.SCHEMA_COLUMNS[3]));
+  // SNHF 2026-12-25: a fifth entry, users' ban_reason, tagged 240_ban_reason.sql. BEFORE: four entries
+  check("C1c. ... and users' ban_reason, tagged 240_ban_reason.sql; 240 adds it", J(S.SCHEMA_COLUMNS[4]) === J(["users", ["ban_reason"], "240_ban_reason.sql"]) &&
+    /ADD COLUMN IF NOT EXISTS ban_reason text NULL;/.test(read("supabase/migrations/240_ban_reason.sql")), J(S.SCHEMA_COLUMNS[4]));
   check("C1. SCHEMA_COLUMNS holds posts' twelve video columns, tagged 214_video_posts.sql, the listings' like_count and save_count, tagged 218_scm_listing_counts.sql, and post_comments' five media columns, tagged 221_ms_comment_media.sql; each migration adds each one",
-    S.SCHEMA_COLUMNS.length === 4 /* PIDB 2026-12-20: 231's entry is C1b. BEFORE: 3 */ && S.SCHEMA_COLUMNS[2][0] === "post_comments" && S.SCHEMA_COLUMNS[2][2] === "221_ms_comment_media.sql" && J(S.SCHEMA_COLUMNS[2][1]) === J(want221) &&
+    S.SCHEMA_COLUMNS.length === 5 /* SNHF 2026-12-25: 240's entry is C1c. BEFORE: 4 */ /* PIDB 2026-12-20: 231's entry is C1b. BEFORE: 3 */ && S.SCHEMA_COLUMNS[2][0] === "post_comments" && S.SCHEMA_COLUMNS[2][2] === "221_ms_comment_media.sql" && J(S.SCHEMA_COLUMNS[2][1]) === J(want221) &&
     want221.every(function (c) { return new RegExp("ADD COLUMN IF NOT EXISTS " + c + " ").test(sql221); }) && S.SCHEMA_COLUMNS[0][0] === "posts" && S.SCHEMA_COLUMNS[0][2] === "214_video_posts.sql" && J(S.SCHEMA_COLUMNS[0][1]) === J(want214) &&
     want214.every(function (c) { return new RegExp("ADD COLUMN IF NOT EXISTS " + c + " ").test(sql214); }) &&
     S.SCHEMA_COLUMNS[1][0] === "marketplace_listings" && S.SCHEMA_COLUMNS[1][2] === "218_scm_listing_counts.sql" && J(S.SCHEMA_COLUMNS[1][1]) === J(["like_count", "save_count"]) &&

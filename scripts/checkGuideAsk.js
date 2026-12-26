@@ -555,6 +555,9 @@ async function main() {
     /* SNH 2026-12-25: the Oracle's route asks lib/neverHarm.js before and after the model (ENABLE_SAFETY_GATE), undone first from
        scripts/checkGuideAsk.snh.json (proven to undo to backend 2d725ea). BEFORE: SE's hunks were the newest. */
     const SNH_HUNKS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkGuideAsk.snh.json"), "utf8"));
+    // SNHF 2026-12-25: a check that could not be made declines and pauses nobody (one block in the Oracle's route), undone first from checkGuideAsk.snhf.json (proven to undo to ed7844d). BEFORE: SNH's hunks were the newest
+    const SNHF_HUNKS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkGuideAsk.snhf.json"), "utf8"));
+    Object.keys(SNHF_HUNKS).forEach(k => { SNH_HUNKS[k] = SNHF_HUNKS[k].concat(SNH_HUNKS[k] || []); });
     Object.keys(SNH_HUNKS).forEach(k => { SE_HUNKS[k] = SNH_HUNKS[k].concat(SE_HUNKS[k] || []); });
     const seUndo = (n, x) => (x === null || !SE_HUNKS[n]) ? x : (function () { for (const [after, before] of SE_HUNKS[n]) { if (x.split(after).length !== 2) return null; x = x.split(after).join(before); } return x; })();
     const tfUndo = (x, list) => { if (x === null) return null; for (const [after, before] of list) { if (x.split(after).length !== 2) return null; x = x.split(after).join(before); } return x; };
