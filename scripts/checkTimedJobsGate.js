@@ -117,6 +117,8 @@ const EXPECTED_CRON = [
   ["45 6 * * *", LA, "daily referral rewards", "ENABLE_REFERRALS=true"],
   // SNH 2026-12-25: BEFORE twenty-five; AFTER twenty-six, expired stories (hourly, no switch: it only removes).
   ["40 * * * *", "UTC", "expired stories", "none"],
+  // SL 2026-12-26: BEFORE twenty-six; AFTER twenty-seven, Signal Lift (every 15 minutes, UTC).
+  ["*/15 * * * *", "UTC", "Signal Lift", "ENABLE_SIGNAL_LIFT=true"],
   // SB 2026-12-21: BEFORE eighteen; AFTER twenty, the two hourly Stage B jobs (UTC).
   ["0 * * * *", "UTC", "connection health check", "ENABLE_HEALTH_CHECK=true"],
   ["5 * * * *", "UTC", "council alerts and morning brief", "ENABLE_COUNCIL_BRIEF=true"],
@@ -154,7 +156,8 @@ const ON_TRUE = ["ENABLE_STORE_PROPOSAL_JOB", "ENABLE_SELF_REVIEW", "ENABLE_AGEN
   "ENABLE_HEALTH_CHECK", "ENABLE_COUNCIL_BRIEF",   // SB 2026-12-21: the two Stage B switches. BEFORE: eleven
   "ENABLE_COMMAND_ORDERS",   // CMD 2026-12-22: the weekly orders switch. BEFORE: thirteen
   "ENABLE_BATCH_JOBS",   // SC 2026-12-23: the message batch switch. BEFORE: fourteen
-  "ENABLE_COLLECTIVE", "ENABLE_INSIDE_BUYERS", "ENABLE_REFERRALS"];   // SD 2026-12-24: the three Stage D switches. BEFORE: fifteen
+  "ENABLE_COLLECTIVE", "ENABLE_INSIDE_BUYERS", "ENABLE_REFERRALS",   // SD 2026-12-24: the three Stage D switches. BEFORE: fifteen
+  "ENABLE_SIGNAL_LIFT"];   // SL 2026-12-26: the Signal Lift switch. BEFORE: eighteen
 const ON_UNLESS_FALSE = ["ENABLE_YOUTUBE_RETENTION", "ENABLE_OPS_ALERTS", "ENABLE_STORAGE_DELETION_RETRY", "ENABLE_GATE_DECISIONS_SWEEP",
   "ENABLE_SCHEMA_CHECK", "ENABLE_VERIFIED_SYNC", "ENABLE_ORDER_AUTOCOMPLETE", "ENABLE_REFUND_DEBTS"];
 const R2_KEYS = ["R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_LIVE_BUCKET"];

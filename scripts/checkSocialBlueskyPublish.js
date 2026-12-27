@@ -139,7 +139,8 @@ function definitionOf(name) {
 const STUBS = new Set(["supabase", "nowIso", "console", "process", "require", "module", "app", "Buffer", "setTimeout", "fetch",
   "requireAuth", "requireActiveSubscription", "aiLimiter", "bskyGate", "RichText",
   "startToolRun", "toolGenerateWithOneRetry", "toolSectionShapeCorrection", "toolProvenance", "loadProfileForTool",
-  "resolvePreferredLanguage", "buildAgentSystemPrompt", "buildLanguageInstruction"]);
+  "resolvePreferredLanguage", "buildAgentSystemPrompt", "buildLanguageInstruction",
+  "signalLiftPostDeps"]);   // SL 2026-12-26: what a lifted post is checked against (checkSignalLift holds it). BEFORE: not listed, no such path
 function closure(root) {
   const have = new Map();
   const queue = [...new Set(root.match(/[A-Za-z_$][A-Za-z0-9_$]*/g))];
@@ -468,6 +469,17 @@ async function filed(seedTables, opts, taskId) {
     check("executor, " + label + ": throws " + re.source, x.error && re.test(x.error.message), x.error ? x.error.message : JSON.stringify(x.result));
     check("executor, " + label + ": posts nothing and changes nothing", f.b.gate.calls === 0 && f.b.gate.posts.length === 0 && snapshot(f.b.db) === before,
       "gate calls " + f.b.gate.calls);
+  }
+  // SL 2026-12-26: a proposal Signal Lift filed names the lifted post instead of a source run. BEFORE: no such path
+  for (const refuse of [true, false]) {
+    const f = await filed(), seen = [], real = f.b.ctx.require;
+    f.b.ctx.signalLiftPostDeps = () => "deps";
+    f.b.ctx.require = p => p === "./lib/signalLift" ? { verifySource: async (...a) => { seen.push(a); if (refuse) throw new Error("that post was not lifted."); return true; } } : real(p);
+    const before = snapshot(f.b.db), pay = { draft_id: f.proposal.payload.draft_id, text: f.proposal.payload.text, lift_post_id: "post-1", posts_as: f.proposal.payload.posts_as };
+    const x = await f.b.execute(Object.assign({}, f.proposal, { payload: pay }));
+    check("executor, a lifted post: held to that post, its owner, its words and the 300 limit", seen.length === 1 && seen[0][0] === "deps" && seen[0][1] === OWNER && seen[0][2] === "post-1" && seen[0][3] === pay.text && seen[0][4] === 300 && seen[0][5]("ab") === 2, JSON.stringify(seen));
+    if (refuse) check("executor, a lifted post that no longer holds: throws, posts nothing and changes nothing", x.error && /not lifted\. Nothing was posted$/.test(x.error.message) && f.b.gate.posts.length === 0 && snapshot(f.b.db) === before, x.error && x.error.message);
+    else check("executor, a lifted post that holds: posted once, with no source run", !x.error && f.b.gate.posts.length === 1 && f.b.gate.posts[0].text === pay.text, x.error && x.error.message);
   }
   {
     const f = await filed(seed(), { noSegmenter: false });

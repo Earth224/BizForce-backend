@@ -1,4 +1,5 @@
 "use strict";
+// SL 2026-12-26: sw.js SHELL_REV "sl1" (Signal Lift on your own posts and in Settings). BEFORE: "pol1"
 // POL 2026-12-25: sw.js SHELL_REV "pol1" (the loading screen, the header photo, the theme, the profile's Side look, the help card). BEFORE: "snh1"
 /* ═════════════════════════════════════════════════════════════════════════════
    checkLeadRadarRepair.js — LR-1 (Nov 23 2026): Lead Radar repaired.
@@ -219,8 +220,8 @@ function sendWorld(lead, opts) {
     const lrc = code(FILES[LR]);
     check("A3b. the radar's own gate calls only search (searchPosts), never post", (lrc.match(/bskyGate\.call\(/g) || []).length === 1 && /bskyGate\.call\(function \(a\) \{\n\s*return a\.app\.bsky\.feed\.searchPosts\(/.test(lrc) && !/\.post\(/.test(lrc));
     const execUsers = (code(SRC).match(/executePublishSocialPost/g) || []).length;
-    check("A4. executePublishSocialPost runs only as the approved-proposal executor or the member's own filing (3 mentions: definition, executor map, the filing route)",
-      execUsers === 3 && /publish_social_post: executePublishSocialPost,/.test(SRC) && /autoExecuteFiledProposal\(proposal, executePublishSocialPost\)/.test(SRC));
+    check("A4. executePublishSocialPost runs only as the approved-proposal executor or the member's own filing (4 mentions: definition, executor map, the filing route, Signal Lift's own filing)",   // SL 2026-12-26: + the last, a member's own lifted post, on their own account. BEFORE: 3
+      execUsers === 4 && /blueskyPostsAs\(account\), blueskyClaimsRefusal\(text\), executePublishSocialPost\);/.test(SRC) && /publish_social_post: executePublishSocialPost,/.test(SRC) && /autoExecuteFiledProposal\(proposal, executePublishSocialPost\)/.test(SRC));
     const actAs = (code(SRC).match(/blueskyActAs\(/g) || []).length;
     check("A5. blueskyActAs: the member's mention replies and profile edits (definition plus 3 calls), and handed to Lead Radar's send as its account step",
       actAs === 4 && /actAs: blueskyActAs, actFailure: blueskyActFailure,/.test(SRC));
@@ -460,7 +461,7 @@ function sendWorld(lead, opts) {
     // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
     // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
     // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-    check("G8. sw.js SHELL_REV is \"ct\"", /var SHELL_REV = "pol1";/.test(FILES["sw.js"]));
+    check("G8. sw.js SHELL_REV is \"ct\"", /var SHELL_REV = "sl1";/.test(FILES["sw.js"]));
     check("G9. the Privacy Policy no longer says Mastodon receives outreach replies", !/Bluesky and Mastodon: replies sent through outreach/.test(FILES["privacy.html"]));
     const smsPage = FILES[SMS] || "";
     check("G10. sms.html sends where and when consent was given, or no consent", /consent_source: source, consent_at: day \+ "T00:00:00\.000Z"/.test(smsPage) && /id="sms-add-source"/.test(smsPage) && /id="sms-bulk-source"/.test(smsPage));

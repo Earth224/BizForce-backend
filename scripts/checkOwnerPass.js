@@ -567,7 +567,9 @@ const LIVE = userId => row(userId, "past_due", { current_period_start: "2026-09-
       "lib/moneyNow.js": "  ids = ids.filter(function (id) { if (isTestAccount({ id: id })) { summary.testAccounts++; return false; } return true; });",
       "lib/learningEngine.js": "      if (isTestAccount({ id: userId })) { summary.testAccounts++; continue; }",
       // CMD 2026-12-22: the weekly orders skip test accounts the same way (one require, one call, this skip line). BEFORE: not listed
-      "lib/command.js": "      if (isTestAccount({ id: userId })) { summary.testAccounts++; continue; }"
+      "lib/command.js": "      if (isTestAccount({ id: userId })) { summary.testAccounts++; continue; }",
+      // SL 2026-12-26: Signal Lift's score leaves out test accounts and counts the owner, a real person, the same way. BEFORE: not listed
+      "lib/signalLift.js": "    const test = !!u && isTestAccount(u);"
     };
     const SA_SHAPE = (f, src) => !!SA_TEST_LINES[f] && (src.match(/^const \{ isTestAccount \} = require\("\.\/testAccounts"\);$/gm) || []).length === 1 &&
       (src.match(/require\("\.\/testAccounts"\)/g) || []).length === 1 && (src.match(/isTestAccount\s*\(/g) || []).length === 1 &&

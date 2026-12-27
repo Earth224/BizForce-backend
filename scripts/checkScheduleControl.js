@@ -626,6 +626,11 @@ const deletesIn = db => db.log.filter(l => l.op === "delete");
       // SC 2026-12-23: the message batch poll applies answers to requests each weekly pass queued for a member whose plan it had
       // just checked (the sa passes above); it starts no member's work of its own. BEFORE: 24 jobs; AFTER 25.
       batchPollTick:        { platform: "polls the weekly jobs' message batches; every request in them passed its pass's plan check at submit" },
+      // SL 2026-12-26: Signal Lift acts for a member only while getUserPlan says they are active: accountRefusal answers not_paid unless
+      // tierOf says "member", and a lookup that throws fails that post and writes nothing for it (checkSignalLift T). BEFORE: 29 jobs; AFTER 30.
+      signalLiftTick:       { sd: "lib/signalLift.js", tick: "function signalLiftTick() { return require(\"./lib/signalLift\").signalLiftTick(signalLiftDeps()); }",
+                              gates: [["lib/signalLift.js", /else if \(\(await deps\.tierOf\(userId\)\) !== "member"\) why = "not_paid";/], ["lib/signalLift.js", /if \(await refusalFor\(deps, post, cache\)\) continue;/],
+                                      ["lib/signalLift.js", /const ok = s\.master && \(await refusalFor\(deps, post, cache\)\) === null;/], ["server.js", /async function getFoundTierOf\(userId\) \{ return accessTier\(await getUserPlan\(userId\)\); \}/]] },
       // SD 2026-12-24: the three Stage D jobs. BEFORE: 25 jobs; AFTER 28.
       // The collective pass writes anonymous totals (10 or more counted members in each figure, never a name or one member's
       // numbers) to collective_insights; it changes no member's data and acts for no member (checkStageD C).

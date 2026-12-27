@@ -180,7 +180,9 @@ const GATES = ["ENABLE_STORE_PROPOSAL_JOB", "ENABLE_SELF_REVIEW", "ENABLE_AGENT_
   // SC 2026-12-23: BEFORE twelve; AFTER thirteen, ENABLE_BATCH_JOBS (exactly "true", off by default).
   "ENABLE_BATCH_JOBS",
   // SD 2026-12-24: BEFORE thirteen; AFTER sixteen, ENABLE_COLLECTIVE, ENABLE_INSIDE_BUYERS and ENABLE_REFERRALS (each exactly "true", off by default).
-  "ENABLE_COLLECTIVE", "ENABLE_INSIDE_BUYERS", "ENABLE_REFERRALS"];
+  "ENABLE_COLLECTIVE", "ENABLE_INSIDE_BUYERS", "ENABLE_REFERRALS",
+  // SL 2026-12-26: BEFORE sixteen; AFTER seventeen, ENABLE_SIGNAL_LIFT (exactly "true", off by default).
+  "ENABLE_SIGNAL_LIFT"];
 // On by default: only the exact value "false" turns it off (lib/youtubeRetention.js).
 const RETENTION_GATE = "ENABLE_YOUTUBE_RETENTION";
 // On by default too: only the exact value "false" turns it off (lib/opsAlert.js).
@@ -488,7 +490,8 @@ const reminderRead = (attempts) => (attempts || []).some(a => /calendar_events/.
     // SC 2026-12-23: BEFORE "exactly twenty-one"; AFTER "exactly twenty-two", the message batch poll (every 15 minutes).
     // SD 2026-12-24: BEFORE "exactly twenty-two"; AFTER "exactly twenty-five", the collective pass, buyers inside BizForce and the referral rewards.
     // SNH 2026-12-25: BEFORE "exactly twenty-five"; AFTER "exactly twenty-six", expired stories (:40 every hour UTC, no switch: it only removes).
-    check("server.js has exactly twenty-six cron.schedule calls", calls.length === 26, calls.length);
+    // SL 2026-12-26: BEFORE "exactly twenty-six"; AFTER "exactly twenty-seven", Signal Lift (every 15 minutes, off by default).
+    check("server.js has exactly twenty-seven cron.schedule calls", calls.length === 27, calls.length);
     check("each expression resolves from the source", calls.every(c => typeof c.expression.value === "string"), JSON.stringify(calls.map(c => c.expression)));
     check("each passes exactly one option, a timezone, resolved from the source",
       calls.every(c => typeof c.timezone.value === "string" && c.timezone.value.length > 0), JSON.stringify(calls.map(c => [c.line, c.timezone.from])));
@@ -700,8 +703,9 @@ const reminderRead = (attempts) => (attempts || []).some(a => /calendar_events/.
     // CMD 2026-12-22: BEFORE nineteen; AFTER twenty, Termaximus's weekly orders (gates-set).
     // SC 2026-12-23: BEFORE twenty; AFTER twenty-one, the message batch poll (gates-set).
     // SD 2026-12-24: BEFORE twenty-one; AFTER twenty-four, the collective pass, buyers inside BizForce and the referral rewards (gates-set).
-    check("gates set: exactly the twenty-four declared schedules other than the program-only purge are registered, with their expressions and timezones",
-      on.listened === true && !on.crashed && registered.length === 24 && JSON.stringify(registered) === JSON.stringify(declared),
+    // SL 2026-12-26: BEFORE twenty-four; AFTER twenty-five, Signal Lift (gates-set).
+    check("gates set: exactly the twenty-five declared schedules other than the program-only purge are registered, with their expressions and timezones",
+      on.listened === true && !on.crashed && registered.length === 25 && JSON.stringify(registered) === JSON.stringify(declared),
       JSON.stringify(on.crashed || on.error || registered.map(r => r.slice(0, 40))) + " vs " + JSON.stringify(declared.map(r => r.slice(0, 40))));
     // NAMED (Dec 13 2026, RVB): BEFORE "…none of them ran while server.js loaded, and still no reminder pass" on `on` (then a
     // load); AFTER the runs are the program, whose reminder pass starts, so the no-reminder half reads the load with gates set.

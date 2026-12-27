@@ -565,6 +565,11 @@ function allowedAt(f, t, i) {
      <section id="businessProfileSection" (its style, section and script). No other file or line. BEFORE: no such exception. */
   if (f === "dashboard.html") { const a12 = t.indexOf("<!-- ACT 2026-12-22: the ACTIVATE BIZFORCE card"), b12 = t.indexOf("<section id=\"businessProfileSection\"", a12);
     if (a12 !== -1 && b12 !== -1 && i >= a12 && i < b12) return "ACT Activate card: owner approved Dec 22 2026"; }
+  /* SL 2026-12-26: "SL Signal Lift: owner approved Dec 26 2026". Signal Lift keeps the approved values of spec-23 (the cyan, blue and violet ring, meter,
+     LIFTED tag, buttons and toast edge), as the block says (copy it exactly); its labels and focus rings are the theme's accent. Limited to the settings
+     section's own script and, in scripts/bf-feed.js, the .bfsl- rules and the ring's gradient. BEFORE: no such exception. */
+  if (f === "scripts/bf-signal-lift.js") return "SL Signal Lift: owner approved Dec 26 2026";
+  if (f === "scripts/bf-feed.js" && /^\s*"\.(?:bfsl-|is-done \.bfsl-|bfcs\.bfsl-)|<linearGradient id="bfsl-rg">/.test(lineAt(t, i))) return "SL Signal Lift: owner approved Dec 26 2026";
   return null;
 }
 const leftover = [], allowedCount = {};

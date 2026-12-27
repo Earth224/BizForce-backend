@@ -244,7 +244,9 @@ function routeOf(stubs) {
     if (at !== -1 && rs !== -1) {
       const end = sh.braceMatch(S, S.indexOf("{", S.indexOf("async function (req, res)", rs)));
       const ctx = { console: { log() {}, warn() {}, error() {} }, require: T.libRequire, String, Promise, Date, postPageLimiter: function () {},
-        supabase: gw.db.client, BLOG_SITEMAP_CACHE_MS: 0, supportLinks: T.libRequire("./lib/supportLinks"), postDeps: () => gw.deps,
+        supabase: gw.db.client, BLOG_SITEMAP_CACHE_MS: 0, supportLinks: T.libRequire("./lib/supportLinks"), postDeps: () => Object.assign({ takenDownAmong: async () => new Set() }, gw.deps),
+        signalLiftDeps: () => ({ env: {} }),   // SL 2026-12-26: Signal Lift off, as it is by default (checkSignalLift W9 runs it on). BEFORE: postDeps: () => gw.deps
+
         publicOwnersAmong: async ids => new Set(ids.filter(id => id !== PRIV)),
         app: { get: function (p) { if (p === "/api/sitemap/posts.xml") smHandler = arguments[arguments.length - 1]; } } };
       vm.createContext(ctx);

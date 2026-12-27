@@ -9266,6 +9266,8 @@ function postDeps() {
     tierOf: async function (userId) { return accessTier(await getUserPlan(userId)); },
     membersPanel: function () { return require("./lib/membership").membersPanelFromCode(); },
     isTest: function (userId) { return bfcReceiverIsTest(userId); },   // NAMED (Dec 3 2026, CF1): Tip BizCash (lib/postTips.js), test accounts never send or receive
+    // SL 2026-12-26: the lifted posts whose pages are down (lib/posts.js indexablePost). BEFORE: none
+    takenDownAmong: function (ids) { return require("./lib/signalLift").takenDownAmong({ sb: supabase, env: process.env }, ids); },
     /* NAMED (Nov 30 2026, CB6): video posts (lib/postVideos.js): Storage (a clip is read back and checked, a deleted post's files
        removed), the account's storage release, the deletion queue for a file Storage refuses to delete, the ops alerts (the
        storage meter's 80% alert), and guardedFetch for a TikTok short link's redirects (every hop checked). oEmbed is read
@@ -34094,6 +34096,12 @@ async function executePublishSocialPost(proposal) {
     throw new Error("publish_social_post: the stored text differs from the draft's content. Nothing was posted");
   }
 
+  /* SL 2026-12-26: a post filed by Signal Lift comes from the member's own BizForce post, not from a drafted run, so it is held to
+     that post as it is now: lifted, still public, and the same words. BEFORE: every post needed a source run. */
+  if (payload.lift_post_id !== undefined) {
+    try { await require("./lib/signalLift").verifySource(signalLiftPostDeps(), ownerId, payload.lift_post_id, text, BLUESKY_MAX_GRAPHEMES, countGraphemes); }
+    catch (liftErr) { throw new Error("publish_social_post: " + ((liftErr && liftErr.message) || liftErr) + " Nothing was posted"); }
+  } else {
   var sourceTaskId = typeof payload.source_task_id === "string" && UUID_RE.test(payload.source_task_id)
     ? payload.source_task_id : null;
   if (!sourceTaskId) {
@@ -34116,6 +34124,7 @@ async function executePublishSocialPost(proposal) {
   if (source.output.post !== text) {
     throw new Error("publish_social_post: the stored text differs from the post the source run drafted. Nothing was posted");
   }
+  }   // SL 2026-12-26: the end of the source run's checks, unchanged
 
   if (draft.status === "published" && draft.platform_post_uri) {
     return { already_published: true, uri: draft.platform_post_uri, cid: draft.platform_post_cid || null };
@@ -35687,6 +35696,11 @@ async function executePublishMastodonPost(proposal) {
     throw fail("the stored text differs from the draft's content.");
   }
 
+  // SL 2026-12-26: a post filed by Signal Lift is held to the member's own BizForce post, as in executePublishSocialPost. BEFORE: a source run always
+  if (payload.lift_post_id !== undefined) {
+    try { await require("./lib/signalLift").verifySource(signalLiftPostDeps(), ownerId, payload.lift_post_id, text, limit, function (t) { return mm.countForMastodon(t, mm.reservedOf(row)); }); }
+    catch (liftErr) { throw fail((liftErr && liftErr.message) || String(liftErr)); }
+  } else {
   var taskId = typeof payload.task_id === "string" && UUID_RE.test(payload.task_id) ? payload.task_id : null;
   if (!taskId) {
     throw fail("the proposal names no source run, so its text cannot be checked against one.");
@@ -35707,6 +35721,7 @@ async function executePublishMastodonPost(proposal) {
   if (text !== source.output.post) {
     throw fail("the stored text differs from the post the source run drafted.");
   }
+  }   // SL 2026-12-26: the end of the source run's checks, unchanged
 
   // Already posted: the address it was posted at, and nothing sent.
   var mastoPublished = draft.status === "published" && !!draft.platform_post_uri;
@@ -52529,6 +52544,11 @@ app.get("/api/sitemap/posts.xml", postPageLimiter, async function (req, res) {
       if (rows.error) throw rows.error;
       const PP = require("./lib/postPage"), P = require("./lib/posts"), deps = postDeps();
       const list = (rows.data || []).filter(function (r) { return PP.isPostId(r.id); });
+      // SL 2026-12-26: the posts Signal Lift took down are read once for the whole list, and the lifted members' Lives that are on now
+      // are listed after the posts. Both read nothing while ENABLE_SIGNAL_LIFT is off. BEFORE: neither
+      const down = await deps.takenDownAmong(list.map(function (r) { return r.id; }));
+      deps.takenDownAmong = async function () { return down; };
+      const lives = await require("./lib/signalLift").liveUrls(signalLiftDeps());
       const hidden = await require("./lib/safety").hiddenAmong(supabase, "post", list.map(function (r) { return r.id; }));
       const visible = await publicOwnersAmong(list.map(function (r) { return r.author_id; }));
       const kept = [];
@@ -52538,6 +52558,7 @@ app.get("/api/sitemap/posts.xml", postPageLimiter, async function (req, res) {
           kept.map(function (r) { return "  <url><loc>" + supportLinks.escapeHtml(PP.postUrl(r.id)) + "</loc>" + (r.published_at ? "<lastmod>" + String(r.published_at).slice(0, 10) + "</lastmod>" : "") + "</url>\n"; }).join("") + "</urlset>\n",
         at: Date.now()
       };
+      if (lives.length) postSitemapCache.xml = postSitemapCache.xml.replace("</urlset>", function () { return lives.map(function (l) { return "  <url><loc>" + supportLinks.escapeHtml(l.loc) + "</loc><lastmod>" + String(l.lastmod).slice(0, 10) + "</lastmod></url>\n"; }).join("") + "</urlset>"; });
     }
     res.set("Content-Type", "application/xml; charset=utf-8");
     res.set("Cache-Control", "public, max-age=600");
@@ -52577,6 +52598,112 @@ function indexNowAfterSave(userId, postId) {
     indexNowQueue.queue(urls);
   })().catch(function (e) { console.warn("[indexnow] after save: " + ((e && e.message) || e)); });
 }
+
+/* ── SL 2026-12-26: SIGNAL LIFT (lib/signalLift.js, migration 242). BEFORE: none ──
+   GET and PUT /api/signal-lift   the member's switches (a change needs a paid plan)
+   GET /api/posts/:id/reach       the score and what a lift did, for the post's owner only
+   GET /live/:id                  a lifted member's public Live while it is on, with the live broadcast data (Netlify proxies it here)
+   GET /api/feeds/google-shopping.xml   the free-listings product feed, bizforceai.net/shopping-feed.xml
+   The 15-minute tick is signalLiftTick. All of it is off unless ENABLE_SIGNAL_LIFT is exactly "true". */
+/* What deciding whether a post may be lifted needs, and nothing of the routes: the two executors use only this. */
+function signalLiftPostDeps() { return { sb: supabase, env: process.env, now: nowIso, tierOf: getFoundTierOf, isTest: bfcReceiverIsTest, ownerPublic: ownerPagePublic }; }
+function signalLiftDeps() {
+  return Object.assign(signalLiftPostDeps(), {
+    membersPanel: function () { return require("./lib/membership").membersPanelFromCode(); },
+    indexability: function (id) { return getFoundApi.indexability(id); },
+    connections: async function (id) { return (await require("./lib/getFoundRoutes").connections({ sb: supabase }, id, true)).on; },
+    authorOf: async function (id) { return (await require("./lib/posts").peopleById(supabase, [id]))[id] || null; },
+    payoutConnected: function (id) { return require("./lib/offerListing").payoutConnected({ env: process.env }, id); },
+    indexNow: indexNowQueue, filers: signalLiftFilers(), resetSitemap: function () { postSitemapCache = { xml: null, at: 0 }; }, log: console });
+}
+/* A lifted post filed on each platform's own path. Bluesky and Mastodon go out at once only when the member turned "Post approved
+   drafts automatically" on for that account; everything else waits on the proposals page. */
+function signalLiftFilers() {
+  const SKIP = require("./lib/signalLift").SKIP;
+  async function fileText(platform, actionType, userId, postId, text, postsAs, claims, executor) {
+    const facts = { agent: "social", action_type: actionType, channel: platform, approved: false };
+    if (claims) {
+      recordGateDecision(userId, "social_post", "post:" + postId, { G8: { result: "pass" }, G7: { result: "fail", code: "claims_screen" } }, { facts: facts });
+      return { state: "skipped", reason: claims.error };
+    }
+    recordGateDecision(userId, "social_post", "post:" + postId, { G8: { result: "pass" }, G7: { result: "pass" } }, { facts: facts });
+    const draft = await supabase.from("social_post_drafts").insert({ user_id: userId, platform: platform, content: text, status: "pending_approval", scheduled_for: null, created_at: nowIso(), updated_at: nowIso() }).select("*").single();
+    if (draft.error) throw draft.error;
+    const filed = await supabase.from("agent_proposals").insert({
+      user_id: userId, agent_type: "social", action_type: actionType,
+      title: safeText((platform === "bluesky" ? "Bluesky post: " : "Mastodon post: ") + text.replace(/\s+/g, " ").slice(0, 120), 200), target: platform,
+      payload: { draft_id: draft.data.id, text: text, lift_post_id: postId, posts_as: postsAs },
+      cost_amount: 0, cost_currency: "USD", reversible: false, status: "pending", created_at: nowIso()
+    }).select("*").single();
+    if (filed.error) { await supabase.from("social_post_drafts").delete().eq("id", draft.data.id).eq("user_id", userId); throw filed.error; }
+    const linked = await supabase.from("social_post_drafts").update({ proposal_id: filed.data.id, updated_at: nowIso() }).eq("id", draft.data.id).eq("user_id", userId);
+    if (linked.error) throw linked.error;
+    if (postsAs.automatic !== true) return { state: "waiting", reason: "Waiting for your approval." };
+    const auto = await autoExecuteFiledProposal(filed.data, executor);
+    return auto.ok ? { state: "posted" } : { state: "failed", reason: safeText(auto.error, 300) };
+  }
+  function filedState(out) { return out.status === 201 ? { state: "waiting", reason: "Waiting for your approval." } : { state: "skipped", reason: safeText(out.body && out.body.error, 300) }; }
+  return {
+    bluesky: async function (x) {
+      const account = await blueskyPostingAccount(x.userId, null);
+      if (account.kind !== "member") return { state: "skipped", reason: account.kind === "needs_reconnect" ? SKIP.reconnect : SKIP.not_connected };
+      if (!GRAPHEME_SEGMENTER) return { state: "skipped", reason: BLUESKY_UNCOUNTABLE.error };
+      const text = x.compose(BLUESKY_MAX_GRAPHEMES, countGraphemes);
+      return fileText("bluesky", "publish_social_post", x.userId, x.postId, text, blueskyPostsAs(account), blueskyClaimsRefusal(text), executePublishSocialPost);
+    },
+    mastodon: async function (x) {
+      const account = await mastodonPostingAccount(x.userId);
+      if (account.kind !== "member") return { state: "skipped", reason: account.kind === "needs_reconnect" ? SKIP.reconnect : SKIP.not_connected };
+      const mm = require("./lib/memberMastodon"), row = account.row;
+      const text = x.compose(mm.limitOf(row), function (t) { return mm.countForMastodon(t, mm.reservedOf(row)); });
+      return fileText("mastodon", "publish_mastodon_post", x.userId, x.postId, text, mastodonPostsAs(row), blueskyClaimsRefusal(text), executePublishMastodonPost);
+    },
+    instagram: async function (x) {
+      if (!require("./lib/instagramAuth").configured(process.env)) return { state: "skipped", reason: SKIP.not_connected };
+      return filedState(await require("./lib/instagramApi").proposePost(instagramDeps(), x.userId, { kind: "photos", media_ids: x.photos, caption: x.text }));
+    },
+    facebook: async function (x) {
+      if (!require("./lib/facebookAuth").configured(process.env)) return { state: "skipped", reason: SKIP.not_connected };
+      return filedState(await require("./lib/facebookApi").proposePost(facebookDeps(), x.userId, x.photos.length ? { kind: "photos", media_ids: x.photos, message: x.text } : { kind: "text", message: x.text }));
+    }
+  };
+}
+function signalLiftTick() { return require("./lib/signalLift").signalLiftTick(signalLiftDeps()); }
+
+app.get("/api/signal-lift", requireAuth, postRoute(function (req) { return require("./lib/signalLift").getSettings(signalLiftDeps(), req.user.id); }));
+app.put("/api/signal-lift", requireAuth, postRoute(function (req) { return require("./lib/signalLift").putSettings(signalLiftDeps(), req.user.id, req.body); }));
+app.get("/api/posts/:id/reach", requireAuth, postRoute(function (req) { return require("./lib/signalLift").reach(signalLiftDeps(), req.user.id, req.params.id); }));
+
+app.get("/live/:id", postPageLimiter, async function (req, res) {
+  const SL = require("./lib/signalLift");
+  res.set("Content-Type", "text/html; charset=utf-8");
+  res.set("X-Content-Type-Options", "nosniff");
+  try {
+    const view = await SL.livePage(signalLiftDeps(), String(req.params.id || "").toLowerCase());
+    // no shared copy: the live data must go the moment the Live ends
+    res.set("Cache-Control", "no-store");
+    return res.status(view ? 200 : 404).send(SL.renderLivePage(view));
+  } catch (err) {
+    console.error("[live page] " + ((err && err.message) || err));
+    res.set("Retry-After", "60");
+    return res.status(503).send(SL.renderLivePage(null));
+  }
+});
+
+let shoppingFeedCache = { xml: null, at: 0 };
+app.get("/api/feeds/google-shopping.xml", postPageLimiter, async function (req, res) {
+  try {
+    const SL = require("./lib/signalLift");
+    if (!shoppingFeedCache.xml || Date.now() - shoppingFeedCache.at > BLOG_SITEMAP_CACHE_MS) shoppingFeedCache = { xml: SL.shopXml(await SL.shopItems(signalLiftDeps())), at: Date.now() };
+    res.set("Content-Type", "application/xml; charset=utf-8");
+    res.set("Cache-Control", "public, max-age=600");
+    return res.status(200).send(shoppingFeedCache.xml);
+  } catch (err) {
+    console.error("[shopping feed] could not be built:", (err && err.message) || err);
+    res.set("Retry-After", "600");
+    return res.status(503).type("text/plain").send("The shopping feed could not be built just now.");
+  }
+});
 
 /* bizforceai.net/campaign/<share_id>, proxied here by Netlify so the page is
    served with the campaign's own title, image and preview tags. A malformed
@@ -62169,6 +62296,17 @@ shutdownControl.setServer(app.listen(PORT, function () {
     console.log("[startup] batchPollTick scheduled — every 15 minutes, claimed through job_runs." + BATCH.POLL_JOB_NAME);
   } else {
     console.log("[startup] batchPollTick disabled (ENABLE_BATCH_JOBS not exactly \"true\")");
+  }
+
+  /* SL 2026-12-26: Signal Lift, every 15 minutes. OFF unless ENABLE_SIGNAL_LIFT is exactly "true"; the tick checks it again, does
+   * nothing until migration 242 is applied, and claims the quarter hour in job_runs (signal_lift). No boot-time run. BEFORE: no such job. */
+  if (process.env.ENABLE_SIGNAL_LIFT === "true") {
+    cron.schedule("*/15 * * * *", function () {
+      signalLiftTick().catch(function (err) { console.error("[signalLift] Scheduled run error:", err.message || err); });
+    }, { timezone: "UTC" });
+    console.log("[startup] signalLiftTick scheduled — every 15 minutes, claimed through job_runs.signal_lift");
+  } else {
+    console.log("[startup] signalLiftTick disabled (ENABLE_SIGNAL_LIFT not exactly \"true\")");
   }
 
   /* SB 2026-12-21: the connection health check (hourly, minute 0) and the council's alerts and morning brief (hourly,

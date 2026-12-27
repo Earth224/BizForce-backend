@@ -818,7 +818,8 @@ const everything = b => JSON.stringify(b.db.tables);
      AFTER the definition and two calls, executePublishSocialPost and executePublishMastodonPost (4 pieces); the
      profile executor is still never passed. */
   check("H11. no code path files a profile update into autoExecuteFiledProposal",
-    SRC.split("autoExecuteFiledProposal(").length === 4 && SRC.indexOf("autoExecuteFiledProposal(proposal, executePublishSocialPost)") !== -1 &&
+    // SL 2026-12-26: a third call, Signal Lift's own filing, passed only the Bluesky post and the Mastodon post executors. BEFORE: 4 pieces
+    SRC.split("autoExecuteFiledProposal(").length === 5 && SRC.indexOf("autoExecuteFiledProposal(filed.data, executor)") !== -1 && SRC.split(/return fileText\([^\n]*, (?:executePublishSocialPost|executePublishMastodonPost)\);/).length === 3 && SRC.split("return fileText(").length === 3 && SRC.indexOf("autoExecuteFiledProposal(proposal, executePublishSocialPost)") !== -1 &&
       SRC.indexOf("autoExecuteFiledProposal(proposal, executePublishMastodonPost)") !== -1 && !/autoExecuteFiledProposal\([^)]*executeUpdateBlueskyProfile/.test(SRC));
 
   /* ── I. a session failure ───────────────────────────────────────────────── */

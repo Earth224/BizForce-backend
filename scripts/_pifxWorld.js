@@ -119,6 +119,7 @@ function serve(W) {
         res.writeHead(200, { "Content-Type": TYPES[path.extname(f)] || "application/octet-stream" }); fs.createReadStream(f).pipe(res);
       } catch (e) { W.errors.push(String(e && e.stack || e).slice(0, 300)); try { res.writeHead(500); res.end("{}"); } catch (x) { /* sent */ } }
     });
+    s.keepAliveTimeout = 600000;   // SL 2026-12-26: a stalled machine reused a connection the server had already closed, so a request failed and the page went into its offline mode. BEFORE: Node's 5 s
     s.listen(0, "127.0.0.1", () => ok(s));
   });
 }

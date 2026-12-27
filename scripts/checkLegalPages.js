@@ -624,6 +624,7 @@ const fmt = n => Number(n).toLocaleString("en-US");
       let handler = null;
       const ctx = { console: { log() {}, warn() {}, error() {} }, authLimiter: 0, require: serverRequire, supabase: db, crypto: require("crypto"),
         bcrypt: { hash: async () => "hashed" }, FRONTEND_URL: "https://bizforceai.net", findOrCreateUserContact: async () => "contact-1",
+        REFERRALS: { attachOnSignup: async () => null }, process: { env: {} },   // SL 2026-12-26: the sign-up route records an invite since SD. BEFORE: no stub, "REFERRALS is not defined"
         sendVerificationEmail: async () => ({ sent: true }), createSession: async () => ({ sessionId: "sid", refreshToken: "rt" }), createToken: () => "jwt",
         app: { post() { handler = arguments[arguments.length - 1]; } } };
       vm.createContext(ctx);

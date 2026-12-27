@@ -1,4 +1,5 @@
 "use strict";
+// SL 2026-12-26: sw.js SHELL_REV "sl1" (Signal Lift on your own posts and in Settings). BEFORE: "pol1"
 // POL 2026-12-25: sw.js SHELL_REV "pol1" (the loading screen, the header photo, the theme, the profile's Side look, the help card). BEFORE: "snh1"
 /* ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════
    checkAudience.js — AU (Dec 11 2026): Who engaged, Your audience and the agent reach-out, exactly as the owner's
@@ -76,7 +77,7 @@ const MUTATIONS = {
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
   // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-  "shell-not-bumped": [[SW, 'var SHELL_REV = "pol1";', 'var SHELL_REV = "gl";']],
+  "shell-not-bumped": [[SW, 'var SHELL_REV = "sl1";', 'var SHELL_REV = "gl";']],
   "no-settings-entry": [[SETTINGS, '          <a class="sidebar-item" href="/audience.html">', '          <a class="sidebar-item" href="/settings.html">']],
   "lead-view-no-member": [[LR, '    member_id: l.source === "member" ? (l.member_id || l.external_id) : null,', "    member_id: null,"]],
   "chips-order": [[AUJS, '["not_contacted", "Not contacted"], ["contacted", "Contacted"], ["replied", "Replied"]]', '["contacted", "Contacted"], ["not_contacted", "Not contacted"], ["replied", "Replied"]]']]
@@ -117,7 +118,7 @@ function statics() {
   check("S8. the Sales Agent's mark is the app's own (BFAgentMarks.svg(\"sales\") and its colour, bf-agent-marks.js loaded first), never a copy of its drawing and never \"AI\" letters",
     /M\.svg\("sales"\)/.test(aujs) && /M\.colour\("sales"\)/.test(aujs) && auhtml.indexOf('src="/scripts/bf-agent-marks.js"') !== -1 && auhtml.indexOf('src="/scripts/bf-agent-marks.js"') < auhtml.indexOf('src="/scripts/bf-audience.js"') &&
     !/M17 5H9\.5/.test(aujs + auhtml + feed.slice(feed.indexOf(".bfau-h"))) && !/>AI</.test(aujs + auhtml) && /sales: +\{ colour: "var\(--bf-accent-b, #a855f7\)"/.test(marks));
-  const css = feed.slice(feed.indexOf('".bfau-h{'), feed.indexOf('"\n  ].join("");', feed.indexOf('".bfau-h{')) + 1);
+  const css = feed.slice(feed.indexOf('".bfau-h{'), feed.indexOf('    /* SL 2026-12-26: SIGNAL LIFT', feed.indexOf('".bfau-h{')));   // SL 2026-12-26: AU's own rules end where Signal Lift's begin. BEFORE: to the end of the list
   check("S9. the boards' style values: black glass chips and buttons (rgba(0,0,0,.45), the 1.5px cyan border on rgba(0,0,0,.55)), the cyan Follows you tag, the hint, the Sales ring's own gradient the only one; no solid cyan button",
     has(css, ".bfau-b{height:32px;") && has(css, "border:1px solid rgba(255,255,255,.16);color:#E6EAF5;background:rgba(0,0,0,.45)") && has(css, ".bfau-b.bfau-c{background:rgba(0,0,0,.55);border:1.5px solid #22D3EE;color:#fff;box-shadow:0 0 10px rgba(34,211,238,.2)}") &&
     has(css, ".bfau-fy{font-weight:700;font-size:10.5px;color:#22D3EE;border:1px solid rgba(34,211,238,.45);border-radius:8px;padding:1px 6px") &&
@@ -146,7 +147,7 @@ function statics() {
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
   // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-  check("S11. sw.js SHELL_REV \"pol1\"", /\nvar SHELL_REV = "pol1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW] || ""));
+  check("S11. sw.js SHELL_REV \"sl1\"", /\nvar SHELL_REV = "sl1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW] || ""));
   check("S12. Settings: \"Your audience\" opens audience.html (last, every item above where it was); Privacy has \"Let members message me\" on /api/audience/messages-setting",
     /<a class="sidebar-item" href="\/audience\.html">\s*<span>Your audience<\/span>/.test(set) && set.indexOf('data-target="privacy"') < set.indexOf('href="/audience.html"') &&
     /id="acceptToggle"/.test(set) && /Let members message me/.test(set) && /\/api\/audience\/messages-setting", \{ method: "PUT"/.test(set) && /if \(!this\.getAttribute\("data-target"\)\) return;/.test(set));
