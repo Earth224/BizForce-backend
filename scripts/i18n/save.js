@@ -1,0 +1,59 @@
+"use strict";
+/* LANG 2026-12-26: THE TRANSLATIONS INTO THE APP. BEFORE: no such script.        (no network, no cost)
+
+     node scripts/i18n/save.js <strings.json> <progress.json> [--csv <file.csv>] [--out <folder>] [--stand-in]
+
+   Writes the frontend's i18n/<lang>/shared.json (what ten pages or more use), i18n/<lang>/<page>.json (the rest of what that page
+   and its scripts use) and i18n/<lang>/server.json (the server's own messages, read once the page is up), and, with no --out,
+   lib/appLanguageMail.json (the password-reset email). A string with no accepted translation is left out: the app shows it in
+   English. Arabic is written as it is; only an arrow is turned round, because the page is.
+   --stand-in: for tests, no translation: a letter of the language, then the English. Needs --out, so it can never
+   reach the app. */
+const fs = require("fs"), path = require("path"), T = require("./translate.js");
+const REPO = path.resolve(__dirname, "../.."), FE = process.env.BIZFORCE_FRONTEND_DIR || path.resolve(REPO, "../BizForce-fronyend"), MANY = 10;
+const arg = n => { const i = process.argv.indexOf(n); return i === -1 ? null : process.argv[i + 1]; };
+const key = p => p.replace(/\.html$/, "").replace(/\//g, "-"), sort = o => Object.fromEntries(Object.keys(o).sort().map(k => [k, o[k]]));
+/* a status word on its own ("active", "past due") comes from the server on any page, so it is in the shared file; and a line a page builds round a link, which only another page has whole */
+const STATUS = s => /^[a-z]+( [a-z]+)?$/.test(s), ALSO = { "By posting, you agree to TikTok's": ["proposals.html"] };
+/* put right by hand: a label with 30 px of room; and a tip that is advice, on the page where it is one ("Tip" elsewhere is money) */
+const HAND = { ar: { Vol: "الصوت" } }, ON_PAGE = { settings: { Tip: { es: "Consejo", ar: "نصيحة", zh: "提示" } } };
+const turn = (en, ar) => (/[→←‹›»«▸◂]/.test(en) ? ar.replace(/[→←▸◂]/g, x => ({ "→": "←", "←": "→", "▸": "◂", "◂": "▸" })[x]) : ar);
+
+function build(data, words) {
+  const pagesOf = new Map(), scripts = {}; Object.keys(data.pages).forEach(p => data.pages[p].forEach(s => { (scripts[s] = scripts[s] || new Set()).add(p); }));
+  const files = {}, put = (l, f, en, tr) => { const k = l + "/" + f; (files[k] = files[k] || {})[en] = tr; }, left = { es: [], ar: [], zh: [] };
+  Object.keys(data.pages).forEach(p => T.LANGS.forEach(l => { files[l + "/" + key(p)] = {}; })); T.LANGS.forEach(l => { files[l + "/shared"] = {}; files[l + "/server"] = {}; });
+  data.strings.forEach(s => {
+    const on = new Set(); let server = false, loose = false;
+    s.files.forEach(f => { if (/^backend\//.test(f)) server = true; else if (data.pages[f]) on.add(f); else if (scripts[f]) scripts[f].forEach(p => on.add(p)); else loose = true; });   // loose: a script another script loads
+    (ALSO[s.en] || []).forEach(p => on.add(p)); if (STATUS(s.en) && on.size) loose = true;
+    pagesOf.set(s.en, on);
+    T.LANGS.forEach(l => {
+      if (T.sameEverywhere(s.en)) return; const tr0 = words(l, s.en); if (typeof tr0 !== "string") { left[l].push(s.en); return; } const tr = HAND[l] && HAND[l][s.en] ? HAND[l][s.en] : l === "ar" ? turn(s.en, tr0) : tr0;
+      if (loose || on.size >= MANY) put(l, "shared", s.en, tr); else on.forEach(p => put(l, key(p), s.en, tr)); if (server && !loose && on.size < MANY) put(l, "server", s.en, tr);
+    });
+  });
+  Object.keys(ON_PAGE).forEach(p => Object.keys(ON_PAGE[p]).forEach(en => T.LANGS.forEach(l => { if (words(l, en)) put(l, p, en, ON_PAGE[p][en][l]); })));
+  return { files, left };
+}
+function csv(file, data, words) {
+  const q = v => { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = " " + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  const rows = [["English", "Spanish", "Arabic", "Chinese", "File"]].concat(data.strings.filter(s => !T.sameEverywhere(s.en)).map(s => [s.en, words("es", s.en), words("ar", s.en), words("zh", s.en), s.files.slice(0, 3).join(" ") + (s.files.length > 3 ? " and " + (s.files.length - 3) + " more" : "")]));
+  fs.writeFileSync(file, "\uFEFF" + rows.map(r => r.map(q).join(",")).join("\r\n") + "\r\n", "utf8"); return rows.length - 1;
+}
+module.exports = { build, csv, turn };
+if (require.main === module) {
+  const data = JSON.parse(fs.readFileSync(process.argv[2], "utf8")), standIn = process.argv.includes("--stand-in"), out = arg("--out"); if (standIn && !out) { console.log("--stand-in needs --out"); process.exit(1); }
+  const known = standIn ? null : JSON.parse(fs.readFileSync(process.argv[3], "utf8")), mark = { es: "ñ ", ar: "ع ", zh: "中 " };
+  const words = standIn ? (l, en) => mark[l] + en : (l, en) => (Object.prototype.hasOwnProperty.call(known.done[l], en) ? known.done[l][en] : null);
+  const b = build(data, words), dir = out || path.join(FE, "i18n"); let bytes = 0;
+  Object.keys(b.files).forEach(f => { const p = path.join(dir, f + ".json"), t = JSON.stringify(sort(b.files[f])); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, t); bytes += Buffer.byteLength(t); });
+  const size = f => Math.round(Buffer.byteLength(JSON.stringify(b.files[f])) / 1024) + " KB (" + Object.keys(b.files[f]).length + ")", big = Object.keys(b.files).filter(f => f.startsWith("ar/") && !/shared|server/.test(f)).sort((x, y) => Object.keys(b.files[y]).length - Object.keys(b.files[x]).length);
+  console.log(Object.keys(b.files).length + " dictionaries, " + Math.round(bytes / 1024) + " KB; Arabic: shared " + size("ar/shared") + ", server " + size("ar/server") + ", the largest page " + big[0] + " " + size(big[0]) + ", the middle page " + size(big[Math.floor(big.length / 2)]));
+  T.LANGS.forEach(l => console.log("  " + l + ": left in English " + b.left[l].length));
+  if (!out) {
+    const R = require(path.join(REPO, "lib/appLanguages.js")).RESET_SENTENCES, mail = {}; T.LANGS.forEach(l => { mail[l] = {}; R.forEach(s => { const tr = words(l, s); if (tr) mail[l][s] = tr; }); });
+    fs.writeFileSync(path.join(REPO, "lib/appLanguageMail.json"), JSON.stringify(mail, null, 1) + "\n"); console.log("  the reset email: " + T.LANGS.map(l => l + " " + Object.keys(mail[l]).length + " of " + R.length).join(", "));
+  }
+  if (arg("--csv")) console.log("  " + csv(arg("--csv"), data, words) + " rows in " + arg("--csv"));
+}

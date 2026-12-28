@@ -436,7 +436,7 @@ const TEXTS = { "firstWin sales offer": "War Horse Xtreme and Be And It Is toget
     if (stat) stat = stat.filter(r => !(r[2] === "lib/termaximusTools.js" && r[0] === "20" && r[1] === "4"));
     const srvRow = stat && stat.find(r => r[2] === "server.js");
     check("S8 prompt order unchanged: the seven prompt-building files are untouched since dfa5afd and server.js only gains lines (none removed or changed)",
-      !!stat && stat.length === 1 && !!srvRow && J(gone) === J(SNH_GONE) && Number(srvRow[0]) > 0, J(stat));
+      !!stat && stat.length === 1 && !!srvRow && J(gone) === J(require("./_langTag").gone(SNH_GONE)) /* LANG 2026-12-26: + LANG's six lines. BEFORE: SNH_GONE alone */ && Number(srvRow[0]) > 0, J(stat));
   }
 
   /* ── M: migration 238 and the lists ── */

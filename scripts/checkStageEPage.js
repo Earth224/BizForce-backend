@@ -349,7 +349,7 @@ const oraclePosts = o => o.W.calls.filter(c => c.method === "POST" && c.p === "/
         toggles.push(opened && closed);
       }
       check("T2." + w + (signedOut ? "o" : "i") + " each How opens and closes", toggles.length === 2 && toggles.every(Boolean), J(toggles));
-      check("T3." + w + (signedOut ? "o" : "i") + " the page calls nothing of its own (signed in, only the shared footer's terms check, as on every page)", o.W.calls.filter(c => c.p !== "/api/me/terms").length === 0 && (signedOut ? o.W.calls.length === 0 : true), J(o.W.calls.map(c => c.p)));
+      check("T3." + w + (signedOut ? "o" : "i") + " the page calls nothing of its own (signed in, only the shared footer's terms check and the language script's one read of the member's settings, as on every page)", o.W.calls.filter(c => c.p !== "/api/me/terms" && c.p !== "/api/user/preferences").length === 0 && o.W.calls.filter(c => c.p === "/api/user/preferences").length <= 1 /* LANG 2026-12-26: + that one read, once a session. BEFORE only the terms check */ && (signedOut ? o.W.calls.length === 0 : true), J(o.W.calls.map(c => c.p)));
       await o.ctx.close();
     }
     if (runs([LF])) {

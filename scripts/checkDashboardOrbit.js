@@ -242,7 +242,7 @@ const MUTATIONS = {
   // NAMED (Nov 19 2026, HQ1): the select now ends with hq_card_view, hq_orbit (migration 188).
   // NAMED (Nov 21 2026, FX2): and then agents_card_view, the Agent Directory's view (migration 200e).
   // NAMED (Nov 23 2026, P3-3): need_alerts (migration 202b) now follows agents_card_view, last
-  "order-setting-read": [[SERVER, ".select(\"termaximus_active, mist_position, notifications_enabled, preferred_language, agent_card_order, goal_metric, goal_weekly_target, goal_currency, goal_time_zone, goal_set_at, hq_card_view, hq_orbit, agents_card_view, need_alerts\")",
+  "order-setting-read": [[SERVER, ".select(require(\"./lib/appLanguages\").columns(\"termaximus_active, mist_position, notifications_enabled, preferred_language, agent_card_order, goal_metric, goal_weekly_target, goal_currency, goal_time_zone, goal_set_at, hq_card_view, hq_orbit, agents_card_view, need_alerts\"))",   // LANG 2026-12-26: BEFORE .select("...") itself
     ".select(\"termaximus_active, mist_position, notifications_enabled, preferred_language, agent_card_order, goal_metric, goal_weekly_target, goal_currency, goal_time_zone, goal_set_at, hq_card_view, hq_orbit, agents_card_view, need_alerts, dashboard_card_order, dashboard_card_custom\")"]],
   // ... and written again by PUT /api/user/preferences (O1b)
   "order-setting-written": [[SERVER, "    if (req.body.notifications_enabled !== undefined) {\n",
@@ -409,7 +409,7 @@ const gridSlugs = d => Array.prototype.map.call(d.querySelectorAll("#orbitGrid >
     // NAMED (Nov 19 2026, HQ1): AFTER the phone dashboard's hq_card_view and hq_orbit too (migration 188), after them.
     // NAMED (Nov 21 2026, FX2): AFTER the Agent Directory's agents_card_view too (migration 200e), last.
     // NAMED (Nov 23 2026, P3-3): need_alerts (migration 202b) now follows agents_card_view, last.
-    prefGet.indexOf(".select(\"termaximus_active, mist_position, notifications_enabled, preferred_language, agent_card_order, goal_metric, goal_weekly_target, goal_currency, goal_time_zone, goal_set_at, hq_card_view, hq_orbit, agents_card_view, need_alerts\")") !== -1, prefGet.slice(0, 300));
+    prefGet.indexOf(".select(require(\"./lib/appLanguages\").columns(\"termaximus_active, mist_position, notifications_enabled, preferred_language, agent_card_order, goal_metric, goal_weekly_target, goal_currency, goal_time_zone, goal_set_at, hq_card_view, hq_orbit, agents_card_view, need_alerts\"))") !== -1 /* LANG 2026-12-26: BEFORE .select("...") itself */, prefGet.slice(0, 300));
   check("O1b PUT /api/user/preferences never writes them (an old page sending them is ignored), and no server code names them", prefPut.length > 200 && !/dashboard_card/.test(prefPut) &&
     !/dashboard_card_order|dashboard_card_custom|DASHBOARD_CARD|dashboardCardCustomProblem/.test(SV_CODE), (SV_CODE.match(/[^\n]*dashboard_card[^\n]*/g) || []).slice(0, 3).join(" | "));
   const ydEntry = (() => { try { const m = { exports: {} }; new Function("module", "exports", "require", FILES[YOURDATA])(m, m.exports, n => require(n.charAt(0) === "." ? path.join(REPO, "lib", n) : n)); return (m.exports.DATA || []).filter(e => e.table === "user_preferences")[0]; } catch (e) { return { err: e.message }; } })();

@@ -570,7 +570,7 @@ const WEEK = "2026-12-21";
     let snhGone = null;
     try { snhGone = execFileSync("git", ["-C", H.REPO, "diff", "-U0", "27e7843", "--", "server.js"], { encoding: "utf8", maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "ignore"] }).replace(/\r/g, "").split("\n").filter(l => /^-[^-]/.test(l)).map(l => l.slice(1)).sort(); } catch (e) { snhGone = null; }
     const srvRow = stat && stat.find(r => r[2] === "server.js");
-    check("S7 prompt order unchanged: the prompt-building files and Lead Radar are untouched since 27e7843, and server.js only gains lines", !!stat && stat.length === 1 && !!srvRow && J(snhGone) === J(SNH_GONE) && Number(srvRow[0]) > 0, J(stat));
+    check("S7 prompt order unchanged: the prompt-building files and Lead Radar are untouched since 27e7843, and server.js only gains lines", !!stat && stat.length === 1 && !!srvRow && J(snhGone) === J(require("./_langTag").gone(SNH_GONE)) /* LANG 2026-12-26: + LANG's six lines. BEFORE: SNH_GONE alone */ && Number(srvRow[0]) > 0, J(stat));
   }
 
   /* ── M: migration 239 and the lists ── */

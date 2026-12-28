@@ -1,4 +1,5 @@
 "use strict";
+// LANG 2026-12-26: sw.js SHELL_REV "la1" (the app's languages). BEFORE: "sl1"
 // SL 2026-12-26: sw.js SHELL_REV "sl1" (Signal Lift on your own posts and in Settings). BEFORE: "pol1"
 // POL 2026-12-25: sw.js SHELL_REV "pol1" (the loading screen, the header photo, the theme, the profile's Side look, the help card). BEFORE: "snh1"
 /* ════════════════════════════════════════════════════════════════════════
@@ -393,13 +394,14 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
   // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-  check("S4. sw.js SHELL_REV \"sl1\" and the shell precaches every coin file", /\nvar SHELL_REV = "sl1";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
+  check("S4. sw.js SHELL_REV \"la1\" and the shell precaches every coin file", /\nvar SHELL_REV = "la1";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
 
   /* ── T ── */
   console.log("\n══ T. the temporary folders ══");
   const MAKERS = [["browserCheckAgents.js", "bf-agent-tabs-"], ["browserCheckCardMaker.js", "bf-card-maker-"], ["browserCheckDashboard.js", "bf-cc-tabs-"], ["browserCheckPhone.js", "bf-phone-"],
     ["browserCheckSignIn.js", "bf-signin-"], ["browserCheckSocial.js", "bf-social-clean-"], ["buildBrandAssets.js", "bf-brand-"], ["checkCronJobs.js", "bf-cronjobs-"], ["checkRunChecks.js", "bf-runchecks-"], ["checkScratchSchema.js", "scratchschema-"],
-    ["checkTimedJobsGate.js", "bf-timedjobs-"]];   // NAMED (Dec 13 2026, FX): RVB's check, its folder now deleted in its finally. BEFORE the list ended at checkScratchSchema.js
+    ["checkTimedJobsGate.js", "bf-timedjobs-"], ["checkI18n.js", "bf-check-i18n-"]];   // LANG 2026-12-26: + the languages' check. BEFORE the list ended at checkTimedJobsGate.js
+       // NAMED (Dec 13 2026, FX): RVB's check, its folder now deleted in its finally. BEFORE the list ended at checkScratchSchema.js
   const beText = fl => T.FILES["@scripts/" + fl] != null ? T.FILES["@scripts/" + fl] : fs.readFileSync(path.join(__dirname, fl), "utf8");
   const allMk = fs.readdirSync(__dirname).filter(fl => /\.js$/.test(fl) && fl !== "checkBizCashCoin.js" && /mkdtempSync\(/.test(beText(fl)));
   const wired = MAKERS.map(([fl, p]) => { const t = beText(fl);

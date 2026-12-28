@@ -314,7 +314,9 @@ const agentTypeOf = raw => (/agentType:\s*"([a-z_]+)"/.exec(raw) || [])[1];
   // NAMED (Nov 19 2026, PH1): the phone layout's stylesheet link (css/bf-phone.css), last in the head, is set aside, once;
   // the page already had viewport-fit=cover. Everything else is PRE_TABS's byte for byte, as before.
   const PH1_LINK = "<link rel=\"stylesheet\" href=\"/css/bf-phone.css\"><!-- NAMED (Nov 19 2026, PH1): the phone layout; every rule is inside @media (max-width: 760px), so the desktop is unchanged. -->\n";
-  const execNoPh1 = FILES[EXEC].split(PH1_LINK).length === 2 ? FILES[EXEC].split(PH1_LINK).join("") : "(the PH1 link is not there once)";
+  // LANG 2026-12-26: and the language script's line, once (scripts/_langTag.js). BEFORE: the PH1 link alone was set aside
+  const execNoLang = require("./_langTag").strip(FILES[EXEC], EXEC.replace(/^@/, ""));
+  const execNoPh1 = execNoLang.split(PH1_LINK).length === 2 ? execNoLang.split(PH1_LINK).join("") : "(the PH1 link is not there once)";
   check("T9 executive-agent.html (but for the named PH1 stylesheet link), bf-exec-deck.js and bf-tabs.js are PRE_TABS's byte for byte", execNoPh1 === gitShow(EXEC) && FILES[DECK] === gitShow(DECK) && FILES[TABS_JS] === gitShow(TABS_JS));
   // NAMED (Nov 11 2026, polish): BEFORE the deck was drawn by PRE_TABS's agent-profile.js as it stood. AFTER the same file
   // with the one rule the polish added (the live status line wraps below 560 px) placed after its 560 px grid rule, exactly

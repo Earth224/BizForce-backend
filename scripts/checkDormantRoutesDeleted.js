@@ -695,6 +695,7 @@ const ADDED = [
   ["post", "/api/stories/:id/answer"],                            // SNH 2026-12-25, sign-in, switch: Stories (746 -> 747)
   ["post", "/api/stories/:id/archive"],                           // SNH 2026-12-25, sign-in, switch: Stories (747 -> 748)
   ["delete", "/api/stories/:id"],                                 // SNH 2026-12-25, sign-in, switch: Stories (748 -> 749)
+  ["get", "/api/app-languages"],                                  // LANG 2026-12-26, public: whether the app is offered in other languages (757 -> 758)
   ["get", "/api/signal-lift"],                                    // SL 2026-12-26, sign-in: the member's own Signal Lift switches (752 -> 753)
   ["put", "/api/signal-lift"],                                    // SL 2026-12-26, sign-in, paid: the same, saved (753 -> 754)
   ["get", "/api/posts/:id/reach"],                                // SL 2026-12-26, sign-in, the post's owner only: its score and lift (754 -> 755)

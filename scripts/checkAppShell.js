@@ -1,4 +1,5 @@
 "use strict";
+// LANG 2026-12-26: sw.js SHELL_REV "la1" (the app's languages). BEFORE: "sl1"
 // SL 2026-12-26: sw.js SHELL_REV "sl1" (Signal Lift on your own posts and in Settings). BEFORE: "pol1"
 // POL 2026-12-25: sw.js SHELL_REV "pol1" (the loading screen, the header photo, the theme, the profile's Side look, the help card). BEFORE: "snh1"
 /* ══════════════════════════════════════════════════════════════════════════
@@ -263,7 +264,7 @@ const MUTATIONS = {
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
   // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-  "sw-old-rev": [[SW, "var SHELL_REV = \"sl1\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
+  "sw-old-rev": [[SW, "var SHELL_REV = \"la1\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
     "var SHELL_REV = \"hq1\";"]],
   "sw-no-bar": [[SW, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n", "  \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"]],
   // NAMED (Nov 20 2026, FX1): BEFORE the anchor had no comma after "inbox.html" (P2-2 added one; a MUTATION ANCHOR ERROR since)
@@ -485,7 +486,7 @@ async function page(pathname, opts) {
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
   // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-  check("W1. SHELL_REV \"sl1\" in the cache's name", /var SHELL_REV = "sl1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
+  check("W1. SHELL_REV \"la1\" in the cache's name", /var SHELL_REV = "la1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
   check("W2. the bar, the profile header and Settings, Local are in the shell", has(sw, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"));
   // NAMED (Nov 20 2026, P2-2): BEFORE the line ended the list; AFTER a comma follows it, and P2-2's two pages come next.
   check("W3. Home and the Inbox are offline pages", has(sw, "  \"home.html\", \"inbox.html\",   // NAMED (Nov 19 2026, P2-1)"));
@@ -497,7 +498,8 @@ async function page(pathname, opts) {
     try { old = execFileSync("git", ["-C", FE, "show", P20_COMMIT + ":" + f], { encoding: "utf8", maxBuffer: 64 << 20, stdio: ["ignore", "pipe", "ignore"] }).replace(/\r\n/g, "\n"); } catch (e) { return true; }
     // NAMED (Nov 20 2026, P2-2): dashboard.html gained the owner's moderation count, four lines and nothing else
     // (P22_DASH_LINES); with exactly those removed it must still be byte for byte the old file.
-    let now = FILES[f];
+    // LANG 2026-12-26: each page's language script line undone first, there exactly once (scripts/_langTag.js). BEFORE: no such line
+    let now = /\.html$/.test(f) ? require("./_langTag").strip(FILES[f], f) : FILES[f];
     if (f === "dashboard.html") P22_DASH_LINES.forEach(function (l) { now = now.split(l + "\n").length === 2 ? now.replace(l + "\n", "") : now + "\u0000missing"; });
     // NAMED (Nov 26 2026, FX4B): FX4B's hunks undone first of all, the same way
     // NAMED (Dec 10 2026, BZC2): BZC2's hunks undone before all the others, the same way
@@ -565,7 +567,8 @@ async function page(pathname, opts) {
   check("U2. no font is added or changed by any edited page (new rules use the system stack or inherit)", addedFonts === "", addedFonts.slice(0, 300));
   // NAMED (Nov 26 2026, FX4A): BEFORE no Oracle page might be edited; AFTER oracle.html, mychart.html and calendar.html may, by FX4A's
   // hunks alone (U1 holds them to that, byte for byte), and synastry.html and the-third.html still may not.
-  check("U3. no Oracle page is among the edited files but FX4A's three (oracle, mychart, calendar; their hunks alone, U1)", !diffNames.some(f => /^(synastry|the-third)\.html$/.test(f)) &&
+  // LANG 2026-12-26: synastry.html and the-third.html carry the language script's line, and U1 holds them to that line alone. BEFORE: neither might be edited
+  check("U3. no Oracle page is among the edited files but FX4A's three (oracle, mychart, calendar; their hunks alone, U1) and the language script's line on the other two", !diffNames.some(f => /^(synastry|the-third)\.html$/.test(f) && (UNCHANGED.indexOf(f) === -1 || changed.indexOf(f) !== -1)) &&
     diffNames.filter(f => /^(oracle|mychart|calendar)\.html$/.test(f)).every(f => FX4A_SWAPS.some(x => x[0] === f)), diffNames.join(","));
 
   T.finish();

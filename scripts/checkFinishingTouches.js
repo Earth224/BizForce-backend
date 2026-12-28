@@ -880,6 +880,8 @@ async function oracleChecks() {
     const was = gitShow(BEFORE, f);
     let now = FILES[f];
     if (was === null || now === null) return true;
+    // LANG 2026-12-26: the page's language script line undone first, there exactly once (scripts/_langTag.js). BEFORE: no such line
+    now = require("./_langTag").strip(now, f);
     SE_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " se hunk missing"; });
     SD_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " fw hunk missing"; });   // SD 2026-12-24: undone before FW's. BEFORE: FW's first
     FW_SWAPS.filter(x => x[0] === f).forEach(([, a, b]) => { const i = now.indexOf(a); now = i >= 0 && now.indexOf(a, i + 1) < 0 ? now.slice(0, i) + b + now.slice(i + a.length) : now + " fw hunk missing"; });   // FW 2026-12-23: undone before SC's. BEFORE: SC's first

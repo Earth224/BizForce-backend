@@ -6376,12 +6376,16 @@ app.post("/api/auth/password-reset", authLimiter, async function (req, res, next
        sent because of something the person just did, not because they are on a
        list. sendEmail never throws, so there is no try/catch here — the result
        is read instead. */
+    // LANG 2026-12-26: in the member's app language when that is Spanish, Arabic or Chinese (lib/appLanguages.js, never throws;
+    // while the switch is off it reads nothing). BEFORE: always in English.
+    const resetLang = await require("./lib/appLanguages").languageOf(supabase, user.id);
+    const resetMail = resetLang ? require("./lib/appLanguages").resetMail(resetLang, { subject: "Reset your BizForce AI password", html: resetHtml, text: resetText }) : null;
     const sendResult = await sendEmail({
       contactId:        contactId,
       to:               email,
-      subject:          "Reset your BizForce AI password",
-      html:             resetHtml,
-      text:             resetText,
+      subject:          resetMail ? resetMail.subject : "Reset your BizForce AI password",
+      html:             resetMail ? resetMail.html : resetHtml,
+      text:             resetMail ? resetMail.text : resetText,
       template:         "password_reset",
       skipConsentCheck: true
     });
@@ -7689,7 +7693,8 @@ async function resolvePreferredLanguage(userId) {
   try {
     var result = await supabase
       .from("user_preferences")
-      .select("preferred_language")
+      // LANG 2026-12-26: and the app's language, read only while ENABLE_APP_LANGUAGES is on. BEFORE: preferred_language alone.
+      .select(require("./lib/appLanguages").columns("preferred_language"))
       .eq("user_id", userId)
       .maybeSingle();
 
@@ -7699,7 +7704,9 @@ async function resolvePreferredLanguage(userId) {
       return null;
     }
 
-    return (result.data && result.data.preferred_language) || null;
+    // LANG 2026-12-26: with no language set for the agents they follow the app's (es, ar or zh). BEFORE: || null, which is still
+    // the answer while the switch is off, for English and for no choice.
+    return (result.data && result.data.preferred_language) || require("./lib/appLanguages").agentTag(result.data);
   } catch (readErr) {
     console.error("[language] preferred_language read threw for user " + userId +
       " — " + (readErr.message || readErr) + ". Falling back to mirroring the seeker's language.");
@@ -7813,12 +7820,19 @@ function buildLanguageInstruction(languageTag, surfaceSeesUserText) {
   return "";
 }
 
+/* LANG 2026-12-26: whether the app is offered in other languages, for a visitor who is not signed in (scripts/i18n.js asks only when
+   the visitor's own device or an earlier choice names another language). It reads nothing. BEFORE: no such route. */
+app.get("/api/app-languages", function (req, res) {
+  res.json({ app_languages_enabled: require("./lib/appLanguages").enabled() });
+});
+
 app.get("/api/user/preferences", requireAuth, async function (req, res, next) {
   try {
     const { data: row, error } = await supabase
       .from("user_preferences")
       // NAMED (Nov 11 2026, orbit stage 2): and the weekly goal (migration 183).
-      .select("termaximus_active, mist_position, notifications_enabled, preferred_language, agent_card_order, goal_metric, goal_weekly_target, goal_currency, goal_time_zone, goal_set_at, hq_card_view, hq_orbit, agents_card_view, need_alerts")   // NAMED (Nov 21 2026, FX2): + agents_card_view (migration 200e). NAMED (Nov 23 2026, P3-3): + need_alerts (202b)
+      // LANG 2026-12-26: and app_language (migration 243) while ENABLE_APP_LANGUAGES is on. BEFORE: the list itself.
+      .select(require("./lib/appLanguages").columns("termaximus_active, mist_position, notifications_enabled, preferred_language, agent_card_order, goal_metric, goal_weekly_target, goal_currency, goal_time_zone, goal_set_at, hq_card_view, hq_orbit, agents_card_view, need_alerts"))   // NAMED (Nov 21 2026, FX2): + agents_card_view (migration 200e). NAMED (Nov 23 2026, P3-3): + need_alerts (202b)
       .eq("user_id", req.user.id)
       .maybeSingle();
 
@@ -7854,6 +7868,7 @@ app.get("/api/user/preferences", requireAuth, async function (req, res, next) {
         hq_orbit: null,
         agents_card_view: null,   // NAMED (Nov 21 2026, FX2)
         need_alerts: true,   // NAMED (Nov 23 2026, P3-3): never chosen reads as on
+        app_language: null, app_languages_enabled: require("./lib/appLanguages").enabled(),   // LANG 2026-12-26. BEFORE: neither was answered
         available_languages: LANGUAGE_NAMES
       });
     }
@@ -7872,6 +7887,8 @@ app.get("/api/user/preferences", requireAuth, async function (req, res, next) {
       agents_card_view: AGENTS_CARD_VIEWS.indexOf(row.agents_card_view) !== -1 ? row.agents_card_view : null,
       // NAMED (Nov 23 2026, P3-3, migration 202b): "Need alerts in my categories"; NULL (never chosen) reads as on, false is off
       need_alerts: row.need_alerts !== false,
+      // LANG 2026-12-26: the app's own language, null when never chosen or while the switch is off. BEFORE: neither was answered.
+      app_language: require("./lib/appLanguages").shown(row), app_languages_enabled: require("./lib/appLanguages").enabled(),
       available_languages: LANGUAGE_NAMES
     });
   } catch (error) {
@@ -7980,6 +7997,16 @@ app.put("/api/user/preferences", requireAuth, async function (req, res, next) {
       } else {
         updates.preferred_language = req.body.preferred_language;
       }
+    }
+
+    /* LANG 2026-12-26: THE APP'S LANGUAGE (migration 243), the same three cases as preferred_language: absent leaves it alone,
+       null is never chosen, a string is one of en, es, ar or zh by hasOwnProperty (lib/appLanguages.js valid), else a 400.
+       BEFORE: the key was not known, and it still is ignored, as any unknown key, while ENABLE_APP_LANGUAGES is off. */
+    if (req.body.app_language !== undefined && require("./lib/appLanguages").enabled()) {
+      if (req.body.app_language !== null && !require("./lib/appLanguages").valid(req.body.app_language)) {
+        return res.status(400).json({ error: "app_language must be null or one of en, es, ar, zh.", valid_app_languages: Object.keys(require("./lib/appLanguages").NAMES) });
+      }
+      updates.app_language = req.body.app_language;
     }
 
     /* NAMED (Nov 11 2026, orbit stage 2): THE WEEKLY GOAL (migration 183), the same three cases:

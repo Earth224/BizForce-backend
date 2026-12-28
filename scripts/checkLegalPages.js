@@ -342,7 +342,7 @@ const fmt = n => Number(n).toLocaleString("en-US");
     check("C1. in the backend, only lib/legal.js holds the postal address or the contact address", same(backendHits, ["lib/legal.js"]), backendHits.join(", "));
     const feHits = walk(FRONTEND, "", []).filter(f => {
       const t = Object.prototype.hasOwnProperty.call(FE, f) && FE[f] != null ? FE[f] : fs.readFileSync(path.join(FRONTEND, f), "utf8");
-      return NEEDLES.some(n => t.indexOf(n) !== -1);
+      return !/^i18n[\\/]/.test(f) && NEEDLES.some(n => t.indexOf(n) !== -1);   // LANG 2026-12-26: the dictionaries hold those pages' own sentences in other languages. BEFORE: no dictionaries
     }).sort();
     check("C2. in the frontend, only the four built pages hold them", same(feHits, LEGAL_PAGES.slice().sort()), feHits.join(", "));
     const sv = SRC["server.js"];

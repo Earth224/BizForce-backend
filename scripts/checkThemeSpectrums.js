@@ -568,6 +568,10 @@ function allowedAt(f, t, i) {
   /* SL 2026-12-26: "SL Signal Lift: owner approved Dec 26 2026". Signal Lift keeps the approved values of spec-23 (the cyan, blue and violet ring, meter,
      LIFTED tag, buttons and toast edge), as the block says (copy it exactly); its labels and focus rings are the theme's accent. Limited to the settings
      section's own script and, in scripts/bf-feed.js, the .bfsl- rules and the ring's gradient. BEFORE: no such exception. */
+  /* LANG 2026-12-26: css/bf-rtl.css is written by scripts/i18n/rtl.js from the rules that are already there: a mirrored border
+     keeps the colour of the border it mirrors, so each colour in it is one the scan has already judged at its source
+     (checkI18n holds the file to what rtl.js writes). BEFORE: no such file. */
+  if (f === "css/bf-rtl.css") return "LANG the mirrored copy of a rule already named";
   if (f === "scripts/bf-signal-lift.js") return "SL Signal Lift: owner approved Dec 26 2026";
   if (f === "scripts/bf-feed.js" && /^\s*"\.(?:bfsl-|is-done \.bfsl-|bfcs\.bfsl-)|<linearGradient id="bfsl-rg">/.test(lineAt(t, i))) return "SL Signal Lift: owner approved Dec 26 2026";
   return null;

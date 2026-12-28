@@ -337,6 +337,14 @@ const MODE = process.env.PHONE_MODE === "before" ? "before" : "check";
 // NAMED (Nov 25 2026, HOTFIX-G1): PHONE_COMPARE=record or 1, the phone baselines (compareRun, at the end of this file)
 const COMPARE = /^(record|override|1)$/.test(process.env.PHONE_COMPARE || "") ? process.env.PHONE_COMPARE : "";
 const SHOTS = process.env.PHONE_SHOTS || "";   // NAMED (Nov 25 2026, HOTFIX-G1): shotsRun, at the end of this file
+// LANG 2026-12-26: PHONE_LANGSET=<folder> captures every listed page at 360, 390, 430 and 1440 (langRun, at the end of this file);
+// PHONE_LANG=en|es|ar|zh answers the preferences as the backend does with ENABLE_APP_LANGUAGES on. BEFORE: neither existed.
+const LANGSET = process.env.PHONE_LANGSET || "";
+// LANG 2026-12-26: PHONE_LANGMENUS=<folder> presses every kind of button on every listed page and writes down what opened, where and how it closed (langMenus). BEFORE: none.
+const LANGMENUS = process.env.PHONE_LANGMENUS || "";
+// LANG 2026-12-26: with PHONE_LANGSET, PHONE_LANGPROBE=<a script file> keeps what that script answers on each page instead of its boxes and picture, at the widths in PHONE_LANGW. BEFORE: neither.
+const LANGPROBE = process.env.PHONE_LANGPROBE ? fs.readFileSync(process.env.PHONE_LANGPROBE, "utf8") : "", LANGW = (process.env.PHONE_LANGW || "").split(",").filter(Boolean).map(Number);
+const APPLANG = /^(en|es|ar|zh)$/.test(process.env.PHONE_LANG || "") ? process.env.PHONE_LANG : "";
 const COMPARE_DIR = process.env.PHONE_COMPARE_DIR || path.join(os.homedir(), "Downloads", "phone1");
 const API_HOST = "dynamic-prosperity-production-5382.up.railway.app";
 const ONLY = process.env.PHONE_ONLY || "";   // "desktop" or "phone": one half of the run (a loaded machine runs fewer pages a minute)
@@ -667,6 +675,7 @@ function api(method, u, request) {
   if (P23) { const a = fx1Api(method, p); if (a !== undefined) return a; }   // NAMED (Nov 20 2026, FX1)
   if (P21 || P22 || P23 || P31 || P32 || P33 || CB4M || LR4) { const a = p21Api(method, p); if (a !== undefined) return a; }   // NAMED (Nov 30 2026, CB4): and PHONE_CB4   // NAMED (Nov 25 2026, LR-4): and PHONE_LR4
     // NAMED (Nov 21 2026, P3-2): and PHONE_P32. NAMED (Nov 23 2026, P3-3): and PHONE_P33
+  if (APPLANG && p === "/api/user/preferences") return { ok: true, preferences: {}, app_languages_enabled: true, app_language: APPLANG };   // LANG 2026-12-26: PHONE_LANG. BEFORE: the line below only
   if (p === "/api/user/preferences") return { ok: true, preferences: {} };
   if (method !== "GET") return { ok: true };
   return {};
@@ -894,7 +903,10 @@ const BOXES = String.raw`new Promise(function(done){
       var deco = false; for (var q = n; q && q.nodeType === 1; q = q.parentElement) { var qc = getComputedStyle(q); if (qc.position === "fixed" && qc.pointerEvents === "none") { deco = true; break; } }
       for (var e = n; e && e.nodeType === 1; e = e.parentElement) { if (e.getAttribute("aria-hidden") === "true") { for (var f = e; f && f.nodeType === 1; f = f.parentElement) { var fp = getComputedStyle(f).position; if (fp === "fixed" || fp === "absolute") { deco = true; break; } } break; } }
       var moving = !a[i] || !b[i] || a[i].some(function(v, k){ return Math.abs(v - b[i][k]) > 0.5; });
-      list.push([key, b[i] || a[i], moving || deco ? 1 : 0]); });
+      // LANG 2026-12-26: text of animated elements now compared. BEFORE: animated elements skipped entirely.
+      var entry = [key, b[i] || a[i], moving || deco ? 1 : 0];
+      if (entry[2]) { var full = ""; for (var t = n.firstChild; t; t = t.nextSibling) if (t.nodeType === 3) full += t.nodeValue; entry.push(full.replace(/\s+/g, " ").trim().replace(/[0-9]/g, "#")); }
+      list.push(entry); });
     done({ w: innerWidth, h: document.documentElement.scrollHeight, list: list }); }, 700);
 })`;
 
@@ -1017,8 +1029,8 @@ async function open(cdp, origin, page, w, h, phone) {
   // the loop at once. BEFORE i < 80 (8 s), then the steps ran on whatever had loaded.
   for (let i = 0; i < 300; i++) { try { if (await evaluate(cdp, "document.readyState === 'complete'")) break; } catch (e) { /* navigating */ } await sleep(100); }
   await sleep(phone ? 1600 : 1800);
-  if (phone && MODE === "check" && !COMPARE && !SHOTS) await guideRule(cdp, page, w);   // NAMED (Nov 24 2026, LR-3B): every phone mode. NAMED (Nov 25 2026, HOTFIX-G1): but PHONE_COMPARE
-  if (phone && MODE === "check" && !SHOTS) await mistRule(cdp, page, w);   // NAMED (Nov 25 2026, H1B): MIST_CLEAR, every phone mode, PHONE_COMPARE too
+  if (phone && MODE === "check" && !COMPARE && !SHOTS && !LANGSET) await guideRule(cdp, page, w);   // NAMED (Nov 24 2026, LR-3B): every phone mode. NAMED (Nov 25 2026, HOTFIX-G1): but PHONE_COMPARE
+  if (phone && MODE === "check" && !SHOTS && !LANGSET) await mistRule(cdp, page, w);   // NAMED (Nov 25 2026, H1B): MIST_CLEAR, every phone mode, PHONE_COMPARE too
 }
 async function shotPage(cdp, file, w) {
   const hgt = await evaluate(cdp, "Math.min(document.documentElement.scrollHeight, 9000)");
@@ -1122,6 +1134,8 @@ const ORBIT = String.raw`(function(){
     else if (LR3) { await lr3Run(cdp, origin); PAGES = []; }   // NAMED (Nov 24 2026, LR-3)
     else if (LR4) { await lr4Run(cdp, origin); PAGES = []; }   // NAMED (Nov 25 2026, LR-4)
     else if (H1) { await h1Run(cdp, origin); PAGES = []; }   // NAMED (Nov 25 2026, H1)
+    else if (LANGMENUS) { await langMenus(cdp, origin); PAGES = []; }   // LANG 2026-12-26: PHONE_LANGMENUS. BEFORE: no such run
+  else if (LANGSET) { await langRun(cdp, origin); PAGES = []; }   // LANG 2026-12-26: PHONE_LANGSET. BEFORE: no such run
     else if (COMPARE) { await compareRun(cdp, origin); PAGES = []; }   // NAMED (Nov 25 2026, HOTFIX-G1)
     else if (SHOTS) { await shotsRun(cdp, origin); PAGES = []; }   // NAMED (Nov 25 2026, HOTFIX-G1)
     else if (GUIDE_SCAN) {   // NAMED (Nov 24 2026, LR-3B): only the Guide-tab rule, every listed page at 360, 390 and 430
@@ -1188,7 +1202,7 @@ const ORBIT = String.raw`(function(){
     if (MODE === "before") {
       if (ONLY !== "desktop") fs.writeFileSync(path.join(OUT, "defects-before-" + BATCH + ".json"), J(defects, null, 1));
       if (ONLY !== "phone") fs.writeFileSync(baselineFile(BATCH), J(boxes));
-    } else if (ONLY !== "desktop" && !HQ1 && !P21 && !P23 && !COMPARE && !SHOTS) fs.writeFileSync(path.join(OUT, "defects-after-" + BATCH + ".json"), J(defects, null, 1));
+    } else if (ONLY !== "desktop" && !HQ1 && !P21 && !P23 && !COMPARE && !SHOTS && !LANGSET) fs.writeFileSync(path.join(OUT, "defects-after-" + BATCH + ".json"), J(defects, null, 1));
   } finally {
     clearTimeout(PAGE_WATCH.t);   // NAMED (Dec 13 2026, FX): the page watchdog ends with the run. BEFORE no watchdog
     try { cdp && cdp.close(); } catch (e) { /* gone */ }
@@ -1204,7 +1218,20 @@ const ORBIT = String.raw`(function(){
 })().catch(e => { console.log("ERROR " + e.stack); setTimeout(() => process.exit(1), 300); });
 
 /* At 1440 every baseline element is matched (same tag, id and own text, box within 1 px), and nothing new shows. */
+// LANG 2026-12-26: text of animated elements now compared. BEFORE: animated elements skipped entirely.
+// The words of every element the box comparison sets aside (the Guide panel's tips and the like), whole, against
+// animated-text-lang.json beside the baselines (page and width -> the words, digits masked, in name order). Their boxes still move freely.
+function movingText(b) { return b.list.filter(x => x[2] && x[3] && !/^div\|tmx-shoot\|/.test(String(x[0]))).map(x => x[3]).sort(); }
+function textDiff(before, now) { const gone = [], fresh = now.slice(); before.forEach(t => { const i = fresh.indexOf(t); if (i < 0) gone.push(t); else fresh.splice(i, 1); }); return { gone, fresh }; }
+let ANIMATED = null;
+function animatedText(page, w, now) {
+  if (ANIMATED === null) { const f = path.join(COMPARE_DIR, "animated-text-lang.json"); ANIMATED = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, "utf8")) : {}; }
+  const want = ANIMATED[page + "@" + w]; if (!want) return;
+  const d = textDiff(want, movingText(now));
+  check(page + " at " + w + ": the words of its " + want.length + " animated texts are the same", !d.gone.length && !d.fresh.length, J({ gone: d.gone.slice(0, 6), fresh: d.fresh.slice(0, 6) }));
+}
 function desktopCompare(page, base, now) {
+  animatedText(page, 1440, now);
   if (!base) { check(page + " at 1440: a desktop baseline exists", false, "none recorded"); return; }
   const movingKeys = new Set(base.list.filter(x => x[2]).map(x => x[0]).concat(now.list.filter(x => x[2]).map(x => x[0])));
   const pool = new Map();
@@ -5324,6 +5351,7 @@ function phoneDiff(base, now) {
   return { missing, extra, moving: movingKeys.size, n: B.length, hBase: base.h, hNow: now.h };
 }
 function phoneCompare(page, w, base, now, ovName) {
+  animatedText(page, w, now);   // LANG 2026-12-26: text of animated elements now compared. BEFORE: animated elements skipped entirely.
   const at = page + " at " + w + ": ";
   if (!base) { check(at + "a phone baseline exists", false, "none recorded"); return; }
   const d = phoneDiff(base, now), missing = d.missing, extra = d.extra;
@@ -5414,6 +5442,83 @@ async function compareRun(cdp, origin) {
    selector scrolled to the Guide tab's height (so the control the fix moved is shown beside the tab), or none for the top of
    the page. On dashboard.html it also writes the HQ facts: each orbit portal's disc (its left edge against the tab's right
    edge), the orbit's centre against the screen's, and the header card and the hero's right edges against the screen's. */
+/* LANG 2026-12-26: PHONE_LANGSET=<folder>: every page of the batch at 360, 390, 430 and 1440, animations paused: its boxes (with
+   the animated elements' words), its screenshot, and every visible text and placeholder with whether it stands in a part that is
+   never translated. A page and width already in the folder is not taken again; no new page starts after 330 s. BEFORE: none. */
+const LANG_TEXTS = String.raw`(function(){
+  function shown(n){ for (var e = n; e && e.nodeType === 1; e = e.parentElement) { var c = getComputedStyle(e); if (c.display === "none" || c.visibility === "hidden") return false; } return true; }
+  var out = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+  function skip(e){ return e.closest('[translate="no"],[data-i18n-skip]') ? 1 : 0; }
+  while ((n = w.nextNode())) { var p = n.parentElement, s = n.nodeValue.replace(/\s+/g, " ").trim(); if (!s || !p || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE)$/.test(p.tagName) || !shown(p)) continue; out.push([s, skip(p), p.tagName.toLowerCase() + (p.id ? "#" + p.id : "") + (typeof p.className === "string" && p.className ? "." + p.className.trim().split(/\s+/)[0] : "")]); }
+  [].forEach.call(document.querySelectorAll("[placeholder],[title],[aria-label],[alt]"), function(e){ if (!shown(e)) return; ["placeholder", "title", "aria-label", "alt"].forEach(function(a){ var v = (e.getAttribute(a) || "").replace(/\s+/g, " ").trim(); if (v) out.push([v, skip(e), "@" + a + " " + e.tagName.toLowerCase() + (e.id ? "#" + e.id : "")]); }); });
+  var t = document.getElementById("tmx-guide-tab"), r = t && t.getBoundingClientRect();
+  return { lang: document.documentElement.lang, dir: document.documentElement.dir, sw: document.documentElement.scrollWidth, w: innerWidth, tab: r && r.width ? [Math.round(r.left), Math.round(r.right)] : null, texts: out };
+})()`;
+/* LANG 2026-12-26: PHONE_LANGMENUS=<folder>: on every page at 390 and 1440, one button of each kind is pressed (at most 24): what came
+   into view and its place, then the ways a member closes it, in order: its own close button, Escape, the button again, a tap beside
+   it, Back. Nothing leaves the page. Run in English and in Arabic with no dictionary, the two must mirror each other. BEFORE: none. */
+const LANG_MENU_INIT = "(function(){window.alert=function(){};window.confirm=function(){return false;};window.prompt=function(){return null;};window.open=function(){return null;};try{HTMLInputElement.prototype.showPicker=function(){};}catch(e){}" +
+  "document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(a&&!/^(#|javascript:)/.test(a.getAttribute('href')))e.preventDefault();if(e.target.type==='file')e.preventDefault();},true);document.addEventListener('submit',function(e){e.preventDefault();},true);" +
+  "document.addEventListener('DOMContentLoaded',function(){var s=document.createElement('style');s.textContent='*,*::before,*::after{transition:none!important;animation-duration:.001s!important;animation-delay:0s!important}';document.documentElement.appendChild(s);});})()";
+const LANG_MENU_LIB = String.raw`(function(){
+  var L = window.__lm = {}, sleep = function(ms){ return new Promise(function(r){ setTimeout(r, ms); }); };
+  L.seen = function(e){ var r = e.getBoundingClientRect(); if (r.width < 60 || r.height < 24 || r.right <= 0 || r.left >= innerWidth || r.bottom <= 0 || r.top >= innerHeight) return false; var c = getComputedStyle(e); if (c.visibility === "hidden" || c.pointerEvents === "none" && c.position === "fixed" && +c.opacity === 0) return false; for (var x = e; x && x.nodeType === 1; x = x.parentElement) { if (+getComputedStyle(x).opacity < 0.05) return false; } return true; };
+  L.all = function(){ return [].filter.call(document.body.querySelectorAll("*"), function(e){ return !/^(SCRIPT|STYLE|SVG|PATH|OPTION|BR)$/i.test(e.tagName) && !e.closest("svg,canvas") && L.seen(e); }); };
+  L.name = function(e){ return e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (typeof e.className === "string" && e.className.trim() ? "." + e.className.trim().split(/\s+/).slice(0, 2).join(".") : ""); };
+  L.mark = function(){ var kinds = {}, n = 0; [].forEach.call(document.querySelectorAll("button,summary,[role=button],[role=tab],[aria-haspopup],[aria-expanded],a[href='#']"), function(e){
+      var r = e.getBoundingClientRect(), c = getComputedStyle(e); if (!r.width || !r.height || e.disabled || c.visibility === "hidden" || e.closest("[data-lm]")) return; var k = L.name(e).replace(/[0-9a-f]{6,}|\d+/g, "#"); if (kinds[k] || n >= 24) return; kinds[k] = 1; e.setAttribute("data-lm", String(n++)); }); return n; };
+  L.press = async function(i){
+    var b = document.querySelector('[data-lm="' + i + '"]'); if (!b) return { gone: true }; b.scrollIntoView({ block: "center" }); await sleep(60);
+    var was = new Set(L.all()), y = scrollY, h0 = history.length; b.click(); await sleep(260);
+    var fresh = L.all().filter(function(e){ return !was.has(e); }), set = new Set(fresh), top = fresh.filter(function(e){ return !set.has(e.parentElement); }).slice(0, 6), out = { b: L.name(b), y: Math.round(scrollY - y), open: top.map(function(e){ var r = e.getBoundingClientRect(); return [L.name(e), Math.round(r.left), Math.round(r.right), Math.round(r.top), Math.round(r.height), getComputedStyle(e).position]; }), closed: null, sw: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+    if (!top.length) return out; var big = top.filter(function(e){ return /fixed|absolute/.test(getComputedStyle(e).position) || e.matches("[role=dialog],[role=menu],[aria-modal]"); }); if (!big.length) { out.closed = "in place"; return out; }
+    var shut = function(){ return big.every(function(e){ return !e.isConnected || !L.seen(e); }); }, x = null;
+    big.forEach(function(e){ x = x || [].filter.call(e.querySelectorAll("button,[role=button],a"), function(q){ return L.seen(q) || q.getBoundingClientRect().width; }).filter(function(q){ return /close|cancel|done|dismiss|not now|إغلاق|إلغاء/i.test((q.getAttribute("aria-label") || "") + " " + q.className + " " + q.id + " " + q.textContent.trim().slice(0, 14)) || /^[×✕]$/.test(q.textContent.trim()); })[0]; });
+    var ways = [["its button", function(){ if (x) x.click(); }], ["Escape", function(){ (document.activeElement || document.body).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", keyCode: 27, bubbles: true })); }], ["the button again", function(){ b.click(); }],
+      ["a tap beside it", function(){ var e = document.elementFromPoint(innerWidth / 2, 6) || document.body; ["pointerdown", "mousedown", "pointerup", "mouseup"].forEach(function(t){ e.dispatchEvent(new MouseEvent(t, { bubbles: true, clientX: innerWidth / 2, clientY: 6 })); }); e.click(); }], ["Back", function(){ if (history.length > h0) history.back(); }]];
+    for (var k = 0; k < ways.length; k++) { ways[k][1](); await sleep(200); if (shut()) { out.closed = ways[k][0]; return out; } }
+    out.closed = "stays"; return out;
+  }; return true; })()`;
+async function langMenus(cdp, origin) {
+  const t0 = Date.now(), widths = [[390, 844], DESK]; let n = 0, left = 0; fs.mkdirSync(LANGMENUS, { recursive: true });
+  if (APPLANG) await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: "try{localStorage.setItem('bf_app_lang','" + APPLANG + "');}catch(e){}" });
+  await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: LANG_MENU_INIT });
+  const run = async x => { const r = await cdp.send("Runtime.evaluate", { expression: x, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error((r.exceptionDetails.exception || {}).description || r.exceptionDetails.text); return r.result.value; };
+  for (const page of PAGES) for (const [w, h] of widths) {
+    const file = path.join(LANGMENUS, page.replace(/[\/?=]/g, "_") + "@" + w + ".json"); if (fs.existsSync(file)) continue;
+    if (Date.now() - t0 > (Number(process.env.PHONE_LANGSET_S) || 330) * 1000) { left++; continue; }
+    const start = async () => { await open(cdp, origin, page, w, h, w !== DESK[0]); await evaluate(cdp, "scrollTo(0,0),true"); await run(LANG_MENU_LIB); return run("window.__lm.mark()"); };
+    const got = []; let count = await start(), again = false;
+    for (let i = 0; i < count; i++) {
+      // the page is opened afresh after anything that did not close again; a button that is no longer there is looked for once more on a fresh page
+      let r = null, fresh = i === 0 || again; if (again) { await start(); again = false; }
+      const press = async () => { try { return await Promise.race([run("window.__lm.press(" + i + ")"), sleep(6000).then(() => ({ gone: true, why: "no answer" }))]); } catch (e) { return { gone: true, why: String(e.message).slice(0, 80) }; } };
+      r = await press(); if (r.gone && !fresh) { await start(); r = await press(); }
+      r.i = i; got.push(r); if (r.gone || r.closed === "stays" || (r.open && r.open.length > 1)) again = true;
+    }
+    fs.writeFileSync(file, J({ page, at: w, dir: await run("document.documentElement.dir"), got })); n++;
+  }
+  check("PHONE_LANGMENUS batch " + BATCH + ": " + n + " pages pressed, " + left + " left", left === 0);
+}
+async function langRun(cdp, origin) {
+  const t0 = Date.now(), widths = [[360, 780], [390, 844], [430, 932], DESK]; let n = 0, left = 0;
+  fs.mkdirSync(LANGSET, { recursive: true });
+  if (APPLANG) await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: "try{localStorage.setItem('bf_app_lang','" + APPLANG + "');}catch(e){}" });
+  await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: PAUSE });
+  for (const page of PAGES) for (const [w, h] of widths) {
+    const f = path.join(LANGSET, page.replace(/[\/?=]/g, "_") + "@" + w);
+    if (fs.existsSync(f + ".json")) continue;
+    if (LANGW.length && !LANGW.includes(w)) continue;
+    if (Date.now() - t0 > (Number(process.env.PHONE_LANGSET_S) || 330) * 1000) { left++; continue; }
+    await open(cdp, origin, page, w, h, w !== DESK[0]);
+    await evaluate(cdp, "scrollTo(0,0),true");
+    if (LANGPROBE) { fs.writeFileSync(f + ".json", J({ page, at: w, probe: await evaluate(cdp, LANGPROBE) })); n++; continue; }
+    const b = await evaluate(cdp, BOXES), t = await evaluate(cdp, LANG_TEXTS);
+    await shotPage(cdp, f + ".png", w);
+    fs.writeFileSync(f + ".json", J(Object.assign({ page, at: w }, b, t))); n++;
+  }
+  check("PHONE_LANGSET batch " + BATCH + ": " + n + " captured, " + left + " left", left === 0);
+}
 async function shotsRun(cdp, origin) {
   const list = JSON.parse(fs.readFileSync(SHOTS, "utf8")), facts = [];
   for (const s of list) {

@@ -146,7 +146,7 @@ async function launch() {
     if (!browser) return null;
     const W = world(), srv = await serve(W), base = "http://127.0.0.1:" + srv.address().port, errs = [], ctxs = [];
   async function open(who, file, vp, phone) {
-    const ctx = await browser.newContext(Object.assign({ viewport: vp || { width: 390, height: 844 }, deviceScaleFactor: 1, serviceWorkers: "block", reducedMotion: W.still ? "reduce" : "no-preference" /* SNH 2026-12-25: W.still. BEFORE: always no-preference */ }, phone !== false ? { isMobile: true, hasTouch: true } : {})); ctxs.push(ctx);
+    const ctx = await browser.newContext(Object.assign({ viewport: vp || { width: 390, height: 844 }, deviceScaleFactor: 1, serviceWorkers: "block", reducedMotion: W.still ? "reduce" : "no-preference" /* SNH 2026-12-25: W.still. BEFORE: always no-preference */ }, W.locale ? { locale: W.locale } : {} /* LANG 2026-12-26: W.locale, the phone's language. BEFORE: always the browser's own */, phone !== false ? { isMobile: true, hasTouch: true } : {})); ctxs.push(ctx);
     await ctx.addInitScript(initScript);
     await ctx.addInitScript(a => { try { localStorage.setItem("bf_token", a.token); Object.keys(a.store).forEach(k => localStorage.setItem(k, a.store[k])); localStorage.setItem("bf_user", JSON.stringify({ id: a.who, name: a.name })); } catch (e) { /* none */ } }, { who, name: NAMES[who], token: W.jwt ? tokenOf(who) : who, store: W.store || {} });   // SNH 2026-12-25: + W.store, more saved values. BEFORE: the token and the user
     ctx.setDefaultTimeout(15000);

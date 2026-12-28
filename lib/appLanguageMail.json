@@ -1,0 +1,26 @@
+{
+ "es": {
+  "Reset your BizForce AI password": "Restablece tu contraseña de BizForce AI",
+  "Someone asked to reset the password for this account. If that was you, use the link below. It expires in one hour.": "Alguien solicitó restablecer la contraseña de esta cuenta. Si fuiste tú, usa el enlace de abajo. Caduca en una hora.",
+  "Someone asked to reset the password for this account. If that was you, open the link below. It expires in one hour.": "Alguien solicitó restablecer la contraseña de esta cuenta. Si fuiste tú, abre el enlace de abajo. Caduca en una hora.",
+  "Choose a new password": "Elige una nueva contraseña",
+  "If the button does not work, paste this into your browser:": "Si el botón no funciona, pega esto en tu navegador:",
+  "If you did not ask for this, you can ignore this email. Your password will not change until someone uses the link above.": "Si tú no solicitaste esto, puedes ignorar este correo. Tu contraseña no cambiará hasta que alguien use el enlace de arriba."
+ },
+ "ar": {
+  "Reset your BizForce AI password": "أعد تعيين كلمة مرور BizForce AI",
+  "Someone asked to reset the password for this account. If that was you, use the link below. It expires in one hour.": "طلب أحدهم إعادة تعيين كلمة المرور لهذا الحساب. إن كنت أنت من طلب ذلك، استخدم الرابط أدناه. تنتهي صلاحيته خلال ساعة واحدة.",
+  "Someone asked to reset the password for this account. If that was you, open the link below. It expires in one hour.": "طلب أحدهم إعادة تعيين كلمة المرور لهذا الحساب. إن كنت أنت من طلب ذلك، افتح الرابط أدناه. تنتهي صلاحيته خلال ساعة واحدة.",
+  "Choose a new password": "اختر كلمة مرور جديدة",
+  "If the button does not work, paste this into your browser:": "إن لم يعمل الزر، الصق هذا في متصفحك:",
+  "If you did not ask for this, you can ignore this email. Your password will not change until someone uses the link above.": "إذا لم تطلب هذا، يمكنك تجاهل هذا البريد الإلكتروني. لن تتغير كلمة مرورك حتى يستخدم أحدهم الرابط أعلاه."
+ },
+ "zh": {
+  "Reset your BizForce AI password": "重置您的 BizForce AI 密码",
+  "Someone asked to reset the password for this account. If that was you, use the link below. It expires in one hour.": "有人请求重置此账户的密码。如果是您本人操作,请使用下方链接。该链接将在一小时后失效。",
+  "Someone asked to reset the password for this account. If that was you, open the link below. It expires in one hour.": "有人请求重置此账户的密码。如果是您本人操作,请打开下方链接。该链接将在一小时后失效。",
+  "Choose a new password": "选择新密码",
+  "If the button does not work, paste this into your browser:": "如果按钮无法使用，请将此内容粘贴到浏览器中：",
+  "If you did not ask for this, you can ignore this email. Your password will not change until someone uses the link above.": "如果这不是您本人的请求,可以忽略此邮件。除非有人使用上方链接,否则您的密码不会更改。"
+ }
+}
