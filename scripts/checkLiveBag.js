@@ -5,7 +5,8 @@
         the host's tap on it opens the same sheet; off takes it away
      L3 a viewer sees it above the right-hand column, clear of the buttons, the comments and the product
      L3b dropped onto a button, the bag snaps to the nearest clear place
-     L4 a viewer's tap (and, after a drag, a press with no pointer) opens the bag's sheet with the host's wallets (BizCash goes as a Live tip); Escape closes it
+     L4 a viewer's tap (and, after a drag, a press with no pointer) opens the bag's sheet with the host's wallets; Escape closes it
+        BAG 2026-12-28: real USD only (scripts/checkLiveSupportBag.js has the rest). BEFORE: BizCash too, sent as a Live tip
      L5 the arrow keys move it and the place is kept; Home puts it back
      L6 the host turning it off takes it from the viewer's screen; leaving the Live takes it away too
    Run: node scripts/checkLiveBag.js   (MUTATE=all proves each mutation below is caught) */
@@ -104,16 +105,11 @@ const sleep = P.sleep;
     await v.evaluate(() => document.querySelector("#bflvBagBtn").click());
     await v.waitForSelector("#bfbgSheet", { timeout: 8000 }).catch(() => null);
     const sh = await v.evaluate(() => { const s = document.querySelector("#bfbgSheet"); return s ? { t: s.textContent.replace(/\s+/g, " "), cash: !!s.querySelector("[data-prov=cashapp]"), zelle: !!s.querySelector("#bfbgZelle"), bc: !!s.querySelector("#bfbgSendBC") } : null; });
-    /* pressed by script: on the bare stage page the sheet can sit below the fold */
-    const n0 = (W.W.calls || []).length;
-    const pressed = await v.evaluate(() => { const q = s => document.querySelector(s); if (q("#bfbgTabBC")) q("#bfbgTabBC").click(); const a = q("[data-amt=\"10\"]"), b = q("#bfbgSendBC"); if (!a || !b) return false; a.click(); b.click(); return true; });
-    for (let i = 0; i < 40 && !(W.W.calls || []).slice(n0).some(c => /\/tip$/.test(c.p)); i++) await sleep(100);
-    const tipCall = (W.W.calls || []).slice(n0).find(c => c.m === "POST" && /\/tip$/.test(c.p));
     await v.keyboard.press("Escape"); await sleep(400);
     const shut = await v.evaluate(() => !document.querySelector("#bfbgSheet"));
-    check("L4a. the viewer's tap opens the bag's sheet with Earth Rose's wallets (Cash App, Zelle) and BizCash",
-      sh && sh.cash && sh.zelle && sh.bc, J(sh && Object.assign({}, sh, { t: sh.t.slice(0, 120) })));
-    check("L4b. BizCash from the Live's bag goes as a Live tip; Escape closes the sheet", tipCall && tipCall.p === "/api/live/" + S1 + "/tip" && tipCall.body.amount === 10 && shut, J([pressed, tipCall, shut]));
+    check("L4a. the viewer's tap opens the bag's sheet with Earth Rose's wallets (Cash App, Zelle) and no BizCash",   // BAG 2026-12-28: BEFORE: and BizCash
+      sh && sh.cash && sh.zelle && !sh.bc && !/BizCash/.test(sh.t), J(sh && Object.assign({}, sh, { t: sh.t.slice(0, 120) })));
+    check("L4b. Escape closes the sheet", shut);   // BAG 2026-12-28: BEFORE: + BizCash from the bag goes as a Live tip
     const k0 = await v.evaluate(() => { const b = document.querySelector("#bflvBagBtn"); b.focus(); return b.getBoundingClientRect().left; });
     await v.keyboard.press("ArrowLeft"); await v.keyboard.press("ArrowLeft"); await sleep(200);
     const k1 = await v.evaluate(() => ({ x: document.querySelector("#bflvBagBtn").getBoundingClientRect().left, kept: localStorage.getItem("bf_lvbag_viewer") }));

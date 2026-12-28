@@ -1,5 +1,6 @@
 "use strict";
 // LANG 2026-12-26: sw.js SHELL_REV "la1" (the app's languages). BEFORE: "sl1"
+// BAG 2026-12-28: sw.js SHELL_REV "bg1" (the support bag on a Live, real USD only). BEFORE: "gf1"
 // GIFT 2026-12-28: sw.js SHELL_REV "gf1" (live gifts). BEFORE: "lf1"
 // LANGF 2026-12-27: sw.js SHELL_REV "lf1" (the last of the app's own words). BEFORE: "la1"
 // SL 2026-12-26: sw.js SHELL_REV "sl1" (Signal Lift on your own posts and in Settings). BEFORE: "pol1"
@@ -97,7 +98,7 @@ const MUTATIONS = {
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
   // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"gf1\";", "var SHELL_REV = \"ld\";"]],
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"bg1\";", "var SHELL_REV = \"ld\";"]],
   "reverb-shorter": [[POP, "Math.round(ctx.sampleRate * 2.4)", "Math.round(ctx.sampleRate * 1.2)"]]
 };
 const T = H.setup(__filename, MUTATIONS, [POP, FEED, HTAB, HOME, PROFILE, AUD, SW]);
@@ -121,7 +122,7 @@ function statics() {
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
   // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-  check("S2. sw.js SHELL_REV \"gf1\" and bf-pop.js precached", /\nvar SHELL_REV = "gf1";/.test(sw) && has(sw, "  \"/scripts/bf-pop.js\","));
+  check("S2. sw.js SHELL_REV \"bg1\" and bf-pop.js precached", /\nvar SHELL_REV = "bg1";/.test(sw) && has(sw, "  \"/scripts/bf-pop.js\","));
   const want = ["MOVE = 10, LONG = 600, EAT = 700, TOTAL = 900, SPLIT = .55, SEGS = 40, DOTS = 28, BOX = 240", "EASE = \"cubic-bezier(.3,.7,.4,1)\"",
     "C1 = [0x22, 0xD3, 0xEE], C2 = [0x4F, 0x7B, 0xFF], C3 = [0x7C, 0x5C, 0xFF]", "Math.min(2, window.devicePixelRatio || 1)", "R = 32 * (Math.max(r.width, r.height) / 52)",
     "g.lineWidth = 1.2;", "d = out3(q) * 28, al = .9 * (1 - q)", "1.1, 0, 2 * Math.PI", "mix-blend-mode:screen", "pointer-events:none",

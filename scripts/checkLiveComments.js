@@ -78,6 +78,8 @@ const MUTATIONS = {
   "lost-no-sweep": [[LIVE, "  if (deps.room && deps.room.sweep) { try {", "  if (false) { try {"]],
   "sweep-keeps": [[ROOM, "    if (states[id] && states[id].state === \"live\") continue;", "    continue;"]],
   // G
+  "tip-bag-taken": [[ROOM, "body.target === \"bag\" ||", "false ||"]],   // BAG 2026-12-28
+  "tip-bag-late": [[ROOM, "if (body && (body.target ===", "if (body && body.amount > 1000 && (body.target ==="]],
   "tip-1001": [[ROOM, "const TIP_MAX = 1000;", "const TIP_MAX = 1001;"]],
   "tip-free-sender": [[ROOM, "    if ((await tierOf(deps, userId)) !== \"member\") return { status: 403", "    if (false) return { status: 403"]],
   "tip-test-sender": [[ROOM, "    if (await isTest(deps, userId)) return fail(403, MESSAGES.tipSenderTest", "    if (false) return fail(403, MESSAGES.tipSenderTest"]],
@@ -447,6 +449,10 @@ async function say(W, who, text, sid) { return R.postComment(W.deps, W.hub, who,
     const amounts = await Promise.all([0, 1001, 2.5, "abc", -5, null].map(a => R.tip(W.deps, W.hub, V1, S1, { amount: a })));
     check("G1. 1 to 1,000 BFC, whole numbers; anything else is refused before anything moves", amounts.every(r => r.status === 400 && r.body.reason === "invalid_amount" &&
       r.body.error === "A tip is a whole number of BizCash from 1 to 1,000 BFC. Nothing was sent.") && W.rpcs.filter(x => x.name === "bfc_tip_live").length === 0, J(amounts.map(r => r.status)));
+    // BAG 2026-12-28: BizCash that names the support bag is refused before anything is read or moved; the tip button (G5) names nothing. BEFORE: no such rule
+    const named = [await R.tip(W.deps, W.hub, V1, S1, { amount: 10, target: "bag" }), await R.tip(W.deps, W.hub, V1, S1, { amount: 10, target: "live_bag" })];
+    check("G1b. BizCash for the support bag is refused with a clear message, and nothing moves", named.every(r => r.status === 400 && r.body.reason === "bag_usd_only" && r.body.error === "The support bag takes real USD only. To send BizCash, use the tip button. Nothing was sent.") &&
+      W.rpcs.length === 0 && W.db.t.live_tips.length === 0 && W.db.t.live_comments.filter(c => c.kind === "tip").length === 0 && W.wallet[V1] === 1000, J(named));
     const free = await R.tip(W.deps, W.hub, FREE, S1, { amount: 10 }), test = await R.tip(W.deps, W.hub, TESTER, S1, { amount: 10 }), self = await R.tip(W.deps, W.hub, HOST, S1, { amount: 10 });
     check("G2. members only (a free account gets the members panel), never a test account, never your own live",
       free.status === 403 && free.body.reason === "members_only" && free.body.members_panel && test.status === 403 && test.body.reason === "sender_test_account" &&
