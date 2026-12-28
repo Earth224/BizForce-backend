@@ -109,13 +109,13 @@ async function prefs(method, row, body) {
   on(""); const eo = await reset({ app_language: "es" }); check("E6 the switch off: English, and the settings are not read", J(eo.m) === J(en.m) && eo.st.selects.length === 0, J(eo.st.selects)); on("");
 
   /* ── the page ── */
-  const DICT = { es: { Save: "Guardar", "Your name": "Tu nombre", "Hello {0}, you have {1} orders": "{1} pedidos te esperan, {0}", Close: "Cerrar" }, ar: { Save: "حفظ", "Your name": "اسمك", Close: "إغلاق" }, zh: { Save: "保存", "Your name": "您的姓名", Close: "关闭" } };
+  const DICT = { es: { unit: "unidad", box: "caja", "not recorded": "no registrado", Save: "Guardar", "Your name": "Tu nombre", "Hello {0}, you have {1} orders": "{1} pedidos te esperan, {0}", Close: "Cerrar" }, ar: { Save: "حفظ", "Your name": "اسمك", Close: "إغلاق" }, zh: { Save: "保存", "Your name": "您的姓名", Close: "关闭" } };
   const BODY = '<button id="b">\n  Save\n</button><input id="i" placeholder="Your name" value="Save"><textarea id="ta">Save</textarea><p id="p">Hello Ada Save, you have 3 orders</p><p id="miss">No such words here</p>' +
     '<div class="bfp-text" id="m1">Save</div><span translate="no" id="m2">Save</span><span data-i18n-skip id="m3"><b>Save</b></span><div class="tmx-msg" id="m4">Save</div><h3 class="bfm-item-title" id="m5">Save</h3><button id="c" aria-label="Close" title="Close">x</button>';
   const doms = [];
   function open(o) {
     const calls = [], errs = [], vc = new VirtualConsole(); vc.on("jsdomError", e => errs.push(String(e.message)));
-    const dom = new JSDOM('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><script data-page="home">' + I18N.replace(/<\/script>/g, "<\\/script>") + "</script></head><body>" + (o.body || BODY) + "</body></html>", { url: "https://bizforce.example/home.html", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc, beforeParse(w) {
+    const dom = new JSDOM('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><script data-page="' + (o.page || "home") + '">' + I18N.replace(/<\/script>/g, "<\\/script>") + "</script></head><body>" + (o.body || BODY) + "</body></html>", { url: "https://bizforce.example/home.html", runScripts: "dangerously", pretendToBeVisual: true, virtualConsole: vc, beforeParse(w) {
       Object.keys(o.local || {}).forEach(k => w.localStorage.setItem(k, o.local[k])); Object.keys(o.session || {}).forEach(k => w.sessionStorage.setItem(k, o.session[k]));
       Object.defineProperty(w.navigator, "language", { value: o.device || "en-US", configurable: true }); if (o.offline) Object.defineProperty(w.navigator, "onLine", { value: false, configurable: true }); w.__dts = w.Date.prototype.toLocaleDateString;
       w.fetch = (u, q) => { u = String(u); calls.push({ u, m: (q && q.method) || "GET", b: q && q.body ? JSON.parse(q.body) : null }); const ok = b => Promise.resolve({ ok: true, status: 200, json: async () => b });
@@ -140,6 +140,12 @@ async function prefs(method, row, body) {
   const left = P => ["m1", "m2", "m3", "m4", "m5"].every(id => P.$(id).textContent === "Save") && P.$("i").value === "Save" && P.$("ta").value === "Save";
   check("F6 a member's or a model's words that match the dictionary exactly stay as written, in all three languages; so does what is typed in a box", left(f4) && left(f5) && left(f6) && f6.$("b").textContent.trim() === "保存" && f5.$("b").textContent.trim() === "حفظ");
   check("F7 those places are marked translate=\"no\" for the browser's own translator too", ["m1", "m4", "m5"].every(id => f4.$(id).getAttribute("translate") === "no"));
+  // LANGF 2026-12-27: the app's word that stands in for a missing one. BEFORE: English
+  const n1 = open({ account: "es", local: member, page: "inventory", body: '<span class="iv-unit" id="u1">unit</span><span class="iv-unit" id="u2">box</span><button id="b">Save</button>' }), n2 = open({ account: "es", local: member, page: "proposals", body: '<span class="pf-value" id="v1" data-i18n-yes>not recorded</span><span class="pf-value" id="v2">not recorded</span><pre class="exec-block" id="v3" data-i18n-yes>not recorded</pre><button id="b">Save</button>' }); await sleep(400);
+  check("N1 an item with no unit says it in Spanish; a unit the member typed stays theirs", n1.$("u1").textContent === "unidad" && n1.$("u2").textContent === "box", n1.d.body.innerHTML);
+  const v3 = n2.$("v3"); v3.removeAttribute("data-i18n-yes"); v3.textContent = "Save"; await sleep(100);
+  check("N2 a proposal card's own value is translated, a member's is not; the reply that takes the place of the app's line stays as drafted", n2.$("v1").textContent === "no registrado" && n2.$("v2").textContent === "not recorded" && v3.textContent === "Save", n2.d.body.innerHTML);
+  const PR = fs.readFileSync(path.join(FE, "proposals.html"), "utf8"), bare = PR.split(/\r?\n/).filter(l => /class="pf-value[^"]*">' \+ escapeHtml\((graphemeCountText|lengthText|youtubeSize|storeChangeText|when\b)/.test(l)); check("N3 no length, size, time or store change on a card is left unmarked", bare.length === 0, bare.join(" | "));
   check("F8 Arabic: dir=\"rtl\" and its stylesheet, once; the account's language wins over this device's (es)", f5.d.documentElement.dir === "rtl" && f5.d.documentElement.lang === "ar" && f5.d.querySelectorAll("#bfrtl-css").length === 1 && f5.store().bf_app_lang === "ar");
   check("F9 Chinese: zh-Hans, and not right to left", f6.d.documentElement.lang === "zh-Hans" && !f6.d.documentElement.dir && !f6.$("bfrtl-css"));
   check("F10 signed out, this device's own choice (es) is used", f7.d.documentElement.lang === "es" && f7.$("b").textContent.trim() === "Guardar" && !f7.api().some(c => c.m === "PUT"));

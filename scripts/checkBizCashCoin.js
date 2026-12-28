@@ -1,5 +1,6 @@
 "use strict";
 // LANG 2026-12-26: sw.js SHELL_REV "la1" (the app's languages). BEFORE: "sl1"
+// LANGF 2026-12-27: sw.js SHELL_REV "lf1" (the last of the app's own words). BEFORE: "la1"
 // SL 2026-12-26: sw.js SHELL_REV "sl1" (Signal Lift on your own posts and in Settings). BEFORE: "pol1"
 // POL 2026-12-25: sw.js SHELL_REV "pol1" (the loading screen, the header photo, the theme, the profile's Side look, the help card). BEFORE: "snh1"
 /* ════════════════════════════════════════════════════════════════════════
@@ -394,7 +395,7 @@ const coinSelOf = P => P.coinSel || (P.wrap + " .bf-coin");
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
   // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-  check("S4. sw.js SHELL_REV \"la1\" and the shell precaches every coin file", /\nvar SHELL_REV = "la1";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
+  check("S4. sw.js SHELL_REV \"lf1\" and the shell precaches every coin file", /\nvar SHELL_REV = "lf1";/.test(T.FILES[SW]) && J(swList) === J(shipped), J(swList));
 
   /* ── T ── */
   console.log("\n══ T. the temporary folders ══");

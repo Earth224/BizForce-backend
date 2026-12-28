@@ -13,10 +13,12 @@
 const fs = require("fs"), path = require("path"), REPO = path.resolve(__dirname, "../..");
 const MODEL = "claude-sonnet-5", LANGS = ["es", "ar", "zh"], PER = 100, CHARS = 5200, STOP_MS = 390000;
 const NAMES = ["BizForce", "BIZFORCE", "Termaximus", "TERMAXIMUS", "BizCash", "BIZCASH", "BizDoc", "BIZDOC", "BFC", "Bluesky", "YouTube", "Etsy", "TikTok", "Instagram", "Facebook", "Mastodon", "Shopify", "WooCommerce", "Amazon", "LinkedIn", "Pinterest",
-  "Google", "Gmail", "Outlook", "Microsoft", "Stripe", "PayPal", "Cash App", "Venmo", "Patreon", "Ko-fi", "WhatsApp", "Telegram", "Discord", "Reddit", "Spotify", "SoundCloud", "Twitch", "iPhone", "Android", "Safari", "Chrome", "GIPHY", "USPS", "FedEx", "DHL", "Anthropic", "Supabase", "Railway", "Netlify", "IndexNow"];
+  "Google", "Meta", "Gmail", "Outlook", "Microsoft", "Stripe", "PayPal", "Cash App", "Venmo", "Patreon", "Ko-fi", "WhatsApp", "Telegram", "Discord", "Reddit", "Spotify", "SoundCloud", "Twitch", "Twitter", "iPhone", "Android", "Safari", "Chrome", "GIPHY", "USPS", "FedEx", "DHL", "Anthropic", "Supabase", "Railway", "Netlify", "IndexNow"];
 const SYSTEM = {
   es: `Target language: Spanish that reads naturally across Latin America and Spain. Address the member as "tú". Terms: agent = agente; Oracle = Oráculo; the Termaximus Guide = Guía Termaximus; Inbox = Bandeja; Home = Inicio; post (noun) = publicación; listing = anuncio; Marketplace / Market = Mercado; Garage Sale = Venta de garaje; lead = prospecto; Live = En vivo; gift = regalo; tip (money) = propina; wallet = billetera; Business Profile = Perfil del negocio; routine = rutina; birth chart = carta natal; email = correo.`,
-  ar: `Target language: Modern Standard Arabic. Address the member in the neutral masculine singular used by software. Digits stay Western (0-9). Terms: agent = وكيل (plural الوكلاء); Oracle = العرّاف; Guide = دليل; Inbox = الوارد; Home = الرئيسية; post (noun) = منشور; listing = إعلان; Marketplace / Market = السوق; Garage Sale = سوق المستعمل; lead = عميل محتمل; Live = بث مباشر; gift = هدية; tip (money) = إكرامية; wallet = المحفظة; Business Profile = ملف النشاط التجاري; routine = روتين; birth chart = خريطة الميلاد; email = البريد الإلكتروني.`,
+  ar: `Target language: Modern Standard Arabic. Address the member in the neutral masculine singular used by software. Digits stay Western (0-9). Terms: agent = وكيل (plural الوكلاء); Oracle = العرّاف; Guide = دليل; Inbox = الوارد; Home = الرئيسية; post (noun) = منشور; listing = إعلان; Marketplace / Market = السوق; Garage Sale = سوق المستعمل; lead = عميل محتمل; Live = بث مباشر; gift = هدية; tip (money) = إكرامية; wallet = المحفظة; Business Profile = ملف النشاط التجاري; routine = روتين; birth chart = خريطة الميلاد; email = البريد الإلكتروني.
+
+NAMES STAY IN LATIN LETTERS. Every brand, product, platform and agent name appears exactly as the English writes it, never spelled in Arabic letters: Facebook, not فيسبوك; Instagram, not إنستغرام; YouTube, not يوتيوب; TikTok, not تيك توك; Google, not جوجل; Microsoft, not مايكروسوفت; Meta, not ميتا; Termaximus, not ترماكسيموس; BizForce, not بيزفورس; and the same for every other name. A name written in capitals (TERMAXIMUS) stays in those capitals. The Arabic around it reads naturally: "Connect Facebook again" is "أعد ربط Facebook"; "No YouTube channel yet." is "لا توجد قناة YouTube بعد."; "Termaximus is thinking" is "Termaximus يفكّر". A value with a name in Arabic letters is thrown away. Write each value once and finished, with no correction of yourself inside it.`,
   zh: `Target language: Simplified Chinese (mainland usage). Address the member as 您. Digits stay Western (0-9). Terms: agent = 智能体; Oracle = 神谕; Guide = 指南; Inbox = 收件箱; Home = 首页; post (noun) = 帖子; listing = 刊登; Marketplace / Market = 市场; Garage Sale = 二手集市; lead = 潜在客户; Live = 直播; gift = 礼物; tip (money) = 打赏; wallet = 钱包; Business Profile = 企业资料; routine = 例程; birth chart = 本命盘; email = 电子邮件.`
 };
 const RULES = `You translate the interface text of BizForce, a sleek, futuristic business app: buttons, labels, notes, error messages and short passages. Short, clear and natural for native readers, as if first written in that language. Keep the tone of the original. Lines spoken by Termaximus stay commanding and mystical. The Oracle's loading lines get an equivalent native idiom, never a literal rendering.
@@ -38,17 +40,21 @@ function price() {
   const m = /"claude-sonnet-5":\s*\{ input: ([\d.]+), output: ([\d.]+) \}/.exec(fs.readFileSync(path.join(REPO, "server.js"), "utf8")); if (!m) throw new Error("no price for " + MODEL + " in server.js");
   return { input: Number(m[1]) / 2e6, output: Number(m[2]) / 2e6 };
 }
-const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), nameRe = NAMES.map(n => [n, new RegExp("(?<![A-Za-z])" + esc(n) + "(?![a-z])", "g")]);
+const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), nameRe = NAMES.map(n => [n, new RegExp("(?<![A-Za-z])" + esc(n) + "(?![a-z])" + (n === "Meta" ? "(?! (?:description|title|tag)|:)" : ""), "g")]);     // "Meta description" is a page's, not the company's
 const namesIn = s => nameRe.filter(([, r]) => { r.lastIndex = 0; return r.test(s); }).map(x => x[0]);
 /* only names, slots, digits and marks: the same in every language, never sent */
 function sameEverywhere(s) { let t = s; nameRe.forEach(([, r]) => { t = t.replace(r, ""); }); return !/[A-Za-z]{2}/.test(t.replace(/\{\d+\}/g, "").replace(/\bAI\b|https?:\S+|\S+@\S+|@\w+/g, "")); }
 const slots = s => (s.match(/\{\d+\}/g) || []).sort().join();
+/* LANGF 2026-12-27: a brand spelled in Arabic letters is refused wherever it stands. BEFORE: a name used twice was looked for once, so its
+   second place could be spelled in Arabic letters (five accepted answers). */
+const IN_ARABIC = /فيس ?بوك|[إا]نستغرام|[إا]نستجرام|يوتيوب|تيك ?توك|جوجل|غوغل|مايكروسوفت|تي?رماكسيموس|بيزفورس|أمازون|شوبيفاي|أندرويد|واتساب|تويتر|لينكد|بلو ?سكاي|ماستودون|إتسي|سترايب|باي بال|أوتلوك|جيميل|ميتا(?!داتا)/;
 const EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/u;
 /* null when it is good, else why not */
 function wrong(en, tr) {
   if (typeof tr !== "string" || !tr.trim()) return "empty";
   if (slots(en) !== slots(tr)) return "slots";
   const lost = namesIn(en).filter(n => tr.indexOf(n) === -1 && !(n === n.toUpperCase() && NAMES.some(x => x !== n && x.toUpperCase() === n && tr.indexOf(x) !== -1))); if (lost.length) return "name " + lost.join(", ");
+  const spelled = IN_ARABIC.exec(tr); if (spelled) return "name in Arabic letters";
   if (EMOJI.test(tr) && !EMOJI.test(en)) return "emoji";
   return null;
 }
@@ -85,12 +91,15 @@ async function main() {
   const Anthropic = require("@anthropic-ai/sdk"), api = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: 60000 }).messages.batches;
   const inFlight = () => known.batches.filter(b => !b.read).reduce((n, b) => n + b.requests.reduce((m, q) => m + most(q, P), 0), 0);
 
+  /* LANGF 2026-12-27: each request also lists the names it holds, to be copied letter for letter, and Arabic is told so with examples
+     (SYSTEM.ar). BEFORE: one general rule, and 65 Arabic answers spelled a brand in Arabic letters, twice. */
+  const keep = q => { const n = [...new Set(q.items.flatMap(i => namesIn(known.ids[i])))]; return n.length ? "Names in these texts, to be copied letter for letter in Latin letters: " + n.join(", ") + "\n" : ""; };
   async function send(list) {
     const take = []; let room = cap - known.spent - inFlight();
     for (const q of list) { const m = most(q, P); if (m > room) break; room -= m; take.push(q); if (take.length === 150) break; }
     if (!take.length) return 0;
     const stamp = known.batches.length + 1, body = take.map((q, k) => ({ custom_id: "b" + stamp + "-" + k, params: { model: MODEL, max_tokens: maxTokens(q), thinking: { type: "disabled" }, system: RULES + "\n\n" + SYSTEM[q.lang],
-      messages: [{ role: "user", content: "From: " + q.from + "\n" + JSON.stringify(Object.fromEntries(q.items.map(i => [String(i), known.ids[i]]))) }] } }));
+      messages: [{ role: "user", content: "From: " + q.from + "\n" + keep(q) + JSON.stringify(Object.fromEntries(q.items.map(i => [String(i), known.ids[i]]))) }] } }));
     const b = await api.create({ requests: body }); known.batches.push({ id: b.id, at: new Date().toISOString(), requests: take, read: false }); save();
     console.log("sent batch " + stamp + ": " + take.length + " requests, at most $" + take.reduce((n, q) => n + most(q, P), 0).toFixed(2)); return take.length;
   }

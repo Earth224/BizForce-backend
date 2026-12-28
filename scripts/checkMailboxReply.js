@@ -197,7 +197,7 @@ const MUTATIONS = {
   // the Proposals card writes the subject unescaped
   "proposal-unescaped": [["FE:proposals.html", "escapeHtml(String(payload.subject == null ? \"\" : payload.subject))", "String(payload.subject == null ? \"\" : payload.subject)"]],
   // the Proposals card writes the fetched reply as markup
-  "proposal-reply-markup": [["FE:proposals.html", "function (p) { p.textContent = text; }", "function (p) { p.innerHTML = text; }"]]
+  "proposal-reply-markup": [["FE:proposals.html", "p.textContent = text; });   // LANGF", "p.innerHTML = text; });   // LANGF"]]   /* LANGF 2026-12-27: the line also sets or drops the translate mark. BEFORE: function (p) { p.textContent = text; } */
 };
 
 // One rule for every mutation runner (scripts/_shared.js): an unmatched search text is an ERROR, never a catch.
@@ -1196,7 +1196,7 @@ async function draftAndFile(b, user, uid, reply) {
   const pctx = { Intl, Date, String, Object, Array }; vm.createContext(pctx);
   vm.runInContext("var UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;\nvar mailboxReplyTexts = {};\n" +
     ["escapeHtml", "formatTime", "mailboxReplyPayloadFields", "mailboxReplyResultHtml"].map(fnSrc).join("\n"), pctx);
-  const card = pctx.mailboxReplyPayloadFields({ to_address: "x+bftest@example.com" + HOSTILE, subject: "Re: " + HOSTILE, from_address: ADDR.alice, task_id: "77777777-0000-4000-8000-000000000001", reply_id: "r" });
+  const card = pctx.mailboxReplyPayloadFields({ to_address: "x+bftest@example.com" + HOSTILE, subject: "Re: " + HOSTILE, from_address: ADDR.alice, task_id: "77777777-0000-4000-8000-000000000001", reply_id: "r" }).replace(/ data-i18n-yes/g, "");   // LANGF 2026-12-27: without the translate mark, which draws nothing. BEFORE: no such mark
   check("J10. proposals.html: \"Reply to <address>\", the subject and the from address, all escaped; the reply waits in a pre for its run",
     card.indexOf("Reply to x+bftest@example.com&lt;img") !== -1 && card.indexOf("Re: &lt;img src=x") !== -1 && card.indexOf("<img") === -1 &&
     /<pre class="exec-block mailbox-reply-text" data-reply-task="77777777-0000-4000-8000-000000000001">Loading the reply\.\.\.<\/pre>/.test(card) &&

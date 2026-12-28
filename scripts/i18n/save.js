@@ -16,7 +16,8 @@ const key = p => p.replace(/\.html$/, "").replace(/\//g, "-"), sort = o => Objec
 /* a status word on its own ("active", "past due") comes from the server on any page, so it is in the shared file; and a line a page builds round a link, which only another page has whole */
 const STATUS = s => /^[a-z]+( [a-z]+)?$/.test(s), ALSO = { "By posting, you agree to TikTok's": ["proposals.html"] };
 /* put right by hand: a label with 30 px of room; and a tip that is advice, on the page where it is one ("Tip" elsewhere is money) */
-const HAND = { ar: { Vol: "الصوت" } }, ON_PAGE = { settings: { Tip: { es: "Consejo", ar: "نصيحة", zh: "提示" } } };
+/* LANGF 2026-12-27: and three that must match the app's own terms: the Broker Agent's name (it came back as a stockbroker), a sigil, Chiron. BEFORE: Vol alone */
+const HAND = { es: { broker: "intermediario" }, ar: { Vol: "الصوت", "✦ Ask Termaximus to read my sigil": "✦ اطلب من Termaximus قراءة ختمي", "✦ Ask Termaximus about my Chiron": "✦ اسأل Termaximus عن خيرون لديّ" } }, ON_PAGE = { settings: { Tip: { es: "Consejo", ar: "نصيحة", zh: "提示" } } };
 const turn = (en, ar) => (/[→←‹›»«▸◂]/.test(en) ? ar.replace(/[→←▸◂]/g, x => ({ "→": "←", "←": "→", "▸": "◂", "◂": "▸" })[x]) : ar);
 
 function build(data, words) {
@@ -41,7 +42,7 @@ function csv(file, data, words) {
   const rows = [["English", "Spanish", "Arabic", "Chinese", "File"]].concat(data.strings.filter(s => !T.sameEverywhere(s.en)).map(s => [s.en, words("es", s.en), words("ar", s.en), words("zh", s.en), s.files.slice(0, 3).join(" ") + (s.files.length > 3 ? " and " + (s.files.length - 3) + " more" : "")]));
   fs.writeFileSync(file, "\uFEFF" + rows.map(r => r.map(q).join(",")).join("\r\n") + "\r\n", "utf8"); return rows.length - 1;
 }
-module.exports = { build, csv, turn };
+module.exports = { build, csv, turn, ON_PAGE };
 if (require.main === module) {
   const data = JSON.parse(fs.readFileSync(process.argv[2], "utf8")), standIn = process.argv.includes("--stand-in"), out = arg("--out"); if (standIn && !out) { console.log("--stand-in needs --out"); process.exit(1); }
   const known = standIn ? null : JSON.parse(fs.readFileSync(process.argv[3], "utf8")), mark = { es: "ñ ", ar: "ع ", zh: "中 " };

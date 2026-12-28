@@ -18,7 +18,9 @@ function have(dir) {
   const out = {};
   T.LANGS.forEach(l => {
     out[l] = {}; let names = []; try { names = fs.readdirSync(path.join(dir || DICT, l)).filter(n => /\.json$/.test(n)); } catch (e) { /* no dictionary yet: nothing is translated */ }
-    names.forEach(n => { const d = JSON.parse(fs.readFileSync(path.join(dir || DICT, l, n), "utf8")); Object.keys(d).forEach(en => { out[l][en] = l === "ar" ? S.turn(en, d[en]) : d[en]; }); });
+    names.forEach(n => { const d = JSON.parse(fs.readFileSync(path.join(dir || DICT, l, n), "utf8")); Object.keys(d).forEach(en => { if (((S.ON_PAGE[n.replace(/\.json$/, "")] || {})[en] || {})[l] === d[en]) return;     // LANGF 2026-12-27: a word put right by hand for one page is not the word everywhere. BEFORE: it could be read back as if it were
+      if (T.wrong(en, d[en])) return;     // LANGF 2026-12-27: what today's rule refuses is asked again. BEFORE: once accepted, always kept
+      out[l][en] = l === "ar" ? S.turn(en, d[en]) : d[en]; }); });
   });
   return out;
 }

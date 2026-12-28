@@ -495,7 +495,7 @@ async function renderResult(response, platform) {
     check("a replay: the same link, saying already published", rc.includes('href="' + BSKY_URL + '"') && rc.includes("already published"), rc.slice(0, 500));
     const fc = cardOf(h, "p-4");
     check("a failure: execution_error verbatim (escaped), no link",
-      fc.includes('<pre class="exec-block exec-error">' + escH(failed.execution_error) + '</pre>') && !fc.includes("bsky.app"), fc.slice(0, 500));
+      fc.includes('<pre class="exec-block exec-error" data-i18n-yes>' + escH(failed.execution_error) + '</pre>') && !fc.includes("bsky.app"), fc.slice(0, 500));
     const nc = cardOf(h, "p-5");
     check("a result with no uri: no link, saying so", !nc.includes("bsky.app") && !nc.includes("href=\"http") && /no Bluesky post address/.test(nc), nc.slice(0, 500));
   }

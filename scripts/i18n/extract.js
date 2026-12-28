@@ -29,6 +29,7 @@ const STOP = /\b(toward|full|into|over|under|until|still|here|what|who|how|did|d
 const letters = s => (s.replace(/\{\d+\}/g, "").match(/[A-Za-z]/g) || []).length;
 function codeLike(s, sure) {
   const t = s.replace(/\{\d+\}/g, "").trim();
+  if (sure && /^https?:\S+ \([a-z]+( [a-z]+)+\)$/.test(t)) return false;     // LANGF 2026-12-27: an address with words after it, in a box's hint, is words. BEFORE: taken for an address
   if (/^(https?:|data:|blob:|mailto:|tel:|javascript:|wss?:|\/\/|\.{0,2}\/[\w@{-]|[#.][\w-]+([\s.#:[>,]|$)|\[[\w-]+)/i.test(t) || /^[\w.+-]+@[\w-]+\.[\w.]+$/.test(t)) return true;
   if (/[{};]\s*[-\w]+\s*:|:\s*[^\s;]+;\s*[-\w]*(:|$)|!important|\bvar\(--|rgba?\(|=>|\bfunction\s*\(|\breturn\b.*[;(]|===|&&|\|\||\(max-width|\(min-width|prefers-|@media|@keyframes|translate[XYZ3]?\(|cubic-bezier|calc\(/.test(t)) return true;
   if (/^[<>]?[a-z][\w-]*="/.test(t) || /^[<>/"']+$/.test(t) || /\bease(-in)?(-out)?$/.test(t) || /^BEGIN:|^END:/.test(t)) return true;
@@ -152,6 +153,7 @@ function script(src, file, backend) {
       if (backend) return null;
       if (nm === "setAttribute") return i === 1 && p.arguments[0].type === "Literal" ? (ATTRS.includes(p.arguments[0].value) ? true : null) : null;
       if (/^(createTextNode|alert|confirm|prompt|toast|say|notify|showToast|setStatus|status|flash|announce|fillText)$/i.test(nm)) return true;
+      if (/^(escapeHtml|esc)$/.test(nm) && node.type === "LogicalExpression" && node.operator === "||" && node.right.type === "Literal") return true;     // LANGF 2026-12-27: escapeHtml(item.unit || "unit"): what stands in for a missing value goes to the screen. BEFORE: a lone lower-case word there was missed
       if (nm === "Error") return false;
       if (NOT_CALLS.test(nm) && !(nm === "replace" && i === 1) && !(nm === "call" && i > 0) && !(nm === "add" && !/classList/.test(src.slice(c.start, c.end)))) return null;
       return false;
@@ -178,9 +180,15 @@ function script(src, file, backend) {
 
 /* words the code puts together from data: the days and months of a date, and the states and kinds a record can be in */
 const EXTRA = ("January February March April May June July August September October November December Jan Feb Mar Apr Jun Jul Aug Sep Sept Oct Nov Dec Sunday Monday Tuesday Wednesday Thursday Friday Saturday Sun Mon Tue Wed Thu Fri Sat " +
-  "All Last Call MID Lvl pending approved rejected executed failed draft scheduled sent posted published paused active inactive completed cancelled expired queued running open closed paid unpaid refunded shipped delivered private public unlisted meeting reminder appointment today yesterday tomorrow").split(" ")
-  .concat(["Welcome back, {0}", "Welcome, {0}", "just now", "{0} customers", "{0} customer", "{0} campaigns", "{0} campaign", "{0} purchases", "{0} purchase", "{0} minutes ago", "{0} minute ago", "{0} hours ago", "{0} hour ago", "{0} days ago", "{0} day ago", "3x/week", "$199 / month", "App language above sets the interface.",
+  "All Last Call MID Lvl pending approved rejected executed failed draft scheduled sent posted published paused active inactive completed cancelled expired queued running open closed paid unpaid refunded shipped delivered private public unlisted meeting reminder appointment today yesterday tomorrow " +
+  "sales executive store oracle publicist operations ads reputation social broker community analytics influencer content mailbox").split(" ")     // LANGF 2026-12-27: the last line, the agents' names as the server writes them on a card. BEFORE: English
+  .concat(["on, on, on", "on, on, off", "on, off, on", "on, off, off", "off, on, on", "off, on, off", "off, off, on", "off, off, off", "Reply to",     // LANGF 2026-12-27: a TikTok post's three settings, put together from "on" and "off". BEFORE: English
+    "Welcome back, {0}", "Welcome, {0}", "just now", "{0} customers", "{0} customer", "{0} campaigns", "{0} campaign", "{0} purchases", "{0} purchase", "{0} minutes ago", "{0} minute ago", "{0} hours ago", "{0} hour ago", "{0} days ago", "{0} day ago", "3x/week", "$199 / month", "App language above sets the interface.",
     "Sets the language Termaximus and your agents write in. App language above sets the interface. Left on the default, Termaximus answers in whatever language you write to him in — but the daily invocation and the page insights never see anything you wrote, so choosing a language here is what makes those two speak it as well."]);
+
+/* LANGF 2026-12-27: a store change as its card says it (proposals.html storeChangeText), whole for each store and for a price or a stock,
+   so nothing of the sentence is left inside a slot. BEFORE: "Change {0} {1} in your {2}store": "price" stayed English and the store's name stood in the wrong place. */
+["price", "stock"].forEach(w => ["", "Shopify ", "WooCommerce ", "Etsy ", "Amazon "].forEach(p => EXTRA.push("Change {0} " + w + " in your " + p + "store from {1} to {2}"))); EXTRA.push("Change {0} stock in your Shopify store from {1} to {2} at {3}");
 
 /* ── the files ── */
 const problems = [];

@@ -23,6 +23,9 @@ try {
   check("X1 extract.js reads the app: " + data.strings.length + " strings on " + pages.length + " pages", x.status === 0 && data.strings.length > 10000 && pages.length > 80, x.stdout + x.stderr);
   T.LANGS.forEach(l => console.log("    " + (miss[l].length ? "WARNING" : "none") + "  " + l + ": " + miss[l].length + " strings with no translation (shown in English)" + (miss[l].length ? ": " + miss[l].slice(0, 3).map(s => JSON.stringify(s.en.slice(0, 50))).join(", ") : "")));
 
+  // LANGF 2026-12-27: what stands in for a missing value, a hint that begins with an address, and a list put together from "on" and "off". BEFORE: not looked for, and missed
+  const got = new Set(data.strings.map(s => s.en)), want = ["unit", "https://… (checkout or sales page)", "on, off, off", "social", "{0} of 300 graphemes", "not recorded", "Document", "Change {0} price in your Shopify store from {1} to {2}"]; check("X2 the words LANG's crawl found in English are among them", want.every(s => got.has(s)), want.filter(s => !got.has(s)).join(" | "));
+
   console.log("\n== P. the pages ==");
   // support, refund and contact are written by the backend's templates, whose comment beside the line is their own; Google's
   // verification file is not a page anyone opens
@@ -37,6 +40,8 @@ try {
   const bad = [], digits = [];
   T.LANGS.forEach(l => Object.keys(known[l]).forEach(en => { const w = T.wrong(en, known[l][en]); if (w) bad.push(l + " " + w + ": " + en.slice(0, 60)); if (/[\u0660-\u0669\u06F0-\u06F9]/.test(known[l][en])) digits.push(l + ": " + en.slice(0, 60)); }));
   check("D1 every translation has the English's slots and names, and none is empty", bad.length === 0, bad.length + ": " + bad.slice(0, 5).join(" | "));
+  // LANGF 2026-12-27: BEFORE: a name used twice was looked for once
+  const says = (en, tr) => T.wrong(en, tr); check("D5 a brand spelled in Arabic letters is refused, alone or beside its own Latin letters; the word meta in a page's description is no brand", says("Connect Facebook", "ربط فيسبوك") && says("Your Facebook, by Facebook", "حساب Facebook من فيسبوك") && says("Meta ad", "إعلان ميتا") && !says("Connect Facebook", "ربط Facebook") && !says("Meta description", "وصف الصفحة"), "");
   check("D2 digits are Western in all three", digits.length === 0, digits.slice(0, 5).join(" | "));
   const lost = there ? T.LANGS.flatMap(l => ["shared", "server"].concat(pages.map(p => p.replace(/\.html$/, "").replace(/\//g, "-"))).filter(n => !fs.existsSync(path.join(DICT, l, n + ".json"))).map(n => l + "/" + n)) : [];
   check("D3 every page's dictionary is there in every language, with the shared one and the server's", lost.length === 0, lost.join(", "));

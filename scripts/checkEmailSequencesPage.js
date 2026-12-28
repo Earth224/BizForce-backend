@@ -619,7 +619,7 @@ const movesIn = (rowHtml) => (rowHtml.match(/data-es-move="([a-z]+)"/g) || []).m
     const labels = [["Enrolled now", result2.enrolled], ["Already enrolled", result2.already_enrolled],
       ["Skipped — consent not confirmed", result2.skipped_not_confirmed], ["Skipped — consent could not be read", result2.skipped_unreadable]];
     labels.forEach(([label, v]) => check("after approval: " + label + " " + v,
-      h.includes('<span class="pf-label">' + label + '</span><span class="pf-value">' + v + '</span>'), label));
+      /* LANGF 2026-12-27: the mark data-i18n-yes draws nothing and is taken out first. BEFORE: no such mark */ h.replace(/ data-i18n-yes/g, "").includes('<span class="pf-label">' + label + '</span><span class="pf-value">' + v + '</span>'), label));
     check("after approval: the counts are not a raw JSON block", !h.includes("&quot;skipped_unreadable&quot;"));
   }
 
