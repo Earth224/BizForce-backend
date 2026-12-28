@@ -677,6 +677,13 @@ function api(method, u, request) {
     // NAMED (Nov 21 2026, P3-2): and PHONE_P32. NAMED (Nov 23 2026, P3-3): and PHONE_P33
   if (APPLANG && p === "/api/user/preferences") return { ok: true, preferences: {}, app_languages_enabled: true, app_language: APPLANG };   // LANG 2026-12-26: PHONE_LANG. BEFORE: the line below only
   if (p === "/api/user/preferences") return { ok: true, preferences: {} };
+  // GIFT 2026-12-28: PHONE_GIFTS=1 adds to these answers exactly what the backend adds with ENABLE_LIVE_GIFTS on: gifts_page on the support
+  // settings, page on the gifts notice, and the Gifts page's own answer. BEFORE (and still without it): {} each.
+  if (process.env.PHONE_GIFTS === "1" && method === "GET") {
+    if (p === "/api/support/me") return { gifts_page: true };
+    if (p === "/api/gifts/recent") return { page: true };
+    if (p === "/api/live-gifts/page") return { on: true, zone: "America/Los_Angeles", today: "2026-12-28", tiles: { usd: { today: "$25", week: "$25", all: "$65" }, bizcash: { today: 250, week: 250, all: 250 } }, waiting: [], days: [], streams: [], senders: [] };
+  }
   if (method !== "GET") return { ok: true };
   return {};
 }

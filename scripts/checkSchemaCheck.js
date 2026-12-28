@@ -47,6 +47,7 @@
      column-42703-ignored        NAMED (CB6): a 42703 answer is treated as an ordinary error
 */
 "use strict";
+process.env.ENABLE_LIVE_GIFTS = "true";   // GIFT 2026-12-28: every table is in this check's world, the switched one (live_gift_claims) too. BEFORE: no such switch
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
@@ -119,7 +120,8 @@ const realRequire = Module.createRequire(path.join(REPO, "server.js"));
 function compile(src, file, map) {
   const m = { exports: {} };
   const fn = vm.compileFunction(src, ["module", "exports", "require"], { filename: path.join(REPO, file) });
-  fn(m, m.exports, function (r) { return Object.prototype.hasOwnProperty.call(map, r) ? map[r] : realRequire(r); });
+  // GIFT 2026-12-28: the library beside it (which table belongs to a switch), from lib/. BEFORE: only what the map holds and the repo's root
+  fn(m, m.exports, function (r) { return Object.prototype.hasOwnProperty.call(map, r) ? map[r] : realRequire(r === "./liveGiftClaims" ? "./lib/liveGiftClaims" : r); });
   return m.exports;
 }
 // A fresh schemaCheck module is a fresh process: its boot flag and remembered raises start empty.

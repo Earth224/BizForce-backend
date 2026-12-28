@@ -20,7 +20,8 @@ if (require.main === module && !process.execArgv.includes("--expose-internals"))
 }
 const FE = process.env.BIZFORCE_FRONTEND_DIR || path.resolve(__dirname, "../../../BizForce-fronyend"), OUT = path.join(FE, "css/bf-rtl.css");
 const NOT = /^(lessons|privacy|terms|google\w+)\.html$|^scripts\/i18n\.js$|^css\/bf-rtl\.css$/, HOLE = "\uE000";
-const KEEP = /\.bfm-(gn|note|icon)|\.bbx|#bbx|\.cover-|#cover|\.wrap-(thumb|tile-art)|\.editor|#editor|crop|\.orbit|#orbit|\.cel-|#cel|sigil|natal|zodiac|constell|\.star\b|-star\b|shoot|comet|\.mist|#tmx-(root|mist|star|orb)|\.trim|\.spine|\.safe|\.bfst-(el|stage|media)|\.bfid-|\.card-(preview|face|front|back|video|photo|qr|texture|gradient|contact|name|job|tagline|company|glass)|\.bizcard|body::(before|after)|#p[A-Z]|gridstack|canvas|scrollbar|marquee|ticker/i;
+// GIFT 2026-12-28: + .bfgx, the gifts' effects: placed by hand, their one Arabic rule is their own (.is-rtl). BEFORE: not there
+const KEEP = /\.bfgx[ .{]|\.bfgx$|\.bfm-(gn|note|icon)|\.bbx|#bbx|\.cover-|#cover|\.wrap-(thumb|tile-art)|\.editor|#editor|crop|\.orbit|#orbit|\.cel-|#cel|sigil|natal|zodiac|constell|\.star\b|-star\b|shoot|comet|\.mist|#tmx-(root|mist|star|orb)|\.trim|\.spine|\.safe|\.bfst-(el|stage|media)|\.bfid-|\.card-(preview|face|front|back|video|photo|qr|texture|gradient|contact|name|job|tagline|company|glass)|\.bizcard|body::(before|after)|#p[A-Z]|gridstack|canvas|scrollbar|marquee|ticker/i;
 const BRAND = /brand|logo|wordmark|title-name/i;
 
 /* ── reading css ── */

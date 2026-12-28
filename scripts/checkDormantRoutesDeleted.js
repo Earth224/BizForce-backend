@@ -695,6 +695,8 @@ const ADDED = [
   ["post", "/api/stories/:id/answer"],                            // SNH 2026-12-25, sign-in, switch: Stories (746 -> 747)
   ["post", "/api/stories/:id/archive"],                           // SNH 2026-12-25, sign-in, switch: Stories (747 -> 748)
   ["delete", "/api/stories/:id"],                                 // SNH 2026-12-25, sign-in, switch: Stories (748 -> 749)
+  // GIFT 2026-12-28: Live gifts in USD (lib/liveGiftClaims.js), all sign-in, 404 while ENABLE_LIVE_GIFTS is off (758 -> 763)
+  ["get", "/api/live-gifts/page"], ["get", "/api/live/:id/gift-sheet"], ["post", "/api/live/:id/gift-claims"], ["get", "/api/live/:id/gift-claims"], ["post", "/api/live/:id/gift-claims/:claimId/decide"],
   ["get", "/api/app-languages"],                                  // LANG 2026-12-26, public: whether the app is offered in other languages (757 -> 758)
   ["get", "/api/signal-lift"],                                    // SL 2026-12-26, sign-in: the member's own Signal Lift switches (752 -> 753)
   ["put", "/api/signal-lift"],                                    // SL 2026-12-26, sign-in, paid: the same, saved (753 -> 754)

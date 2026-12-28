@@ -9540,6 +9540,23 @@ function usdClaimDeps() {
     return supportLinks.publicLinks(got.row && got.row.links).map(function (l) { return l.provider; });
   } });
 }
+/* GIFT 2026-12-28: ANIMATED GIFTS IN REAL USD AND THE HOST'S GIFTS PAGE (lib/liveGiftClaims.js, migration 244, ENABLE_LIVE_GIFTS). The
+   money goes straight to the host; a gift plays only once the host says it arrived. The older gifts routes above, the support bag and
+   the BizCash tips are unchanged. A host whose support page is off shows no wallets here, as in the bag. BEFORE: no such routes. */
+function giftClaimDeps() {
+  return Object.assign(liveDeps(), { usdLinks: async function (userId) {
+    const got = await readMemberSupport(userId);
+    return supportLinks.pageIsOn(got.row) ? supportLinks.publicLinks(got.row && got.row.links) : [];
+  } });
+}
+app.get("/api/live-gifts/page", requireAuth, postRoute(async function (req) {
+  const GC = require("./lib/liveGiftClaims");
+  return GC.page(giftClaimDeps(), req.user.id, GC.enabled() ? await sbMemberZone(req.user.id) : "UTC");
+}));
+app.get("/api/live/:id/gift-sheet", requireAuth, postRoute(function (req) { return require("./lib/liveGiftClaims").sheet(giftClaimDeps(), req.user.id, req.params.id); }));
+app.post("/api/live/:id/gift-claims", requireAuth, postTipLimiter, postRoute(function (req) { return require("./lib/liveGiftClaims").claim(giftClaimDeps(), liveHub, req.user.id, req.params.id, req.body); }));
+app.get("/api/live/:id/gift-claims", requireAuth, postRoute(function (req) { return require("./lib/liveGiftClaims").pending(giftClaimDeps(), liveHub, req.user.id, req.params.id); }));
+app.post("/api/live/:id/gift-claims/:claimId/decide", requireAuth, postRoute(function (req) { return require("./lib/liveGiftClaims").decide(giftClaimDeps(), liveHub, req.user.id, req.params.id, req.params.claimId, req.body); }));
 app.post("/api/live/:id/usd-claims", requireAuth, postTipLimiter, postRoute(function (req) { return require("./lib/usdClaims").claim(usdClaimDeps(), liveHub, req.user.id, req.params.id, req.body); }));
 app.get("/api/live/:id/usd-claims", requireAuth, postRoute(function (req) { return require("./lib/usdClaims").pending(usdClaimDeps(), liveHub, req.user.id, req.params.id); }));
 app.post("/api/live/:id/usd-claims/:claimId/decide", requireAuth, postRoute(function (req) { return require("./lib/usdClaims").decide(usdClaimDeps(), liveHub, req.user.id, req.params.id, req.params.claimId, req.body); }));
@@ -51046,7 +51063,7 @@ app.get("/api/support/me", requireAuth, async function (req, res, next) {
     if (prof.error) throw prof.error;
     // PIFX 2026-12-21: + accept_bizcash and gift_sounds (extras_unavailable until 232 runs). BEFORE: without them
     const ex = await readSupportExtras(req.user.id);
-    return res.json(Object.assign(ownSupportAnswer(got.row, prof.data && prof.data.username), { accept_bizcash: ex.accept_bizcash, gift_sounds: ex.gift_sounds, extras_unavailable: !!ex.missing }));
+    return res.json(Object.assign(ownSupportAnswer(got.row, prof.data && prof.data.username), { accept_bizcash: ex.accept_bizcash, gift_sounds: ex.gift_sounds, extras_unavailable: !!ex.missing }, require("./lib/liveGiftClaims").enabled() ? { gifts_page: true } : {} /* GIFT 2026-12-28: the "Gifts" row, only while ENABLE_LIVE_GIFTS is on. BEFORE: without it */));
   } catch (error) { next(error); }
 });
 
@@ -51099,7 +51116,7 @@ app.put("/api/support/me", requireAuth, async function (req, res, next) {
     if (body.gift_sounds !== undefined) exRow.gift_sounds = body.gift_sounds;
     if (Object.keys(exRow).length) { const w = await supabase.from("member_support").update(exRow).eq("user_id", req.user.id); if (w.error) exMissing = true; }
     const ex2 = await readSupportExtras(req.user.id);
-    return res.json(Object.assign(ownSupportAnswer(saved.data, prof.data && prof.data.username), { accept_bizcash: ex2.accept_bizcash, gift_sounds: ex2.gift_sounds, extras_unavailable: exMissing || !!ex2.missing }));
+    return res.json(Object.assign(ownSupportAnswer(saved.data, prof.data && prof.data.username), { accept_bizcash: ex2.accept_bizcash, gift_sounds: ex2.gift_sounds, extras_unavailable: exMissing || !!ex2.missing }, require("./lib/liveGiftClaims").enabled() ? { gifts_page: true } : {} /* GIFT 2026-12-28: as in the read above. BEFORE: without it */));
   } catch (error) { next(error); }
 });
 

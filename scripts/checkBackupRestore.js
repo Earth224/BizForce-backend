@@ -48,6 +48,7 @@
    ERROR, never a catch.
    ══════════════════════════════════════════════════════════════════════════ */
 
+process.env.ENABLE_LIVE_GIFTS = "true";   // GIFT 2026-12-28: every table is in this check's world, the switched one (live_gift_claims) too. BEFORE: no such switch
 const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
@@ -315,7 +316,7 @@ function emptyTarget() {
   for (const t of LIVE) db[t] = [];
   return db;
 }
-const baseEnv = () => ({ BACKUP_ENCRYPTION_KEY: KEY_B64, BACKUP_EMAIL_TO: "owner@example.test", RESEND_API_KEY: RESEND_SECRET,
+const baseEnv = () => ({ ENABLE_LIVE_GIFTS: "true", /* GIFT 2026-12-28: so live_gift_claims is drilled too. BEFORE: no such switch */ BACKUP_ENCRYPTION_KEY: KEY_B64, BACKUP_EMAIL_TO: "owner@example.test", RESEND_API_KEY: RESEND_SECRET,
   SUPABASE_SERVICE_KEY: SERVICE_SECRET, SUPABASE_URL: PROD_URL, RAILWAY_GIT_COMMIT_SHA: "abc1234def5678" });
 
 async function backUp(db, opts) {

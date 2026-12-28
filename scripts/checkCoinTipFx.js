@@ -1,5 +1,6 @@
 "use strict";
 // LANG 2026-12-26: sw.js SHELL_REV "la1" (the app's languages). BEFORE: "sl1"
+// GIFT 2026-12-28: sw.js SHELL_REV "gf1" (live gifts). BEFORE: "lf1"
 // LANGF 2026-12-27: sw.js SHELL_REV "lf1" (the last of the app's own words). BEFORE: "la1"
 // SL 2026-12-26: sw.js SHELL_REV "sl1" (Signal Lift on your own posts and in Settings). BEFORE: "pol1"
 // POL 2026-12-25: sw.js SHELL_REV "pol1" (the loading screen, the header photo, the theme, the profile's Side look, the help card). BEFORE: "snh1"
@@ -129,7 +130,7 @@ function statics() {
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
   // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-  check("S5. sw.js SHELL_REV \"lf1\" and every new file precached", /\nvar SHELL_REV = "lf1";/.test(sw) && want.every(f => has(sw, "\"" + f + "\"")), J(want.filter(f => !has(sw, "\"" + f + "\""))));
+  check("S5. sw.js SHELL_REV \"gf1\" and every new file precached", /\nvar SHELL_REV = "gf1";/.test(sw) && want.every(f => has(sw, "\"" + f + "\"")), J(want.filter(f => !has(sw, "\"" + f + "\""))));
   check("S6. the effect's layer: page-only, over the whole Live screen (z-index 19, under the Tools dim's 20 and the sheets), and nothing in it takes a tap",
     has(B, "\"#bflv .bflv-fx{position:absolute;inset:0;z-index:19;pointer-events:none;overflow:hidden}\",") && has(B, "\"#bflv .bflv-fx *{pointer-events:none}\",") &&
     has(B, "if (!layer) { layer = document.createElement(\"div\"); layer.className = \"bflv-fx\"; layer.setAttribute(\"aria-hidden\", \"true\"); r.appendChild(layer); }"));

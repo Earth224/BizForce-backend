@@ -67,7 +67,10 @@ const EXEMPT = {
   // NAMED (Nov 29 2026, CB3): Moderation's Disputes tab (CB3ModDispute) names a disputed order's amount in BFC. It is the
   // owner's page (requireAdmin), reads no balance and calls no BFC route (callsBfcRoute is false: /api/admin/disputes); the
   // buyer and seller see the notice on order.html, where the refund lands.
-  "moderation.html": "the owner's page; names a disputed order's amount in BFC, reads no balance and calls no BFC route"
+  "moderation.html": "the owner's page; names a disputed order's amount in BFC, reads no balance and calls no BFC route",
+  // GIFT 2026-12-28: the host's Gifts page (spec-25, copied exactly) counts the BizCash tips already received, read-only. It shows no
+  // balance, moves no BFC and calls no BFC route (/api/live-gifts/page); the sender saw the notice where the tip was sent. BEFORE: no such page
+  "gifts.html": "counts the BizCash tips received; it reads no balance and moves no BFC"
 };
 /* Routes where BFC is earned, sent, spent or shown. */
 const BFC_ROUTE = /\/api\/(wallet|marketplace|purchases|crowdfunding|certifications\/award)\b/;

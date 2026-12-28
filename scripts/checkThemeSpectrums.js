@@ -558,6 +558,10 @@ function allowedAt(f, t, i) {
   /* SNH 2026-12-25: "SNH Safety log, help card and Stories: owner approved Dec 25 2026". The three new files keep the approved values of spec-21
      and spec-11 exactly, as the block says (copy them exactly). BEFORE: no such files. */
   if (/^(?:safety-log\.html|scripts\/bf-help\.js|scripts\/bf-stories\.js)$/.test(f)) return "SNH Safety log, help card and Stories: owner approved Dec 25 2026";
+  /* GIFT 2026-12-28: "GIFT live gifts: owner approved Dec 28 2026". The gift sheet, the effects and the Gifts page keep the approved values of spec-25
+     and its effects code exactly, as the block says (copy them exactly); focus rings are the theme's accent. Limited to these three new files.
+     BEFORE: no such files. */
+  if (/^(?:gifts\.html|scripts\/bf-live-gifts\.js|css\/bf-live-gifts\.css)$/.test(f)) return "GIFT live gifts: owner approved Dec 28 2026";
   /* ACT 2026-12-22: "ACT Activate card: owner approved Dec 22 2026". The ACTIVATE BIZFORCE card keeps the owner's approved
      spec-16a (style A, ring only) and spec-16b values exactly (the #4ADEB0, #22D3EE and #7C5CFF ring and buttons, the cyan
      NEXT STEP label, the LIVE pill, the agent dots, the chips, the red alert, the light-ring burst), whatever the member's

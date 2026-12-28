@@ -459,7 +459,9 @@ const stubModel = (text) => async () => ({ text, model: "stub" });
   check("M6. an unsubscribed member is answered 402 by the gate both MONEY NOW routes carry, and never reaches them",
     gres.statusCode === 402 && !nextCalled && routeHas("app.get(\"/api/money-now\", requireAuth, requireActiveSubscription, async function") &&
     routeHas("app.post(\"/api/money-now/start\", requireAuth, requireActiveSubscription, async function"), gres.statusCode + " " + nextCalled);
-  const weekStart = MONEY_MOD.weekStartOf(NOW);
+  /* GIFT 2026-12-28: checkStageA.js moves follow the current week. BEFORE: fixed to the week of December 21.
+     The app's own weekStartOf with no date, the way memberWeek calls it for the route. */
+  const weekStart = MONEY_MOD.weekStartOf();
   const sdb = fakeDb({ money_now_member: [{ user_id: MEMBER, week_start: weekStart, gap_cents: null, moves: [{ title: "Post the bundle", agent_type: "social", why: "w", estimate_cents: null, estimate_label: "estimate not available" }] }], agent_proposals: [] });
   const startStub = anthropicStub();
   const start = route("post", "/api/money-now/start", sdb, { Anthropic: startStub.Anthropic });

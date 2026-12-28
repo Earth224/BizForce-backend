@@ -190,6 +190,11 @@ const EXTRA = ("January February March April May June July August September Octo
    so nothing of the sentence is left inside a slot. BEFORE: "Change {0} {1} in your {2}store": "price" stayed English and the store's name stood in the wrong place. */
 ["price", "stock"].forEach(w => ["", "Shopify ", "WooCommerce ", "Etsy ", "Amazon "].forEach(p => EXTRA.push("Change {0} " + w + " in your " + p + "store from {1} to {2}"))); EXTRA.push("Change {0} stock in your Shopify store from {1} to {2} at {3}");
 
+/* GIFT 2026-12-28: a gift's chat line comes from the server whole (lib/liveGiftClaims.js), with its name inside. BEFORE: neither was known */
+EXTRA.push("sent {0} ({1})", "sent {0} x{1} ({2})");
+/* GIFT 2026-12-28: the eight gifts' names are names: never translated, so never sent. BEFORE: there were none */
+const GIFTS = ["Spark", "Black Opal", "Orbit", "Gold Crown", "Pyramid", "Black Sun", "BLACK SUN", "Phoenix", "Cash Blaster"], GIFTS_IN = "scripts/bf-live-gifts.js";
+
 /* ── the files ── */
 const problems = [];
 function listed(dir, exts) { return cp.execFileSync("git", ["-C", dir, "ls-files", "--cached", "--others", "--exclude-standard"], { encoding: "utf8", maxBuffer: 64 << 20 }).split("\n").filter(f => exts.test(f) && fs.existsSync(path.join(dir, f))); }
@@ -207,6 +212,7 @@ function run() {
   ["server.js"].concat(fs.readdirSync(path.join(REPO, "lib")).filter(f => /\.js$/.test(f)).map(f => "lib/" + f)).forEach(f => script(fs.readFileSync(path.join(REPO, f), "utf8"), "backend/" + f, true));
   require(path.join(REPO, "lib/appLanguages.js")).RESET_SENTENCES.forEach(s => { if (!found.has(s)) found.set(s, new Set()); found.get(s).add("backend/lib/appLanguages.js"); });
   EXTRA.forEach(s => { if (!found.has(s)) found.set(s, new Set(["scripts/bf-hq.js"])); });
+  GIFTS.forEach(n => { const f = found.get(n); if (f && f.delete(GIFTS_IN) && !f.size) found.delete(n); });     // GIFT 2026-12-28: kept only where another file says the word
   const strings = [...found].map(([en, f]) => ({ en, files: [...f].sort(), slots: (en.match(/\{\d+\}/g) || []).length })).sort((a, b) => (a.en < b.en ? -1 : 1));
   return { strings, pages, problems: problems.slice() };
 }
