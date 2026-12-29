@@ -17,6 +17,9 @@ const MUTATIONS = {
   "bag-free-members": [["@lib/liveRoom.js", 'if (body.on && (await tierOf(deps, userId)) !== "member") return fail(403, MESSAGES.bagPaid, "not_paid");', ""]],
   "bag-anyone": [["@lib/liveRoom.js", 'if (s.host_id !== userId) return fail(403, MESSAGES.bagHost, "not_host");', ""]],
   "bag-event-ignored": [[LIVEJS, 'if (type === "bag") { bagSet(d && d.bag); return; }', 'if (type === "bag") { return; }']],
+  /* FIX1 2026-12-28: the host's bag by default, and their tap opens their Gifts. BEFORE: neither */
+  "bag-not-by-itself": [[LIVEJS, 'if (type === "hello" && d && !d.bag && C.host) bagDefault(C, d.you || C.me);', '']],
+  "host-tap-on-screen": [[LIVEJS, 'onHostTap: giftsSheet });', 'onHostTap: pinSheet });']],
   "bag-over-buttons": [[LBAG, "function clear(x, y, bl) { var b = box(x, y); return !bl.some(function (k) { return hit(b, k); }); }", "function clear(x, y, bl) { return true; }"]],
   "bag-place-forgotten": [[LBAG, "var p = within(M.x + d[0], M.y + d[1]); put(p[0], p[1]); keep();", "var p = within(M.x + d[0], M.y + d[1]); put(p[0], p[1]);"]],
   "click-eaten-forever": [[LBAG, "function eat() { b.__noClick = true; clearTimeout(b.__eatT); b.__eatT = setTimeout(function () { b.__noClick = false; }, 450); }", "function eat() { b.__noClick = true; }"]],
@@ -50,20 +53,24 @@ const sleep = P.sleep;
       await h.evaluate(() => { const t = document.querySelector("[data-lv=product]"); if (t) t.click(); }); await h.waitForSelector("[data-lv=bagtoggle]", { timeout: 6000 }).catch(() => null); };
     await openPin();
     const row = await h.evaluate(() => { const sw = document.querySelector("[data-lv=bagtoggle]"), r = sw && sw.closest(".bflv-lrow"); return { t: r && r.textContent.replace(/\s+/g, " "), role: sw && sw.getAttribute("role"), on: sw && sw.getAttribute("aria-checked"), head: (document.querySelector(".bflv-sheet h2") || {}).textContent }; });
-    await h.click("[data-lv=bagtoggle]");
+    /* FIX1 2026-12-28: it is on by itself; the switch turns it off, and on again. BEFORE: off at first */
+    const swIs = v => h.waitForFunction(v => { const b = document.querySelector("[data-lv=bagtoggle]"); return b && !b.disabled && b.getAttribute("aria-checked") === v && !!document.querySelector("#bflvBag") === (v === "true"); }, v, { timeout: 8000 }).then(() => true, () => false);
+    await h.click("[data-lv=bagtoggle]"); const wentOff = await swIs("false");
+    await h.click("[data-lv=bagtoggle]"); await swIs("true");
     await h.waitForSelector("#bflvBag", { timeout: 15000 }).catch(() => null);
     const hostBag = await h.evaluate(() => ({ bag: !!document.querySelector("#bflvBag"), on: (document.querySelector("[data-lv=bagtoggle]") || {}).getAttribute && document.querySelector("[data-lv=bagtoggle]").getAttribute("aria-checked") }));
-    check("L2a. Pin product opens with \"On screen\": Show my donation bag, PAID, a switch, off at first",
-      /On screen/.test(row.head || "") && /Show my donation bag/.test(row.t || "") && /PAID/.test(row.t || "") && row.role === "switch" && row.on === "false", J(row));
-    check("L2b. turning it on shows the bag on the host's screen and the switch says on", hostBag.bag && hostBag.on === "true", J(hostBag));
+    check("L2a. Pin product opens with \"On screen\": Show my donation bag, PAID, a switch, on by itself while the Support page is on",
+      /On screen/.test(row.head || "") && /Show my donation bag/.test(row.t || "") && /PAID/.test(row.t || "") && row.role === "switch" && row.on === "true", J(row));
+    check("L2b. the switch takes the bag away and brings it back, and says so", wentOff && hostBag.bag && hostBag.on === "true", J(hostBag));
     const angle = (await P.R.bag(D, HUB, ME, S1, { on: true })).body.bag.angle;
     check("L1b. on gives one of the three angles, the same each time", P.R.BAG_ANGLES.indexOf(angle) !== -1 && P.R.BAG_ANGLES.length === 3, J([angle, P.R.BAG_ANGLES]));
     await h.keyboard.press("Escape"); await sleep(300);
     await h.evaluate(() => { const s = document.querySelector(".bflv-sheet"); if (s) document.querySelector(".bflv-dim").click(); });
     await sleep(300);
     await h.evaluate(() => document.querySelector("#bflvBagBtn").click()); await sleep(700);   // a click without a pointer opens at once
-    const hostTap = await h.evaluate(() => !!document.querySelector("[data-lv=bagtoggle]"));
-    check("L2c. the host's tap on the bag opens the On screen sheet", hostTap);
+    /* FIX1 2026-12-28: the host's own Gifts, over the Live. BEFORE: the On screen sheet */
+    const hostTap = await h.waitForFunction(() => { const f = document.getElementById("bflvGv"); return !!(f && f.offsetHeight > 100 && document.getElementById("bflvStage")); }, null, { timeout: 9000 }).then(() => true, () => false);
+    check("L2c. the host's tap on the bag opens their Gifts over the Live, which goes on", hostTap);
     await h.evaluate(() => { const d = document.querySelector(".bflv-dim"); if (d) d.click(); }); await sleep(300);
 
     /* L3 to L5: a viewer */

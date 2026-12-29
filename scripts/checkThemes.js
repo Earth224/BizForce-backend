@@ -234,7 +234,7 @@ ALL_PAGES.forEach(f => { FILES[f] = frontFile(f); });
 /* POL 2026-12-25: POL's named hunks in dashboard.html and scripts/termaximus-guide.js (the switch's two off tokens, the Guide tab's fall back to
    the accents, the header photo) are undone first, each found exactly once; what they do is checked in a browser by checkPolPages part T.
    BEFORE: both files as they are. */
-JSON.parse(fs.readFileSync(path.join(REPO, "scripts/checkAppShell.pol.json"), "utf8")).forEach(([f, a, b]) => {
+/* FIX1 2026-12-28: FIX1's hunks undone first (proven to undo to 97000bc). BEFORE: POL's first */ JSON.parse(fs.readFileSync(path.join(REPO, "scripts/checkAppShell.fix1.json"), "utf8")).concat(JSON.parse(fs.readFileSync(path.join(REPO, "scripts/checkAppShell.pol.json"), "utf8"))).forEach(([f, a, b]) => {
   if (FILES[f] === undefined || FILES[f].split(a).length !== 2) { console.log("    FAIL  a POL hunk is not found exactly once in " + f); process.exit(1); }
   FILES[f] = FILES[f].split(a).join(b);
 });
@@ -1474,7 +1474,7 @@ async function elements() {
     resolved4d(pick(FILES[SETTINGS], /^\.brand-badge$/)) === pick(setWas, /^\.brand-badge$/) && resolved4d(pick(FILES[SETTINGS], /^\.btn$/)) === pick(setWas, /^\.btn$/) &&
     pick(setWas, /^\.btn$/).length > 0);
   const oldMist = gitShow(ELEMENTS_BEFORE, PRESENCE) || "", oldGuide = gitShow(ELEMENTS_BEFORE, GUIDE) || "";
-  check("H3. the mist's and the chat glow's CSS, resolved, is exactly today's (scripts/termaximus-presence.js)", !!styleArray(oldMist) && resolved4d(styleArray(FILES[PRESENCE]) || "") === withoutOwnScrollbars(styleArray(oldMist)));   // NAMED (Block 4d): BEFORE unthemed(), AFTER resolved4d(); NAMED (boombox-mixer): the old text without its own scrollbars
+  check("H3. the mist's and the chat glow's CSS, resolved, is exactly today's (scripts/termaximus-presence.js)", !!styleArray(oldMist) && resolved4d(styleArray(/* FIX1 2026-12-28: the chat X's 44 px tap area (no colour) set aside. BEFORE: the file as it is */ FILES[PRESENCE].replace(/\r/g, "").replace(/    \/\* FIX1 2026-12-28: the X answers[\s\S]*?inset: -14px -16px -14px -6px; \}",\n/, "")) || "") === withoutOwnScrollbars(styleArray(oldMist)));   // NAMED (Block 4d): BEFORE unthemed(), AFTER resolved4d(); NAMED (boombox-mixer): the old text without its own scrollbars
   // NAMED (Nov 22 2026, FX3): BEFORE the guide's CSS went through withoutPhoneGuideButton alone. AFTER first withoutFx3Guide
   // (e3e8ce0's book button, sheet and S2 rule put back, word for word, over FX3's one NAMED block), then the same.
   const headGuide = styleArray(gitShow("e3e8ce0", GUIDE) || "");

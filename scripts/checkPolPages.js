@@ -59,7 +59,8 @@ const MUTATIONS = {
   "f-bizcash-to-all": [[SH, `if (owner && state.member === true && typeof s.bizcash`, `if (typeof s.bizcash`]],
   "f-side-small": [[SH, `margin-bottom:26px;width:128px;height:128px}`, `margin-bottom:26px;width:92px;height:92px}`]],
   "f-side-name-twice": [[SH, `    "html[data-pd-layout=side] .pfs-title{visibility:hidden}",\n`, ``]],
-  "f-side-faded": [[SH, `-webkit-mask-image:none;mask-image:none}`, `}`]],
+  /* FIX1 2026-12-28: the owner: the fade stays in every layout. BEFORE: "f-side-faded", Side had none */
+  "f-side-hard": [[SH, `.pfs-banner{height:calc(170px + env(safe-area-inset-top, 0px))}`, `.pfs-banner{height:calc(170px + env(safe-area-inset-top, 0px));mask-image:none}`]],
   "f-blank-empty": [[SH, `background:linear-gradient(180deg,#0d1124,#070913);pointer-events:none}`, `pointer-events:none}`]],
   "f-stats-spread": [[SH, `    "html[data-pd-layout=side] .pfs-stats>li{flex:0 0 auto}",\n`, ``]],
   "f-old-names": [[ST, `data-v="false">Banner</button>`, `data-v="false">Show banner</button>`]],
@@ -321,7 +322,7 @@ const themeState = theme => ({ themes: [{ id: "th-1", name: "Mine", theme }], de
       if (layout === "center") {
         check("F3. " + at + "the photo in the middle at 92 px, the name above it", m.av.w === 92 && Math.abs(m.av.x + 46 - 195) <= 1 && m.title === "visible" && !m.side, J(m)); if (!blank) base[who] = m; else check("F4. " + at + "everything else stands where it did with a banner", J([m.av, m.stats]) === J([base[who].av, base[who].stats]), J([m.av, base[who].av]));
       } else {
-        check("F5. " + at + "spec-22's Side: the photo 128 px at the right over the bottom of a 170 px top, the name 30 px at the left under it, no name in the top row", m.av.w === 128 && m.av.r === 374 && m.av.y === 112 && m.av.b === 240 && m.title === "hidden" && m.name.x === 16 && m.font === "30px" && m.name.r <= m.av.x && m.handle.b <= 268 && m.name.y >= 170 && (blank ? parseFloat(m.panel.h) === 170 : m.banner.b === 170 && m.mask === "none"), J(m));
+        check("F5. " + at + "spec-22's Side: the photo 128 px at the right over the bottom of a 170 px top, the name 30 px at the left under it, no name in the top row", m.av.w === 128 && m.av.r === 374 && m.av.y === 112 && m.av.b === 240 && m.title === "hidden" && m.name.x === 16 && m.font === "30px" && m.name.r <= m.av.x && m.handle.b <= 268 && m.name.y >= 170 && (blank ? parseFloat(m.panel.h) === 170 : m.banner.b === 170 && /linear-gradient/.test(m.mask)), J(m));
         check("F6. " + at + "the counts from the left, 22 px apart, 21 px numbers", m.stats[0].x === 16 && m.num === "21px" && m.stats[m.stats.length - 1].x < 300 && (who === "visitor" || m.gold === "rgb(242, 196, 107)"), J(m.stats));
       }
       check("F7. " + at + (blank ? "the plain dark top, no banner picture" : "the banner picture"), blank ? !m.banner && !!m.panel && /13, 17, 36.*7, 9, 19/.test(m.panel.img) : !!m.banner && !m.panel, J([m.banner, m.panel]));

@@ -3,7 +3,7 @@
    checkSignalLiftPages.js - SL 2026-12-26: Signal Lift on the pages, in headless Chromium over the in-memory world
    (scripts/_pifxWorld.js) and the real lib/signalLift.js. BEFORE: none.
 
-     F  your own post: the gear, Reach and its ring, the Reach sheet and every way to close it, the toasts; nobody else's post
+     F  your own post: no gear (FIX1 2026-12-28, the owner; BEFORE: the gear), Reach and its ring, the Reach sheet and every way to close it, the toasts; nobody else's post
      G  where they sit: on phones and a desktop, over nothing else
      S  Settings: the switches, the chips, a free account, a save that fails, before migration 242
      K  the legal footer under the content on reset-password, verify-email and vitality on phones
@@ -30,11 +30,8 @@ const MUTATIONS = {
   "f-notice-unread": [[FD, `call("PUT", "/api/notifications/" + encodeURIComponent(x.id) + "/read")`, `Promise.resolve()`]],
   "f-old-notice": [[FD, `return v.read !== true && (v.type`, `return (v.type`]],
   "f-no-own-tap": [[FD, `if (on) liftOwnTap(id, kind);`, ``]],
-  "g-gear-on-rail": [[FD, `    "@media (max-height:760px){.bfp-feed.is-full .bfsl-gear{right:80px}}",\n`, ``]],
-  "g-gear-on-menu": [[FD, `.bfsl-gear{position:absolute;top:14px;right:62px;`, `.bfsl-gear{position:absolute;top:14px;right:14px;`]],
-  "g-name-under-gear": [[FD, `    ".bfp-feed:not(.is-full) .bfp-post.has-lift .bfp-who{padding-right:48px}",\n`, ``]],
-  "g-gear-oval": [[FD, `height:40px;min-width:40px;min-height:40px;`, `height:40px;`]],
-  "g-small-tap": [[FD, `    ".bfsl-gear::before{content:\\"\\";position:absolute;inset:-3px}",\n`, ``]],
+  "f-gear-back": [[FD, `if (liftOwn(p)) liftMount(el);`, `if (liftOwn(p)) { liftMount(el); el.insertAdjacentHTML("beforeend", '<a class="bfsl-gear">x</a>'); }`]],   // FIX1 2026-12-28: BEFORE: five mutations of the gear's place and size
+  "g-reach-off": [[FD, `height:38px;min-height:38px;margin:0;padding:0 14px 0 6px;`, `height:38px;margin:0;padding:0 14px 0 6px;`]],
   "s-switch-tall": [[SL, `height:30px;min-height:30px;margin:0;padding:0;`, `height:30px;margin:0;padding:0;`]],
   "s-switch-tap": [[SL, `    ".sl-sw::before{content:\\"\\";position:absolute;inset:-7px 0}",\n`, ``]],
   "s-free-can": [[SL, `state.paid === true && state.ready === true, open`, `state.ready === true, open`]],
@@ -130,9 +127,7 @@ FILES["__feed.html"] = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta n
     world({ young: 2 });
     let p = await feed([shown(MINE), shown(THEIRS, { mine: false, author: { id: OTHER, name: "Lee Ceramics", username: "lee" } }), shown(WAITING, { status: "pending" })]);
     const has = await p.evaluate(() => Array.from(document.querySelectorAll(".bfp-post")).map(x => [x.querySelectorAll(".bfsl-gear").length, x.querySelectorAll(".bfsl-reach").length]));
-    check("F1. the gear and Reach are on your own published post only: not a member's, not one waiting for review", J(has) === J([[1, 1], [0, 0], [0, 0]]), J(has));
-    const gear = await p.evaluate(() => { const g = document.querySelector(".bfsl-gear"); return [g.getAttribute("href"), g.getAttribute("aria-label")]; });
-    check("F2. the gear opens Signal Lift in Settings", J(gear) === J(["/settings.html#signal-lift", "Open Signal Lift settings"]), J(gear));
+    check("F1. Reach is on your own published post only: not a member's, not one waiting for review; and no post has a gear", J(has) === J([[0, 1], [0, 0], [0, 0]]), J(has));
     // 12 likes, 2 saves, 1 share, 3 comments; the first two people are a day old: 10 + 0 + 0 + 3 = 13
     const ring = () => p.evaluate(() => Number(document.querySelector(".bfsl-ring").getAttribute("stroke-dashoffset")));
     check("F3. the ring is the real score of 100", await until(async () => Math.abs(await ring() - 69.1 * .87) < .2), await ring());
@@ -189,16 +184,16 @@ FILES["__feed.html"] = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta n
         const others = [].concat(box(".bfp-act"), box(".bfp-rail-av"), box(".bfp-mute"), box(".bfp-menu button"), box(".bfp-text"), [{ s: "name", l: nb.left, t: nb.top, r: nb.right, b: nb.bottom }]);
         const hit = (a, b) => a.l < b.r - .5 && b.l < a.r - .5 && a.t < b.b - .5 && b.t < a.b - .5;
         const out = [];
-        [[".bfsl-gear", box(".bfsl-gear")[0]], [".bfsl-reach", box(".bfsl-reach")[0]]].forEach(([n, b]) => { if (!b) { out.push(n + " missing"); return; } if (b.l < 0 || b.r > innerWidth || b.t < 0) out.push(n + " off the screen"); others.forEach(o => { if (hit(b, o)) out.push(n + " over " + o.s); }); });
+        [[".bfsl-reach", box(".bfsl-reach")[0]]].forEach(([n, b]) => { if (!b) { out.push(n + " missing"); return; } if (b.l < 0 || b.r > innerWidth || b.t < 0) out.push(n + " off the screen"); others.forEach(o => { if (hit(b, o)) out.push(n + " over " + o.s); }); });
         if (document.documentElement.scrollWidth > innerWidth) out.push("the page is wider than the screen");
         return out;
       });
-      check("G1. " + w + " x " + h + (full ? ", full screen" : ", a card") + ": the gear and Reach lie over nothing", r.length === 0, J(r));
+      check("G1. " + w + " x " + h + (full ? ", full screen" : ", a card") + ": Reach lies over nothing", r.length === 0, J(r));
       await shot(p, "post-" + w + "x" + h + (full ? "-full" : "-card"));
       if (h > 640 && (w === 360 || w === 390 || w === 1440) && !full) {
         await p.click(".bfsl-reach"); await until(async () => /of 100/.test(await text(p, "#bfslBody") || ""));
         const q = await p.evaluate(() => { const s = document.querySelector(".bfsl-sheet").getBoundingClientRect(), l = document.querySelector("#bfslBody"); return { h: s.height / innerHeight, bottom: Math.abs(s.bottom - innerHeight) < 1.5, wide: l.scrollWidth <= l.clientWidth, w: s.width }; });
-        if (phone) { const z = await sizes(p, [".bfsl-gear", ".bfsl-reach", ".bfsl-sheet .bfcs-x", "#bfslBody .bfsl-go"]); check("G3. " + w + ": the gear, Reach, X and Open Signal Lift are drawn at the approved sizes and hit at 44 px", J(z.map(x => x[1])) === J([40, 38, 36, 36]) && z[0][0] === 40 && z[2][0] === 36 && z.every(x => x[2] === true), J(z)); }
+        if (phone) { const z = await sizes(p, [".bfsl-reach", ".bfsl-sheet .bfcs-x", "#bfslBody .bfsl-go"]); check("G3. " + w + ": Reach, X and Open Signal Lift are drawn at the approved sizes and hit at 44 px", J(z.map(x => x[1])) === J([38, 36, 36]) && z[1][0] === 36 && z.every(x => x[2] === true), J(z)); }
         await sleep(300); check("G2. " + w + ": the sheet fits: at most 86% high, on the bottom edge, nothing cut at the side", q.h <= .861 && q.wide && q.w <= 480.5, J(q));
       }
     }

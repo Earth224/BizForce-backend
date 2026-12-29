@@ -294,7 +294,7 @@ async function mountExec(o) {
   /* ── T1. the top half ── */
   console.log("\n══ T1. everything around the Command Center is unchanged ══");
   // SNH 2026-12-25: the dashboard's one new line (a paused account's 423 shows the pause card), found once and undone. BEFORE: none
-  const unSnh = t => /* POL 2026-12-25: POL's hunks undone first. BEFORE: SNH's alone */ JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.pol.json"), "utf8")).concat(JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.snh.json"), "utf8"))).filter(x => x[0] === "dashboard.html").reduce((u, [, a, b]) => u.split(a).length === 2 ? u.split(a).join(b) : u + " snh hunk missing", t);
+  const unSnh = t => /* POL 2026-12-25: POL's hunks undone first. BEFORE: SNH's alone */ /* FIX1 2026-12-28: FIX1's hunks undone first (proven to undo to 97000bc). BEFORE: POL's first */ JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.fix1.json"), "utf8")).concat(JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.pol.json"), "utf8"))).concat(JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.snh.json"), "utf8"))).filter(x => x[0] === "dashboard.html").reduce((u, [, a, b]) => u.split(a).length === 2 ? u.split(a).join(b) : u + " snh hunk missing", t);
   // LANG 2026-12-26: the language script's line set aside, there exactly once (scripts/_langTag.js). BEFORE: no such line
   const cur = unSnh(require("./_langTag").strip(FILES[DASH], "dashboard.html"));
   /* NAMED BEFORE → AFTER (Nov 10 2026, orbit top half). BEFORE: one snapshot, everything above the Command Center byte for
