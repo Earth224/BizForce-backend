@@ -1,5 +1,6 @@
 "use strict";
 // LANG 2026-12-26: sw.js SHELL_REV "la1" (the app's languages). BEFORE: "sl1"
+// BAGF 2026-12-28: sw.js SHELL_REV "bg2" (the support bag on a Live reacts only to confirmed USD). BEFORE: "bg1"
 // BAG 2026-12-28: sw.js SHELL_REV "bg1" (the support bag on a Live, real USD only). BEFORE: "gf1"
 // GIFT 2026-12-28: sw.js SHELL_REV "gf1" (live gifts). BEFORE: "lf1"
 // LANGF 2026-12-27: sw.js SHELL_REV "lf1" (the last of the app's own words). BEFORE: "la1"
@@ -698,7 +699,7 @@ async function swRun() {
     // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
     // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
     // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-    check("W4. sw.js SHELL_REV \"bg1\"", /\nvar SHELL_REV = "bg1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW] || ""));
+    check("W4. sw.js SHELL_REV \"bg2\"", /\nvar SHELL_REV = "bg2";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(FILES[SW] || ""));
   }
   const calls = Object.keys(R).filter(k => k[0] === "o").map(k => R[k].modelCalls);
   if (RUN_OR) check("Z1. no request left for any host but this page's server and the API host (answered here); the Oracle answered by the stub only", calls.length === SIZES.length && calls.every(n => n === 6), J(calls));

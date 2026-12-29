@@ -1,5 +1,6 @@
 "use strict";
 // LANG 2026-12-26: sw.js SHELL_REV "la1" (the app's languages). BEFORE: "sl1"
+// BAGF 2026-12-28: sw.js SHELL_REV "bg2" (the support bag on a Live reacts only to confirmed USD). BEFORE: "bg1"
 // BAG 2026-12-28: sw.js SHELL_REV "bg1" (the support bag on a Live, real USD only). BEFORE: "gf1"
 // GIFT 2026-12-28: sw.js SHELL_REV "gf1" (live gifts). BEFORE: "lf1"
 // LANGF 2026-12-27: sw.js SHELL_REV "lf1" (the last of the app's own words). BEFORE: "la1"
@@ -131,7 +132,7 @@ const MUTATIONS = {
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
   // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"bg1\";", "var SHELL_REV = \"scm\";"]]
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"bg2\";", "var SHELL_REV = \"scm\";"]]
 };
 const T = H.setup(__filename, MUTATIONS, [FEED, LIVE, SW, TIPS, SERVER]);
 const { FILES, check, finish, J, has } = T;
@@ -217,7 +218,7 @@ function statics() {
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
   // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-  check("S10. sw.js SHELL_REV \"bg1\"", /var SHELL_REV = "bg1";/.test(FILES[SW] || ""));
+  check("S10. sw.js SHELL_REV \"bg2\"", /var SHELL_REV = "bg2";/.test(FILES[SW] || ""));
   // NAMED (Dec 11 2026, TPB, Fix A): every sheet coin exact. BEFORE (TP) 72, 24 and 18 were drawn from the nearest larger existing files
   const sizes = [...new Set([...c.matchAll(/coinImg\((\d+)\)/g)].map(m => +m[1]))].sort((x, y) => x - y);
   const files = sizes.flatMap(d => [d, 2 * d, 3 * d]), shipped = fs.readdirSync(path.join(FE, "images", "bizcash"));

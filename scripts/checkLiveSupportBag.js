@@ -9,7 +9,14 @@
      B7 a host with no wallet: one line in the note style, nothing to press but Close
      B8 a host whose own Stripe link is set keeps that row, with no greyed one beside it
      B9 Arabic runs right to left
-   PART=360,390,430,1440,X runs parts; MUTATE=<name> runs with one change. SHOTS=<folder> keeps pictures. */
+     BAGF 2026-12-28: R: what the bag reacts to, on a viewer's screen and on the host's (the bag itself is watched: its class, its aura, its motes, its sounds):
+     R1 a BizCash tip lands (its line, its coin effect, the host's chip) and the bag does nothing at all
+     R2 the host's "Gift received" notice, BizCash or USD not confirmed yet, does nothing to the bag
+     R3 a USD donation: nothing while it waits; confirmed, one celebration with the USD sound
+     R4 a USD gift: the same; "Not received": nothing
+     R5 with the confirm switched off, the giver's own "I sent it" does nothing to the bag
+     R6 the three lines in Spanish, Arabic and Chinese
+   PART=360,390,430,1440,X,R runs parts; MUTATE=<name> runs with one change. SHOTS=<folder> keeps pictures. */
 "use strict";
 const path = require("path"), H = require("./_p21Harness"), BG = "scripts/bf-bag.js", LB = "scripts/bf-live-bag.js", LV = "scripts/bf-live.js";
 const MUTATIONS = {
@@ -19,12 +26,17 @@ const MUTATIONS = {
   "390-scrim-behind": [[BG, "scrim.style.zIndex = \"2147483230\";", ""]],
   "390-card-not-greyed": [[BG, "disabled style=\"opacity:.45;cursor:default\"", ""]],
   "X-silent-when-no-wallet": [[BG, "if (!canBC && !canUSD && !o.liveBag) return null;", "if (!canBC && !canUSD) return null;"]],
+  "R-tip-moves-the-bag": [[LV, "if (C.host) tbBc(Number(d.amount) || 0); }", "if (C.host) tbBc(Number(d.amount) || 0); if (window.BFBag) window.BFBag.celebrate(document.getElementById(\"bflvBagBtn\"), \"bc\"); }"]],
+  "R-notice-moves-the-bag": [[LB, "wrap.appendChild(bag);", "bag.setAttribute(\"data-bfbg-own\", \"1\"); wrap.appendChild(bag);"]],
+  "R-report-moves-the-bag": [[LV, "|| 0)) * 100) / 100; }   // BAGF 2026-12-28: a report", "|| 0)) * 100) / 100; if (window.BFLiveBag) window.BFLiveBag.gift(\"usd\"); }   // a report"]],
+  "R-own-report-moves-the-bag": [[BG, "if (!o.liveBag) celebrate(o.bagEl, \"usd\");", "celebrate(o.bagEl, \"usd\");"]],
+  "R-gift-silent": [[LV, "if (window.BFLiveBag) window.BFLiveBag.gift(\"usd\");   // BAGF 2026-12-28: the bag celebrates with", "window.BFBag.celebrate(document.getElementById(\"bflvBagBtn\"), \"usd\", { silent: true });   // with"]],
   "X-two-card-rows": [[BG, "o.liveBag && !links.some(function (l) { return l.provider === \"stripe\"; })", "o.liveBag"]]
 };
 const T = H.setup(__filename, MUTATIONS, [BG, LB, LV]), { finish, J, MUTATE } = T;
 const check = (name, ok, detail) => { T.check(name, ok, detail); if (!ok && MUTATE && name !== "the pages ran") throw new Error("caught by " + name); };
 const P = require("./_pifxWorld")(T), { ME, V4, S1, sleep } = P, GC = T.libRequire("./lib/liveGiftClaims"), U = T.libRequire("./lib/usdClaims");
-const PARTS = process.env.PART ? process.env.PART.split(",") : MUTATE ? [MUTATE.split("-")[0]] : ["360", "390", "430", "1440", "X"];
+const PARTS = process.env.PART ? process.env.PART.split(",") : MUTATE ? [MUTATE.split("-")[0]] : ["360", "390", "430", "1440", "X", "R"];
 const until = async (fn, ms) => { for (let i = 0; i < (ms || 8000) / 100; i++) { try { if (await fn()) return true; } catch (e) { /* not yet */ } await sleep(100); } return false; };
 const LINKS = [{ provider: "cashapp", label: "Cash App", url: "https://cash.app/$rose", handle: "rose" }, { provider: "paypal", label: "PayPal", url: "https://paypal.me/rose", handle: "rose" }, { provider: "zelle", label: "Zelle", url: null, handle: "rose@example.test", name: "Earth Rose" }];
 
@@ -84,8 +96,58 @@ const LINKS = [{ provider: "cashapp", label: "Cash App", url: "https://cash.app/
       v = await live({ width: 390, height: 844 }); await v.evaluate(() => { const e = document.createElement("script"); e.src = "/scripts/i18n.js"; e.setAttribute("data-page", "home"); document.head.appendChild(e); }); await until(() => v.evaluate(() => document.documentElement.dir === "rtl"), 30000);
       o = await fromBag(v); await sleep(900); l = await look(v); await shot(v, "ar"); check("B9. in Arabic the sheet runs right to left, in front, with the same rows", o && front(l) && l.dir === "rtl" && l.bc === 0 && l.rows.length === 4 && !/Did you send|Card or Apple/.test(l.text), J(l));
     }
+    if (PARTS.includes("R")) await partR();
     check("the pages raised no script error, and nothing asked another host", W.errs.length === 0 && W.W.errors.length === 0 && P.outside.filter(h => !/^(fonts\.|www\.googletagmanager|cdn\.|unpkg)/.test(h)).length === 0, J([W.errs.slice(0, 4), W.W.errors.slice(0, 2), [...new Set(P.outside)].slice(0, 4)]));
   } catch (e) { check("the pages ran", false, String(e && e.stack || e).replace(/\x1b\[\d+m/g, "").slice(0, 1000)); }
   finally { await W.stop(); }
   finish();
+
+  /* BAGF 2026-12-28 ── R: what the bag reacts to ── */
+  async function partR() {
+    let recent = [], claimsOn = true, lang = null; await sb.from("live_gift_claims").delete().eq("live_id", S1);
+    const mine = [["GET", /^\/api\/gifts\/recent$/, () => ({ status: 200, body: { gifts: recent, sounds: true } })], ["POST", /^\/api\/gifts\/report$/, () => ({ status: 200, body: { ok: true, amount: "$20", provider: "Cash App" } })],
+      ["GET", /^\/api\/user\/preferences$/, () => ({ status: 200, body: lang ? { ok: true, preferences: { app_languages_enabled: true, app_language: lang }, app_languages_enabled: true, app_language: lang } : { ok: true, preferences: {} } })],
+      ["GET", /^\/api\/live\/([^/]+)\/gift-claims$/, (who, m) => GC.pending(D, HUB, who, m[1])]];
+    W.W.extra = mine.concat(base);
+    // the bag itself is watched: anything put on it, any change of its class or colour, any mote, either sound
+    const watch = p => p.evaluate(() => { const b = document.getElementById("bflvBagBtn"); window.__seen = []; if (window.__mo) window.__mo.forEach(m => m.disconnect());
+      const a = new MutationObserver(l => l.forEach(x => { if (x.type === "childList") [...x.addedNodes].forEach(n => window.__seen.push("+" + n.className)); else if (x.attributeName === "class" ? b.classList.contains("is-recv") : /--glow/.test(b.getAttribute("style") || "")) window.__seen.push(x.attributeName); }));
+      a.observe(b, { childList: true, attributes: true, attributeFilter: ["class", "style"] }); const c = new MutationObserver(l => l.forEach(x => [...x.addedNodes].forEach(n => { if (n.className === "bfbg-mote") window.__seen.push("mote"); }))); c.observe(document.body, { childList: true });
+      window.__mo = [a, c]; window.__p0 = Object.assign({}, window.BFBag._state().played); return !!b; });
+    const saw = p => p.evaluate(() => { const n = window.BFBag._state().played, s = window.__seen; return { any: s.length, aura: s.filter(x => /^\+bfbg-aura/.test(x)).length, usd: s.filter(x => x === "+bfbg-aura usd").length, motes: s.filter(x => x === "mote").length, bcSound: n.bc - window.__p0.bc, usdSound: n.usd - window.__p0.usd }; });
+    const still = s => s.any === 0 && s.bcSound === 0 && s.usdSound === 0, once = s => s.aura === 1 && s.usd === 1 && s.motes === 12 && s.usdSound === 1 && s.bcSound === 0;
+    const both = async () => [await saw(v), await saw(h)], arm = async () => { await watch(v); await watch(h); }, landed = p => until(async () => (await saw(p)).aura > 0, 25000);
+    const h = await W.open(ME, "__stage_live.html?as=" + ME); await h.evaluate(() => window.BFLive.goLive()); await h.waitForFunction(() => { const x = document.getElementById("bflvPrev"); return x && x.readyState >= 2; }, null, { timeout: 40000 });
+    await h.evaluate(() => document.querySelector("[data-lv=start]").click()); await h.waitForSelector("#bflvStage", { timeout: 40000 }); page = null; const v = await live({ width: 390, height: 844 }); await P.R.bag(D, HUB, ME, S1, { on: true });
+    const bags = await until(() => h.evaluate(() => !!document.querySelector("#bflvBagBtn")), 40000); check("R0. the bag is on the viewer's screen and on the host's", bags && await v.evaluate(() => !!document.querySelector("#bflvBagBtn")));
+
+    await arm(); const lines = p => p.evaluate(() => (document.getElementById("bflvCmts").textContent.match(/Tipped 25 BFC/g) || []).length), l0 = [await lines(v), await lines(h)], t = await P.R.tip(D, HUB, V4, S1, { amount: 25 });
+    await until(async () => (await lines(v)) > l0[0] && (await lines(h)) > l0[1], 25000); await sleep(1500);
+    const seen = await Promise.all([v, h].map(p => p.evaluate(() => { const f = window.BFLive.state().fx; return { fx: f ? Object.keys(f.seen).length : 0, chip: (document.getElementById("bflvBcN") || {}).textContent || null }; }))), r1 = await both();
+    check("R1. a BizCash tip lands: its line, its coin effect and the host's chip, as before; the bag does nothing at all, on both screens", t.status === 200 && (await lines(v)) === l0[0] + 1 && (await lines(h)) === l0[1] + 1 && seen[0].fx === 1 && seen[1].fx === 1 && seen[1].chip === "25" && r1.every(still), J([t.status, seen, r1]));
+
+    const notice = async g => { recent = [g]; await arm(); await h.evaluate(() => window.BFBag.received("2026-12-28T00:00:00Z")); await sleep(700); const s = await saw(h); s.toast = await h.evaluate(() => (document.getElementById("bfbgToast") || {}).textContent || ""); return s; };
+    const nb = await notice({ id: "n1", kind: "bizcash", name: "Sam Ortiz", amount: 25, text: "x" }); await sleep(4800); const nu = await notice({ id: "n2", kind: "usd", name: "Sam Ortiz", amount: null, text: "Sam Ortiz says they sent you $20. Check Cash App to confirm." });
+    check("R2. the host's notice of BizCash, or of USD not confirmed yet, shows as before and does nothing to the bag", nb.any === 0 && nb.bcSound === 0 && /sent you 25 BizCash/.test(nb.toast) && nu.any === 0 && /says they sent you \$20/.test(nu.toast), J([nb, nu]));
+
+    const wait = async f => { await arm(); const c = await f(); await sleep(1500); const w = await both(); return [c, w]; };
+    const [d, dw] = await wait(() => U.claim(D, HUB, V4, S1, { provider: "cashapp", amount: "20" })), dp = (await U.pending(D, HUB, ME, S1)).body.pending[0]; await U.decide(D, HUB, ME, S1, dp.id, { received: true }); await landed(v); await landed(h); await sleep(2500); const d2 = await both();
+    check("R3. a USD donation: nothing while it waits; confirmed, the bag celebrates once with its USD sound, on both screens", d.status < 300 && dw.every(still) && d2.every(once), J([d.status, dw, d2]));
+    const [g, gw] = await wait(() => GC.claim(D, HUB, V4, S1, { gift: "spark", qty: 1, provider: "cashapp" })), gid = (await sb.from("live_gift_claims").select("*").eq("live_id", S1).eq("status", "pending")).data[0]; await GC.decide(D, HUB, ME, S1, gid.id, { received: true }); await landed(v); await landed(h); await sleep(2500); const g2 = await both();
+    const no = await wait(async () => { await GC.claim(D, HUB, V4, S1, { gift: "spark", qty: 1, provider: "cashapp" }); const x = (await sb.from("live_gift_claims").select("*").eq("live_id", S1).eq("status", "pending")).data[0]; return GC.decide(D, HUB, ME, S1, x.id, { received: false }); });
+    check("R4. a USD gift: nothing while it waits; confirmed, one celebration with the USD sound, on both screens; Not received: nothing", g.status < 300 && gw.every(still) && g2.every(once) && no[1].every(still), J([g.status, gw, g2, no[1]]));
+
+    await v.evaluate(() => { window.BFLive.state(); window.BFBag.openSheet({ name: "Earth Rose", liveBag: true, links: [{ provider: "cashapp", label: "Cash App", url: "https://cash.app/$rose" }], recipientId: "00000000-0000-4000-8000-000000000001", context: "live", usdClaim: null, bagEl: document.getElementById("bflvBagBtn") }); });
+    await watch(v); await v.evaluate(() => { const a = document.querySelector("#bfbgSheet a[data-prov]"); a.addEventListener("click", e => e.preventDefault()); a.click(); document.getElementById("bfbgUsdAmt").value = "20"; document.getElementById("bfbgISent").click(); }); await until(() => v.evaluate(() => !document.getElementById("bfbgThx").hidden), 15000); await sleep(600); const r5 = await saw(v), said = await v.evaluate(() => document.getElementById("bfbgThx").textContent); await v.keyboard.press("Escape");
+    check("R5. with the confirm switched off, \"I sent it\" thanks the giver and does nothing to the bag", /Thank you\./.test(said) && still(r5), J([said, r5])); await h.context().close().catch(() => null);
+
+    if (MUTATE) return;   // the words are not what the breaks change
+    const NONE = "Earth Rose hasn't set up USD support yet", NO = P.R.MESSAGES.bagUsdOnly, got = {}; links = [];
+    for (lang of ["es", "ar", "zh"]) { const p = await live({ width: 390, height: 844 }); await p.evaluate(() => { const e = document.createElement("script"); e.src = "/scripts/i18n.js"; e.setAttribute("data-page", "home"); document.head.appendChild(e); }); await until(() => p.evaluate(l => document.documentElement.lang.indexOf(l) === 0, lang), 40000); await fromBag(p);
+      await p.evaluate(t => { const e = document.createElement("p"); e.id = "__no"; e.textContent = t; document.getElementById("bfbgSheet").appendChild(e); }, NO); await until(() => p.evaluate(a => document.getElementById("bfbgNone").textContent !== a[0] && document.getElementById("__no").textContent !== a[1], [NONE, NO]), 20000); await shot(p, "none-" + lang);
+      const x = await p.evaluate(() => [document.getElementById("bfbgNone").textContent, document.getElementById("__no").textContent]); await page.context().close(); page = null;
+      let y = ""; const q = await W.open(ME, "gifts.html"); await until(async () => { y = await q.evaluate(() => { const e = [...document.querySelectorAll(".lb span")][0]; return e ? e.textContent : ""; }); return y && y !== "(including earlier bag gifts)"; }, 20000); await q.context().close(); got[lang] = x.concat(y); }
+    const own = { es: /[a-z]/i, ar: /[\u0600-\u06FF]/, zh: /[\u4E00-\u9FFF]/ }; lang = null; links = LINKS;
+    check("R6. the bag's line, the server's refusal and the Gifts page's label are in Spanish, Arabic and Chinese, the host's name as it is", Object.keys(own).every(l => got[l].every((x, i) => own[l].test(x) && x !== [NONE, NO, "(including earlier bag gifts)"][i]) && /Earth Rose/.test(got[l][0]) && /BizCash/.test(got[l][1])), J(got)); console.log("    " + J(got));
+  }
 })();
