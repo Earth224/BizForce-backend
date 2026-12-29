@@ -12,7 +12,7 @@
    No network, no model. PART=B,O,P,S runs only those; MUTATE=<name> applies one mutation.
    ═══════════════════════════════════════════════════════════════════════════ */
 const H = require("./_p21Harness");
-const BK = "scripts/bf-back.js", FD = "scripts/bf-feed.js", TH = "scripts/bf-theme.js", SW = "sw.js", PR = "profile.html", SH = "scripts/bf-profile-shell.js", DS = "dashboard.html", LS = "listing.html", SE = "seller.html";
+const BK = "scripts/bf-back.js", FD = "scripts/bf-feed.js", TH = "scripts/bf-theme.js", SW = "sw.js", PR = "profile.html", SH = "scripts/bf-profile-shell.js", DS = "dashboard.html", LS = "listing.html", SE = "seller.html", TP = "scripts/termaximus-presence.js", TG = "scripts/termaximus-guide.js";
 const MUTATIONS = {
   "b-no-step": [[BK, `history.pushState({ bfBack: have }, "");`, ``]],
   "b-step-left": [[BK, `else if (open.length < have && !keep && depth() === have) back(have - open.length);`, ``]],
@@ -31,10 +31,12 @@ const MUTATIONS = {
   "p-gear-back": [[FD, `if (liftOwn(p)) liftMount(el);`, `if (liftOwn(p)) { liftMount(el); el.insertAdjacentHTML("beforeend", '<a class="bfsl-gear" href="/settings.html#signal-lift">x</a>'); }`]],
   "p-yt-fills": [[FD, `(yt ? " is-yt" : " is-tiktok")`, `(yt ? "" : " is-tiktok")`]],
   "s-not-loaded": [[TH, `s.src = "/scripts/bf-back.js"`, `s.src = ""`]],
+  "s-chat-alone": [[TP, `_bfBack.src = "/scripts/bf-back.js";`, ``]],
+  "s-guide-alone": [[TG, `_bfBack.src = "/scripts/bf-back.js";`, ``]],
   "s-side-hard": [[SH, `"html[data-pd-layout=side] .pfs-banner{height:calc(170px + env(safe-area-inset-top, 0px))}",`, `"html[data-pd-layout=side] .pfs-banner{height:calc(170px + env(safe-area-inset-top, 0px));mask-image:none}",`]],
   "s-cover-no-tap": [[DS, `pointer-events: auto !important;`, ``]]
 };
-const T = H.setup(__filename, MUTATIONS, [BK, FD, TH, SW, PR, SH, DS, LS, SE]);
+const T = H.setup(__filename, MUTATIONS, [BK, FD, TH, SW, PR, SH, DS, LS, SE, TP, TG]);
 const { finish, J, MUTATE, FILES } = T;
 const check = (name, ok, detail) => { T.check(name, ok, detail); if (!ok && MUTATE && name !== "the pages ran") throw new Error("caught by " + name); };
 const P = require("./_pifxWorld")(T), { ME, OTHER, NAMES, u, sleep } = P;
@@ -140,6 +142,8 @@ FILES["__feed.html"] = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta n
   function partS() {
     const has = (f, x) => (FILES[f] || "").indexOf(x) !== -1;
     check("S1. every app page loads it (scripts/bf-theme.js), the seller and listing pages by their own tag, and it is kept for offline", has(TH, `s.src = "/scripts/bf-back.js"`) && [LS, SE].every(f => has(f, '<script src="/scripts/bf-back.js"')) && has(SW, `"/scripts/bf-back.js"`));
+    const bring = `if (!window.BFBack && !document.querySelector('script[src*="bf-back.js"]')) { var _bfBack = document.createElement("script"); _bfBack.src = "/scripts/bf-back.js";`;
+    check("S1b. Termaximus and the Guide bring it to a page that has not loaded it", has(TP, bring) && has(TG, bring));
     const fade = "linear-gradient(#000 0,#000 50%,rgba(0,0,0,.55) 75%,transparent 100%)";
     check("S2. the profile's banner fades in every layout: the phone's rule and a desktop's, no layout without it but Blank and Minimal", has(SH, "mask-image:" + fade) && !/mask-image:none/.test((FILES[SH] || "").replace(/\/\/[^\n]*/g, "")) && has(PR, "html:not([data-pd-banner-blank=on]):not([data-pd-layout=minimal]) .pf-banner") && has(PR, "mask-image: " + fade));
     check("S3. the AI Mailbox is the page's own child, in front of its cover, and the cover takes the tap that closes it", has(DS, "document.body.appendChild(aiMailboxPanel)") && /body\.ai-mailbox-open::before \{[^}]*pointer-events: auto !important/.test(FILES[DS] || ""));
