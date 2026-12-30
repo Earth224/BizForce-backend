@@ -1,5 +1,6 @@
 "use strict";
 // LANG 2026-12-26: sw.js SHELL_REV "la1" (the app's languages). BEFORE: "sl1"
+// FIX2 2026-12-29: sw.js SHELL_REV "fix2" (the owner's eight items). BEFORE: "fix1"
 // FIX1 2026-12-28: sw.js SHELL_REV "fix1" (Back and a tap outside close every sheet, and the fixes with them). BEFORE: "bg2"
 // BAGF 2026-12-28: sw.js SHELL_REV "bg2" (the support bag on a Live reacts only to confirmed USD). BEFORE: "bg1"
 // BAG 2026-12-28: sw.js SHELL_REV "bg1" (the support bag on a Live, real USD only). BEFORE: "gf1"
@@ -138,7 +139,7 @@ const FW_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.
 // FW's file (898219d). BEFORE: FW's were the newest.
 // SE 2026-12-24: oracle.html and the Guide's SE hunks (the mic, Read aloud and the navigate chip on the Oracle; the referral line), read away
 // first, word for word, from scripts/checkAppShell.se.json (generated against frontend 19c47d4). BEFORE: SD's were the newest
-/* POL 2026-12-25: POL's dashboard.html hunks first (proven to undo to f128425). BEFORE: SNH's first */ const SE_SWAPS = /* FIX1 2026-12-28: FIX1's hunks undone first (proven to undo to 97000bc). BEFORE: POL's first */ JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.fix1.json"), "utf8")).concat(JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.pol.json"), "utf8"))).concat(JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.snh.json"), "utf8"))).concat(JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.se.json"), "utf8")));   // SNH 2026-12-25: SNH's hunks first (oracle.html, dashboard.html; proven to undo to 24a6cbf). BEFORE: SE's alone
+/* POL 2026-12-25: POL's dashboard.html hunks first (proven to undo to f128425). BEFORE: SNH's first */ const SE_SWAPS = /* FIX2 2026-12-29: FIX2's hunks undone first (css/bf-phone.css, the Guide; proven to undo to 5bcce04). BEFORE: FIX1's first */ JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.fix2.json"), "utf8")).concat(/* FIX1 2026-12-28: FIX1's hunks undone first (proven to undo to 97000bc). BEFORE: POL's first */ JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.fix1.json"), "utf8"))).concat(JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.pol.json"), "utf8"))).concat(JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.snh.json"), "utf8"))).concat(JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.se.json"), "utf8")));   // SNH 2026-12-25: SNH's hunks first (oracle.html, dashboard.html; proven to undo to 24a6cbf). BEFORE: SE's alone
 const SD_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.sd.json"), "utf8"));
 const OB_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.ob.json"), "utf8"));
 const BZC2_SWAPS = JSON.parse(fs.readFileSync(path.join(__dirname, "checkAppShell.bzc2.json"), "utf8"));
@@ -269,7 +270,7 @@ const MUTATIONS = {
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
   // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-  "sw-old-rev": [[SW, "var SHELL_REV = \"fix1\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
+  "sw-old-rev": [[SW, "var SHELL_REV = \"fix2\";",   // NAMED (Nov 23 2026, P3-3): BEFORE "fx3b"; AFTER "p33" (Share, Offer or Need, the Need post and I can help, the Market filter). NAMED (Nov 22 2026, FX3B): BEFORE "fx3"; AFTER "fx3b"
     "var SHELL_REV = \"hq1\";"]],
   "sw-no-bar": [[SW, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n", "  \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"]],
   // NAMED (Nov 20 2026, FX1): BEFORE the anchor had no comma after "inbox.html" (P2-2 added one; a MUTATION ANCHOR ERROR since)
@@ -491,7 +492,7 @@ async function page(pathname, opts) {
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
   // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-  check("W1. SHELL_REV \"fix1\" in the cache's name", /var SHELL_REV = "fix1";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
+  check("W1. SHELL_REV \"fix2\" in the cache's name", /var SHELL_REV = "fix2";[ \t]*(?:\/\/[^\n]*)?\nvar CACHE = "bf-shell-" \+ BUILD \+ "-" \+ SHELL_REV;/.test(sw));
   check("W2. the bar, the profile header and Settings, Local are in the shell", has(sw, "  \"/scripts/bf-tabbar.js\", \"/scripts/bf-profile-shell.js\", \"/scripts/bf-local-settings.js\",\n"));
   // NAMED (Nov 20 2026, P2-2): BEFORE the line ended the list; AFTER a comma follows it, and P2-2's two pages come next.
   check("W3. Home and the Inbox are offline pages", has(sw, "  \"home.html\", \"inbox.html\",   // NAMED (Nov 19 2026, P2-1)"));

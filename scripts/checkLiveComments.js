@@ -126,7 +126,7 @@ const MUTATIONS = {
   "no-room-hooks": [[SERVER, "  d.room = require(\"./lib/liveRoom\").hooks(d, liveHub);\n", ""]],
   "mod-line-gone": [[MOD, "      '<br>Comments ' + (m.comment_bytes == null ?", "      '<br>' + (m.comment_bytes == null ?"]],
   // K
-  "fe-like": [[BFLIVE, "'<button type=\"button\" class=\"bflv-round\" data-lv=\"share\" aria-label=\"' + TEXT.share + '\">'", "'<button type=\"button\" class=\"bflv-round\" aria-label=\"Like\">Like</button><button type=\"button\" class=\"bflv-round\" data-lv=\"share\" aria-label=\"' + TEXT.share + '\">'"]],
+  "fe-like": [[BFLIVE, "'<button type=\"button\" class=\"bflv-round\" data-lv=\"share\" aria-label=\"' + TEXT.share + '\">' + ICON.share + '</button></div>'" /* FIX2 2026-12-29: the phone's row alone. BEFORE: it matched the desktop's too, so it could not be applied */, "'<button type=\"button\" class=\"bflv-round\" aria-label=\"Like\">Like</button><button type=\"button\" class=\"bflv-round\" data-lv=\"share\" aria-label=\"' + TEXT.share + '\">' + ICON.share + '</button></div>'"]],
   "fe-tip-always": [[BFLIVE, "    if (tip) tip.hidden = !(C.ready && C.flags && C.flags.can_tip === true) || C.typing;", "    if (tip) tip.hidden = C.typing;"]],
   // NAMED (Dec 9 2026, LC STEP 7): the anchor follows cmBar's one line (the box's hidden set once, for the host and a viewer alike).
   // BEFORE: [[BFLIVE, "    if (box) box.hidden = !(C.ready && !C.host);", "    if (box) box.hidden = !!C.host;"]]
@@ -595,6 +595,12 @@ async function frontend() {
   const HELLO = (o) => ({ event: "hello", id: 100, data: Object.assign({ live: S1, you: V1, resumed: false, host_id: HOST, mine: false, can_comment: true, can_tip: true, muted: false,
     comments: [{ id: 90, type: "comment", data: { cid: u(7001), kind: "comment", text: "Where can I get a signed copy?", user: { id: V3, name: "Luna" }, host: false } },
       { id: 91, type: "tip", data: { cid: u(7002), kind: "tip", text: "Tipped 25 BFC", amount: 25, user: { id: V2, name: "Ray J." }, host: false } }] }, o || {}) });
+  // FIX2 2026-12-29: checkLiveComments keeps its pretend Live connection open while it reads the comment (an answer with open: true: its words arrive,
+  // then nothing more until the page closes it). BEFORE: it dropped at once and the app's reconnect cleared the list.
+  function openBody(text, signal) {
+    let sent = false;
+    return { getReader: () => ({ read: () => sent ? new Promise((ok, no) => { if (signal) signal.addEventListener("abort", () => no(new Error("closed"))); }) : (sent = true, Promise.resolve({ done: false, value: new TextEncoder().encode(text) })) }) };
+  }
   function dom(fetcher, opts) {
     opts = opts || {};
     const vc = new VirtualConsole(); const errors = [];
@@ -607,9 +613,10 @@ async function frontend() {
     w.calls = [];
     w.fetch = (url, o) => {
       o = o || {}; w.calls.push([o.method || "GET", String(url), o.body ? JSON.parse(o.body) : null]);
-      const p = Promise.resolve(fetcher(String(url), o, w)).then(a => ({ ok: a.status < 300, status: a.status, json: async () => a.body || {}, text: async () => a.text || "", arrayBuffer: async () => a.bytes }));
+      const p = Promise.resolve(fetcher(String(url), o, w)).then(a => ({ ok: a.status < 300, status: a.status, json: async () => a.body || {}, text: async () => a.text || "", arrayBuffer: async () => a.bytes, body: a.open ? openBody(a.text, o.signal) : undefined }));
       p.catch(() => {}); return p;
     };
+    w.TextDecoder = TextDecoder;   // FIX2 2026-12-29: jsdom has none; an open connection is read with it. BEFORE: not given
     w.MediaSource = function () {}; w.MediaSource.isTypeSupported = () => true;
     if (opts.extra) opts.extra(w);
     w.eval(SJ);
@@ -666,7 +673,7 @@ async function frontend() {
       J(words) === J([["slow", "Slow down a little", "Chapter 3 is the best one"], ["adult", "That can't be posted on BizForce", "Chapter 3 is the best one"], ["muted", "You can't comment on this live", "Chapter 3 is the best one"], ["blocked", "You can't comment on this live", "Chapter 3 is the best one"]]), J(words));
   }
   {
-    const { w } = dom(base({ status: 200, text: sse([HELLO()]) }, (url, o) => /\/comments$/.test(url) && o.method === "POST" ? { status: 201, body: { comment: { id: 120, type: "comment", data: { cid: u(7010), kind: "comment", text: JSON.parse(o.body).text, user: { id: V1, name: "Maya Clay" } } } } } : null));
+    const { w } = dom(base({ status: 200, open: true /* FIX2 2026-12-29: BEFORE: not open */, text: sse([HELLO()]) }, (url, o) => /\/comments$/.test(url) && o.method === "POST" ? { status: 201, body: { comment: { id: 120, type: "comment", data: { cid: u(7010), kind: "comment", text: JSON.parse(o.body).text, user: { id: V1, name: "Maya Clay" } } } } } : null));
     await w.BFLive.watch(S1); await settle(20);
     const box = w.document.getElementById("bflvCbox"); box.value = "Where do I get the book?";
     w.document.querySelector('[data-lv="send"]').click(); await settle(10);

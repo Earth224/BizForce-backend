@@ -31,7 +31,7 @@ const MUTATIONS = {
   "R-report-moves-the-bag": [[LV, "|| 0)) * 100) / 100; }   // BAGF 2026-12-28: a report", "|| 0)) * 100) / 100; if (window.BFLiveBag) window.BFLiveBag.gift(\"usd\"); }   // a report"]],
   "R-own-report-moves-the-bag": [[BG, "if (!o.liveBag) celebrate(o.bagEl, \"usd\");", "celebrate(o.bagEl, \"usd\");"]],
   "R-gift-silent": [[LV, "if (window.BFLiveBag) window.BFLiveBag.gift(\"usd\");   // BAGF 2026-12-28: the bag celebrates with", "window.BFBag.celebrate(document.getElementById(\"bflvBagBtn\"), \"usd\", { silent: true });   // with"]],
-  "X-two-card-rows": [[BG, "o.liveBag && !links.some(function (l) { return l.provider === \"stripe\"; })", "o.liveBag"]]
+  "X-two-card-rows": [[BG, /* FIX2 2026-12-29: a desktop post's window has the row too. BEFORE: "o.liveBag && ..." */ " && !links.some(function (l) { return l.provider === \"stripe\"; }) ?", " ?"]]
 };
 const T = H.setup(__filename, MUTATIONS, [BG, LB, LV]), { finish, J, MUTATE } = T;
 const check = (name, ok, detail) => { T.check(name, ok, detail); if (!ok && MUTATE && name !== "the pages ran") throw new Error("caught by " + name); };

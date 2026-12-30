@@ -712,7 +712,8 @@ const OUTSIDE = ["fName", "fTitle", "fCompany", "fEmail", "fPhone", "fWebsite", 
     frame: () => { ud.querySelector("[data-border='gold']").click(); return ud.getElementById("cardPreview").classList.contains("border-gold"); },
     background: () => { const sl = ud.getElementById("bgOverlaySlider"); sl.value = "40"; fire(sl, "input"); return uw.getFields().media_layout.bg_overlay === 40 && ud.getElementById("bgOverlayVal").textContent === "40%"; },
     motion: () => { ud.querySelector("[data-vtrans='iris']").click(); return uw.getFields().media_layout.vid_transition === "iris" && ud.querySelector("[data-vtrans='iris']").classList.contains("active"); },
-    qr: () => { ud.getElementById("qrShowToggle").click(); return !ud.getElementById("cardPreview").classList.contains("qr-off"); }
+    /* FIX2 2026-12-29: a card with no link yet shows no box but the note; once it has a link the box is there and the note is gone. BEFORE: the box at once, empty */
+    qr: () => { const off = () => ud.getElementById("cardPreview").classList.contains("qr-off"), note = () => !ud.getElementById("qrSaveNote").hidden; ud.getElementById("qrShowToggle").click(); const unsaved = off() && note(), was = uw.activeShareToken; uw.activeShareToken = "stand-in-0001"; uw.generateQR(); const saved = !off() && !note(); uw.activeShareToken = was; uw.generateQR(); return !was && unsaved && saved && off(); }
   };
   for (const t of Object.keys(tabActions)) {
     ud.getElementById("edTab-" + t).click();

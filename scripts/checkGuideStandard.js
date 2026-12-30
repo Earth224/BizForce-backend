@@ -367,7 +367,7 @@ const CSS = (() => {
 })();
 const rule = sel => { const C = "\n" + CSS, i = C.indexOf("\n" + sel + " {"); return i === -1 ? "" : C.slice(i, C.indexOf("\n}", i)); };   // the first rule starts the text
 const medias = CSS.split("@media").slice(1).map(x => "@media" + x.slice(0, x.indexOf("\n}")));
-check("S8. the CSS was read: the tab, the panel and one phone rule", CSS.length > 2000 && !!rule("#tmx-guide-tab") && !!rule("#tmx-guide-panel") && medias.length === 1 && /^@media \(max-width: 760px\) \{/.test(medias[0]), CSS.length + " " + medias.length);
+check("S8. the CSS was read: the tab, the panel and one phone rule", CSS.length > 2000 && !!rule("#tmx-guide-tab") && !!rule("#tmx-guide-panel") && /* FIX2 2026-12-29: + two tablet rules that only give lines of text room beside the tab. BEFORE: one rule */ medias.length === 3 && medias.filter(m => /^@media \(min-width: 761px\) and \(max-width: (1231|908)px\) \{/.test(m) && !/#tmx-/.test(m) && (m.match(/\{([^{}]*)\}/g) || []).every(b => /^\{ padding-inline(-start)?: \d+px; \}$/.test(b))).length === 2 && medias.some(m => /^@media \(max-width: 760px\) \{/.test(m)), CSS.length + " " + medias.length);
 check("S8. no media rule hides the tab or the guide (it shows at every width), and nothing names a book button or a sheet",
   medias.every(m => !/#tmx-guide-(root|tab|panel)[^{]*\{[^}]*display:\s*none/.test(m)) && !/tmx-guide-fab|tmx-guide-sheet/.test(CSS) && !/tmx-guide-fab|tmx-guide-sheet/.test(G.replace(/\/\*[\s\S]*?\*\//g, "")), medias.join(" | "));
 const ph = medias[0] || "";

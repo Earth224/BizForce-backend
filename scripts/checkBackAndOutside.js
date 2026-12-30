@@ -26,7 +26,7 @@ const MUTATIONS = {
   "o-twice": [[BK, `if (clicked - made < 600 && touched < made) {`, `if (false) {`]],
   "o-next-tap-eaten": [[BK, `clicked - made < 600 && touched < made`, `clicked - made < 1600`]],
   "o-inside-too": [[BK, `el.tagName === "IFRAME" || inside(el)`, `el.tagName === "IFRAME"`]],
-  "p-own-bag-hidden": [[FD, `/^[0-9a-f-]{36}$/i.test(String(a.id || "")) ?`, `/^[0-9a-f-]{36}$/i.test(String(a.id || "")) && a.id !== me ?`]],
+  /* FIX2 2026-12-29: the slot has one maker. BEFORE: railAvatar's own line */ "p-own-bag-hidden": [[FD, `if (!/^[0-9a-f-]{36}$/i.test(String(a.id || ""))) return "";`, `if (!/^[0-9a-f-]{36}$/i.test(String(a.id || "")) || a.id === me) return "";`]],
   "p-own-bag-gives": [[FD, `if (own) { location.href = "/gifts.html"; return; }`, ``]],
   "p-gear-back": [[FD, `if (liftOwn(p)) liftMount(el);`, `if (liftOwn(p)) { liftMount(el); el.insertAdjacentHTML("beforeend", '<a class="bfsl-gear" href="/settings.html#signal-lift">x</a>'); }`]],
   "p-yt-fills": [[FD, `(yt ? " is-yt" : " is-tiktok")`, `(yt ? "" : " is-tiktok")`]],
