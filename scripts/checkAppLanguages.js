@@ -183,6 +183,17 @@ async function prefs(method, row, body) {
   check("Q9 lessons, privacy and terms do not load the script, so it is never asked there", ["lessons.html", "privacy.html", "terms.html"].every(p => !/scripts\/i18n\.js/.test(fs.readFileSync(path.join(FE, p), "utf8"))));
 
   doms.forEach(x => x.window.close());
+  console.log("\n== T. words put right (FT 2026-12-30; BEFORE: not held) ==");
+  {
+  const dict = l => { const o = []; fs.readdirSync(path.join(FE, "i18n", l)).forEach(f => { const d = JSON.parse(fs.readFileSync(path.join(FE, "i18n", l, f), "utf8")); Object.keys(d).forEach(en => o.push([en, d[en], f])); }); return o; };
+  const DS = { es: dict("es"), ar: dict("ar"), zh: dict("zh") }, MSG = Object.values(require("../lib/liveRoom.js").MESSAGES).filter(m => typeof m === "string"), none = [];
+  Object.keys(DS).forEach(l => { const sh = new Map(DS[l].filter(x => x[2] === "shared.json")); MSG.forEach(m => { if (!sh.get(m) || sh.get(m) === m) none.push(l + " " + m); }); });
+  check("T1 every answer of the Live (lib/liveRoom.js MESSAGES, " + MSG.length + ") has its words in Spanish, Arabic and Chinese, on every page", MSG.length >= 28 && none.length === 0, none.slice(0, 5).join(" | "));
+  const ch = DS.ar.filter(x => /Chiron/.test(x[0])), odd = DS.ar.filter(x => /\u0643\u0627\u064a\u0631\u0648\u0646|\u0643\u064a\u0631\u0648\u0646/.test(x[1])).concat(ch.filter(x => !/\u062e\u064a\u0631\u0648\u0646/.test(x[1])));
+  check("T2 Arabic writes Chiron one way, in all " + ch.length + " lines", ch.length > 40 && odd.length === 0, J(odd.slice(0, 3)));
+  const TECH = ["Life Support Preferences", "Raise BizCash support", "pricing model, support, onboarding"], so = DS.es.filter(x => /soporte/i.test(x[1]) && !TECH.includes(x[0])), usd = DS.es.find(x => x[0] === "{0} hasn't set up USD support yet");
+  check("T3 Spanish: support that is money given is apoyo, never soporte", so.length === 0 && !!usd && usd[1] === "{0} a\u00fan no ha configurado el apoyo en USD", J([so.slice(0, 3), usd]));
+  }
   console.log(failed ? "\nCHECKS FAILED: " + failed + " of " + ran : "\nALL CHECKS PASSED (" + ran + ")"); process.exit(failed ? 1 : 0);
 })().catch(e => { console.log("    FAIL  the check itself threw: " + (e.stack || e)); process.exit(1); });
 function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }

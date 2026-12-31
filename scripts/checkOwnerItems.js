@@ -21,6 +21,9 @@ const MUTATIONS = {
   "g-phone-line": [[PH, "  #autonomyNote { padding-inline-start: 16px; }\n", ""]],
   "g-tablet-line": [[TG, "#lessons > .small, #lessonList > .state,", "#lessons > .nothing,"]],
   "g-left-only": [[PH, "#mbPrivacyLine, #mbAttachLine { padding-inline-start: 16px; }", "#mbPrivacyLine, #mbAttachLine { padding-left: 16px; }"]],
+  "g-hq-line": [[PH, "#aiTaskSection > .bf-section-header > .bf-section-title, #commandCenterSection .bf-section-header-copy", "#aiTaskSection > .nothing, #commandCenterSection .bf-section-header-copy"]],
+  "g-card-line": [[PH, "#cardEdTabs .cust-lbl, #cardEdTabs .ed-note,", "#cardEdTabs .cust-lbl,"]],
+  "g-hq-tablet": [[TG, "#aiTaskSection > .bf-section-header > .bf-section-title,", "#aiTaskSection > .nothing,"]],
   "m-not-nearest": [[BX, "if (d < far) { far = d; best = k; }", "best = k;"]],
   "m-mouse-too": [[BX, "finger = e.pointerType === \"touch\" &&", "finger = "]],
   "m-moved-click": [[BX, "x = finger.x, y = finger.y;", "x = e.clientX, y = e.clientY;"]],
@@ -79,6 +82,9 @@ FILES["__feed.html"] = HEAD + '<link rel="stylesheet" href="/css/bizforce-ui.css
     const room = (css, q) => css.split("}").some(b => { const i = b.lastIndexOf("{"); return i !== -1 && b.slice(0, i).replace(/\/\*[\s\S]*?\*\//g, "").replace(/["\n]/g, " ").split(/,(?![^(]*\))/).some(s => s.trim() === q || s.trim().endsWith("{ " + q)) && /padding-inline(-start)?: (10|16|24)px/.test(b.slice(i)); });
     const no = L.filter(q => !room(phoneCss, q)), no2 = L.filter(q => !room(tab, q));
     check("G1. on a phone each of these lines begins clear of the Guide's tab, on whichever side it is", no.length === 0 && /#lrList \.lr-empty \{ padding-inline-start: 16px/.test(phoneCss), J(no)); check("G2. and on a tablet", no2.length === 0, J(no2));
+    /* FT 2026-12-30: HQ's four headings and the Digital Cards editor. BEFORE: not held */
+    const HQ = ["#hqViewRow > #hqSetTitle", "#aiTaskSection > .bf-section-header > .bf-section-title", "#commandCenterSection .bf-section-header-copy > .bf-section-title", "#commandCenterSection .bf-section-header #ccStatus"], CARD = [".preview-panel:has(#cardEdTabs) .preview-label", ".preview-panel:has(#cardEdTabs) > #saveStatus", "#cardEdTabs .cust-lbl", "#cardEdTabs .ed-note", "#cardEdTabs #stillImgName", "#cardEdTabs .media-ctrl-row", "#cardEdTabs .qr-show-row"];
+    const no3 = HQ.concat(CARD).filter(q => !room(phoneCss, q)), no4 = HQ.slice(1, 3).filter(q => !room(tab, q)); check("G3. HQ's four headings and the card editor's lines too, on a phone; HQ's two wide ones on a tablet", no3.length === 0 && no4.length === 0, J([no3, no4]));
   }
   async function M() {
     for (const touch of [true, false]) { const p = await W.open(ME, "music-popout.html", touch ? phone : desk, touch); await until(() => p.evaluate(() => !!document.querySelector(".bbx-keys button")), 9000); await sleep(900);

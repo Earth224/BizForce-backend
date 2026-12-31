@@ -2328,7 +2328,13 @@ async function stageChecks(c) {
   QF.BFMusic.stop(); await settle();
   check("I6. a page opened at the icon stage while music is on shows the floating icon, by the Pinned rule (absolute, in its home spot); when the music stops, it disappears",
     fPinned && !QF.BFMusic.playing() && !shown(QF), fPinned + " " + shown(QF));
+  /* FT 2026-12-30: this page's "pinned" is sent to the account PLAYER_SAVE_MS later. It is waited for here, seen, and put back to "follow", so the next page never
+     reads it. BEFORE: the page was closed at once; on a slow run the save had already landed, and I8's page began pinned (the flicker) */
+  await wait((QF.BFMusic.PLAYER_SAVE_MS || 600) + 200); await settle();
   closeOne(QF); await settle();
+  const rowQ = (db.T.user_preferences || []).find(r => r.user_id === UID);
+  check("I6. ... and its Pinned reached the account before the next page opens", !!rowQ && !!rowQ.music_player && rowQ.music_player.position === "pinned", JSON.stringify(rowQ && rowQ.music_player));
+  if (rowQ && rowQ.music_player) rowQ.music_player = Object.assign({}, rowQ.music_player, { position: "follow" });
   const DQ = await openPage(Object.assign({}, base, { boombox: { state: "tag" } }));
   gesture(DQ); DQ.BFMusic.playTrack(T2); await settle();
   click(DQ, ".bfm-tag [data-act=bbx-close]");

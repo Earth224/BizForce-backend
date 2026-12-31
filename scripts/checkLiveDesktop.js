@@ -445,8 +445,15 @@ async function deskChecks(browser) {
     const lays = await h.evaluate(() => Array.from(document.querySelectorAll("#bfdkGbody .bfdk-lay")).map(b => [b.getAttribute("data-lv").slice(6), b.textContent, b.querySelectorAll(".bfdk-lpic i").length, b.getAttribute("aria-pressed")]));
     const chips = await h.evaluate(() => Array.from(document.querySelectorAll("#bfdkGbody .bflv-gchip")).map(c => c.textContent));
     const picked = [];
-    for (const k of LAYS8) { await h.click("#bfdkGbody [data-lv=g-lay-" + k + "]"); await until(() => W.db.t.live_streams.find(s => s.id === S1).guest_layout === k, 10000);
-      await h.waitForFunction(k2 => { const b = document.querySelector("[data-lv=g-lay-" + k2 + "]"); return b && b.getAttribute("aria-pressed") === "true"; }, k, { timeout: 10000 }).catch(() => {}); picked.push([k, W.db.t.live_streams.find(s => s.id === S1).guest_layout, await h.evaluate(k2 => document.querySelector("[data-lv=g-lay-" + k2 + "]").getAttribute("aria-pressed"), k)]); }
+    /* FT 2026-12-30: a tap lights its button at once; the server's word of it makes the screen read the guests again and draw the buttons afresh. The next tap waits for
+       that reading, as a person does: an answer about the choice before, still on its way, would draw the old one (this flickered under load). A button that is
+       not lit then still fails. BEFORE: the first moment it was lit, then read once more, with older answers still coming */
+    const rd = { n: 0, open: 0, at: 0 }, isRead = q => q.method() === "GET" && /\/api\/live\/[^/]+\/guests$/.test(q.url()), readOver = q => { if (isRead(q)) { rd.open--; rd.at = Date.now(); } };
+    const begun = q => { if (isRead(q)) { rd.n++; rd.open++; } }; h.on("request", begun); h.on("requestfinished", readOver); h.on("requestfailed", readOver);
+    for (const k of LAYS8) { const n0 = rd.n, same = W.db.t.live_streams.find(s => s.id === S1).guest_layout === k; await h.click("#bfdkGbody [data-lv=g-lay-" + k + "]"); await until(() => W.db.t.live_streams.find(s => s.id === S1).guest_layout === k, 10000);
+      const read = await until(() => (same || rd.n > n0) && rd.open === 0 && Date.now() - rd.at > 400, 15000);
+      picked.push([k, W.db.t.live_streams.find(s => s.id === S1).guest_layout, read === false ? "not read again" : await h.evaluate(k2 => document.querySelector("[data-lv=g-lay-" + k2 + "]").getAttribute("aria-pressed"), k)]); }
+    h.off("request", begun); h.off("requestfinished", readOver); h.off("requestfailed", readOver);
     check("D11. the Guests tab (board 6): Requests, Invite, On screen and the 8 pictured layouts; a click sets the layout for everyone (the server keeps it)",
       J(lays.map(x => x[0])) === J(LAYS8) && J(lays.map(x => x[1])) === J(["Boxes right", "Boxes left", "Boxes bottom", "Boxes top", "Spotlight", "Side by side", "Grid 2 x 2", "Grid row"]) &&
       lays.every(x => x[2] === 4) && lays[0][3] === "true" && chips.length === 3 && /Requests/.test(chips[0]) && chips[1] === "Invite" && /On screen/.test(chips[2]) && picked.every(x => x[1] === x[0] && x[2] === "true"),
@@ -759,6 +766,14 @@ function pdiff(a, b) {
       for (let i = 0; i < pa.length; i += 4) if (pa[i] !== pb[i] || pa[i + 1] !== pb[i + 1] || pa[i + 2] !== pb[i + 2]) { n++; const p = i / 4, x = p % A.width, y = (p / A.width) | 0; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
       ok({ n, box: [x0, y0, x1, y1] }); })); });
 }
+/* FT 2026-12-30: the viewer's comment box ends in a curve, and Chromium now and then draws that curve's soft edge a shade differently (nine pixels, FIX2's
+   record: x 239 to 241 of a box ending at 244), on the page before LDV as on the page now. That end alone (the box's last 6 px) is masked: a difference is let
+   through only when every differing pixel is inside it and the box itself is in the same place and size in both runs. BEFORE: any pixel failed (the flicker) */
+const END_PX = 6;
+function onlyInEnd(d, ra, rb) {
+  return !!d && Array.isArray(d.box) && Array.isArray(ra) && Array.isArray(rb) && J(ra) === J(rb) &&
+    d.box[0] >= ra[0] + ra[2] - END_PX && d.box[2] <= ra[0] + ra[2] && d.box[1] >= ra[1] && d.box[3] <= ra[1] + ra[3];
+}
 async function phoneChecks(browser) {
   console.log("\n══ B. the phone's Live screens, pixel for pixel ══");
   let old = null;
@@ -784,6 +799,7 @@ async function phoneChecks(browser) {
       // a settled screen: two shots 250 ms apart the same (a transition still running under load is waited out), at most 10 tries
       await sleep(120); let s0 = await page.screenshot();
       for (let i = 0; i < 10; i++) { await sleep(250); const s1 = await page.screenshot(); if (s1.equals(s0)) break; s0 = s1; }
+      out["box:" + k] = await page.evaluate(() => { const e = document.getElementById("bflvCbox"); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });   // FT 2026-12-30. BEFORE: not measured
       out[k] = s0; };
     try {
       const h = await ctx.newPage(); h.on("pageerror", e => errs.push(String(e.message || e).split("\n")[0]));
@@ -818,6 +834,9 @@ async function phoneChecks(browser) {
     }
     return out;
   }
+  { const R = [12, 712, 232, 44], at = (x0, y0, x1, y1) => ({ n: 9, box: [x0, y0, x1, y1] });
+    check("B8. the mask is the curved end of the comment box alone: the nine pixels FIX2 recorded pass; one pixel to the left, above or outside the box, or a box moved by 1 px, still fails",
+      onlyInEnd(at(239, 722, 241, 745), R, R.slice()) && !onlyInEnd(at(237, 722, 241, 745), R, R) && !onlyInEnd(at(239, 711, 241, 745), R, R) && !onlyInEnd(at(239, 722, 245, 745), R, R) && !onlyInEnd(at(239, 722, 241, 745), R, [13, 712, 232, 44]) && !onlyInEnd([360, 780, 390, 844], R, R)); }   // FT 2026-12-30
   try {
     const now = FILES[LIVE];
     const WIDTHS = (process.env.DESK_B_WIDTHS || "360,390,430").split(",").map(Number);
@@ -826,7 +845,8 @@ async function phoneChecks(browser) {
       // NAMED (Dec 19 2026, LX): Live now (the LIVE grid) and Go live (the cover and the 32-character title) change by design and are left out; both must
       // still be there and differ. BEFORE every key had to be identical
       const LX_CHANGED = ["now", "golive"], lxOk = LX_CHANGED.every(k => a[k] && b[k] && !a[k].equals(b[k]));
-      const diff = keys.filter(k => LX_CHANGED.indexOf(k) === -1 && (!a[k] || !b[k] || !a[k].equals(b[k]))).concat(lxOk ? [] : ["lx-not-changed"]);
+      const diff0 = keys.filter(k => LX_CHANGED.indexOf(k) === -1 && (!a[k] || !b[k] || !a[k].equals(b[k]))).concat(lxOk ? [] : ["lx-not-changed"]), diff = [];
+      for (const k of diff0) { const d = /^viewer/.test(k) && a[k] && b[k] ? await pdiff(a[k], b[k]) : null; if (onlyInEnd(d, a["box:" + k], b["box:" + k])) console.log("    note  " + vp.width + " " + k + ": " + d.n + " pixels of the comment box's curved end differ (masked)"); else diff.push(k); }   // FT 2026-12-30. BEFORE: diff was diff0
       if (SHOTS && diff.length) { fs.mkdirSync(SHOTS, { recursive: true }); diff.forEach(k => { if (a[k]) fs.writeFileSync(path.join(SHOTS, "b" + vp.width + "-" + k + "-before.png"), a[k]); if (b[k]) fs.writeFileSync(path.join(SHOTS, "b" + vp.width + "-" + k + "-now.png"), b[k]); }); }
       check("B" + (vp.width === 360 ? 1 : vp.width === 390 ? 2 : 3) + ". " + vp.width + " wide: Live now, Go live, the host's live (alone, Boxes and Grid with guests), the Guests sheet, the viewer with a pinned product and the viewer of a playing upright stream are pixel-identical before LDV and now",
         diff.length === 0 && keys.every(k => a[k] && a[k].length > 1000), J(await Promise.all(diff.map(async k => [k, a[k] && b[k] ? await pdiff(a[k], b[k]) : "missing"]))));

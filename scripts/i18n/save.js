@@ -18,6 +18,26 @@ const STATUS = s => /^[a-z]+( [a-z]+)?$/.test(s), ALSO = { "By posting, you agre
 /* put right by hand: a label with 30 px of room; and a tip that is advice, on the page where it is one ("Tip" elsewhere is money) */
 /* LANGF 2026-12-27: and three that must match the app's own terms: the Broker Agent's name (it came back as a stockbroker), a sigil, Chiron. BEFORE: Vol alone */
 const HAND = { es: { broker: "intermediario" }, ar: { Vol: "الصوت", "✦ Ask Termaximus to read my sigil": "✦ اطلب من Termaximus قراءة ختمي", "✦ Ask Termaximus about my Chiron": "✦ اسأل Termaximus عن خيرون لديّ" } }, ON_PAGE = { settings: { Tip: { es: "Consejo", ar: "نصيحة", zh: "提示" } } };
+/* FT 2026-12-30: support here is money given (the support bag, its page and its settings), so it is "apoyo", as in "bolsa de apoyo". BEFORE: these said
+   "soporte", which is technical help */
+const APOYO = new Set([
+  "BizCash support is unavailable until a database update (migration 150) is applied. Nothing was sent.",
+  "Open a member's support link, bizforceai.net/support/<username>, to see their page.",
+  "QR code of this support page",
+  "Set a username on your profile first, so the member can see who the support is from. Nothing was sent.",
+  "Support",
+  "Support follows the BizCash rules and limits.",
+  "Support links are unavailable until a database update (migration 150) is applied.",
+  "Support settings do not take {0}.",
+  "Wallet option {0}: Your support settings could not be saved.",
+  "Your support link",
+  "Your support page is off. Add a support link or turn it on in your profile's Support links.",
+  "Your support settings could not be saved.",
+  "{0} hasn't set up USD support yet",
+  "{0} opened ({1} by QR code), {2} calls, {3} emails, {4} contacts saved, {5} support opened, {6} added to Google Wallet"
+]);
+/* FT 2026-12-30: one Arabic spelling of Chiron, the commonest of the three there were. BEFORE: \u0643\u0627\u064a\u0631\u0648\u0646 and \u0643\u064a\u0631\u0648\u0646 as well */
+const byRule = (l, en, tr) => (l === "es" && APOYO.has(en) ? tr.replace(/\bsoporte\b/g, "apoyo").replace(/\bSoporte\b/g, "Apoyo") : l === "ar" && /Chiron/.test(en) ? tr.replace(/\u0643\u0627\u064a\u0631\u0648\u0646|\u0643\u064a\u0631\u0648\u0646/g, "\u062e\u064a\u0631\u0648\u0646") : tr);
 const turn = (en, ar) => (/[→←‹›»«▸◂]/.test(en) ? ar.replace(/[→←▸◂]/g, x => ({ "→": "←", "←": "→", "▸": "◂", "◂": "▸" })[x]) : ar);
 
 function build(data, words) {
@@ -30,7 +50,7 @@ function build(data, words) {
     (ALSO[s.en] || []).forEach(p => on.add(p)); if (STATUS(s.en) && on.size) loose = true;
     pagesOf.set(s.en, on);
     T.LANGS.forEach(l => {
-      if (T.sameEverywhere(s.en)) return; const tr0 = words(l, s.en); if (typeof tr0 !== "string") { left[l].push(s.en); return; } const tr = HAND[l] && HAND[l][s.en] ? HAND[l][s.en] : l === "ar" ? turn(s.en, tr0) : tr0;
+      if (T.sameEverywhere(s.en)) return; const tr0 = words(l, s.en); if (typeof tr0 !== "string") { left[l].push(s.en); return; } const tr = byRule(l, s.en, HAND[l] && HAND[l][s.en] ? HAND[l][s.en] : l === "ar" ? turn(s.en, tr0) : tr0);
       if (loose || on.size >= MANY) put(l, "shared", s.en, tr); else on.forEach(p => put(l, key(p), s.en, tr)); if (server && !loose && on.size < MANY) put(l, "server", s.en, tr);
     });
   });
@@ -42,7 +62,7 @@ function csv(file, data, words) {
   const rows = [["English", "Spanish", "Arabic", "Chinese", "File"]].concat(data.strings.filter(s => !T.sameEverywhere(s.en)).map(s => [s.en, words("es", s.en), words("ar", s.en), words("zh", s.en), s.files.slice(0, 3).join(" ") + (s.files.length > 3 ? " and " + (s.files.length - 3) + " more" : "")]));
   fs.writeFileSync(file, "\uFEFF" + rows.map(r => r.map(q).join(",")).join("\r\n") + "\r\n", "utf8"); return rows.length - 1;
 }
-module.exports = { build, csv, turn, ON_PAGE };
+module.exports = { build, csv, turn, ON_PAGE, byRule };
 if (require.main === module) {
   const data = JSON.parse(fs.readFileSync(process.argv[2], "utf8")), standIn = process.argv.includes("--stand-in"), out = arg("--out"); if (standIn && !out) { console.log("--stand-in needs --out"); process.exit(1); }
   const known = standIn ? null : JSON.parse(fs.readFileSync(process.argv[3], "utf8")), mark = { es: "ñ ", ar: "ع ", zh: "中 " };

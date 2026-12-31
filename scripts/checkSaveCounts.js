@@ -1,5 +1,6 @@
 "use strict";
 // LANG 2026-12-26: sw.js SHELL_REV "la1" (the app's languages). BEFORE: "sl1"
+// FT 2026-12-30: sw.js SHELL_REV "ft1" (the finishing touches). BEFORE: "fix2"
 // FIX2 2026-12-29: sw.js SHELL_REV "fix2" (the owner's eight items). BEFORE: "fix1"
 // FIX1 2026-12-28: sw.js SHELL_REV "fix1" (Back and a tap outside close every sheet, and the fixes with them). BEFORE: "bg2"
 // BAGF 2026-12-28: sw.js SHELL_REV "bg2" (the support bag on a Live reacts only to confirmed USD). BEFORE: "bg1"
@@ -117,7 +118,7 @@ const MUTATIONS = {
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
   // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"fix2\";", "var SHELL_REV = \"pb\";"]]
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"ft1\";", "var SHELL_REV = \"pb\";"]]
 };
 const T = H.setup(__filename, MUTATIONS, [FEED, HTAB, SW]);
 const { FILES, check, finish, J, has } = T;
@@ -173,7 +174,7 @@ function statics() {
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
   // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-  check("S6. sw.js SHELL_REV \"fix2\"", /\nvar SHELL_REV = "fix2";/.test(FILES[SW] || ""));
+  check("S6. sw.js SHELL_REV \"ft1\"", /\nvar SHELL_REV = "ft1";/.test(FILES[SW] || ""));
 }
 
 /* ══ A. a post in jsdom ══ */

@@ -193,7 +193,9 @@ const EXTRA = ("January February March April May June July August September Octo
 /* GIFT 2026-12-28: a gift's chat line comes from the server whole (lib/liveGiftClaims.js), with its name inside. BEFORE: neither was known */
 EXTRA.push("sent {0} ({1})", "sent {0} x{1} ({2})");
 /* BAGF 2026-12-28: the bag's refusal is kept in a table (lib/liveRoom.js MESSAGES), which this reads no words from. BEFORE: not known */
-EXTRA.push(require(path.join(REPO, "lib/liveRoom.js")).MESSAGES.bagUsdOnly);
+/* FT 2026-12-30: and every other line of that table (comments, tips, pinned products, the bag): this is where the Live's answers are kept. BEFORE: bagUsdOnly
+   alone, so 22 of them were English in every language */
+Object.values(require(path.join(REPO, "lib/liveRoom.js")).MESSAGES).forEach(m => { if (typeof m === "string" && !EXTRA.includes(m)) EXTRA.push(m); });
 /* GIFT 2026-12-28: the eight gifts' names are names: never translated, so never sent. BEFORE: there were none */
 const GIFTS = ["Spark", "Black Opal", "Orbit", "Gold Crown", "Pyramid", "Black Sun", "BLACK SUN", "Phoenix", "Cash Blaster"], GIFTS_IN = "scripts/bf-live-gifts.js";
 
