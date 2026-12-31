@@ -52,7 +52,10 @@ const sleep = P.sleep;
     const openPin = async () => { await h.evaluate(() => { const t = document.querySelector(".bflv-tbtn button, [data-lv=tools]"); if (t) t.click(); }); await sleep(400);
       await h.evaluate(() => { const t = document.querySelector("[data-lv=product]"); if (t) t.click(); }); await h.waitForSelector("[data-lv=bagtoggle]", { timeout: 6000 }).catch(() => null); };
     await openPin();
-    const row = await h.evaluate(() => { const sw = document.querySelector("[data-lv=bagtoggle]"), r = sw && sw.closest(".bflv-lrow"); return { t: r && r.textContent.replace(/\s+/g, " "), role: sw && sw.getAttribute("role"), on: sw && sw.getAttribute("aria-checked"), head: (document.querySelector(".bflv-sheet h2") || {}).textContent }; });
+    /* FT2 2026-12-31: up to 12 s for the bag to come on by itself; if it never does, L2a fails. BEFORE: read about 2 s in, whatever this
+       machine's stalled connection was doing (once, the Live's event stream had not even reached the check's server) */
+    await h.waitForFunction(() => { const b = document.querySelector("[data-lv=bagtoggle]"); return b && b.getAttribute("aria-checked") === "true"; }, null, { timeout: 12000 }).catch(() => null);
+    const row =await h.evaluate(() => { const sw = document.querySelector("[data-lv=bagtoggle]"), r = sw && sw.closest(".bflv-lrow"); return { t: r && r.textContent.replace(/\s+/g, " "), role: sw && sw.getAttribute("role"), on: sw && sw.getAttribute("aria-checked"), head: (document.querySelector(".bflv-sheet h2") || {}).textContent }; });
     /* FIX1 2026-12-28: it is on by itself; the switch turns it off, and on again. BEFORE: off at first */
     const swIs = v => h.waitForFunction(v => { const b = document.querySelector("[data-lv=bagtoggle]"); return b && !b.disabled && b.getAttribute("aria-checked") === v && !!document.querySelector("#bflvBag") === (v === "true"); }, v, { timeout: 8000 }).then(() => true, () => false);
     await h.click("[data-lv=bagtoggle]"); const wentOff = await swIs("false");

@@ -17,7 +17,8 @@ const key = p => p.replace(/\.html$/, "").replace(/\//g, "-"), sort = o => Objec
 const STATUS = s => /^[a-z]+( [a-z]+)?$/.test(s), ALSO = { "By posting, you agree to TikTok's": ["proposals.html"] };
 /* put right by hand: a label with 30 px of room; and a tip that is advice, on the page where it is one ("Tip" elsewhere is money) */
 /* LANGF 2026-12-27: and three that must match the app's own terms: the Broker Agent's name (it came back as a stockbroker), a sigil, Chiron. BEFORE: Vol alone */
-const HAND = { es: { broker: "intermediario" }, ar: { Vol: "الصوت", "✦ Ask Termaximus to read my sigil": "✦ اطلب من Termaximus قراءة ختمي", "✦ Ask Termaximus about my Chiron": "✦ اسأل Termaximus عن خيرون لديّ" } }, ON_PAGE = { settings: { Tip: { es: "Consejo", ar: "نصيحة", zh: "提示" } } };
+/* FT2 2026-12-31: + Raise BizCash support (the Create sheet's Campaign: money raised). BEFORE: "Contactar soporte de BizCash", contact technical help */
+const HAND = { es: { broker: "intermediario", "Raise BizCash support": "Recaudar apoyo en BizCash" }, ar: { Vol: "الصوت", "✦ Ask Termaximus to read my sigil": "✦ اطلب من Termaximus قراءة ختمي", "✦ Ask Termaximus about my Chiron": "✦ اسأل Termaximus عن خيرون لديّ" } }, ON_PAGE = { settings: { Tip: { es: "Consejo", ar: "نصيحة", zh: "提示" } } };
 /* FT 2026-12-30: support here is money given (the support bag, its page and its settings), so it is "apoyo", as in "bolsa de apoyo". BEFORE: these said
    "soporte", which is technical help */
 const APOYO = new Set([

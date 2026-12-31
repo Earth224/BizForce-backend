@@ -1,5 +1,6 @@
 "use strict";
 // LANG 2026-12-26: sw.js SHELL_REV "la1" (the app's languages). BEFORE: "sl1"
+// FT2 2026-12-31: sw.js SHELL_REV "ft2" (one support bag, the lit guest layout, the Executive Agent footer). BEFORE: "ft1"
 // FT 2026-12-30: sw.js SHELL_REV "ft1" (the finishing touches). BEFORE: "fix2"
 // FIX2 2026-12-29: sw.js SHELL_REV "fix2" (the owner's eight items). BEFORE: "fix1"
 // FIX1 2026-12-28: sw.js SHELL_REV "fix1" (Back and a tap outside close every sheet, and the fixes with them). BEFORE: "bg2"
@@ -89,7 +90,7 @@ const MUTATIONS = {
   "tp-calls-api": [[TR, "<script src=\"/scripts/bf-legal-footer.js\"></script>", "<script src=\"/scripts/bf-legal-footer.js\"></script>\n<script>fetch(\"https://dynamic-prosperity-production-5382.up.railway.app/api/auth/me\");</script>"]],
   "lf-no-trust": [[LF, "    [\"Trust\", \"/trust.html\"],   // SE", "    // [\"Trust\", \"/trust.html\"],   // SE"]],
   "lf-trust-last": [[LF, "    [\"Trust\", \"/trust.html\"],   // SE 2026-12-24: the trust page, beside Privacy. BEFORE: Terms, Privacy, Refunds, Contact, Your data\n    [\"Refunds\", \"/refund\"],", "    [\"Refunds\", \"/refund\"],\n    [\"Trust\", \"/trust.html\"],"]],
-  "sw-rev": [[SW, "var SHELL_REV = \"ft1\";", "var SHELL_REV = \"sd1\";"]],
+  "sw-rev": [[SW, "var SHELL_REV = \"ft2\";", "var SHELL_REV = \"sd1\";"]],
   "sw-no-trust": [[SW, "  \"trust.html\"   // SE 2026-12-24: the trust page.", "  // \"trust.html\"   // SE 2026-12-24: the trust page."]],
   /* the referral line */
   "rf-card-shown": [[WL, "<div class=\"earn-grid\" id=\"seReferralEarn\" style=\"display:none\">", "<div class=\"earn-grid\" id=\"seReferralEarn\">"]],
@@ -277,7 +278,7 @@ function resObj() { return { statusCode: 200, body: null, status(c) { this.statu
     const links = fl ? (fl[1].replace(/^\s*\/\/.*$/gm, "").match(/\["[^"]+", "[^"]+"\]/g) || []) : [];
     check("P7 the footer: Trust right after Privacy, in the same row and style", J(links) === J(["[\"Terms\", \"/terms\"]", "[\"Privacy\", \"/privacy\"]", "[\"Trust\", \"/trust.html\"]", "[\"Refunds\", \"/refund\"]", "[\"Contact\", \"/contact\"]", "[\"Your data\", \"/your-data.html\"]"]), J(links));
     const W = FILES[SW];
-    check("P8 sw.js: SHELL_REV ft1, trust.html among the offline pages, bf-navigate.js and bf-voice.js precached", /var SHELL_REV = "ft1";   \/\/ FT 2026-12-30: /.test(W) && /\n  "trust\.html"   \/\/ SE 2026-12-24/.test(W) && has(W, "\"/scripts/bf-navigate.js\", \"/scripts/bf-voice.js\",") && /BEFORE "sd1"/.test(W));
+    check("P8 sw.js: SHELL_REV ft2, trust.html among the offline pages, bf-navigate.js and bf-voice.js precached", /var SHELL_REV = "ft2";   \/\/ FT2 2026-12-31: /.test(W) && /\n  "trust\.html"   \/\/ SE 2026-12-24/.test(W) && has(W, "\"/scripts/bf-navigate.js\", \"/scripts/bf-voice.js\",") && /BEFORE "sd1"/.test(W));
     check("P9 the trust page is in the destinations and in lib/appMap.json", !!NAV.byKey("trust") && !!MAP.pages["trust.html"] && MAP.pages["trust.html"].p === "/trust.html");
   }
 
