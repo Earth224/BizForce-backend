@@ -9408,6 +9408,15 @@ app.delete("/api/posts/:id/found", requireAuth, postRoute(function (req) { retur
 app.get("/api/posts/by/:userId", postRoute(async function (req) {
   return require("./lib/posts").postsByAuthor(postDeps(), await viewerIdFrom(req), req.params.userId, req.query.cursor);
 }));
+/* MUSIC 2026-12-31: SOUNDS (lib/sounds.js, migration 245, ENABLE_SOUNDS): the library and a member's own sounds (signed in), one sound with its credit and
+   the public posts that use it, and a short-lived link to play it (a sound's page is public, like a post's). Off: 404 "Sounds are not
+   on yet" from each. BEFORE: no such routes */
+const soundLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false, message: { error: "Too many requests. Try again in a minute.", reason: "rate_limited" } });
+app.get("/api/sounds", requireAuth, soundLimiter, postRoute(function (req) { return require("./lib/sounds").library(postDeps(), req.user.id, req.query); }));
+app.get("/api/sounds/mine", requireAuth, soundLimiter, postRoute(function (req) { return require("./lib/sounds").mine(postDeps(), req.user.id, req.query); }));
+app.get("/api/sounds/:id", soundLimiter, postRoute(async function (req) { return require("./lib/sounds").page(postDeps(), await viewerIdFrom(req), req.params.id); }));
+app.get("/api/sounds/:id/posts", soundLimiter, postRoute(async function (req) { return require("./lib/sounds").posts(postDeps(), await viewerIdFrom(req), req.params.id, req.query.cursor); }));
+app.get("/api/sounds/:id/play", soundLimiter, postRoute(function (req) { return require("./lib/sounds").play(postDeps(), req.params.id); }));
 app.get("/api/posts/:id", requireAuth, postRoute(function (req) { return require("./lib/posts").getPost(postDeps(), req.user.id, req.params.id); }));
 app.patch("/api/posts/:id", requireAuth, postRoute(function (req) { return require("./lib/posts").editPost(postDeps(), req.user.id, req.params.id, req.body); }));
 app.delete("/api/posts/:id", requireAuth, postRoute(function (req) { return require("./lib/posts").deletePost(postDeps(), req.user.id, req.params.id); }));
@@ -9576,6 +9585,9 @@ app.post("/api/live/:id/tip", requireAuth, postTipLimiter, postRoute(function (r
 app.post("/api/live/:id/product", requireAuth, postRoute(function (req) { return require("./lib/liveRoom").product(liveDeps(), liveHub, req.user.id, req.params.id, req.body); }));
 // PIFX 2026-12-21: the host shows or hides their donation bag (paid members; one random angle per Live). BEFORE: none
 app.post("/api/live/:id/bag", requireAuth, postRoute(function (req) { return require("./lib/liveRoom").bag(liveDeps(), liveHub, req.user.id, req.params.id, req.body); }));
+// MUSIC 2026-12-31: the host plays a BizForce Sound on the Live, or stops it; a sound removed for a notice stops on every Live. BEFORE: none
+app.post("/api/live/:id/music", requireAuth, postRoute(function (req) { return require("./lib/liveRoom").music(liveDeps(), liveHub, req.user.id, req.params.id, req.body); }));
+require("./lib/sounds").onGone(function (soundId) { require("./lib/liveRoom").musicGone(liveHub, soundId); });
 app.get("/api/live", requireAuth, postRoute(function (req) { return require("./lib/live").liveNow(liveDeps(), req.user.id); }));
 app.post("/api/live/start", requireAuth, postRoute(function (req) { return require("./lib/live").start(liveDeps(), req.user.id, req.body); }));
 app.post("/api/live/:id/begin", requireAuth, postRoute(function (req) { return require("./lib/live").begin(liveDeps(), req.user.id, req.params.id, req.body); }));
@@ -57093,56 +57105,15 @@ app.get("/api/bfp/music/public/:userId", async function (req, res, next) {
     const { data, error } = await supabase.from("bf_music_tracks")
       .select("*").eq("user_id", req.params.userId).order("sort_order").order("created_at");
     if (error) throw error;
-    return res.json({ tracks: data });
+    return res.json({ tracks: await require("./lib/sounds").withoutRemoved(postDeps(), data) });   // MUSIC 2026-12-31: not a track removed for a copyright notice. BEFORE: every track
   } catch (error) { next(error); }
 });
 
-app.post("/api/bfp/music", requireAuth, async function (req, res, next) {
-  try {
-    const title     = safeText(req.body.title, 200);
-    const audio_url = safeText(req.body.audio_url, 500);
-    if (!title)     return res.status(400).json({ error: "title is required" });
-    if (!audio_url) return res.status(400).json({ error: "audio_url is required" });
-    const { data: existing } = await supabase.from("bf_music_tracks")
-      .select("sort_order").eq("user_id", req.user.id)
-      .order("sort_order", { ascending: false }).limit(1).maybeSingle();
-    const row = {
-      user_id:       req.user.id,
-      title,
-      artist:        safeText(req.body.artist, 200),
-      audio_url,
-      cover_url:     safeText(req.body.cover_url, 500),
-      duration_secs: req.body.duration_secs ? Number(req.body.duration_secs) : null,
-      sort_order:    existing ? existing.sort_order + 1 : 0
-    };
-    const { data, error } = await supabase.from("bf_music_tracks").insert(row).select("*").single();
-    if (error) throw error;
-    return res.status(201).json({ track: data });
-  } catch (error) { next(error); }
-});
-
-app.put("/api/bfp/music/:id", requireAuth, async function (req, res, next) {
-  try {
-    const allowed = ["title","artist","audio_url","cover_url","duration_secs","sort_order"];
-    const updates = {};
-    for (const key of allowed) {
-      if (Object.prototype.hasOwnProperty.call(req.body, key)) updates[key] = req.body[key];
-    }
-    const { data, error } = await supabase.from("bf_music_tracks")
-      .update(updates).eq("id", req.params.id).eq("user_id", req.user.id).select("*").single();
-    if (error) throw error;
-    return res.json({ track: data });
-  } catch (error) { next(error); }
-});
-
-app.delete("/api/bfp/music/:id", requireAuth, async function (req, res, next) {
-  try {
-    const { error } = await supabase.from("bf_music_tracks")
-      .delete().eq("id", req.params.id).eq("user_id", req.user.id);
-    if (error) throw error;
-    return res.json({ success: true });
-  } catch (error) { next(error); }
-});
+/* MUSIC 2026-12-31: a track is saved only with the rights confirmed, here and not on the page alone, and becomes its owner's sound only when they ask
+   (lib/sounds.js saveTrack, editTrack, deleteTrack). Always on. BEFORE: the three routes wrote bf_music_tracks here and asked nothing. */
+app.post("/api/bfp/music", requireAuth, postRoute(function (req) { return require("./lib/sounds").saveTrack(postDeps(), req.user.id, req.body, safeText); }));
+app.put("/api/bfp/music/:id", requireAuth, postRoute(function (req) { return require("./lib/sounds").editTrack(postDeps(), req.user.id, req.params.id, req.body); }));
+app.delete("/api/bfp/music/:id", requireAuth, postRoute(function (req) { return require("./lib/sounds").deleteTrack(postDeps(), req.user.id, req.params.id); }));
 
 // ── Videos CRUD ───────────────────────────────────────────────────────────────
 const VIDEO_TYPES = ["youtube","vimeo","upload"];

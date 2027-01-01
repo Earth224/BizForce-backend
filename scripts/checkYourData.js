@@ -49,6 +49,7 @@
    ══════════════════════════════════════════════════════════════════════════ */
 "use strict";
 
+process.env.ENABLE_SOUNDS = "true";   // MUSIC 2026-12-31: sounds and post_sounds too. BEFORE: no such switch
 process.env.ENABLE_LIVE_GIFTS = "true";   // GIFT 2026-12-28: every table is in this check's world, the switched one (live_gift_claims) too. BEFORE: no such switch
 const fs = require("fs");
 const path = require("path");

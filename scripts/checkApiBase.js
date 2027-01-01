@@ -307,7 +307,11 @@ function functions(toks) {
 const SHARED_WRAPPERS = [
   { chain: ["BFId", "api"], index: 0, file: "scripts/bf-bizforce-id.js",
     proofs: ["var API = (typeof window.API_URL === \"string\" && window.API_URL) || \"https://dynamic-prosperity-production-5382.up.railway.app\";",
-      "  function api(path, method, body) {", "    return fetch(API + path, { method: method || \"GET\", headers: h,"] }
+      "  function api(path, method, body) {", "    return fetch(API + path, { method: method || \"GET\", headers: h,"] },
+  // MUSIC 2026-12-31: a sound's page asks through the shared script it loads. BEFORE: BFId's alone
+  { chain: ["BFSounds", "call"], index: 0, file: "scripts/bf-sounds.js",
+    proofs: ["  var API_FALLBACK = \"https://dynamic-prosperity-production-5382.up.railway.app\";",
+      "  function api() { return (typeof window.API_URL === \"string\" && window.API_URL) || API_FALLBACK; }", "  function call(path) {", "    return fetch(api() + path, { headers: t ?"] }
 ];
 function sharedWrapper(call) {
   return SHARED_WRAPPERS.some(w => call.index === w.index && call.chain.slice(-w.chain.length).join(".") === w.chain.join(".") &&

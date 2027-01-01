@@ -17,8 +17,10 @@ const key = p => p.replace(/\.html$/, "").replace(/\//g, "-"), sort = o => Objec
 const STATUS = s => /^[a-z]+( [a-z]+)?$/.test(s), ALSO = { "By posting, you agree to TikTok's": ["proposals.html"] };
 /* put right by hand: a label with 30 px of room; and a tip that is advice, on the page where it is one ("Tip" elsewhere is money) */
 /* LANGF 2026-12-27: and three that must match the app's own terms: the Broker Agent's name (it came back as a stockbroker), a sigil, Chiron. BEFORE: Vol alone */
+/* MUSIC 2026-12-31: + "from 0:42" is where the sound starts, not who made it, in all three. BEFORE: no sounds */
+/* MUSIC 2026-12-31: + the same line in Chinese, as the owner wrote it. BEFORE: "提交BizCash支持请求", send a request for support; nothing in Chinese was put right by hand here */
 /* FT2 2026-12-31: + Raise BizCash support (the Create sheet's Campaign: money raised). BEFORE: "Contactar soporte de BizCash", contact technical help */
-const HAND = { es: { broker: "intermediario", "Raise BizCash support": "Recaudar apoyo en BizCash" }, ar: { Vol: "الصوت", "✦ Ask Termaximus to read my sigil": "✦ اطلب من Termaximus قراءة ختمي", "✦ Ask Termaximus about my Chiron": "✦ اسأل Termaximus عن خيرون لديّ" } }, ON_PAGE = { settings: { Tip: { es: "Consejo", ar: "نصيحة", zh: "提示" } } };
+const HAND = { es: { broker: "intermediario", "Sound: {0}, from {1}. Change it.": "Sonido: {0}, desde {1}. Cambiarlo.", "Raise BizCash support": "Recaudar apoyo en BizCash" }, ar: { "Sound: {0}, from {1}. Change it.": "الصوت: {0}، ابتداءً من {1}. تغييره.", Vol: "الصوت", "✦ Ask Termaximus to read my sigil": "✦ اطلب من Termaximus قراءة ختمي", "✦ Ask Termaximus about my Chiron": "✦ اسأل Termaximus عن خيرون لديّ" }, zh: { "Sound: {0}, from {1}. Change it.": "声音：{0}，从{1}开始。点击更换。", "Raise BizCash support": "筹集BizCash支持" } }, ON_PAGE = { settings: { Tip: { es: "Consejo", ar: "نصيحة", zh: "提示" } } };
 /* FT 2026-12-30: support here is money given (the support bag, its page and its settings), so it is "apoyo", as in "bolsa de apoyo". BEFORE: these said
    "soporte", which is technical help */
 const APOYO = new Set([

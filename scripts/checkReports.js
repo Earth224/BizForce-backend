@@ -99,7 +99,7 @@ const report = (w, who, body) => SF.fileReport(w.db.client, who, Object.assign({
   // NAMED (Dec 4 2026, FL1): BEFORE six types. AFTER live too: a viewer can report a live stream (lib/live.js, the Moderation Live tab)
   // NAMED (Dec 13 2026, RV, migration 222): BEFORE the types ended at live and a review was refused ("reviews later"). AFTER reviews exist
   // (lib/reviews.js), so "review" is reportable and validates; a type outside the list is still refused.
-  check("A2. the types today: post, comment, profile, listing, campaign, message, live, review (RV)", J(SF.REPORTABLE_NOW) === J(["post", "comment", "profile", "listing", "campaign", "message", "live", "review"]) &&
+  check("A2. the types today: post, comment, profile, listing, campaign, message, live, review (RV), sound (MUSIC)", J(SF.REPORTABLE_NOW) === J(["post", "comment", "profile", "listing", "campaign", "message", "live", "review", "sound"]) /* MUSIC 2026-12-31: BEFORE ends at review */ &&
     !SF.validateReport({ object_type: "review", object_id: ITEM, reason: "spam" }).error && SF.validateReport({ object_type: "mystery", object_id: ITEM, reason: "spam" }).field === "object_type");
   check("A3. the 13 reasons", J(SF.REASONS) === J(["spam", "harassment", "hate", "sexual", "minor_safety", "violence", "health_claim", "prohibited_item", "scam", "copyright", "impersonation", "privacy", "other"]) &&
     SF.validateReport({ object_type: "listing", object_id: ITEM, reason: "rude" }).field === "reason");

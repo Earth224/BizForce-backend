@@ -1317,9 +1317,10 @@ async function boomboxChecks(c) {
   // NAMED (Nov 19 2026, P2-1): BEFORE 49 signed-in pages; AFTER 51, with home.html and inbox.html, which carry both.
   // NAMED (Nov 20 2026, P2-3): BEFORE 51 signed-in pages; AFTER 52, with compose.html, which carries both.
   // SA 2026-12-21: BEFORE 55; AFTER 56, + lessons.html (HQ Lessons), which carries both.
-  const SIGNED_IN_PAGES = 56;   // PID 2026-12-20: BEFORE 54; AFTER + bizforce-id.html (My BizForce ID). NAMED (Dec 11 2026, AU): BEFORE 53; AFTER + audience.html (Your audience). CB2 (Nov 28 2026): BEFORE 52; AFTER + order.html (the order page)
+  const SIGNED_IN_PAGES = 57;   // MUSIC 2026-12-31: BEFORE 56; AFTER + sound.html (a sound's page). PID 2026-12-20: BEFORE 54; AFTER + bizforce-id.html (My BizForce ID). NAMED (Dec 11 2026, AU): BEFORE 53; AFTER + audience.html (Your audience). CB2 (Nov 28 2026): BEFORE 52; AFTER + order.html (the order page)
   const signedInTag = html => /<script src="\/scripts\/bf-session\.js"><\/script>/.test(html) ||
     /<script src="\/scripts\/bf-session\.js" data-clear-only data-music><\/script>/.test(html);
+  const NO_MIST = ["sound.html"];   // MUSIC 2026-12-31: the owner approved this page's picture without the star and its mist (spec-27, picture 7). BEFORE: no exception
   const want = [], refuse = [], wrong = [], noMist = [], signedIn = [];
   for (const f of pages) {
     const html = lf(FILES["F:" + f] !== undefined && FILES["F:" + f] !== null ? FILES["F:" + f] : fs.readFileSync(path.join(FRONTEND, f), "utf8"));
@@ -1337,9 +1338,9 @@ async function boomboxChecks(c) {
     if (on !== expected) wrong.push(f + (on ? " has it" : " lacks it"));
   }
   check("G1. every signed-in page carries the mist (" + signedIn.length + " signed-in pages, settings.html among them)",
-    noMist.length === 0 && signedIn.length === SIGNED_IN_PAGES && signedIn.indexOf("settings.html") !== -1 && signedIn.indexOf("crm.html") !== -1 && signedIn.indexOf("calendar.html") !== -1,
+    noMist.join() === NO_MIST.join() && signedIn.length === SIGNED_IN_PAGES && signedIn.indexOf("settings.html") !== -1 && signedIn.indexOf("crm.html") !== -1 && signedIn.indexOf("calendar.html") !== -1,
     "without the mist: " + noMist.join(", ") + "; " + signedIn.length + " pages");
-  check("G1. the boombox is on every signed-in page (" + want.length + " pages)", want.length === SIGNED_IN_PAGES && wrong.filter(x => / lacks it$/.test(x)).length === 0, wrong.join(", ") + " " + want.length);
+  check("G1. the boombox is on every signed-in page (" + want.length + " pages)", want.length === SIGNED_IN_PAGES - NO_MIST.length && wrong.filter(x => / lacks it$/.test(x)).length === 0, wrong.join(", ") + " " + want.length);
   check("G1. ... and never on a public page or a card, even with the player loaded (" + refuse.join(", ") + ")",
     refuse.indexOf("card-view.html") !== -1 && wrong.filter(x => / has it$/.test(x)).length === 0, wrong.join(", "));
   const loaders = pages.filter(f => /\/scripts\/bf-music\.js/.test(fs.readFileSync(path.join(FRONTEND, f), "utf8")));

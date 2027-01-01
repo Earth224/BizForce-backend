@@ -1,5 +1,6 @@
 "use strict";
 // LANG 2026-12-26: sw.js SHELL_REV "la1" (the app's languages). BEFORE: "sl1"
+// MUSIC 2026-12-31: sw.js SHELL_REV "snd1" (music and sounds). BEFORE: "ft2"
 // FT2 2026-12-31: sw.js SHELL_REV "ft2" (one support bag, the lit guest layout, the Executive Agent footer). BEFORE: "ft1"
 // FT 2026-12-30: sw.js SHELL_REV "ft1" (the finishing touches). BEFORE: "fix2"
 // FIX2 2026-12-29: sw.js SHELL_REV "fix2" (the owner's eight items). BEFORE: "fix1"
@@ -130,7 +131,7 @@ const MUTATIONS = {
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
   // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-  "shell-not-bumped": [[SW, "var SHELL_REV = \"ft2\";", "var SHELL_REV = \"ms\";"]]
+  "shell-not-bumped": [[SW, "var SHELL_REV = \"snd1\";", "var SHELL_REV = \"ms\";"]]
 };
 
 const T = H.setup(__filename, MUTATIONS, [REV, SAFETY, MOD, SERVER, MIG, BACKUP, YOURDATA, SCHEMA, THEMECHK, RVJS, FEED, BFSAFE, SHELL, SW, LISTING, SELLER, PROFILE, ORDER, PURCH]);
@@ -165,8 +166,8 @@ function statics() {
     writes.every(r => srv.indexOf(r) !== -1) && reads.every(r => srv.indexOf(r) !== -1) && reads.every(r => srv.indexOf(r + " requireAuth") === -1), J(writes.concat(reads).filter(r => srv.indexOf(r) === -1)));
   const sf = FILES[SAFETY] || "";
   check("S6. REPORTS: \"review\" is reportable now, the safety system finds a review (its buyer, text and photos) and says \"review\"; an owner's decision writes listing_reviews.status, like posts; the report sheet's noun",
-    /const REPORTABLE_NOW = \[[^\]]*"review"\]/.test(sf) && sf.indexOf("if (type === \"review\") return require(\"./reviews\").itemFor(sb, id);") !== -1 && /review: "review"/.test(block(sf, "function nounFor", "}")) &&
-    (FILES[MOD] || "").indexOf("if (row.object_type === \"review\") applied = await require(\"./reviews\").applyDecision(sb, row, state);") !== -1 && /review: "review" \}/.test(FILES[BFSAFE] || ""));
+    /const REPORTABLE_NOW = \[[^\]]*"review", "sound"\]/.test(sf) /* MUSIC 2026-12-31: + sound, here and in the noun. BEFORE: both end at review */ && sf.indexOf("if (type === \"review\") return require(\"./reviews\").itemFor(sb, id);") !== -1 && /review: "review"/.test(block(sf, "function nounFor", "}")) &&
+    (FILES[MOD] || "").indexOf("if (row.object_type === \"review\") applied = await require(\"./reviews\").applyDecision(sb, row, state);") !== -1 && /review: "review", sound: "sound" \}/.test(FILES[BFSAFE] || ""));
   check("S7. PHOTOS ONLY ON THE POSTS' PATH: bf-reviews.js uploads through bf-feed.js's own photo steps (BFFeed.photo: 1600 px, under 600 KB, POST /api/posts/photos) and never a path of its own; it accepts JPEG, PNG and WebP",
     /photo: \{ load: loadImage, shrink: shrink, upload: uploadPhoto \}/.test(feed) && /var PHOTO_EDGE = 1600, PHOTO_MAX_BYTES = 600 \* 1024,/.test(feed) && (code(feed).match(/\/api\/posts\/photos/g) || []).length === 1 &&
     /F\.photo\.upload\(a\)/.test(js) && !/\/photos"/.test(code(js)) && js.indexOf("accept=\"image/jpeg,image/png,image/webp\"") !== -1 && /const PHOTO_MIMES = \["image\/jpeg", "image\/png", "image\/webp"\];/.test(rv));
@@ -192,7 +193,7 @@ function statics() {
   // FW 2026-12-23: SHELL_REV "fw1" (the first win in 10 minutes). BEFORE: "sc1"
   // SD 2026-12-24: SHELL_REV "sd1" (Stage D, the moat). BEFORE: "fw1"
   // SNH 2026-12-25: SHELL_REV "snh1" (Never harm, Stories, the USD gift confirm). BEFORE: "se1"
-  check("S9. sw.js SHELL_REV is \"fx\" and the shell keeps bf-reviews.js", /var SHELL_REV = "ft2";/.test(FILES[SW] || "") && /"\/scripts\/bf-reviews\.js",/.test(FILES[SW] || ""));
+  check("S9. sw.js SHELL_REV is \"fx\" and the shell keeps bf-reviews.js", /var SHELL_REV = "snd1";/.test(FILES[SW] || "") && /"\/scripts\/bf-reviews\.js",/.test(FILES[SW] || ""));
   const tags = [LISTING, SELLER, PROFILE, ORDER, PURCH].filter(f => (FILES[f] || "").indexOf("<script src=\"/scripts/bf-reviews.js\"></script>") === -1);
   check("S10. the listing, the storefront, the profile, the order page and My Purchases load bf-reviews.js", tags.length === 0, J(tags));
   const css = block(js, "var RV_CSS = [", "].join(");

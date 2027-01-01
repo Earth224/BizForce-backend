@@ -196,6 +196,9 @@ EXTRA.push("sent {0} ({1})", "sent {0} x{1} ({2})");
 /* FT 2026-12-30: and every other line of that table (comments, tips, pinned products, the bag): this is where the Live's answers are kept. BEFORE: bagUsdOnly
    alone, so 22 of them were English in every language */
 Object.values(require(path.join(REPO, "lib/liveRoom.js")).MESSAGES).forEach(m => { if (typeof m === "string" && !EXTRA.includes(m)) EXTRA.push(m); });
+/* MUSIC 2026-12-31: a sound's answers (lib/sounds.js keeps them in a table too) and its credit, one whole sentence with the names in it. BEFORE: no sounds */
+Object.entries(require(path.join(REPO, "lib/sounds.js")).MESSAGES).forEach(([, m]) => { if (!EXTRA.includes(m)) EXTRA.push(m); });
+EXTRA.push("Credit: \"{0}\" by {1}, licensed {2}.", "Credit: \"{0}\" by {1}, CC0, free for any use.", "Original sound by {0}. Only they can use it.", "{0} posts", "1 post", "playing", "to", "of");
 /* GIFT 2026-12-28: the eight gifts' names are names: never translated, so never sent. BEFORE: there were none */
 const GIFTS = ["Spark", "Black Opal", "Orbit", "Gold Crown", "Pyramid", "Black Sun", "BLACK SUN", "Phoenix", "Cash Blaster"], GIFTS_IN = "scripts/bf-live-gifts.js";
 
