@@ -19,8 +19,36 @@ const MUTATIONS = {
   "import-too-short": [[IM, `  if (ms < MIN_MS) return "shorter than 30 seconds";\n`, ``]],
   "import-no-credit": [[IM, `  if (!text(x.attribution)) return "no attribution";\n`, ``]],
   "import-any-file": [[IM, `if (!isMp3(buf)) return "not an MP3";`, ``]],
-  "import-again": [[IM, `if (had.data) return "already in the library";`, ``]],
-  "import-dry-writes": [[IM, `    if (o.dryRun) return null;\n`, ``]],
+  // SOUNDS-TIDY 2027-01-01: the artist's limit, doubles, instrumentals first and --tidy, each broken once. BEFORE: "import-again" broke the one lookup of a song by its id.
+  "import-again": [[IM, `known = new Set(all.map(r => String(r.source_id)));`, `known = new Set();`], [IM, `    if (this.songs.some(s => s.id === String(x.id))) return "already in the library";\n`, ``]],
+  "artist-no-limit": [[IM, `if (his.length >= PER_ARTIST) return`, `if (false) return`]],
+  "artist-six": [[IM, `const PER_ARTIST = 5,`, `const PER_ARTIST = 6,`]],
+  "artist-other-name": [[IM, `const t = s.replace(ENDING, "");`, `const t = s;`]],
+  "artist-other-case": [[IM, `.normalize("NFKD").toLowerCase(); return`, `.normalize("NFKD"); return`]],
+  "artist-no-page": [[IM, ` || (s.page && pages.has(s.page))`, ``]],
+  "double-title": [[IM, `if (his.some(s => s.title === t)) return`, `if (false) return`]],
+  "double-brackets": [[IM, `t.replace(VERSION_IN_BRACKETS, " ")`, `t`]],
+  "double-words": [[IM, `.replace(VERSION_WORD, " ")`, ``]],
+  "double-anyones": [[IM, `if (his.some(s => s.title === t)) return`, `if (this.songs.some(s => s.title === t)) return`]],
+  "double-file": [[IM, `return !!md5 && this.songs.some(s => s.md5 === md5);`, `return false;`]],
+  "instrumental-not-first": [[IM, `TIERS.map(q => [q, true]).concat(`, `[].concat(`]],
+  "instrumental-any": [[IM, `if (sure && instrumental(x) !== 2) continue;`, ``]],
+  "instrumental-only": [[IM, `TIERS.map(q => [q, false]), [[null, false]])`, `[])`]],
+  "one-source": [[IM, `page++) for (const source of M.sources) {`, `page++) for (const source of M.sources.slice(0, 1)) {`]],
+  "asks-again": [[IM, `if (had && o.now() - had.at < KEEP_MS) return { list: had.list };`, ``]],
+  "asks-never-again": [[IM, `if (had && o.now() - had.at < KEEP_MS)`, `if (had)`]],
+  "throttle-kept": [[IM, `    if (r.status === 429) return { stop: throttled(r, r.text ? await r.text() : "") };\n    let list`, `    let list`], [IM, `![400, 401, 404].includes(r.status)`, `false`]],
+  "limit-own": [[IM, `let total = all.filter(r => r.status === "active").length;`, `let total = 0;`]],
+  "tidy-in-use": [[IM, `if ((used.data || []).length) return stop(`, `if (false) return stop(`]],
+  "tidy-trial-deletes": [[IM, `    if (!o.dryRun) {\n      if (!/^sounds`, `    if (true) {\n      if (!/^sounds`]],
+  "tidy-any-order": [[IM, `b.looks - a.looks || `, ``]],
+  "tidy-leaves-file": [[IM, `r.r2_key), { method: "DELETE" })`, `r.r2_key), { method: "HEAD" })`]],
+  "tidy-leaves-row": [[IM, `const w = await o.sb.from("sounds").delete().eq("id", r.id).eq("kind", "library").select("id");`, `const w = {};`]],
+  "tidy-file-stuck": [[IM, `      if (!d.ok && d.status !== 404) throw new Error("R2 did not delete the file (" + d.status + ").");\n`, ``]],
+  "tidy-taken-down": [[IM, `const rows = (await libraryRows(o.sb)).filter(r => r.status === "active");`, `const rows = await libraryRows(o.sb);`]],
+  "tidy-members": [[IM, `.eq("kind", "library").order("id"`, `.order("id"`], [IM, `.eq("id", r.id).eq("kind", "library")`, `.eq("id", r.id)`]],
+  "tidy-unlooked": [[IM, `      if (a.status === 429) return stop(throttled(a, a.text ? await a.text() : "") + " Nothing was taken out.");\n      if (!a.ok && a.status !== 404) return stop("Openverse did not answer (" + a.status + "). Nothing was taken out; run it again.");\n`, ``]],
+  "import-dry-writes": [[IM, `    if (o.dryRun) { shelf.add(x); return null; }\n`, ``]],
   "import-links-source": [[IM, `r2_key: key,`, `r2_key: x.url,`]],
   "list-shows-nd": [[SO, `(r.kind === "library" && licenseOk(r.license))`, `r.kind === "library"`], [SO, `.eq("status", "active").in("license", LICENSES);`, `.eq("status", "active");`]],
   "mine-anyones": [[SO, `.eq("kind", "original").eq("owner_id", userId)`, `.eq("kind", "original")`], [SO, `(r.data || []).filter(function (x) { return x.owner_id === userId; })`, `r.data`]],
@@ -49,7 +77,7 @@ const MUTATIONS = {
   "live-anyone": [[LR, `    if (s.host_id !== userId) return fail(403, S.MESSAGES.liveHost, "not_host");\n`, ``]],
   "live-free": [[LR, `    if ((await tierOf(deps, userId)) !== "member") return fail(403, S.MESSAGES.liveMembers, "members_only");\n`, ``]],
   "live-silent": [[LR, `if ((was && was.id) !== (now && now.id)) publish(`, `if (false) publish(`]],
-  "asked-when-off": [[SC, `((table === "sounds" || table === "post_sounds") && !require("./sounds").enabled(env))`, `false`]],
+  "asked-when-off": [[SC, `((table === "sounds" || table === "post_sounds") && !require("./sounds").enabled(env || process.env))`, `false`]],   // SOUNDS-TIDY 2027-01-01: the line as it is now. BEFORE: an older wording of it, so this one never ran
   "scan-pretends": [[SO, `return { scanned: false, result: "not scanned" };`, `return { scanned: true, result: "clear" };`]],
   "count-stuck": [[SO, `.update({ use_count: c.count })`, `.update({ use_count: 0 })`]],
   "grid-private": [[PO, `p.kind === "video" && p.video_path && p.audience === "public"`, `p.kind === "video" && p.video_path`]],
@@ -101,14 +129,15 @@ async function suite(W, check) {
   const ov = (n, more) => Object.assign({ id: "0e" + n, title: "Song " + n, creator: "Maker " + n, license: "by", license_version: "3.0", license_url: "https://creativecommons.org/licenses/by/3.0/", creator_url: "https://x.test/m" + n, source: "jamendo", provider: "jamendo", foreign_landing_url: "https://x.test/t" + n, url: "https://files.test/" + n + ".mp3", attribution: '"Song ' + n + '" by Maker ' + n + " is licensed under CC BY 3.0.", duration: 120000, category: "music", filesize: 4000000 }, more);
   const list = [ov(1), ov(2, { license: "cc0", license_version: "1.0" }), ov(3, { license: "by-sa" }), ov(4, { license: "by-nc" }), ov(5, { license: "by-nd" }), ov(6, { license: "by-nc-sa" }), ov(7, { license: "by-nc-nd" }), ov(8, { license: "sampling+" }), ov(9, { license: "pdm" }), ov(10, { duration: 29999 }), ov(11, { duration: 360001 }), ov(12, { filesize: 8 * 1024 * 1024 + 1 }), ov(13, { attribution: "" }), ov(14, { creator: null }), ov(15, { category: "podcast" }), ov(16, { filesize: null, url: "https://files.test/huge.mp3" }), ov(17, { url: "https://files.test/ogg.mp3" }), ov(18, { duration: 30000 }), ov(19, { duration: 360000 })];
   const seen = []; let huge = 0;
-  const net = async (u, o) => { seen.push({ u, method: (o && o.method) || "GET", body: o && o.body }); const h = new URL(u); if (h.host === "api.openverse.org") { const pg = Number(h.searchParams.get("page")); return { ok: true, status: 200, json: async () => ({ results: pg === 1 ? list : [] }) }; }
-    if (h.host === "files.test") return { ok: true, status: 200, headers: { get: () => null }, body: /huge/.test(u) ? body(...Array.from({ length: 10 }, () => { huge++; return mp3(1024 * 1024); })) : /ogg/.test(u) ? body(Buffer.concat([Buffer.from("OggS"), Buffer.alloc(3000)])) : body(mp3(2000), mp3(2000)) };
-    if (h.host === "acct.r2.cloudflarestorage.com") return { ok: true, status: 200 }; throw new Error("a host nobody asked for: " + h.host); };
-  const go = (more) => I.run(Object.assign({ sb, env, fetch: net, limit: 150, state: { page: 1, taken: [], refused: [] }, save: () => {}, log: () => {}, now: () => clock, wait: async () => {} }, more));
+  const net = async (u, o) => { seen.push({ u, method: (o && o.method) || "GET", body: o && o.body }); const h = new URL(u); if (h.pathname.endsWith("/stats/")) return { ok: true, status: 200, json: async () => [{ source_name: "jamendo" }] }; /* SOUNDS-TIDY 2027-01-01. BEFORE: nobody asked which sources there are */ if (h.host === "api.openverse.org") { const pg = Number(h.searchParams.get("page")); return { ok: true, status: 200, json: async () => ({ results: pg === 1 ? list : [] }) }; }
+    if (h.host === "files.test") return { ok: true, status: 200, headers: { get: () => null }, body: /huge/.test(u) ? body(...Array.from({ length: 10 }, () => { huge++; return mp3(1024 * 1024); })) : /ogg/.test(u) ? body(Buffer.concat([Buffer.from("OggS"), Buffer.alloc(3000)])) : body(mp3(2000), Buffer.concat([Buffer.from(u), Buffer.alloc(2000)]).subarray(0, 2000)) /* SOUNDS-TIDY 2027-01-01: each file its own. BEFORE: every file held the same */ };
+    if (h.host === "acct.r2.cloudflarestorage.com") return { ok: true, status: 200, headers: { get: () => null } }; throw new Error("a host nobody asked for: " + h.host); };
+  const go = (more) => I.run(Object.assign({ sb, env, fetch: net, limit: 150, memory: {}, save: () => {}, log: () => {}, now: () => clock, wait: async () => {} }, more));
   const before = rows("sounds").length; let g = await go({ dryRun: true }); const dryQuiet = rows("sounds").length === before && !seen.some(x => x.method === "PUT" || /files\.test/.test(x.u));
   check("C1 --dry-run copies and writes nothing, and says what it would take", dryQuiet && g.state.taken.length === 6, JSON.stringify(g.state.taken.map(x => x.id)));
   seen.length = 0; let saves = 0; g = await go({ save: () => { saves++; } }); const got = rows("sounds").slice(before), ids = got.map(x => x.source_id).sort().join();
-  check("C2 it asks Openverse for music, cc0 and by only", /category=music/.test(seen[0].u) && /license=cc0%2Cby(&|$)/.test(seen[0].u), seen[0].u);
+  // SOUNDS-TIDY 2027-01-01: every question is read. BEFORE: only the first request.
+  const qs = seen.filter(x => /openverse\.org\/v1\/audio\/\?/.test(x.u)); check("C2 it asks Openverse for music, cc0 and by only", qs.length > 1 && qs.every(x => /category=music/.test(x.u) && /license=cc0%2Cby(&|$)/.test(x.u)), qs.length);
   check("C3 only cc0 and by get in, whatever Openverse sends; too short, too long, too big, uncredited, not music and not an MP3 stay out", ids === "0e1,0e18,0e19,0e2", ids);
   check("C4 every refusal says why", g.state.refused.length === 15 && g.state.refused.every(x => x.why) && g.state.refused.find(x => x.id === "0e3").why === "license by-sa", JSON.stringify(g.state.refused.map(x => x.why)));
   check("C5 each file is copied into the bucket, never linked", got.every(x => /^sounds\/0e\d+\.mp3$/.test(x.r2_key)) && seen.filter(x => x.method === "PUT").length === 4 && seen.filter(x => x.method === "PUT").every(x => /\/sounds-bucket\/sounds\//.test(x.u) && x.body.length === 4000));
@@ -116,8 +145,63 @@ async function suite(W, check) {
   check("C7 a huge file is dropped as soon as it passes 8 MB", huge < 11 && !ids.includes("0e16"));
   check("C8 its place is kept after each one", saves > 18);
   g = await go({}); check("C9 run again it takes nothing twice", rows("sounds").length === before + 4 && g.state.taken.length === 0, rows("sounds").length);
-  db.t.sounds = db.t.sounds.slice(0, before); g = await go({ limit: 1 }); check("C10 --limit holds", g.done && rows("sounds").length === before + 1); db.t.sounds = db.t.sounds.slice(0, before);
+  db.t.sounds = db.t.sounds.slice(0, before); g = await go({ limit: before + 1 }); /* SOUNDS-TIDY 2027-01-01. BEFORE: 1, counted without the library */ check("C10 --limit holds", g.done && rows("sounds").length === before + 1); db.t.sounds = db.t.sounds.slice(0, before);
   check("C11 nothing but Openverse, its files and the bucket was asked", seen.every(x => /^https:\/\/(api\.openverse\.org|files\.test|acct\.r2\.cloudflarestorage\.com)\//.test(x.u)));
+
+
+  // ── SOUNDS-TIDY 2027-01-01: the artist's limit, doubles, instrumentals first, and --tidy. BEFORE: none of these rules.
+  {
+  const same = (f, a, b) => f(a) === f(b), AK = I.artistKey, TK = I.titleKey;
+  check("N1 one artist under another name is one artist", ["Josh Woodward (Instrumental Versions)", "josh  woodward", "Josh Woodward - Instrumentals", "JOSH WOODWARD (instrumental)", "Josh Woodward: Instrumental", "Josh-Woodward [Instrumental Version]"].every(n => same(AK, n, "Josh Woodward")) && !same(AK, "Josh Wood", "Josh Woodward") && AK("Instrumental") !== "" && !same(AK, "Instrumental", "Karaoke") && !same(AK, "ابراهیم", "Ибрагим"), JSON.stringify(["Josh Woodward - Instrumentals", "Instrumental"].map(AK)));
+  check("N2 one song in another version is one song", ["Stay (Radio Edit)", "STAY!", "Stay - Instrumental", "Stay (J. Glaze Remix)", "stay [Extended Mix]", "Stay, instrumental version"].every(n => same(TK, n, "Stay")) && !same(TK, "Stay With Me", "Stay") && !same(TK, "Excerpt 1", "Excerpt 2") && !same(TK, "Remix", "Radio") && !same(TK, "Mixed Feelings", "Feelings"), JSON.stringify(["Stay (J. Glaze Remix)", "Mixed Feelings"].map(TK)));
+  const tg = (...n) => n.map(name => ({ name })), LOOK = [[{ title: "A (Instrumental)", creator: "B" }, 2], [{ title: "A", creator: "B", tags: tg("instrumental", "piano") }, 2], [{ title: "A", creator: "B (Instrumental Versions)" }, 2], [{ title: "A", creator: "B", tags: tg("vocal", "male") }, 0], [{ title: "A", creator: "B", tags: tg("instrumental", "vocal") }, 0], [{ title: "A (Vocal Mix)", creator: "B", tags: tg("instrumental") }, 0], [{ title: "A", creator: "B", tags: tg("guitar") }, 1], [{ title: "A", creator: "B" }, 1]];
+  check("N3 instrumental is read from the name and the tags; sung ones and unmarked ones are not", LOOK.every(([x, want]) => I.instrumental(x) === want), JSON.stringify(LOOK.map(([x]) => I.instrumental(x))));
+  /* a shop: its own library, bucket and stand-in Openverse. cat = { "<question> | <source>": [tracks] }, about = { id: tags } */
+  const tr2 = (n, title, creator, more) => ov(n, Object.assign({ title, creator, creator_url: "https://www.jamendo.com/artist/" + AK(creator), url: "https://files.test/f" + n + ".mp3" }, more)), inst = { tags: tg("instrumental") };
+  const own = (n, title, creator, more) => lib(1, title, creator, "by", Object.assign({ id: "c00000" + String(n).padStart(2, "0") + "-0000-4000-8000-000000000000", source_id: "0e" + n, r2_key: "sounds/0e" + n + ".mp3", creator_url: "https://www.jamendo.com/artist/" + AK(creator) }, more));
+  const shop = (have, cat, about, bytes) => {
+    const d2 = memDb({ sounds: have, post_sounds: [] }, { now: iso }), files = new Map(have.filter(x => x.r2_key).map(x => [x.r2_key, (bytes && bytes[x.source_id]) || "h" + x.r2_key])), asks = [], h = { d2, files, asks, memory: {}, busy: false, stuck: false, time: 0 }, hash = v => Buffer.isBuffer(v) ? require("crypto").createHash("md5").update(v).digest("hex") : require("crypto").createHash("md5").update(v).digest("hex");
+    h.net = async (u, o) => { const a = new URL(u), m = (o && o.method) || "GET"; if (a.host === "api.openverse.org") {
+        if (a.pathname.endsWith("/stats/")) return { ok: true, status: 200, json: async () => [{ source_name: "freesound" }, { source_name: "jamendo" }, { source_name: "newcomer" }] };
+        if (h.busy) return { ok: false, status: 429, json: async () => ({}), text: async () => "Request was throttled. Expected available in 82176 seconds." };
+        const one = /audio\/([^/]+)\/$/.exec(a.pathname); if (one) { asks.push("id " + one[1]); return { ok: true, status: 200, json: async () => ({ id: one[1], tags: tg(...((about || {})[one[1]] || [])) }) }; }
+        const k = (a.searchParams.get("q") || "any music") + " | " + a.searchParams.get("source"); asks.push(k); return { ok: true, status: 200, json: async () => ({ results: a.searchParams.get("page") === "1" ? (cat || {})[k] || [] : [] }) }; }
+      if (a.host === "files.test") { const n = /f(\d+)/.exec(a.pathname)[1]; return { ok: true, status: 200, headers: { get: () => null }, body: body((bytes && bytes["0e" + n]) || Buffer.concat([mp3(2000), Buffer.from("song " + n)])) }; }
+      const key = a.pathname.replace("/sounds-bucket/", ""); if (m === "PUT") files.set(key, o.body); if (m === "DELETE") { if (h.stuck) return { ok: false, status: 403 }; files.delete(key); }
+      return { ok: m !== "HEAD" || files.has(key), status: m === "HEAD" && !files.has(key) ? 404 : 200, headers: { get: k => k === "etag" && files.has(key) ? '"' + hash(files.get(key)) + '"' : null } }; };
+    const all = more => Object.assign({ sb: d2.client, env, fetch: h.net, limit: 150, memory: h.memory, save: () => {}, log: () => {}, now: () => clock + h.time, wait: async () => {} }, more);
+    h.fill = more => I.run(all(more)); h.tidy = more => I.tidy(all(more)); h.ids = () => d2.t.sounds.map(x => x.source_id).join(); h.has = () => [...files.keys()].join(); return h;
+  };
+  const J = "Josh Woodward", JI = J + " (Instrumental Versions)", anyq = "any music | jamendo", iq = "instrumental | jamendo";
+  let sh = shop([own(1, "One", J), own(2, "Two", J)], { [anyq]: [tr2(3, "Three", J), tr2(4, "Four", JI, { creator_url: "https://www.jamendo.com/artist/9" }), tr2(5, "Five", "JOSH WOODWARD"), tr2(6, "Six", J), tr2(7, "Seven", JI), tr2(8, "Eight", "Someone Else")] }), w = await sh.fill();
+  check("N4 five songs of one artist come in at most, counting the library and the artist's other names", sh.ids() === "0e1,0e2,0e3,0e4,0e5,0e8" && w.state.refused.length === 2 && w.state.refused.every(x => x.why === "the artist has 5 songs already"), sh.ids());
+  sh = shop([1, 2, 3, 4, 5].map(n => own(n, "Song " + n, "Ana B", { creator_url: "https://www.jamendo.com/artist/77/" })), { [anyq]: [tr2(6, "New", "A Different Name", { creator_url: "http://jamendo.com/artist/77?x=1" }), tr2(7, "Fine", "Another", { creator_url: null })] }); await sh.fill();
+  check("N5 another name with the same page is the same artist", sh.ids() === "0e1,0e2,0e3,0e4,0e5,0e7", sh.ids());
+  sh = shop([own(1, "Memory Replaced", J)], { [anyq]: [tr2(2, "Memory Replaced", J), tr2(3, "memory replaced (Instrumental Version)", JI), tr2(4, "Memory Replaced", "Cover Band"), tr2(1, "Renamed", "Renamed", { source: "freesound" }), tr2(5, "Same Bytes", "Uploader A"), tr2(6, "Other Name", "Uploader B")] }, null, { "0e5": mp3(3333), "0e6": mp3(3333) }); w = await sh.fill();
+  check("N6 no doubles: the same title and artist, the same Openverse id, the same file; someone else's song of that name is fine", sh.ids() === "0e1,0e4,0e5" && w.state.refused.map(x => x.why).sort().join("|") === "a double: this artist's song is in the library|a double: this artist's song is in the library|the same file is in the library", sh.ids() + " " + JSON.stringify(w.state.refused.map(x => x.why)));
+  sh = shop([own(1, "Kept", "Maker")], { [anyq]: [tr2(2, "Copy", "Uploader")] }, null, { "0e1": mp3(3333), "0e2": mp3(3333) }); await sh.fill(); check("N7 a file already in the bucket is known by what it holds", sh.ids() === "0e1" && sh.has() === "sounds/0e1.mp3", sh.ids());
+  const CAT = { [iq]: [tr2(1, "Sung", "A", { tags: tg("vocal") }), tr2(2, "Calm", "B", inst)], "instrumental | freesound": [tr2(3, "Loop", "C", Object.assign({ source: "freesound" }, inst))], "instrumental | newcomer": [tr2(4, "Fresh", "D", Object.assign({ source: "newcomer" }, inst))], "instrumental piano | jamendo": [tr2(5, "Keys", "E", inst)], [anyq]: [tr2(6, "Plain", "F")] };
+  sh = shop([], CAT); w = await sh.fill({ limit: 4 }); check("N8 instrumentals come first, from every source Openverse names, and nothing else is asked for while there are enough", sh.ids() === "0e2,0e3,0e4,0e5" && w.done && !sh.asks.some(x => /^any/.test(x)), sh.ids() + " " + sh.asks.join());
+  sh = shop([], CAT); w = await sh.fill({ limit: 6 }); check("N9 other music fills what is left, and each one says whether it is instrumental", sh.ids() === "0e2,0e3,0e4,0e5,0e1,0e6" && w.state.taken.map(x => +x.instrumental).join("") === "111100", sh.ids());
+  sh = shop([own(9, "There", "Z")], CAT); w = await sh.fill({ limit: 3 }); check("N10 --limit is the whole library's size", w.done && w.state.total === 3 && sh.ids() === "0e9,0e2,0e3", sh.ids());
+  sh = shop([], CAT); await sh.fill({ limit: 6, dryRun: true }); const askedOnce = sh.asks.length; await sh.fill({ limit: 6 }); const again = sh.asks.length; sh.time = 8 * 24 * 3600 * 1000; sh.d2.t.sounds.length = 0; await sh.fill({ limit: 6 });
+  check("N11 the real run asks Openverse nothing the trial asked; after a week it asks again", askedOnce > 5 && again === askedOnce && sh.asks.length > again, [askedOnce, again, sh.asks.length].join());
+  sh = shop([], CAT); sh.busy = true; w = await sh.fill({ limit: 3 }); const told = w.why, none = sh.ids(); sh.busy = false; w = await sh.fill({ limit: 3 }); check("N12 told to wait, it stops and says how long, and carries on later", /23 hours/.test(told) && none === "" && w.done && sh.ids() === "0e2,0e3,0e4", told);
+
+  const HAVE = () => [1, 2, 3, 4, 5, 6].map(n => own(n, "Sung " + n, J, { use_count: 0 })).concat([own(7, "Calm", JI), own(8, "Sung 1 (Instrumental Version)", JI), own(9, "Alone", "Solo"), own(10, "Alone", "Solo"), own(11, "Down", J, { status: "removed", removed_reason: "notice" }), Object.assign(own(12, "Mine", J), { kind: "original", owner_id: ME, track_id: T1, license: null, source: null, source_id: null, r2_key: null })]);
+  const ABOUT = { "0e1": ["vocal"], "0e2": ["vocal"], "0e3": ["vocal"], "0e4": ["instrumental"], "0e5": ["vocal"], "0e6": ["vocal"], "0e7": ["instrumental"], "0e8": ["instrumental"] };
+  sh = shop(HAVE(), {}, ABOUT); const was = sh.ids(), wasFiles = sh.has(); w = await sh.tidy({ dryRun: true });
+  check("N13 --tidy --dry-run says what would go, and nothing goes", w.done && sh.ids() === was && sh.has() === wasFiles && w.dropped.map(x => x.source_id).sort().join() === "0e1,0e5,0e6,0e9".replace("0e9", w.dropped.some(x => x.source_id === "0e9") ? "0e9" : "0e10").split(",").sort().join(), w.dropped.map(x => x.source_id + " " + x.why).join("; "));
+  const trial = w.dropped.map(x => x.source_id).sort().join(); w = await sh.tidy({}); const left = sh.d2.t.sounds.filter(x => x.kind === "library" && x.status === "active");
+  check("N14 --tidy does exactly that: five an artist, the instrumentals kept first, no doubles", w.done && w.dropped.map(x => x.source_id).sort().join() === trial && left.length === 6 && ["0e4", "0e7", "0e8"].every(k => left.some(x => x.source_id === k)) && !left.some(x => x.source_id === "0e1"), left.map(x => x.source_id).join());
+  check("N15 each one's file goes with its row, and every other file stays", left.every(x => sh.files.has(x.r2_key)) && sh.files.size === left.length + 1 && sh.files.has("sounds/0e11.mp3"), sh.has());
+  check("N16 a member's own sound and a song taken down are not touched", sh.d2.t.sounds.some(x => x.kind === "original") && sh.d2.t.sounds.some(x => x.status === "removed"));
+  w = await sh.tidy({}); check("N17 run again it finds nothing to do", w.done && w.dropped.length === 0 && w.kept.length === 6);
+  sh = shop(HAVE(), {}, ABOUT); sh.d2.t.post_sounds = [{ post_id: pid(1), sound_id: sid(1) }]; w = await sh.tidy({}); check("N18 while any post uses a sound it takes nothing out", !w.done && sh.ids() === was && sh.has() === wasFiles && /A post uses a sound/.test(w.why), w.why);
+  sh = shop(HAVE(), {}, ABOUT); sh.busy = true; w = await safe(() => sh.tidy({})); check("N19 nor before every song has been looked up", !w.done && sh.ids() === was && sh.has() === wasFiles, w.why);
+  sh = shop(HAVE(), {}, ABOUT); sh.stuck = true; w = await safe(() => sh.tidy({})); check("N20 a file the bucket will not delete keeps its row", w.status === 500 && sh.ids() === was, sh.ids());
+  sh = shop(HAVE(), { [iq]: [tr2(1, "Sung 1", J), tr2(20, "New", "Nora", inst)] }, ABOUT); w = await sh.tidy({ dryRun: true }); w = await sh.fill({ dryRun: true, limit: 8, without: w.dropped.map(x => x.id) }); check("N21 a trial can count the library as the tidy would leave it", w.state.total === 7 && w.state.taken.map(x => x.id).join() === "0e20", JSON.stringify(w.state));
+  }
 
   // ── a post's sound
   let r = await say(ME, good); const p1 = r.body.post || {}, x1 = p1.sound || {}, count = () => rows("sounds").find(s => s.id === sid(1)).use_count;
